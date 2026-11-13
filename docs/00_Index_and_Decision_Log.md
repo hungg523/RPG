@@ -45,6 +45,7 @@
 | 18 | `18_Content_Pipeline_and_Mod_SDK.md` | B9 + schema addendum (Trigger, StatusEffect, BaseItem, LootTable, MapData) | ✅ written |
 | 19 | `19_Balance_Targets_and_Simulator_Spec.md` | B8: numeric balance targets, simulator matrix | ✅ written |
 | 20 | `20_Story_and_Lore_Plan.md` | Story/lore production plan, Core + DLC content model (D-G05) | ✅ written |
+| 21 | `21_Narrative_Bible.md` | **Canon source for narrative**: cosmology, eras, open-world region registry, factions, character sheets, act beats, codex drafts, thread/DLC hook map | ✅ written |
 
 ### 1.3 Document rules
 
@@ -138,7 +139,7 @@
 | D-G01 | Source of truth | This file for parameters · `10` for acceptance · `06A` + `11` for combat math |
 | D-G02 | Timeline | 17 weeks + 20 % buffer ≈ **20 weeks** (reconciles `08` §11 with `09` §6.3) |
 | D-G03 | Test coverage | **90%+** overall; **100%** for combat & modifier calculations (reconciles `10` §10.1 with `08` §10.1) |
-| D-G04 | Doc numbering | Single sequence `00`–`21` + `R1` (`21` = Narrative Bible, planned); never two files with the same number |
+| D-G04 | Doc numbering | Single sequence `00`–`21` + `R1` (`21` = Narrative Bible, canon for story); never two files with the same number |
 | D-G05 | Content model | **Core + DLC.** Core = base game (full acts, endgame loop, lore foundation). DLC = **data-only content drops** (new areas/quests/monsters/lore via the `18` pipeline) that never modify `00` decisions, combat formulas, or schemas — ship in batches; saves stay compatible (`13` §4.3) |
 
 ---
@@ -211,7 +212,7 @@ file and verified — status column shows ✅.
 | UI flows (inventory, tree, socketing, tooltip) | `17` | Phase 5 |
 | Mod SDK, hot-reload, schema addendum | `18` | Post-slice |
 | Numeric balance targets for the simulator | `19` | Every phase |
-| Story/lore undefined; no batch content-drop model | `20` (D-G05) | Content roadmap (W1+) |
+| Story/lore undefined; no batch content-drop model | `20` (D-G05) + `21` (canon) | Content roadmap (W2+, bible W1 delivered) |
 | Art/audio pipeline, CI conventions, localization | — | P3, deferred by agreement |
 
 ---
@@ -241,3 +242,4 @@ register above, not estimated:
 | 1.0 | 2026-01-05 | Initial index, standardized parameter set (D-##), defect register (X##), gap register |
 | 1.1 | 2026-11-13 | New specs `16`–`19` written (gaps closed, status ✅); DoT damage upgrade **D-C19/D-C20** (formula, ailment %, DoT multiplier groups, `11` §6.2, tests T18–T21); monster rarity/mod system (`15` §6.2); weapon types + local/global mods (`14` §1.3/§1.4); renamed `06A`/`06B` (duplicate "06"); renamed `PoE_Damage_Mechanics_Reference` → `R1` and skill Firestorm → Emberfall; **all defects X01–X30 fixed**; PoE2 review recorded (§5) |
 | 1.2 | 2026-11-13 | **Story/lore plan `20`** + content model **D-G05** (Core + DLC, id blocks, canon gates); `19` gains ailment/DoT targets §2.5 (closes H1–H4 "pending `19`"), monster scaling §3.3, spawn density §6.3, sim tests B16–B19; yardsticks renamed ASSASSIN-B/ARCANIST-B; `10` gains DoT acceptance (T18–T21, B16); **defects X31–X36 fixed** |
+| 1.3 | 2026-11-13 | **Narrative Bible `21`** (Wave 1 ✅): canon rules, cosmology (planes ↔ 6 damage types, breaches as DLC carrier), calendar AF, open-world region registry (Core AR01–44 + DLC blocks), factions, Warlord character sheet, detailed act beats, 12 codex drafts (LRE001–012), threads T1–T9 with owning drops, DLC playbook, glossary; `20` id blocks resized for full Core (D-G04 row, W1 delivered) |

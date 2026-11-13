@@ -36,6 +36,11 @@ Everything outside these three (Acts 1–3 structure of `01` §8.1, 10+ endgame 
 `01` §9.3) is **post-slice content roadmap**, not slice scope. This spec defines the
 *system* so post-slice content is data-only.
 
+> **Region registry:** which areas exist beyond the slice, who owns which id block
+> (Core / DLC1–3 / reserve), and how a new region attaches as data-only content is
+> defined in `21_Narrative_Bible.md` §4 (narrative view) and `20_Story_and_Lore_Plan.md`
+> §2.3 (id blocks). `16` defines the schema; `21` decides what fills it.
+
 ---
 
 ## 2. MAP MODEL & SCHEMA

@@ -4,8 +4,8 @@
 > **Authority:** New spec — closes the narrative gap (story/lore undefined, no
 > content-drop model) in `00_Index_and_Decision_Log.md` §4 and implements decision
 > **D-G05** (Core + DLC content model). This is a **plan for producing** the narrative,
-> not the narrative itself: the written canon lives in the planned
-> `21_Narrative_Bible.md` and in `Content/Lore/` JSON entries (§4).
+> not the narrative itself: the written canon lives in `21_Narrative_Bible.md`
+> and in `Content/Lore/` JSON entries (§4).
 > All proper nouns below are **working names** — they are data (go through `Loc.Key()`,
 > `17` §10) and can be renamed without touching any system.
 
@@ -56,7 +56,7 @@ story content in batches. This plan fixes that with the **Core + DLC** model (D-
 | `17` §7.2 / §10 | Flavor text + `Loc.Key()` are the delivery rails for all written text |
 | `18` | Lore entries are content: same load/validate/hot-reload pipeline |
 | `13` §4.3 | Saves referencing missing DLC lore load tolerantly (never crash) |
-| `21` (planned) | `21_Narrative_Bible.md` = the actual canon; this doc only defines how it is produced |
+| `21_Narrative_Bible.md` | The actual canon; this doc only defines how it is produced |
 
 ---
 
@@ -86,15 +86,22 @@ story content in batches. This plan fixes that with the **Core + DLC** model (D-
 
 ### 2.3 Content id blocks (allocated per owner)
 
-Ids are globally unique (`18` §2.2), so blocks are reserved up front:
+Ids are globally unique (`18` §2.2), so blocks are reserved up front. Area/monster/boss
+blocks are sized for the **full Core** (`01` §9.3: 10+ endgame maps, 5+ bosses), not
+just the slice:
 
 | Id space | Core | DLC 1 | DLC 2 | DLC 3 … |
 |----------|------|-------|-------|---------|
-| Areas `AR##` | AR01 – AR09 | AR10 – AR19 | AR20 – AR29 | +10 each |
-| Monsters `MON###` | MON001 – MON049 | MON050 – MON099 | MON100 – MON149 | +50 each |
-| Bosses `B##` | B01 – B09 | B10 – B19 | B20 – B29 | +10 each |
+| Areas `AR##` | AR01 – AR44 | AR45 – AR59 | AR60 – AR74 | AR75 – AR89 (AR90–99 reserve) |
+| Monsters `MON###` | MON001 – MON099 | MON100 – MON149 | MON150 – MON199 | MON200 – MON249 (250–999 reserve) |
+| Bosses `B##` | B01 – B19 | B20 – B39 | B40 – B59 | B60 – B79 (B80–99 reserve) |
+| Uniques `UNI###` | UNI001 – UNI199 | UNI200 – UNI299 | UNI300 – UNI399 | UNI400 – UNI499 (500–999 reserve) |
 | Lore entries `LRE###` | LRE001 – LRE199 | LRE200 – LRE399 | LRE400 – LRE599 | +200 each |
 | Achievements `ACH###` | ACH001 – ACH099 | ACH100 – ACH199 | ACH200 – ACH299 | +100 each |
+
+Remaining content types (`BASE###`, `AFX_*`, `STE###`, `TRG###`, `MPD##`) allocate
+owner blocks on first use under the same rule. Region→slot mapping lives in
+`21_Narrative_Bible.md` §4 (the region registry is the narrative view of this table).
 
 An L4 lint rule (`18` §4.1) fails CI when a file uses an id outside its owner's block.
 
@@ -270,7 +277,7 @@ pitch (1 page: premise, region, boss arc)
 | Core | *The Sundering* | Acts 1–3, Warlord arc, 5 monsters, endgame loop | this doc §3 |
 | DLC 1 | *Ashes Below* | expansion of the crypt/underdark region, chaos-origin arc, 1 new boss | M03 corruption thread |
 | DLC 2 | *The Wardens' Return* | northward region, Warden faction arc, 1 new boss | Wardens (§3.3) |
-| DLC 3 | *Emberfall Crusade* (name shared with skill `Emberfall` — rename if confusing) | Choir heartland, anti-cult arc, 1 new boss | Choir (§3.3) |
+| DLC 3 | *The Ember Gospel* | Choir heartland, anti-cult arc, 1 new boss | Choir (§3.3) |
 
 > Slate order and titles are placeholders; the **anatomy (§5.1) and gates (§5.2) are
 > binding**, the specific stories are not.
@@ -331,7 +338,7 @@ Cross-refs: only ids that exist (18 §2.2)
 | Wave | Deliverable | Depends on | Acceptance |
 |------|-------------|-----------|------------|
 | **W0 — Narrative proof** (inside slice, `08` Phase 5) | Lore entries for the 3 slice areas, 5 monsters, 1 boss, 6 Unique flavor texts; LoreEntry schema live in `18` | `18` pipeline | §8 N1–N4 green on slice content |
-| **W1 — Core bible** (first post-slice wave) | `21_Narrative_Bible.md`: premise, timeline, factions, character sheets, Act 1–3 scripts | W0 | §8 N6 sign-off |
+| **W1 — Core bible** (first post-slice wave) | ✅ delivered — `21_Narrative_Bible.md`: premise, timeline, factions, character sheets, Act 1–3 scripts | W0 | §8 N6 sign-off |
 | **W2 — Core content** | Full Core lore coverage as acts expand beyond slice areas; NPC/warden dialogue framework | W1 | §8 N1–N5 for all Core ids |
 | **W3+ — DLC batches** | One drop per §5.2 pipeline, in slate order (§5.3) | W2 | §8 N1–N7 per drop |
 
@@ -374,5 +381,5 @@ Authoritative for narrative work; mirrors into `10` §12.6 as content checks.
 ---
 
 *Document maintained by development team. Created: 2026-11-13. Implements D-G05 of
-`00_Index_and_Decision_Log.md`. Canon text lives in the planned
-`21_Narrative_Bible.md`; lore content lives in `Content/Lore/`.*
+`00_Index_and_Decision_Log.md`. Canon text lives in `21_Narrative_Bible.md`;
+lore content lives in `Content/Lore/`.*
