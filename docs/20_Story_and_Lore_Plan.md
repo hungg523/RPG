@@ -311,7 +311,10 @@ Cross-refs: only ids that exist (18 §2.2)
 ### 6.3 Style rules
 
 1. **Voice:** third person, present tense ("The ash still falls"), bleak but plain —
-   no purple prose, no meta jokes in lore (UI/tooltips may be lighter).
+   no purple prose, no meta jokes in lore (UI/tooltips may be lighter). **Exception:**
+   quoted fragments (kind `LoreFragment` / `Item`) may use their source's voice from
+   the registry in `21` §13.1 (V1 liturgy, V2 record, V3 oral, V4 marginalia) — lint
+   checks membership; narrative summaries always stay V0.
 2. **Glossary first:** every term (Sundering, Veil, Choir, Wardens) is defined once in
    `21` and reused verbatim — no synonyms.
 3. **Originality:** no proper nouns or coined terms from Path of Exile, Grim Dawn, or
@@ -340,7 +343,7 @@ Cross-refs: only ids that exist (18 §2.2)
 |------|-------------|-----------|------------|
 | **W0 — Narrative proof** (inside slice, `08` Phase 5) | Lore entries for the 3 slice areas, 5 monsters, 1 boss, 3 factions, 1 lore fragment (fallglass, `21` §8.5), 6 Unique flavor texts; LoreEntry schema live in `18` | `18` pipeline | §8 N1–N4 green on slice content |
 | **W1 — Core bible** (first post-slice wave) | ✅ delivered — `21_Narrative_Bible.md`: premise, timeline, factions, character sheets, Act 1–3 scripts | W0 | §8 N6 sign-off |
-| **W2 — Core content** | Full Core lore coverage as acts expand beyond slice areas; NPC/warden dialogue framework | W1 | §8 N1–N5 for all Core ids |
+| **W2 — Core content** | Full Core lore coverage as acts expand beyond slice areas; NPC/warden dialogue framework; depth voice fragments LRE014–016 (`21` §8.6) | W1 | §8 N1–N5 for all Core ids |
 | **W3+ — DLC batches** | One drop per §5.2 pipeline, in slate order (§5.3) | W2 | §8 N1–N7 per drop |
 
 - Waves are **sequential for Core, parallelizable for DLC authoring** after W2.

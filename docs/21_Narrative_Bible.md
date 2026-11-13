@@ -26,6 +26,7 @@
 10. [DLC Expansion Playbook](#10-dlc-expansion-playbook)
 11. [Lexicon & Naming Conventions](#11-lexicon--naming-conventions)
 12. [Acceptance & Validation](#12-acceptance--validation)
+13. [Depth Toolkit — Voices, Motifs & Rules](#13-depth-toolkit--voices-motifs--rules)
 
 ---
 
@@ -176,6 +177,36 @@ breaking rule C4.
 | **The Aftermath** | AF 1 – AF 10 | The Thralls rise; the Ashen Choir forms (AF 2) from Synod survivors; the Warlord never leaves the Keep; the Wardens scatter north; the Near World counts its dead | G4: what happened inside the Keep during these years — told in fragments |
 | **The Settling** | AF 11 – AF 19 | Survivors regroup behind walls; the Choir grows; the Reach goes quiet. **AF 19: the player arrives** | — (present day) |
 
+### 3.3 The Fall, hour by hour (AF 0)
+
+The single night every account in §3.4 is *about*. Hours are "bell-hours" (the Old
+Kingdom's watch system, still scratched on the Keep's walls).
+
+| Bell-hour | Event | Where it echoes in-game |
+|-----------|-------|--------------------------|
+| **Sundown** | Ilvara begins the working: tap the Veil to power the age-ending ward (§3.2). **Corvin, then a Synod novice, holds the circle's outer lamp** | Choir origin (§5.1, LRE005); Corvin's private truth (§6.5) |
+| **Midnight** | The ward inverts — the Veil does not close, it **tears**, worldwide. Fire falls on the ridge above the working; the blast fuses the Fields to glass | AR01 area intro (LRE001); fallglass exists (§2.5) |
+| **First hour after** | Through the fresh fractures the planes bleed: chaos seeps down into the Old Kingdom's bone-house; the kennel-hounds drink and come out wrong | AR02 (LRE002), M03 (LRE006) |
+| **The night of running** | Evacuation south; hollowed dead rise in the furrows behind the column — those who could not run fast enough | M01 (LRE004); Act 1 beats (§7) |
+| **Dawn** | At the pass, the dying Ilvara binds an Emberwake shard into Draeven so he can stand long enough to hold the gate — then dies before finishing her account | B01 (§6.1); the Warden fragment ends mid-sentence (§7, T1/T4) |
+| **Days after** | The Keep's gates never open again; AF 2, the circle's survivors conclude the tear was a baptism and form the Ashen Choir | §5.1; M02 (LRE005) |
+
+### 3.4 Contested accounts (the first depth layer)
+
+Four tellings of §3.3 exist in the world. **No account is total fiction and none is
+complete** — that is the design. Core never tells the player which is true; the
+contradictions resolve only through the threads that own them (§9, rule C6).
+
+| Account | Told by | Gets right | Gets wrong / omits | Seed in Core | Resolves in |
+|---------|---------|------------|---------------------|--------------|-------------|
+| **The Hymn of the Second Baptism** | Ashen Choir | The Veil *was* already failing; the bleed was killing the land; the ritual began as a ward | Calls the tear an answer, erases the evacuation dead, claims Ilvara "sang the fire down willingly" — she died binding it, singing nothing | Cinderwatch sermons, M02 flavor | **DLC 3** (motherhouse notes, T3/T5) |
+| **The Rook Account** | Wardens | Hour-by-hour accuracy; the bargain; the true names (Draeven, Ilvara) | Omits that the pass gate was shut early — the minutes that condemn the order are the minutes the pen skips (§6.5) | Act 2 Warden fragment (§7) | **DLC 2** (T4) |
+| **Hearthfall telling** | ordinary survivors | The human scale: names, counting songs, who was left outside which door | Blames the Warlord for barring the gate *before* the villages arrived — contradicts the Rook Account on purpose | hub flavor (post-slice, W2) | Core W2 (side-by-side with T4) |
+| **Ilvara's marginalia** | the first person herself | *Why* the ritual was attempted — the ward was failing regardless, and the Deep was already thinning the Veil from below | Stops mid-page; the last leaf is missing; her calculated blast radius raises the question no Core text answers: **was the tear accepted?** | name-drops (§6.2) | **DLC 3** (T3) |
+
+> **Depth rule:** a new region or DLC may add a *fifth* telling (append, rule C2) but
+> may never delete or "correct" one of these four — the disagreement is the content.
+
 ---
 
 ## 4. GEOGRAPHY — THE OPEN WORLD
@@ -292,6 +323,20 @@ core content. Hook: who (or what) taught her the binding? (§9 T3 → DLC3).
 | Warden captain | **Ilyen Rook** | Keeper of the shard account; quest-giver post-slice |
 | Hearthfall reeve | *TBD* | Hub anchor; introduced with the economy layer |
 
+### 6.5 Secrets no one says aloud
+
+Each secret follows rule **D3** (§13.3): it names *how it surfaces* in Core and *who
+owns its resolution*. Secrets are never delivered by a narrator — only by fragments,
+boss intros, and contradictions between §3.4 accounts.
+
+| Character | Public story | The private truth | How it surfaces in Core | Owner |
+|-----------|--------------|-------------------|-------------------------|-------|
+| **The Warlord** (§6.1) | Defender who held the pass | The shard does not only keep him standing — it keeps him *choosing* the pass. It speaks to him in **his daughter's voice**; she never left the Fields, and he does not know what she is now | Never stated. Only: he answers a voice you cannot hear (boss intro line), and phase 3 (the shard taps) plays like *relief* to him | **T1** — claimable by the first DLC; Core keeps the ambiguity (D5) |
+| **Ilvara** (§6.2) | The archmage whose ritual failed | Her marginalia show she **calculated the tear's radius and accepted it** — murderer or the only honest expert of her age is unresolved | Name-drops + the missing last leaf of her account | **DLC 3** (T3) |
+| **Corvin** (§6.4) | Chosen voice of the fire | He was the novice at the outer lamp (§3.3). He did not hear a god that night — he heard **silence**, and decided silence deserved an answer. His faith is grief wearing a liturgy | Never in Core; a sermon that slips into first person for one line, then back | **DLC 3** (T3/T5) |
+| **Ilyen Rook** (§6.4) | Keeper of the true account | She **shut the pass gate before the last column of villagers reached it.** Her account is exact in every particular except the hour that indicts her | The Act 2 fragment *skips an hour* no one explains (§7) | **DLC 2** (T4) |
+| **The player** (§6.3) | A wanderer who keeps walking toward the ash | *No secret assigned in Core* — deliberately blank | — | any DLC may claim one; none must (D5) |
+
 ---
 
 ## 7. THE THREE ACTS — DETAILED BEATS
@@ -316,7 +361,7 @@ core content. Hook: who (or what) taught her the binding? (§9 T3 → DLC3).
 |------|--------------|
 | **Descent** | Water black with corruption; the old kingdom's bone-house (area intro, §8 AR02). |
 | **Discovery 1** | Bone Guard on its rounds — duty mirrored: the dead guard a kingdom that ended centuries ago (M04 unlock). |
-| **Discovery 2** | A Warden field camp, abandoned in place — first written fragment of **the night the shard was bound** (introduces Ilvara, the bargain; seeds T4). |
+| **Discovery 2** | A Warden field camp, abandoned in place — first written fragment of **the night the shard was bound** (introduces Ilvara, the bargain; seeds T4). The page is exact… except it **skips an hour** no one explains (seeds §6.5) |
 | **Escalation** | Ossuary depths: hound dens, elite Bone Guard; the corruption's source is *below*, not above (seeds DLC1, T2). |
 | **Climax (slice)** | Forced route upward — the terrain opens onto the Pass of Spears. |
 | **Act 2 exit hook** | The Warden fragment ends mid-sentence: *"—and the Archmage said the shard would hold, but not forever."* (T1) |
@@ -383,6 +428,16 @@ Draft in-game text — **word budgets per `20` §4.3**; each becomes an `LRE` en
 | ID | Ref | Draft |
 |----|-----|-------|
 | LRE013 | fallglass (§2.5) | *When the Veil broke, its heat fused the Reach into glass — and the glass drank the planes as it cooled. Hold a shard to the light and the pattern it drank presses into your palm: that is an invocation. Fold a lens across it, and the pattern bends. No school teaches this. The Fall left no masters, only material. The Choir calls it scripture. The Wardens call it salvage. You have not decided.* (73 w) |
+
+### 8.6 Depth drafts — three voices (LRE014–016, delivered with W2)
+
+One entry per narrative voice of §13.1; they ship in the W2 wave (`20` §7), not W0.
+
+| ID | Voice | Draft |
+|----|-------|-------|
+| LRE014 | Warden record (ref: Act 2 fragment, T4) | *After-action, third day. Gate shut at the fourth bell. Columns behind the wall: counted. Columns that did not reach it: not counted — that is the whole of the method. Captain's hand does not shake; the pen skips an hour. Rook, keeper of accounts.* (43 w) |
+| LRE015 | Choir liturgy (ref: Ashen Choir, T5) | *You were not refused by the sky; you were chosen by it. When the Veil tore, it tore for you — every ash that lands on your tongue is a word you were meant to swallow. Sing, rapt. The second baptism does not begin until the last unbeliever is warm.* (49 w) |
+| LRE016 | Hearthfall oral (ref: hub, W2) | *Hearthfall counting song, taught before the doors are barred: Ash on the sill, ash on the stair, one door shut and no one there. Two doors shut and a name I knew, three doors shut — and the singing through. Four doors shut, and the ash is kind, it keeps the faces you left behind. Mothers say the last line is a blessing. The Wardens say it is a warning.* (69 w) |
 
 ---
 
@@ -463,6 +518,16 @@ Every open thread has a **seed location** and an **owning drop** (rule C6).
 | **invocation** | the pattern a fallglass shard presses into its wielder; what systems call a "skill" (§2.5) |
 | **lens** | a support gem: fallglass folded at the tear — bends a shard's flow, adds no pattern of its own |
 | **AF** | After Fall — the calendar; present is AF 19 |
+| **bell-hour** | The Old Kingdom's watch system, still scratched on the Keep's walls — how AF 0 is timed (§3.3) |
+| **the Argent Synod** | The order of mages that tapped the Veil and broke it; its motherhouse lies "across the water" (§3.2, §9 T3) |
+| **second baptism** | The Choir's goal: a total fire meant to "finish" what the Sundering started (§5.1) |
+| **the Rapt** | The Choir's converts — those who have "answered the fire" |
+| **Cantor** | Choir rank: a preacher who leads the hymn; the **High Cantor** leads the order (§5.1) |
+| **Vael the Warder** | God of oaths; silent since the Fall (§2.4) |
+| **Mourn** | God of the crossing (the passage to the Far Shore); silent since the Fall (§2.4) |
+| **the Emberbright** | God of fire; silent since the Fall — what the Choir worships in the dark (§2.4) |
+| **the Hymn of the Second Baptism** | The Choir's canonical telling of AF 0 (§3.4) |
+| **the Rook Account** | The Wardens' written account of AF 0, kept by Captain Rook (§3.4) |
 
 ### 11.2 Naming grammar
 
@@ -493,6 +558,7 @@ one glossary update per rename (rule C5).
 | B4 | All §8 drafts within word budgets and behind `Loc.Key()` (`20` §8 N2/N3) |
 | B5 | Zero contradictions with `00` parameters, `15` roster, `16` areas (id cross-check) |
 | B6 | A DLC addendum never edits prior chapters (append-only review, `20` §5.2) |
+| B7 | Every §6.5 secret names a surfacing method and an owner; every §8 draft uses a §13.1 voice and ≥ 1 §13.2 motif where required (T-CANON6/7) |
 
 ### 12.2 Test cases (extends `20` §9)
 
@@ -503,6 +569,61 @@ one glossary update per rename (rule C5).
 | T-CANON3 | Lore entry references area `AR50` in a Core-only build | cross-ref resolves only when DLC1 active; save loads without it (`13` §4.3) |
 | T-CANON4 | Draft exceeds its §8 word budget | lint failure with `bodyKey` pointer |
 | T-CANON5 | Any §9 thread with empty "Resolves in" | lint failure (rule C6) |
+| T-CANON6 | Lore fragment written in a voice missing from §13.1 | lint failure listing the allowed voices |
+| T-CANON7 | A §6.5 secret with no "How it surfaces" or no owner | lint failure (rule D3) |
+
+---
+
+## 13. DEPTH TOOLKIT — VOICES, MOTIFS & RULES
+
+> Depth is engineered, not improvised. Everything a writer needs to make a new entry,
+> area, or DLC *feel* like the same world lives here. New regions may **append** voices
+> and motifs (rule C2); they may never remove one.
+
+### 13.1 Narrative voices (genre registry)
+
+Every piece of written content uses **exactly one** of these voices. Lint checks
+membership (T-CANON6). The default codex voice is V0.
+
+| # | Voice | Source in-world | Grammar | Vocabulary | Example use |
+|---|-------|-----------------|---------|------------|-------------|
+| V0 | **Codex neutral** | the game's bestiary | third person, present ("The ash still falls") | plain, concrete nouns | LRE001–013 bodies |
+| V1 | **Choir liturgy** | hymns, sermons | second person, present, urgent ("You were chosen by it") | baptism, rapt, hymn, warm | LRE015; Cinderwatch flavor |
+| V2 | **Warden record** | rosters, after-action notes | past, passive, numbers over feelings ("Gate shut at the fourth bell") | watch, muster, account, counted | LRE014; Act 2 fragment |
+| V3 | **Hearthfall oral** | counting songs, sayings | simple present, rhythmic, rhyming optional | doors, ash, names | LRE016; hub flavor |
+| V4 | **Ilvara's marginalia** | the archmage's notes | first person, present, technical — may cut off mid-sentence | ward, radius, bleed | name-drops; DLC3 leaf |
+| V5 | **Boss intro** | the arena card | second person, short, 1–2 sentences, present | you / he / it | B01 intro (§7) |
+
+**Rule:** quoted fragments (kind `LoreFragment`, `Item`) take their source's voice;
+narrative summaries always use V0. `20` §6.3 style rule 1 is read with this registry.
+
+### 13.2 Motif registry (recurring images)
+
+Every area, boss, and Unique flavor text uses **≥ 1 motif** from this table — the
+cheap way to make 44 Core areas and 3 DLC regions read as one world.
+
+| Motif | Means | Must appear in | Must never appear in |
+|-------|-------|----------------|----------------------|
+| **Ash that never settles** | grief that will not finish | AR01 areas, Choir text | comfort scenes (Hearthfall warm rooms) |
+| **Closed gates** | duty vs. abandonment | AR03, Warden text, Rook's account | Choir sites — they burn their doors open |
+| **Rosters & names** | the dead counted | Bone Guard, Bound, Warden fragments | — |
+| **Unlit windows** | the world after | Hearthfall, any hub | Cinderwatch (always lit) |
+| **Humming wards** | energy without purpose | AR03, Storm Sirens | — |
+| **Held breath** | the unsaid | boss intros, area cards | — |
+
+A DLC region appends its own motif row (e.g. *draining water* for the Undercrypt) and
+must then use it at least twice.
+
+### 13.3 Depth rules
+
+| # | Rule | Meaning |
+|---|------|---------|
+| D1 | **Ambiguity over twist** | Contradictions (§3.4) resolve only through §9 threads — Core never delivers a "it was all X" reveal |
+| D2 | **Every villain has a true sentence** | An antagonist's belief must be partially correct (the Choir is right that the Veil was failing) |
+| D3 | **Secrets need an owner** | Every secret (§6.5) names how it surfaces and who resolves it — extends C6 to sub-surface depth |
+| D4 | **Scale intimacy** | Every epic fact (the Fall) needs one human echo: a counting song, a roster line, an unlit window |
+| D5 | **Silence is content** | Things left unexplained in Core (player's origin, the Warlord's voice) stay unexplained — depth ≠ answering everything |
+| D6 | **No edge-for-edge** | Bleakness comes from loss, duty and loyalty — never from gratuitous cruelty (tone: `01`, Grim Dawn × PoE) |
 
 ---
 
