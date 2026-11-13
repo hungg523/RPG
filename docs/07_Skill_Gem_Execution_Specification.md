@@ -33,6 +33,10 @@ This document specifies the skill gem execution system, including how active and
 | Active Gem | SKL### | Primary skill that executes |
 | Support Gem | SUP### | Modifies active skill behavior |
 
+> **In-world:** both gem types are **fallglass** — shards and lenses (canon:
+> `21_Narrative_Bible.md` §2.5). Tag compatibility (§3.2) is the fiction's physics,
+> not an arbitrary rule.
+
 ### 2.2 Gem Relationship
 
 ```

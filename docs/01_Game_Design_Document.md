@@ -145,6 +145,10 @@ No fixed class restrictions. Players build their character through:
 
 ### 5.1 Skill Gem System
 
+> **In-world origin:** skill and support gems are **fallglass** — shards and lenses of
+> ash-glass that trapped the planes' bleed when the Veil broke; attribute requirements
+> and Mana costs are the fiction of invoking them (`21_Narrative_Bible.md` §2.5).
+
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                        SKILL COMPOSITION                         │

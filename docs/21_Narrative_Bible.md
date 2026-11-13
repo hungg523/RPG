@@ -101,6 +101,60 @@ Each damage type has a home plane. This mapping is **canonical flavor** — the 
 > A reserved layer may be *referenced* by Core flavor (as above) but its rules, names,
 > and content belong to the drop that activates it.
 
+### 2.5 Why skills exist — fallglass & invocation
+
+**Before the Fall,** touching the planes was the privilege of a few: the Argent Synod
+trained for decades to part the Veil by ritual, and ordinary people could do nothing
+but pray to gods who had gone silent (§2.4). Power was bloodline, school, or nothing.
+
+**AF 0 changed the medium, not the rules.** When the Veil tore, three things happened
+at once:
+
+1. The Fall's heat fused the Reach's soil into glass across the impact flats.
+2. Through the fresh fractures, each plane began to bleed into the Near World.
+3. The cooling glass **drank** that bleed — and kept it.
+
+The result is **fallglass**: ordinary ash-glass that holds the pressure of the plane it
+soaked up as it set. Every piece remembers *one* plane — which is why the six damage
+types (rule C4) are also the six grammars of power: Fire from the Emberwake, Cold from
+the Still, Lightning from the Roar, Acid from the Blight, Chaos from the Deep (§2.2).
+
+**An active skill gem (`SKL###`, `07` §2.1) is a fallglass shard.** Held, worked, or
+spoken over, the shard presses its pattern into the wielder — that transfer is what
+fills `KnownSkills` (`04`): the shard teaches the hand. What it teaches depends on the
+plane it drank: a shard pulled from a lightning-struck ridge sings differently from one
+fished out of a drowned crypt.
+
+**A support gem (`SUP###`) is a lens.** Lenses form where the tear *folded* the glass
+instead of snapping it clean — they hold no pattern of their own, only a **bend**.
+Bound to a shard (the parent/child link of `07` §2.2), a lens bends how the pattern
+flows: wider, faster, harder, colder. That is also why a lens only fits grammars it can
+bend without shattering — the **tag compatibility rules** (`07` §3.2) are the physics of
+fallglass, not an arbitrary game rule.
+
+**Why anyone can do it (classless, D-I03):** the Fall left no schools and no masters —
+only material. A mind strong enough to hold a pattern (the attribute requirements of
+`01` §5.1) can invoke it; the body pays in **Mana**, and a cooldown is simply the
+pattern cooling in the flesh. There is no bloodline to inherit and no class to join:
+**the Fall democratized power by scattering it on the ground.**
+
+**Why gems are loot:** everything that walked through the Fall carries glass in it.
+The hollowed still hold fused ash in their empty shapes (M01); the Choir harvests
+**embers** — fallglass still molten, gathered warm before it sets clear (the
+ember-tithe, §11.1); the Wardens salvage what the army marched over. Killing for shards
+is not a game abstraction — it is how the Reach makes a living now.
+
+**Open-universe hook:** fallglass only forms where a plane bleeds through. Every new
+breach (§2.3) makes glass flavored by *its* plane — so a new region can introduce new
+active and support gems as **data only** (`05`/`07` schemas), with zero code and zero
+new systems. Six planes, six damage types, one material: canon can grow forever without
+breaking rule C4.
+
+> **Non-promises (rule C3):** lore may never mention item sockets, gems set into
+> equipment, or a seventh plane — the current systems carry gems on the character and
+> link supports to the shard directly (`04`, `07` §2.2). Adding item sockets would be a
+> `00` decision first, a story second.
+
 ---
 
 ## 3. HISTORY & CALENDAR
@@ -225,6 +279,8 @@ core content. Hook: who (or what) taught her the binding? (§9 T3 → DLC3).
 - Arrives AF 19 drawn by rumor and ruin; **classless, faction-unlocked** (D-I03).
 - Deliberately unexplained in Core: no prophecy, no chosen-one — the player is *the one
   person who keeps walking toward the ash instead of away*.
+- Carries fallglass like anyone in the Reach (§2.5); where their first shards came from
+  is never explained — a reserved hook, like everything else about them.
 - Reserved hook (any DLC may use, none must): the player crossed no Veil and carries no
   mark — which is exactly why resonance (and Choir attention) behaves oddly around them.
 
@@ -319,8 +375,14 @@ Draft in-game text — **word budgets per `20` §4.3**; each becomes an `LRE` en
 | LRE011 | Wardens | *The army that held the pass with the Warlord, scattered when the evacuation ended. What remains keeps the watch from the northern marches: rosters, maps, and the only complete account of the night the shard was bound. They will not fight you for the keep — but they will ask what you found there, and they will not like the answer.* (60 w) |
 | LRE012 | The Bound | *Not a people but a pattern: the Warlord, his garrison, and the wards that outlived them, all moving to the same broken orders. They do not eat, do not parley, do not rest. Something in the shard keeps them at their posts and calls it loyalty. When one falls, the others adjust the line — the defense of the pass continues, against nothing, forever.* (63 w) |
 
-> **Wave 0 scope:** these 12 entries (+ 6 Unique flavor texts, drafted with items in
+> **Wave 0 scope:** these 13 entries (+ 6 Unique flavor texts, drafted with items in
 > `14`) prove the pipeline end-to-end inside the slice (`20` §7 W0).
+
+### 8.5 Lore fragment — why skills exist (LRE013)
+
+| ID | Ref | Draft |
+|----|-----|-------|
+| LRE013 | fallglass (§2.5) | *When the Veil broke, its heat fused the Reach into glass — and the glass drank the planes as it cooled. Hold a shard to the light and the pattern it drank presses into your palm: that is an invocation. Fold a lens across it, and the pattern bends. No school teaches this. The Fall left no masters, only material. The Choir calls it scripture. The Wardens call it salvage. You have not decided.* (73 w) |
 
 ---
 
@@ -339,6 +401,7 @@ Every open thread has a **seed location** and an **owning drop** (rule C6).
 | T7 | The Far Shore — why didn't the fall's dead cross? | M01 bestiary implication | future afterlife DLC (unassigned) | reserved |
 | T8 | The Old Kingdom's fall — what ended it before the Fall? | AR02 history silence (gap G2) | future "king's tomb" arc (unassigned) | reserved |
 | T9 | Resonance Sites: are the breaches *healing* or *widening*? | Endgame framing (§7) | Core endgame text; may be claimed by any DLC | open, owned |
+| T10 | Who first learned to read a shard's pattern — and what did the Argent Synod find when they did? | fallglass canon (§2.5); Synod name-drops | **DLC 3 — The Ember Gospel** (the motherhouse is where fallglass was first worked) | reserved |
 
 ---
 
@@ -390,11 +453,15 @@ Every open thread has a **seed location** and an **owning drop** (rule C6).
 | **the Veil** | Barrier between the Near World and the planes |
 | **breach** | A fracture of the Veil where a plane bleeds through; the universal DLC carrier |
 | **resonance / Resonance Site** | The Keep's shard echoing with a breach; the endgame loop's fiction |
-| **the shard** | Emberwake fragment bound in the Warlord's chest (AF 0) |
+| **the shard** | Emberwake fragment bound in the Warlord's chest (AF 0) — *not* a fallglass shard |
 | **hollowed / Thrall** | A body emptied by the Fall's residue and animated without will |
 | **ember-tithe** | The Choir's harvest of Fallout embers for the second baptism |
 | **the crossing** | Passing to the Far Shore; the fall's dead never completed it |
 | **the Bound** | The Warlord's garrison-pattern moving on broken orders |
+| **fallglass** | Ash fused by the Fall that trapped a plane's bleed as it cooled — the substance of skill (`SKL`) and support (`SUP`) gems (§2.5) |
+| **ember** | fallglass still molten, gathered before it sets clear — the object of the Choir's ember-tithe |
+| **invocation** | the pattern a fallglass shard presses into its wielder; what systems call a "skill" (§2.5) |
+| **lens** | a support gem: fallglass folded at the tear — bends a shard's flow, adds no pattern of its own |
 | **AF** | After Fall — the calendar; present is AF 19 |
 
 ### 11.2 Naming grammar
