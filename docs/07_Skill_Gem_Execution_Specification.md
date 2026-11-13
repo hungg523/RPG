@@ -1,0 +1,771 @@
+# SKILL GEM EXECUTION SPECIFICATION
+## Next-Generation ARPG Framework
+
+---
+
+## TABLE OF CONTENTS
+
+1. [Overview](#1-overview)
+2. [Skill Gem System](#2-skill-gem-system)
+3. [Active Skills](#3-active-skills)
+4. [Support Gems](#4-support-gems)
+5. [Skill Composition](#5-skill-composition)
+6. [Execution Graph](#6-execution-graph)
+7. [Targeting & Delivery](#7-targeting--delivery)
+8. [Resource & Cooldown Management](#8-resource--cooldown-management)
+9. [Trigger/Proc System](#9-triggerproc-system)
+10. [Example Execution Flow](#10-example-execution-flow)
+
+---
+
+## 1. OVERVIEW
+
+This document specifies the skill gem execution system, including how active and support gems work together to create composite skills. The system is designed to be data-driven, allowing content creators to define skill interactions without code changes.
+
+---
+
+## 2. SKILL GEM SYSTEM
+
+### 2.1 Gem Types
+
+| Gem Type | ID Format | Description |
+|----------|-----------|-------------|
+| Active Gem | SKL### | Primary skill that executes |
+| Support Gem | SUP### | Modifies active skill behavior |
+
+### 2.2 Gem Relationship
+
+```
+Active Gem (Parent)
+├── Support Gem 1 (Child)
+├── Support Gem 2 (Child)
+└── Support Gem 3 (Child)
+```
+
+**Rule:** An active skill can have 0+ support gems linked.
+
+---
+
+## 3. ACTIVE SKILLS
+
+### 3.1 Active Skill Structure
+
+```
+Active Skill
+├── ID (e.g., SKL001)
+├── Name
+├── Tags (Fire, Cold, Lightning, etc.)
+├── Base Damage
+├── Damage Type
+├── Resource Cost
+├── Cooldown
+├── Targeting Type
+├── Effects
+└── Supported Modifier Categories
+```
+
+### 3.2 Skill Tags
+
+Skills have tags that determine:
+- **Filtering:** Which supports can apply
+- **Compatibility:** Which supports are compatible
+- **Damage Type:** Fire, Cold, Lightning, etc.
+
+**Allowed Tags:**
+- Element: Fire, Cold, Lightning, Acid, Chaos, Physical
+- Target: Single Target, Area, Projectile, AoE
+- Effect: DoT, Stun, Slow, Freeze, Summon
+- Type: Attack, Spell
+
+### 3.3 Example Active Skill
+
+```json
+{
+  "id": "SKL001",
+  "name": "Fireball",
+  "tags": ["Fire", "Single Target", "Projectile"],
+  "baseDamage": 50,
+  "damageType": "Fire",
+  "resourceCost": 10,
+  "cooldown": 2.0,
+  "targeting": "SingleTarget",
+  "effects": [
+    {
+      "type": "DoT",
+      "value": 10,
+      "duration": 5.0
+    }
+  ]
+}
+```
+
+---
+
+## 4. SUPPORT GEMS
+
+### 4.1 Support Gem Structure
+
+```
+Support Gem
+├── ID (e.g., SUP001)
+├── Name
+├── Required Tags (must match active skill)
+├── Excluded Tags (prevents application)
+├── Modifiers (applied when linked)
+└── Execution Behavior (when to apply)
+```
+
+### 4.2 Tag Compatibility Rules
+
+**Required Tags:** All required tags must match the active skill's tags.
+
+**Excluded Tags:** If the active skill has any excluded tags, the support cannot apply.
+
+**Example:**
+
+```json
+{
+  "id": "SUP002",
+  "name": "Increased Fire Damage",
+  "requiredTags": ["Fire"],
+  "excludedTags": [],
+  "modifiers": [
+    {
+      "id": "MOD_SUP002_001",
+      "type": "DamageMultiplier",
+      "value": 0.5,
+      "increased": true
+    }
+  ]
+}
+```
+
+**Application:** This support applies to Fire skills (has "Fire" tag) and does not exclude any tags.
+
+### 4.3 Support Modifier Types
+
+| Modifier Type | Description | Example |
+|---------------|-------------|---------|
+| DamageMultiplier | Multiplies damage | +50% Fire Damage |
+| DamageAdded | Adds flat damage | +20 Fire Damage |
+| Resistance | Changes resistance | +10% Fire Resistance |
+| CriticalMultiplier | Increases crit damage | +25% Critical Multiplier |
+| CriticalChance | Increases crit chance | +5% Critical Chance |
+| ResourceCost | Reduces resource cost | -10% Mana Cost |
+| CooldownReduction | Reduces cooldown | -15% Cooldown |
+| Increased | "More X" modifier | +20% More Damage |
+| Reduced | "Less X" modifier | -10% Less Cooldown |
+
+### 4.4 Example Support Gems
+
+```json
+// Increased Damage
+{
+  "id": "SUP001",
+  "name": "Increased Damage",
+  "requiredTags": ["All"],
+  "excludedTags": [],
+  "modifiers": [
+    {
+      "id": "MOD_SUP001_001",
+      "type": "DamageMultiplier",
+      "value": 0.2,
+      "increased": true
+    }
+  ]
+}
+
+// Element-Specific Damage
+{
+  "id": "SUP002",
+  "name": "Increased Fire Damage",
+  "requiredTags": ["Fire"],
+  "excludedTags": [],
+  "modifiers": [
+    {
+      "id": "MOD_SUP002_001",
+      "type": "DamageMultiplier",
+      "value": 0.5,
+      "increased": true
+    }
+  ]
+}
+
+// Critical Chance
+{
+  "id": "SUP008",
+  "name": "Critical Chance",
+  "requiredTags": ["All"],
+  "excludedTags": [],
+  "modifiers": [
+    {
+      "id": "MOD_SUP008_001",
+      "type": "CriticalChance",
+      "value": 0.05,
+      "increased": true
+    }
+  ]
+}
+```
+
+---
+
+## 5. SKILL COMPOSITION
+
+### 5.1 Composition Rules
+
+**Rule 1:** Support gems must match active skill tags.
+
+**Rule 2:** Support gems are applied in order (by priority or insertion order).
+
+**Rule 3:** Modifiers from all supports are combined and applied.
+
+### 5.2 Composition Example
+
+```
+Active Skill: Fireball (SKL001)
+  Tags: [Fire, Single Target, Projectile]
+
+Linked Supports:
+  1. Increased Damage (SUP001)
+     - Required: [All] ✓
+     - Excluded: [] ✓
+     - Modifiers: [+20% Damage]
+  
+  2. Increased Fire Damage (SUP002)
+     - Required: [Fire] ✓
+     - Excluded: [] ✓
+     - Modifiers: [+50% Fire Damage]
+  
+  3. Critical Chance (SUP008)
+     - Required: [All] ✓
+     - Excluded: [] ✓
+     - Modifiers: [+5% Critical Chance]
+
+Resulting Skill:
+  Base: Fireball
+  Modifiers Applied:
+    - +20% Damage
+    - +50% Fire Damage
+    - +5% Critical Chance
+```
+
+### 5.3 Compatibility Check Algorithm
+
+```csharp
+public bool CheckCompatibility(
+    SkillData activeSkill,
+    SupportData supportData)
+{
+    // Check required tags
+    foreach (var requiredTag in supportData.RequiredTags)
+    {
+        if (!activeSkill.Tags.Contains(requiredTag))
+        {
+            return false;
+        }
+    }
+    
+    // Check excluded tags
+    foreach (var excludedTag in supportData.ExcludedTags)
+    {
+        if (activeSkill.Tags.Contains(excludedTag))
+        {
+            return false;
+        }
+    }
+    
+    return true;
+}
+```
+
+---
+
+## 6. EXECUTION GRAPH
+
+### 6.1 Execution Flow
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    SKILL EXECUTION GRAPH                     │
+├─────────────────────────────────────────────────────────────┤
+│                                                              │
+│  1.  Skill Cast Request                                      │
+│     │                                                        │
+│     ▼                                                        │
+│  2.  Check Resource Availability                             │
+│     │                                                        │
+│     ▼                                                        │
+│  3.  Check Cooldown                                         │
+│     │                                                        │
+│     ▼                                                        │
+│  4.  Load Skill Data + Support Data                         │
+│     │                                                        │
+│     ▼                                                        │
+│  5.  Validate Compatibility                                  │
+│     │                                                        │
+│     ▼                                                        │
+│  6.  Apply Support Modifiers to Stats                       │
+│     │                                                        │
+│     ▼                                                        │
+│  7.  Execute Skill (cast projectile, apply effects)         │
+│     │                                                        │
+│     ▼                                                        │
+│  8.  Handle Targeting (find targets, calculate AoE)         │
+│     │                                                        │
+│     ▼                                                        │
+│  9.  Calculate Damage                                       │
+│     │                                                        │
+│     ▼                                                        │
+│ 10.  Apply Damage to Targets                                 │
+│     │                                                        │
+│     ▼                                                        │
+│ 11.  Trigger OnHit Events                                    │
+│     │                                                        │
+│     ▼                                                        │
+│ 12.  Trigger OnCritical Events (if applicable)              │
+│     │                                                        │
+│     ▼                                                        │
+│ 13.  Apply DoT Effects                                       │
+│     │                                                        │
+│     ▼                                                        │
+│ 14.  Start Cooldown                                          │
+│     │                                                        │
+│     ▼                                                        │
+│ 15.  Return SkillResult                                      │
+│                                                              │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### 6.2 Execution State Machine
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    SKILL STATE MACHINE                       │
+├─────────────────────────────────────────────────────────────┤
+│                                                              │
+│  READY ──[Cast]──▶ CHARGING ──[Cast Complete]──▶ EXECUTING │
+│    │                   │                              │      │
+│    │                  └──────[Cancel]────────────────┘      │
+│    │                                                          │
+│    └──────────[Cooldown]───────────────────────────────────┘ │
+│                                                               │
+│  EXECUTING ──[Complete]──▶ COOLDOWN ──[Cooldown Expired]──▶ READY
+│                                                               │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 7. TARGETING & DELIVERY
+
+### 7.1 Targeting Types
+
+| Type | Description | Target Selection |
+|------|-------------|------------------|
+| Single Target | Hits one enemy | Closest, furthest, random |
+| Area | Hits all in radius | All enemies within AoE |
+| Projectile | Travels to target | Single target, travels |
+| AoE Circle | Circular area damage | All in circle |
+| Line | Linear area damage | All in line path |
+| Cone | Conical area damage | All in cone area |
+
+### 7.2 Target Selection Rules
+
+**Single Target:**
+- Closest: Sort by distance, pick first
+- Furthest: Sort by distance, pick last
+- Random: Random selection
+
+**Area Damage:**
+- Calculate distance from skill origin
+- Include all targets within AoE radius
+- Apply damage to all included targets
+
+### 7.3 Example Targeting
+
+```csharp
+public List<ICombatant> GetTargets(
+    ICombatant caster,
+    ICombatant primaryTarget,
+    float areaRadius)
+{
+    var targets = new List<ICombatant>();
+    
+    // Add primary target
+    targets.Add(primaryTarget);
+    
+    // Find additional targets in AoE
+    foreach (var enemy in World.GetNearbyEnemies(caster.Position, areaRadius))
+    {
+        if (enemy != primaryTarget && !targets.Contains(enemy))
+        {
+            targets.Add(enemy);
+        }
+    }
+    
+    return targets;
+}
+```
+
+---
+
+## 8. RESOURCE & COOLDOWN MANAGEMENT
+
+### 8.1 Resource Types
+
+| Type | Symbol | Max Value | Source |
+|------|--------|-----------|--------|
+| Mana | ⚡ | Configurable | Equipment, passives |
+| Energy | 🔋 | 100 | Equipment, passives |
+| Life | ❤️ | Configurable | Equipment, passives |
+
+### 8.2 Resource Cost Calculation
+
+```
+Effective Cost = Base Cost × (1 - ResourceCostReduction)
+```
+
+**Example:**
+- Base Cost: 10 Mana
+- Mana Cost Reduction: 20%
+- Effective Cost: 10 × (1 - 0.20) = 8 Mana
+
+### 8.3 Cooldown Management
+
+```csharp
+public class CooldownManager
+{
+    private readonly Dictionary<string, DateTime> _cooldowns = new();
+    
+    public bool CanCast(string skillId)
+    {
+        if (!_cooldowns.ContainsKey(skillId))
+        {
+            return true;
+        }
+        
+        var now = DateTime.UtcNow;
+        var cooldownEnd = _cooldowns[skillId];
+        
+        return now >= cooldownEnd;
+    }
+    
+    public void ApplyCooldown(string skillId, float durationSeconds)
+    {
+        _cooldowns[skillId] = DateTime.UtcNow + TimeSpan.FromSeconds(durationSeconds);
+    }
+    
+    public float GetCooldownRemaining(string skillId)
+    {
+        if (!_cooldowns.ContainsKey(skillId))
+        {
+            return 0;
+        }
+        
+        var now = DateTime.UtcNow;
+        var cooldownEnd = _cooldowns[skillId];
+        
+        if (now >= cooldownEnd)
+        {
+            return 0;
+        }
+        
+        return (cooldownEnd - now).TotalSeconds;
+    }
+}
+```
+
+### 8.4 Cooldown Reduction
+
+```
+Effective Cooldown = Base Cooldown × (1 - CooldownReduction)
+
+Example:
+- Base Cooldown: 2.0s
+- Cooldown Reduction: 30%
+- Effective Cooldown: 2.0 × (1 - 0.30) = 1.4s
+```
+
+---
+
+## 9. TRIGGER/PROC SYSTEM
+
+### 9.1 Trigger Types
+
+| Trigger | Description | Example |
+|---------|-------------|---------|
+| OnHit | Activated on successful hit | "On Hit: Apply Poison" |
+| OnCritical | Activated on critical hit | "On Critical: Heal 10%" |
+| OnKill | Activated on enemy death | "On Kill: Gain 5 Energy" |
+| OnDamageTaken | Activated when enemy takes damage | "On Damage Taken: Apply Bleed" |
+| OnStart | Activated when effect starts | "On Start: Gain 100% More Damage" |
+| OnEnd | Activated when effect ends | "On End: Gain 50 Energy" |
+
+### 9.2 Trigger Definition
+
+```json
+{
+  "id": "TRG_SKL001_001",
+  "triggerType": "OnHit",
+  "effects": [
+    {
+      "type": "DoT",
+      "value": 15,
+      "duration": 5.0,
+      "doTType": "Poison"
+    }
+  ]
+}
+```
+
+### 9.3 Trigger Execution Order
+
+**Order per hit:**
+
+```
+1. OnHit triggers
+2. OnCritical triggers (if critical)
+3. OnKill triggers (if enemy died)
+4. OnDamageTaken triggers (if applicable)
+```
+
+### 9.4 Trigger Example
+
+```csharp
+public class TriggerSystem
+{
+    private readonly Dictionary<string, List<TriggerEffect>> _triggers = new();
+    
+    public void OnHit(ICombatant attacker, ICombatant defender, float damage)
+    {
+        var triggers = GetTriggers(attacker, "OnHit");
+        
+        foreach (var trigger in triggers)
+        {
+            ApplyEffects(defender, trigger.Effects);
+        }
+    }
+    
+    public void OnCritical(ICombatant attacker, ICombatant defender, float damage)
+    {
+        var triggers = GetTriggers(attacker, "OnCritical");
+        
+        foreach (var trigger in triggers)
+        {
+            ApplyEffects(defender, trigger.Effects);
+        }
+    }
+    
+    public void OnKill(ICombatant killer, ICombatant victim)
+    {
+        var triggers = GetTriggers(killer, "OnKill");
+        
+        foreach (var trigger in triggers)
+        {
+            ApplyEffects(victim, trigger.Effects);
+        }
+    }
+}
+```
+
+---
+
+## 10. EXAMPLE EXECUTION FLOW
+
+### 10.1 Complete Execution Example
+
+```
+Scenario:
+- Character casts Fireball (SKL001)
+- Linked supports: Increased Damage (SUP001), Increased Fire Damage (SUP002)
+- Target: Goblin with +25% Fire Resistance
+- Character has: 10% Critical Chance, 2.5x Critical Multiplier
+
+Execution:
+
+1. Cast Request
+   - Character requests to cast SKL001
+
+2. Resource Check
+   - Mana: 200/200
+   - Cost: 10 Mana ✓
+
+3. Cooldown Check
+   - SKL001 cooldown: 0s ✓
+
+4. Load Data
+   - Active: Fireball (base 50 Fire, 10 DoT)
+   - Support 1: +20% Damage
+   - Support 2: +50% Fire Damage
+
+5. Compatibility Check
+   - Fireball has [Fire] tag
+   - SUP001 requires [All] ✓
+   - SUP002 requires [Fire] ✓
+
+6. Apply Modifiers
+   - Base Damage: 50
+   - After SUP001: 50 × 1.20 = 60
+   - After SUP002: 60 × 1.50 = 90
+   - DoT: 10 (unchanged)
+
+7. Execute Skill
+   - Fireball projectile travels to target
+   - Hits Goblin
+
+8. Calculate Damage
+   - Base: 90 Fire
+   - Resistance: +25% Fire
+   - Damage Taken: 90 × (100/125) = 72
+
+9. Critical Check
+   - Roll: 12 (less than 10%? No)
+   - Not critical
+
+10. Apply Damage
+    - Goblin takes 72 Fire Damage
+    - Goblin Health: 100 → 28
+
+11. Trigger OnHit
+    - Trigger: "On Hit: Apply Poison"
+    - Apply Poison DoT: 15 damage over 5s
+
+12. Start Cooldown
+    - SKL001 cooldown: 2.0s
+
+13. Return Result
+    - Damage: 72
+    - Affected: [Goblin]
+    - Success: true
+```
+
+### 10.2 Skill Result Structure
+
+```csharp
+public class SkillResult
+{
+    public Guid SkillId { get; set; }
+    public string SkillName { get; set; }
+    public float DamageDealt { get; set; }
+    public List<ICombatant> AffectedTargets { get; set; }
+    public List<StatusEffect> AppliedEffects { get; set; }
+    public bool Success { get; set; }
+    public string FailureReason { get; set; }
+    public float ResourceCost { get; set; }
+    public float CooldownRemaining { get; set; }
+}
+```
+
+---
+
+## 11. SPECIAL MECHANICS
+
+### 11.1 Multihit Skills
+
+Some skills hit multiple times:
+
+```json
+{
+  "id": "SKL003",
+  "name": "Lightning Bolt",
+  "tags": ["Lightning", "Single Target", "Projectile"],
+  "baseDamage": 40,
+  "multihitCount": 3,
+  "multihitInterval": 0.3
+}
+```
+
+### 11.2 Summoned Skills
+
+Some skills create summoned entities:
+
+```json
+{
+  "id": "SKL010",
+  "name": "Energy Vortex",
+  "tags": ["Chaos", "Summon"],
+  "baseDamage": 0,
+  "summonId": "SUM_VORTEX",
+  "summonDuration": 30.0
+}
+```
+
+### 11.3 Area Damage Skills
+
+```json
+{
+  "id": "SKL005",
+  "name": "Emberfall",
+  "tags": ["Fire", "Area", "DoT"],
+  "baseDamage": 20,
+  "targeting": "AoECircle",
+  "areaRadius": 3.0,
+  "doTDamage": 10,
+  "doTDuration": 5.0
+}
+```
+
+---
+
+## 12. PERFORMANCE CONSIDERATIONS
+
+### 12.1 Optimization Strategies
+
+1. **Cache loaded skill data** to avoid repeated JSON parsing
+2. **Pre-calculate compatibility** at load time
+3. **Use object pooling** for skill effects
+4. **Batch AoE damage** calculations
+5. **Limit trigger depth** to prevent stack overflow
+
+### 12.2 Skill Cache
+
+```csharp
+public class SkillCache
+{
+    private readonly Dictionary<string, SkillData> _cache = new();
+    
+    public SkillData GetSkill(string skillId)
+    {
+        if (_cache.TryGetValue(skillId, out var skill))
+        {
+            return skill;
+        }
+        
+        // Load from content
+        var loaded = LoadSkill(skillId);
+        _cache[skillId] = loaded;
+        return loaded;
+    }
+    
+    public void Clear()
+    {
+        _cache.Clear();
+    }
+}
+```
+
+---
+
+## APPENDIX A: SUPPORT REFERENCE
+
+### A.1 All Available Supports
+
+| ID | Name | Required Tags | Effect |
+|----|------|---------------|--------|
+| SUP001 | Increased Damage | All | +20% Damage |
+| SUP002 | Fire Damage | Fire | +50% Fire Damage |
+| SUP003 | Cold Damage | Cold | +50% Cold Damage |
+| SUP004 | Lightning Damage | Lightning | +50% Lightning Damage |
+| SUP005 | Acid Damage | Acid | +50% Acid Damage |
+| SUP006 | Chaos Damage | Chaos | +50% Chaos Damage |
+| SUP007 | Critical Multiplier | All | +25% Critical Multiplier |
+| SUP008 | Critical Chance | All | +5% Critical Chance |
+| SUP009 | Cooldown Reduction | All | -10% Cooldown |
+| SUP010 | Reduced Resource Cost | All | -10% Resource Cost |
+| SUP011 | Increased AoE | Area | +30% Area of Effect |
+| SUP012 | Reduced Enemy Resistance | All | -10% Enemy Resistance |
+
+---
+
+*Document maintained by development team. Last updated: 2026-01-01*
