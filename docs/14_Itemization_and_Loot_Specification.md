@@ -50,6 +50,72 @@ Item = Base Type + Rarity + Rolled Affixes (+ Unique effects)
 | **Unique items** | named items; **unique effects replace all rolled affixes** (D-I01) |
 | ~~Fossils~~ | removed from slice — `01` §6.1 listed "Fossils" with no mechanic anywhere; crafting materials are post-slice (`8`) |
 
+### 1.3 Weapon type mechanics
+
+Every weapon base belongs to a **weapon class** that decides *how* it attacks, not just
+*how hard*. Weapon class is fixed by the base type (`18` §3.3 `itemClass`) and never rolled.
+
+| Class | Slots | Hands | Base dmg range (ilvl 1 → 80) | Attack speed (aps) | Range | Implicit (example) | Special rule |
+|-------|-------|-------|------------------------------|--------------------|-------|--------------------|--------------|
+| **Wand** | MainHand | 1H | 3 – 45 | 1.4 | 8 m (ranged) | +10 % SpellSpeed | **Spell-only**: basic attack casts the skill in RMB; no melee swing |
+| **Staff** | MainHand | 2H | 12 – 90 | 0.95 | 8 m (ranged) | +1 socket (slice: implicit = +8 % Area) | 2H: occupies OffHand; +1 support socket vs Wand |
+| **Sword** | MainHand | 1H | 8 – 65 | 1.2 | 2.5 m (melee) | +5 % AttackSpeed | baseline melee; can pair with shield |
+| **Dagger** | MainHand | 1H | 5 – 50 | 1.55 | 2.5 m (melee) | +8 % CriticalChance | fast, crit-oriented; can pair with shield |
+| **Bow** | MainHand | 2H | 10 – 75 | 1.1 | 12 m (projectile) | +10 % Accuracy | 2H: occupies OffHand; requires Quiver in OffHand? **No** — quiver is optional bonus (`§5.2`) |
+| **Shield** | OffHand | 1H | — | — | — | +15 BlockChance, +10 BlockEffectiveness | grants Block only; no damage |
+
+**Rules**
+
+1. **Melee vs ranged** is a property of the class (`melee` / `ranged`), consumed by the
+   targeting system (`07` §2) and by AI (`15` §5.1 `minRange/maxRange`).
+2. **Attack speed** is the base aps; `AttackSpeed` modifiers from `11` §1 stack on top:
+   `finalAps = baseAps × (1 + ΣInc) × Π(1 + More)`.
+3. **Damage range**: each swing rolls uniform `U(min, max)` as Base Damage entering the
+   `11` §2 pipeline. ilvl scaling is authored per base (`+X per ilvl` linear curve).
+4. **Two-handed** weapons set `hands: "TwoHand"` — enforced by `§5.2`; they trade the
+   shield (and its Block) for base damage.
+5. **Quiver** is its own slot (`Quiver`), never a weapon; bows work without one, quivers
+   add flat/bow-tagged mods only. (Content note: slice ships 2 quiver bases — `§7`.)
+6. **Class fantasy without classes**: no weapon is gated by class (`D-I03`); a low-INT
+   character simply cannot meet a Staff's INT requirement — attributes are the only gate.
+7. **Skill-weapon synergy** is data, not code: a skill tagged `Attack` scales off the
+   equipped weapon's damage; a skill tagged `Spell` ignores weapon damage entirely and
+   uses its own `baseDamage` (Wand/Staff implicit SpellSpeed still helps it).
+
+### 1.4 Item modifier scope: local vs global
+
+Every modifier on an item resolves to one of two scopes. The scope is declared by the
+affix/base definition (`scope` field, default `Global`) — it is **never inferred from
+position**.
+
+| Scope | Meaning | Applies to | Examples |
+|-------|---------|------------|----------|
+| **Local** | modifies **this item's own stats** before they leave the item | the item's `Damage`, `AttackSpeed`, accuracy, armor-like implicit stats | "+12 Physical Damage" on a sword, "+20 % Attack Speed" on a bow |
+| **Global** | modifies the **character's stat pool** while the item is equipped | character stats: resists, Life, crit, block, EHP contributors | "+30 Fire Resistance", "+40 Maximum Life" |
+
+**Resolution rules**
+
+```
+1. Equip item
+2. Local mods apply FIRST, inside the item:
+     itemDamage  = roll(min,max) + Σ local Added
+     itemAps     = baseAps × local Increased/More factors
+3. The finished item values enter the character's stat aggregation
+4. Global mods from all equipped items sum into the additive group (11 §1.3),
+   then More/Less multiply individually
+5. Derived stats (DPS, EHP, block) recomputed once per equip change — never per tick
+```
+
+- **Display rule:** tooltips show local mods *on the item's own numbers* (damage range
+  and aps update live in the tooltip) and global mods as flat character additions
+  (`17` §7 diff column uses the same split).
+- **Anti-abuse:** a local mod can never be double-counted — the generator tags each
+  affix `scope` at authoring time, and validation (`18` §4.2) rejects any `DamageAdded`
+  affix without a scope.
+- **Slice scope list (closed set):** `Local = { DamageAdded, AttackSpeed, SpellSpeed,
+  Accuracy, weapon implicit stats }`; everything else is `Global`. No other scope kinds
+  (e.g. "party-wide") exist in the slice.
+
 ---
 
 ## 2. RARITY & AFFIX RULES **[D-I01]**

@@ -306,7 +306,7 @@ public enum Rarity
 public enum ItemSlot
 {
     MainHand, OffHand, Helm, Chest, Gloves, Boots,
-    Amulet, RingLeft, RingRight, Quiver, Boots
+    Amulet, RingLeft, RingRight, Quiver
 }
 
 public class ItemAffix
@@ -335,8 +335,9 @@ public class Character : ICharacter
     
     // Progression
     public int Level { get; set; }
-    public int Experience { get; set; }
-    public int NextLevelExperience { get; set; }
+    public int MaxLevel { get; set; } = 80;                           // D-P01
+    public long Experience { get; set; }                              // cumulative total, 12 §1.2
+    public int NextLevelExperience => (int)Math.Round(100 * Math.Pow(Level, 1.8)); // D-P07
     public float ExperienceProgress => Experience / (float)NextLevelExperience;
     
     // Attributes
@@ -345,10 +346,12 @@ public class Character : ICharacter
     // Passives
     public PassiveTree PassiveTree { get; set; }
     public List<PassiveNode> ActivePassives { get; set; }
-    public int PassivePointsAvailable => (Level - 1) + SpecializationPoints;
+    public int PassivePointsSpent { get; set; }
+    public int PassivePointsEarned => (Level + 1) / 2;                 // ceil(Level/2), see 12 §4.1 [D-P02]
+    public int PassivePointsAvailable => PassivePointsEarned - PassivePointsSpent;
     
     // Specialization
-    public int SpecializationPoints { get; set; }
+    public int SpecializationPoints { get; set; }                      // +1 per level after 10, see 12 §5 [D-P04]
     public List<SpecializationPoint> ActiveSpecializations { get; set; }
     
     // Skills
@@ -365,18 +368,25 @@ public class Character : ICharacter
     public void LevelUp()
     {
         Level++;
-        PassivePointsAvailable++;
-        SpecializationPoints++;
-        // Apply level bonus
+        // Passive points are derived from Level (PassivePointsEarned) — never incremented here.
+        if (Level > 10) SpecializationPoints++;                        // 12 §5 [D-P04]
+        // Apply level bonus: +4 Life, +2 Mana, +3 attribute points — see 12 §2 [D-P06]
     }
     
-    public void GainExperience(int amount)
+    public void GainExperience(long amount)
     {
         Experience += amount;
-        if (Experience >= NextLevelExperience)
+        while (Level < MaxLevel && Experience >= CumulativeXPFor(Level + 1))
         {
-            LevelUp();
+            LevelUp();                                                 // handles multi-level-ups per call
         }
+    }
+
+    private long CumulativeXPFor(int level)
+    {
+        long total = 0;
+        for (int l = 1; l < level; l++) total += (long)Math.Round(100 * Math.Pow(l, 1.8));
+        return total;
     }
 }
 
@@ -481,6 +491,7 @@ public struct StatCollection : IStatCollection
 {
     // Base stats
     public float Health { get; set; }
+    public float EnergyShield { get; set; }                           // defensive buffer, D-P08/D-T06
     public float Mana { get; set; }
     public float Strength { get; set; }
     public float Dexterity { get; set; }
@@ -501,7 +512,7 @@ public struct StatCollection : IStatCollection
     public float ChaosResistance { get; set; }
     
     // Derived
-    public float EHP => Health * (1 + Mana * 0.5f);
+    public float EHP => Health + EnergyShield;                         // D-T06 (was Health*(1+Mana*0.5) — wrong)
     public float DPS => Damage * AttackSpeed;
     
     // Copy constructor
@@ -671,7 +682,7 @@ public enum ModifierType
 public abstract class DomainEvent
 {
     public Guid EventId { get; } = Guid.NewGuid();
-    public DateTime OccurredAt { get; } = DateTime.UtcNow;
+    public double OccurredAtGameTime { get; }   // game clock seconds (D-T03) [X16-adjacent fix]
 }
 
 // Combat Events

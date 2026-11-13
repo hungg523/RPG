@@ -93,7 +93,8 @@ All content must pass JSON Schema validation before being loaded into the runtim
           "Fire", "Cold", "Lightning", "Acid", "Chaos",
           "Physical", "Poison", "Bleed", "Burn",
           "Single Target", "Area", "Projectile", "AoE", "DoT",
-          "Summon", "Stun", "Slow", "Freeze"
+          "Summon", "Stun", "Slow", "Freeze",
+          "Attack", "Spell"
         ]
       },
       "minItems": 1,
@@ -172,6 +173,29 @@ All content must pass JSON Schema validation before being loaded into the runtim
       "default": 1,
       "description": "Area of effect radius (for Area/AoE targets)"
     },
+    "multihitCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "default": 1,
+      "description": "Hits per cast (07 §11.1) [X09]"
+    },
+    "multihitInterval": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0,
+      "description": "Seconds between multihit ticks, game clock (07 §11.1) [X09]"
+    },
+    "summonId": {
+      "type": "string",
+      "pattern": "^MON[0-9]{3}$",
+      "description": "Monster spawned by Summon effects (07 §11.2) [X09]"
+    },
+    "summonDuration": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Seconds the summon lives, game clock (07 §11.2) [X09]"
+    },
     "effects": {
       "type": "array",
       "items": {
@@ -192,31 +216,38 @@ All content must pass JSON Schema validation before being loaded into the runtim
   },
   "definitions": {
     "SkillEffect": {
+      "$comment": "Aligned with the Effect sub-schema of 18 §3.1 (was type/value — incompatible)",
       "type": "object",
-      "required": ["type", "value"],
+      "required": ["kind"],
       "properties": {
-        "type": {
+        "kind": {
           "type": "string",
           "enum": [
-            "Damage", "Heal", "Buff", "Debuff", "DoT", "Stun", "Slow", "Freeze"
+            "Damage", "ApplyStatus", "RemoveStatus", "Heal", "GrantResource",
+            "Summon", "Move", "ModifyStat", "PlayFeedback"
           ]
         },
-        "value": {
-          "type": "number",
-          "description": "Effect value"
+        "target": {
+          "type": "string",
+          "enum": ["Self", "EventTarget", "Area"]
         },
+        "statusId": {
+          "type": "string",
+          "pattern": "^STE[0-9]{3}$",
+          "description": "StatusEffect reference (18 §3.2)"
+        },
+        "damageType": {
+          "type": "string",
+          "enum": ["Physical", "Fire", "Cold", "Lightning", "Acid", "Chaos"]
+        },
+        "amount": { "type": "number" },
         "duration": {
           "type": "number",
           "minimum": 0,
           "description": "Duration in seconds (0 = instant)"
         },
-        "parameters": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Additional parameters as strings"
-        }
+        "monsterId": { "type": "string", "pattern": "^MON[0-9]{3}$" },
+        "count": { "type": "integer", "minimum": 1, "maximum": 10 }
       }
     }
   }
@@ -242,10 +273,10 @@ All content must pass JSON Schema validation before being loaded into the runtim
   "areaOfEffect": 1,
   "effects": [
     {
-      "type": "DoT",
-      "value": 10,
-      "duration": 5.0,
-      "parameters": ["Burning"]
+      "kind": "ApplyStatus",
+      "statusId": "STE_BURN_01",
+      "target": "EventTarget",
+      "duration": 5.0
     }
   ],
   "supportedModifiers": ["Damage", "ResourceCost", "Cooldown"]
@@ -326,26 +357,29 @@ All content must pass JSON Schema validation before being loaded into the runtim
             "ResistancePenetration", "CriticalMultiplier", "CriticalChance",
             "AttackSpeed", "SpellSpeed", "Health", "Mana",
             "Strength", "Dexterity", "Intelligence", "ResourceCost",
-            "CooldownReduction", "Increased", "Reduced"
-          ]
+            "CooldownReduction", "DamageOverTime", "DamageOverTimeMultiplier"
+          ],
+          "$comment": "Fixed X10: 'Increased'/'Reduced' removed as types — they are modes now (D-C03); DoT types per D-C19/D-C20"
         },
         "value": {
           "type": "number",
           "description": "Modifier value (use percentage for multipliers)"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["Added", "Increased", "Reduced", "More", "Less"],
+          "default": "Increased",
+          "$comment": "D-C03: replaces the increased/reduced booleans"
+        },
+        "appliesTo": {
+          "type": "string",
+          "description": "Stat category this modifier applies to (e.g. 'Fire', 'Physical', 'All')"
         },
         "priority": {
           "type": "number",
           "minimum": 0,
           "default": 0,
           "description": "Application priority (higher = applied first)"
-        },
-        "increased": {
-          "type": "boolean",
-          "description": "True for 'More X' modifiers, False for 'X' modifiers"
-        },
-        "reduced": {
-          "type": "boolean",
-          "description": "True for 'Less X' modifiers"
         }
       }
     }
@@ -366,9 +400,10 @@ All content must pass JSON Schema validation before being loaded into the runtim
     {
       "id": "MOD_SUP002_001",
       "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Fire",
       "value": 0.5,
-      "priority": 0,
-      "increased": true
+      "priority": 0
     }
   ],
   "executionBehavior": "OnCast"
@@ -484,11 +519,26 @@ All content must pass JSON Schema validation before being loaded into the runtim
         "type": {
           "type": "string",
           "enum": [
-            "DamageMultiplier", "DamageAdded", "Resistance",
+            "DamageMultiplier", "DamageAdded", "DamageConversion",
             "ResistancePenetration", "CriticalMultiplier", "CriticalChance",
-            "AttackSpeed", "SpellSpeed", "Health", "Mana",
-            "Strength", "Dexterity", "Intelligence"
-          ]
+            "AttackSpeed", "SpellSpeed", "Health", "Mana", "EnergyShield",
+            "Strength", "Dexterity", "Intelligence",
+            "PhysicalResistance", "FireResistance", "ColdResistance",
+            "LightningResistance", "AcidResistance", "ChaosResistance",
+            "Evasion", "Accuracy", "BlockChance", "BlockEffectiveness",
+            "ResourceCost", "CooldownReduction",
+            "DamageOverTime", "DamageOverTimeMultiplier"
+          ],
+          "$comment": "Fixed X05/X10: element-specific resistances exist (D-C03 unified type enum in 11 §1.2)"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["Added", "Increased", "Reduced", "More", "Less"],
+          "default": "Increased",
+          "$comment": "D-C03"
+        },
+        "appliesTo": {
+          "type": "string"
         },
         "value": {
           "type": "number"
@@ -504,12 +554,12 @@ All content must pass JSON Schema validation before being loaded into the runtim
 }
 ```
 
-### 5.2 Example Item (Rare Wand)
+### 5.2 Example Item (Rare Staff)
 
 ```json
 {
   "id": "ITM001",
-  "name": "Staff of Destruction",
+  "name": "Fire Staff of Destruction",
   "baseTypeId": "BASE001",
   "rarity": "Rare",
   "slot": "MainHand",
@@ -517,8 +567,9 @@ All content must pass JSON Schema validation before being loaded into the runtim
   "requiredIntelligence": 20,
   "implicitModifiers": [
     {
-      "id": "IMM_WAND_001",
+      "id": "IMM_STAFF_001",
       "type": "SpellSpeed",
+      "mode": "Increased",
       "value": 0.1,
       "priority": 0
     }
@@ -527,19 +578,21 @@ All content must pass JSON Schema validation before being loaded into the runtim
     {
       "id": "EXP_ITM001_001",
       "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Fire",
       "value": 0.25,
-      "priority": 0,
-      "increased": true
+      "priority": 0
     },
     {
       "id": "EXP_ITM001_002",
       "type": "FireResistance",
+      "mode": "Added",
       "value": 10,
       "priority": 0
     }
   ],
-  "prefixes": ["Fire", "of Destruction"],
-  "suffixes": ["Staff"]
+  "prefixes": ["Fire"],
+  "suffixes": ["of Destruction"]
 }
 ```
 
@@ -616,10 +669,11 @@ All content must pass JSON Schema validation before being loaded into the runtim
     {
       "id": "MOD_PNS001_001",
       "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Fire",
       "value": 0.25,
       "priority": 0,
-      "increased": true,
-      "description": "More Fire Damage"
+      "description": "25% increased Fire Damage"
     }
   ]
 }
@@ -749,11 +803,27 @@ All content must pass JSON Schema validation before being loaded into the runtim
     "type": {
       "type": "string",
       "enum": [
-        "DamageMultiplier", "DamageAdded", "Resistance",
+        "DamageMultiplier", "DamageAdded", "DamageConversion",
         "ResistancePenetration", "CriticalMultiplier", "CriticalChance",
-        "AttackSpeed", "SpellSpeed", "Health", "Mana",
-        "Strength", "Dexterity", "Intelligence"
-      ]
+        "AttackSpeed", "SpellSpeed", "Health", "Mana", "EnergyShield",
+        "Strength", "Dexterity", "Intelligence",
+        "PhysicalResistance", "FireResistance", "ColdResistance",
+        "LightningResistance", "AcidResistance", "ChaosResistance",
+        "Evasion", "Accuracy", "BlockChance", "BlockEffectiveness",
+        "ResourceCost", "CooldownReduction",
+        "DamageOverTime", "DamageOverTimeMultiplier"
+      ],
+      "$comment": "Unified enum per 11 §1.2 (D-C03, D-C19, D-C20)"
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["Added", "Increased", "Reduced", "More", "Less"],
+      "default": "Increased",
+      "$comment": "D-C03: replaces increased/reduced booleans (fixed X10)"
+    },
+    "appliesTo": {
+      "type": "string",
+      "description": "Stat category this modifier applies to (e.g. 'Fire', 'Physical', 'All')"
     },
     "value": {
       "type": "number",
@@ -764,16 +834,6 @@ All content must pass JSON Schema validation before being loaded into the runtim
       "minimum": 0,
       "default": 0,
       "description": "Application priority"
-    },
-    "increased": {
-      "type": "boolean",
-      "default": false,
-      "description": "True for 'More X' modifiers"
-    },
-    "reduced": {
-      "type": "boolean",
-      "default": false,
-      "description": "True for 'Less X' modifiers"
     },
     "description": {
       "type": "string",
@@ -791,38 +851,32 @@ All content must pass JSON Schema validation before being loaded into the runtim
 
 **Rule:** All ID references must exist in the content database.
 
-```json
-{
-  "if": {
-    "properties": {
-      "baseTypeId": { "exists": true }
-    }
-  },
-  "then": {
-    "validate": "baseTypeId must exist in BaseItem registry"
-  }
-}
+JSON Schema draft-07 cannot express "value exists in another registry" — this is a
+**loader-level check** (Level 2 cross-ref validation), not a schema keyword:
+
 ```
+L2 Cross-Reference Check (ContentLoader, see 18 §4.1):
+  for each field ending in "Id" / "Ids" in a content file:
+    resolve value against the appropriate registry
+      baseTypeId  → BaseItems/    skillId      → Skills/
+      monsterId   → Monsters/     supportId    → Supports/
+      statusId    → StatusEffects/ triggerId   → Triggers/
+      lootTableId → LootTables/   spawnTableId → LootTables/
+  unresolved → reject the file with: file path + field + missing id
+```
+
+> Fixed **[X07]**: the previous example used non-existent JSON Schema keywords
+> (`exists`, `validate`).
 
 ### 9.2 Tag Validation
 
-**Rule:** All skill tags must be from the allowed list.
-
-```json
-{
-  "properties": {
-    "tags": {
-      "items": {
-        "enum": ["Fire", "Cold", "Lightning", ...]
-      }
-    }
-  }
-}
-```
+**Rule:** All skill tags must be from the allowed list (enum in §3.1, now including
+`Attack` and `Spell` — see §3).
 
 ### 9.3 Range Validation
 
-**Rule:** All numeric values must be within valid ranges.
+**Rule:** All numeric values must be within valid ranges (`minimum`/`maximum`
+declared inline in each schema above).
 
 ```json
 {

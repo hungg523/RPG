@@ -210,7 +210,7 @@ public class HealthComponent : ComponentBase
 
 public class PositionComponent : ComponentBase
 {
-    public Vector2 Position { get; set; }
+    public System.Numerics.Vector2 Position { get; set; }   // [X18 fixed] — Godot.Vector2 only in src/Godot adapters (D-T04)
     public float Rotation { get; set; }
 }
 
@@ -417,15 +417,15 @@ public class SupportData
     public List<ModifierData> Modifiers { get; set; }
 }
 
-// Skill Execution
+// Skill Execution — synchronous per D-T02 (no async in combat core) [X17 fixed]
 public class SkillExecutor
 {
     private readonly ISkillDataLoader _dataLoader;
     private readonly IModifierEngine _modifierEngine;
     
-    public async Task<SkillResult> ExecuteSkill(
+    public SkillResult ExecuteSkill(
         string skillId,
-        string supportIds[],
+        IReadOnlyList<string> supportIds,      // [X15 fixed: was "string supportIds[]"]
         ICombatant caster,
         ICombatant target)
     {
@@ -450,8 +450,11 @@ public interface IEventHandler<T>
 
 public class EventSystem<T> where T : EventBase
 {
+    private const int MaxEventBudget = 1000;    // D-C18
+    private const int MaxRecursionDepth = 10;
+    
     private readonly List<IEventHandler<T>> _handlers = new();
-    private int _eventBudget;
+    private int _eventBudget;                   // resets EVERY tick [X18/X17 fixed]
     private int _recursionDepth;
     
     public void RegisterHandler(IEventHandler<T> handler)
@@ -459,20 +462,31 @@ public class EventSystem<T> where T : EventBase
         _handlers.Add(handler);
     }
     
-    public async Task InvokeEvent(T @event)
+    public void ResetBudget()                   // called at the start of each combat tick
     {
-        if (_recursionDepth >= 10)
-            throw new InvalidOperationException("Maximum recursion depth exceeded");
+        _eventBudget = 0;
+    }
+    
+    public void InvokeEvent(T @event)           // synchronous, D-T02
+    {
+        if (_recursionDepth >= MaxRecursionDepth)
+        {
+            Debug.LogWarning($"Event dropped: max recursion depth ({MaxRecursionDepth})");  // never throw mid-frame
+            return;
+        }
         
-        if (++_eventBudget > 1000)
-            throw new InvalidOperationException("Event budget exceeded");
+        if (++_eventBudget > MaxEventBudget)
+        {
+            Debug.LogWarning($"Event dropped: budget exceeded ({MaxEventBudget}/tick)");
+            return;
+        }
         
         _recursionDepth++;
         try
         {
             foreach (var handler in _handlers)
             {
-                await handler.Handle(@event);
+                handler.Handle(@event);
             }
         }
         finally
@@ -535,7 +549,7 @@ public class DoTManager
             Damage = damage,
             Duration = duration,
             Policy = policy,
-            AppliedAt = DateTime.UtcNow
+            AppliedAt = _gameClock.Seconds      // game clock (D-T03) [X16 fixed]
         };
         
         _activeDoTs[targetId] = instance;
@@ -543,7 +557,7 @@ public class DoTManager
     
     public void Tick(float deltaTime)
     {
-        var now = DateTime.UtcNow;
+        var now = _gameClock.Seconds;           // never DateTime.UtcNow [D-T03]
         var expired = _activeDoTs
             .Where(x => now - x.Value.AppliedAt > x.Value.Duration)
             .Select(x => x.Key);
@@ -892,6 +906,9 @@ dotnet run --project CombatSimulator
 ---
 
 ## 10. ACCEPTANCE CRITERIA
+
+> **[X30] Informational summary only — `10_Acceptance_Criteria.md` is authoritative**
+> (rule 1.3 in `00`). Where any line here differs from `10`, `10` wins.
 
 ### 10.1 Technical Acceptance
 

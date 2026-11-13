@@ -133,8 +133,9 @@ Support Gem
     {
       "id": "MOD_SUP002_001",
       "type": "DamageMultiplier",
-      "value": 0.5,
-      "increased": true
+      "mode": "Increased",
+      "appliesTo": "Fire",
+      "value": 0.5
     }
   ]
 }
@@ -146,15 +147,19 @@ Support Gem
 
 | Modifier Type | Description | Example |
 |---------------|-------------|---------|
-| DamageMultiplier | Multiplies damage | +50% Fire Damage |
-| DamageAdded | Adds flat damage | +20 Fire Damage |
-| Resistance | Changes resistance | +10% Fire Resistance |
-| CriticalMultiplier | Increases crit damage | +25% Critical Multiplier |
-| CriticalChance | Increases crit chance | +5% Critical Chance |
-| ResourceCost | Reduces resource cost | -10% Mana Cost |
-| CooldownReduction | Reduces cooldown | -15% Cooldown |
-| Increased | "More X" modifier | +20% More Damage |
-| Reduced | "Less X" modifier | -10% Less Cooldown |
+| DamageMultiplier | Scales damage (use `mode` for how it combines) | "50% increased Fire Damage" (mode=Increased) |
+| DamageAdded | Adds flat damage | +20 Fire Damage (mode=Added) |
+| FireResistance (etc.) | Changes resistance | +10% Fire Resistance (mode=Added) |
+| CriticalMultiplier | Scales crit damage | +25% Critical Multiplier |
+| CriticalChance | Scales crit chance | +5% Critical Chance |
+| ResourceCost | Reduces resource cost | -10% Mana Cost (mode=Reduced) |
+| CooldownReduction | Reduces cooldown | -15% Cooldown (mode=Reduced) |
+| DamageOverTime | Additive "increased DoT" group (D-C20) | +20% increased Damage over Time |
+| DamageOverTimeMultiplier | Per-type DoT multiplier, Σ clamp +100% (D-C19) | +30% Fire DoT Multiplier |
+
+> **[X11] fixed:** `Increased`/`Reduced` are **modes** (D-C03), not modifier types.
+> `mode: More` = "20% more Damage" (multiplies individually);
+> `mode: Increased` = sums into the additive group.
 
 ### 4.4 Example Support Gems
 
@@ -169,8 +174,8 @@ Support Gem
     {
       "id": "MOD_SUP001_001",
       "type": "DamageMultiplier",
-      "value": 0.2,
-      "increased": true
+      "mode": "Increased",
+      "value": 0.2
     }
   ]
 }
@@ -185,8 +190,9 @@ Support Gem
     {
       "id": "MOD_SUP002_001",
       "type": "DamageMultiplier",
-      "value": 0.5,
-      "increased": true
+      "mode": "Increased",
+      "appliesTo": "Fire",
+      "value": 0.5
     }
   ]
 }
@@ -201,8 +207,8 @@ Support Gem
     {
       "id": "MOD_SUP008_001",
       "type": "CriticalChance",
-      "value": 0.05,
-      "increased": true
+      "mode": "Increased",
+      "value": 0.05
     }
   ]
 }
@@ -257,9 +263,10 @@ public bool CheckCompatibility(
     SkillData activeSkill,
     SupportData supportData)
 {
-    // Check required tags
+    // Check required tags — ["All"] is a wildcard (D-T08, fixed X12)
     foreach (var requiredTag in supportData.RequiredTags)
     {
+        if (requiredTag == "All") continue;              // wildcard matches any skill
         if (!activeSkill.Tags.Contains(requiredTag))
         {
             return false;
@@ -269,6 +276,7 @@ public bool CheckCompatibility(
     // Check excluded tags
     foreach (var excludedTag in supportData.ExcludedTags)
     {
+        if (excludedTag == "All") continue;              // excluding "All" = supports nothing; treat as no-op
         if (activeSkill.Tags.Contains(excludedTag))
         {
             return false;
@@ -436,42 +444,37 @@ Effective Cost = Base Cost × (1 - ResourceCostReduction)
 ```csharp
 public class CooldownManager
 {
-    private readonly Dictionary<string, DateTime> _cooldowns = new();
+    // Game clock only (D-T03) — never DateTime.UtcNow [X16 fixed]
+    private readonly Dictionary<string, double> _cooldownEnds = new();
     
-    public bool CanCast(string skillId)
+    public bool CanCast(string skillId, double now)
     {
-        if (!_cooldowns.ContainsKey(skillId))
+        if (!_cooldownEnds.TryGetValue(skillId, out var cooldownEnd))
         {
             return true;
         }
         
-        var now = DateTime.UtcNow;
-        var cooldownEnd = _cooldowns[skillId];
-        
         return now >= cooldownEnd;
     }
     
-    public void ApplyCooldown(string skillId, float durationSeconds)
+    public void ApplyCooldown(string skillId, float durationSeconds, double now)
     {
-        _cooldowns[skillId] = DateTime.UtcNow + TimeSpan.FromSeconds(durationSeconds);
+        _cooldownEnds[skillId] = now + durationSeconds;
     }
     
-    public float GetCooldownRemaining(string skillId)
+    public float GetCooldownRemaining(string skillId, double now)
     {
-        if (!_cooldowns.ContainsKey(skillId))
+        if (!_cooldownEnds.TryGetValue(skillId, out var cooldownEnd))
         {
             return 0;
         }
-        
-        var now = DateTime.UtcNow;
-        var cooldownEnd = _cooldowns[skillId];
         
         if (now >= cooldownEnd)
         {
             return 0;
         }
         
-        return (cooldownEnd - now).TotalSeconds;
+        return (float)(cooldownEnd - now);
     }
 }
 ```
@@ -604,38 +607,38 @@ Execution:
    - SUP001 requires [All] ✓
    - SUP002 requires [Fire] ✓
 
-6. Apply Modifiers
+6. Apply Modifiers (D-C03: Increased/Reduced SUM into one group)
    - Base Damage: 50
-   - After SUP001: 50 × 1.20 = 60
-   - After SUP002: 60 × 1.50 = 90
-   - DoT: 10 (unchanged)
+   - ΣIncreased = +20% (SUP001) + 50% (SUP002) = +70%   [X13 fixed: was ×1.2×1.5]
+   - After modifiers: 50 × 1.70 = 85
+   - DoT: 10 (unchanged; DoT formula per 11 §6.2)
 
 7. Execute Skill
    - Fireball projectile travels to target
    - Hits Goblin
 
 8. Calculate Damage
-   - Base: 90 Fire
+   - Base: 85 Fire
    - Resistance: +25% Fire
-   - Damage Taken: 90 × (100/125) = 72
+   - Damage Taken: 85 × (100/125) = 68
 
 9. Critical Check
    - Roll: 12 (less than 10%? No)
    - Not critical
 
 10. Apply Damage
-    - Goblin takes 72 Fire Damage
-    - Goblin Health: 100 → 28
+    - Goblin takes 68 Fire Damage
+    - Goblin Health: 100 → 32
 
 11. Trigger OnHit
     - Trigger: "On Hit: Apply Poison"
-    - Apply Poison DoT: 15 damage over 5s
+    - Apply Poison DoT: base 25% × 68 snapshot = 17 DPS over 5s (11 §6.2)
 
 12. Start Cooldown
     - SKL001 cooldown: 2.0s
 
 13. Return Result
-    - Damage: 72
+    - Damage: 68
     - Affected: [Goblin]
     - Success: true
 ```
@@ -700,11 +703,16 @@ Some skills create summoned entities:
   "tags": ["Fire", "Area", "DoT"],
   "baseDamage": 20,
   "targeting": "AoECircle",
-  "areaRadius": 3.0,
-  "doTDamage": 10,
-  "doTDuration": 5.0
+  "areaOfEffect": 3.0,
+  "effects": [
+    { "kind": "Damage", "damageType": "Fire", "target": "Area" },
+    { "kind": "ApplyStatus", "statusId": "STE_BURN_01", "target": "Area" }
+  ]
 }
 ```
+
+> **[X14] fixed:** `areaRadius`/`doTDamage`/`doTDuration` are not schema fields —
+> DoT lives in a `StatusEffect` (`18` §3.2) referenced via `effects[]`.
 
 ---
 

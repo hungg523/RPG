@@ -61,6 +61,7 @@ each one is a separate multiplication.
 
 ```
 DamageMultiplier, DamageAdded, DamageConversion,
+DamageOverTime, DamageOverTimeMultiplier,
 CriticalChance, CriticalMultiplier, AttackSpeed, SpellSpeed,
 Health, Mana, EnergyShield, Strength, Dexterity, Intelligence,
 ResourceCost, CooldownReduction,
@@ -71,6 +72,8 @@ ResistancePenetration, Evasion, Accuracy, BlockChance, BlockEffectiveness
 
 > Element-specific resistance types (`FireResistance`, …) exist so that `05` §5.2's example
 > passes its own schema **[X05]**.
+> `DamageOverTime` = additive "increased DoT" group (D-C20); `DamageOverTimeMultiplier`
+> = the multiplicative DoT multiplier group (D-C19).
 
 ### 1.3 Application order within a stat
 
@@ -275,7 +278,46 @@ Example: enemy Fire Res +75 %, Fire Pen 50 % → EffRes 25 % → damage taken 80
 
 **60 ticks/sec** (16.67 ms), matching `combatTickRate`. Damage per tick = `DPS / 60`.
 
-### 6.2 Types
+### 6.2 DoT damage formula **[D-C19, D-C20]**
+
+DoT does **not** re-run the hit pipeline (`11` §2). It snapshots once at application:
+
+```
+AilmentBase = HitDamageSnapshot × AilmentPercent(type)
+
+DoT DPS     = AilmentBase
+            × Π(1 + Moreᵢ) × (1 + ΣIncreased − ΣReduced)     // type group (Fire/Chaos/…)
+            × (1 + ΣDamageOverTime)                           // additive DoT group [D-C20]
+            × Π(1 + DamageOverTimeMultiplierᵢ)                // multiplicative DoT multiplier [D-C19]
+            × 100 / (100 + EffectiveRes(target, dotType))     // resistance applies, snapshot-resolved
+per tick    = DoT DPS / 60                                    // D-C10
+```
+
+**Ailment percentages (hit → DoT base), placeholder pending `19`:**
+
+| Ailment | % of hit snapshot | DoT damage type |
+|---------|-------------------|-----------------|
+| Ignite | **30 %** | Fire |
+| Poison | **25 %** | Chaos |
+| Bleed | **40 %** | Physical |
+| Burn | **20 %** | Fire |
+
+**Grouping rules:**
+
+- `DamageOverTime` ("X % increased Damage over Time") is a **single additive group**
+  shared by all DoT types — generic only; it does not merge with per-type groups.
+- `DamageOverTimeMultiplier` ("X % Fire Damage over Time Multiplier") is **per damage
+  type** and **multiplicative group-style**: values of the same type sum into one factor
+  `1 + Σ`, different types never mix. Clamp Σ to **[0, +100 %]**.
+- Hit-damage modifiers (`DamageMultiplier` etc.) affect only `AilmentBase` through the
+  snapshot — they are **not** re-read while the instance lives (D-C12).
+- Poison/Bleed/Burn/Ignite each snapshot independently; CC statuses (Freeze/Shock/Stun/
+  Slow) have no damage formula.
+
+> Resolves gap **H1–H4**: DoT now has an explicit formula, an additive DoT group, a
+> per-type DoT multiplier, and defined hit→ailment percentages.
+
+### 6.3 Types
 
 | Type | Duration | Stacking rule | Source damage |
 |------|----------|---------------|---------------|
@@ -288,7 +330,7 @@ Example: enemy Fire Res +75 %, Fire Pen 50 % → EffRes 25 % → damage taken 80
 | Stun | 2 s | single, re-apply refreshes | — (CC) |
 | Slow | 5 s | single, re-apply refreshes | — (CC) |
 
-### 6.3 Independent stacking — the single definition **[D-C11]**
+### 6.4 Independent stacking — the single definition **[D-C11]**
 
 Replaces the three conflicting definitions in `01` §5.5, `06A` §2.4 and `06B` A.6:
 
@@ -306,20 +348,20 @@ Poison B: 60 DPS, 7 s      ┘
 **Ignite (highest-only):** a new ignite replaces the current one only if its DPS is higher;
 otherwise it is ignored. A refresh from the *same* source always resets duration.
 
-### 6.4 Snapshot & kill credit **[D-C12]**
+### 6.5 Snapshot & kill credit **[D-C12]**
 
 - Values (damage, scaling stats) are **frozen at application**; later stat changes do not
   alter a live instance.
 - **First DoT applied** (earliest live instance that is still ticking at death) gets kill
   credit and `OnKill` triggers.
 
-### 6.5 Limits **[D-C13]**
+### 6.6 Limits **[D-C13]**
 
 `maxDoTPerTarget = 20`, `maxDoTsTotal = 100`. When a target is at its cap, the **newest
 application on that target is rejected** (returns `false` from `ApplyDoT`) and a debug event
 is logged. Global cap evicts the oldest instance across all targets.
 
-### 6.6 Lifecycle rules
+### 6.7 Lifecycle rules
 
 - DoT instances are owned by a `DoTManager` keyed by `(targetId, instanceId)`.
 - Cleanup runs every tick using the **game clock [D-T03]** — never `DateTime.UtcNow` **[X16]**.
@@ -486,6 +528,10 @@ public HitResult CalculateHit(ICombatant attacker, ICombatant defender, DamageTy
 | T15 | 1001st event in one tick | dropped, warning logged, no exception |
 | T16 | Event depth 11 | dropped, warning logged |
 | T17 | EHP 1000 Health + 200 ES, Fire Res +50 | `EHP = 1200`, `EHP vs Fire = 1800` |
+| T18 | Ignite 30 % of 100 hit, +50 % increased Fire, +20 % generic DoT, +30 % Fire DoT Multi | `base 30 × 1.5 × 1.2 × 1.3 = 70.2 DPS` (groups separate) |
+| T19 | DoT Multi sources +60 % + +70 % Fire | Σ clamped to +100 % → ×2.0, not ×1.6×1.7 |
+| T20 | DoT applied, then +100 % hit damage buff | live instance unchanged (snapshot, D-C12) |
+| T21 | Burn 20 % vs Ignite 30 % same hit | both apply (different ailments), each own instance |
 
 ---
 

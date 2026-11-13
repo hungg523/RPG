@@ -262,7 +262,7 @@ simulator/
 1. **Never tune in monsters' favor directly.** If B4 fails, first check whether loot
    (`14`) under-scaled (§5.3), then XP (`12`), then monster HP (`15` §6.1) — in that order.
 2. Changing any number in §2–§6 requires: (a) updating this file, (b) noting the change in
-   `00` §5 version history, (c) all §8 tests green.
+   `00` §6 version history, (c) all §8 tests green.
 3. Placeholder values (marked in `12`, `14`, `15`) are replaced by the first full
    simulator run during Phase 1; until then §2–§6 numbers are the **design intent** and
    deviations are bugs.

@@ -79,7 +79,7 @@ Every non-boss monster uses this finite state machine. Bosses use §7's extended
 | **Casting** | windup done | emit `CastIntent` (single, exactly once) | instant → `Recovery` |
 | **Recovery** | cast done | stationary, vulnerable; lasts `recoveryMs` | timer elapsed → `Chase` or `Retreat` |
 | **Retreat** | HP < `retreatThreshold` **and** `canFlee` | move away from target for `retreatMs` | timer elapsed or cornered → `Chase` |
-| **Stunned** | hit caused stun (`11` §6.2) | no actions | stun duration elapsed |
+| **Stunned** | hit caused stun (`11` §6.3) | no actions | stun duration elapsed |
 | **Dead** | HP ≤ 0 | corpse, drop loot (`14` §6.1) | — |
 
 ### 3.1 State rules
@@ -189,6 +189,7 @@ Skills failing this checklist are a **content bug** and fail review (`18` §4 va
 MonsterStats = BaseStats(monsterType)
              + AreaScaling(areaLevel)        // campaign areas, §16
              + MapModifierScaling(mapMods)    // endgame, §16
+             + RarityMods(rarity, mods)       // §6.2
 ```
 
 - Monster damage/HP scale with area level using the same curve family as XP (`12` §1.2),
@@ -197,6 +198,66 @@ MonsterStats = BaseStats(monsterType)
   `D-N04`).
 - Monsters use the **same damage pipeline** as players (`11` §2) — enemies clamp resist to
   `[−50, +75]` (`D-C07`), crit 200 % (`D-C04`), hit formula (`D-C14`).
+
+### 6.2 Rarity tiers & monster modifiers (PoE-style)
+
+Monsters roll **affixes the same way items do** — this is the PoE rare-mod system,
+adapted to the slice's smaller scale.
+
+#### Rarity tiers
+
+| Tier | HP × | Dmg × | Mods rolled | Name display | Color |
+|------|------|-------|-------------|--------------|-------|
+| Normal | 1.0 | 1.0 | 0 | plain name | white |
+| **Magic** | 2.0 | 1.3 | **1** | `[ModName] Name` | blue |
+| **Rare** | 4.0 | 1.5 | **2–3** | generated `[Prefix] Name [Suffix]` (reuse `14` §4 wordlists) | yellow |
+| Unique | authored | authored | authored (0–2) | authored name | orange |
+| Boss | authored | authored | none (phases only, §7) | — | — |
+
+> Elites in `01` §8.3 = Magic/Rare/Unique tiers; the roster's M04/M05 (§6) are **Rare
+> templates** — their stat block already includes the ×4/×1.5 multipliers.
+
+#### Monster mod pool (slice — 10 mods)
+
+All mods are data (`MonsterMod` schema → `18` §3 addendum) and apply **globally to that
+monster instance** while it lives.
+
+| ID | Name | Scope | Effect |
+|----|------|-------|--------|
+| MM01 | **Vigorous** | defensive | +50 % max HP (multiplicative with rarity) |
+| MM02 | **Resistant** | defensive | +20 all resistances (clamped `D-C07`) |
+| MM03 | **Armored** | defensive | +25 % reduced incoming **Physical** damage (single `Less` factor) |
+| MM04 | **Swift** | offensive | +25 % attack/cast speed |
+| MM05 | **Vicious** | offensive | +40 % damage |
+| MM06 | **Volatile** | on-death | explodes on death: 50 % of monster max HP as Fire in 4 m, 600 ms telegraph |
+| MM07 | **Plaguebearer** | aura | 5 m aura: applies Poison (STE) to players inside, 20 DPS, re-applied every 1 s |
+| MM08 | **Frenzied** | on-hit | +10 % attack speed per 20 % of missing player HP (min ×1.0, max ×1.5) |
+| MM09 | **Unstoppable** | control-immune | immune to Stun and Freeze (still slowed) |
+| MM10 | **Cold-Blooded** | damage | attacks convert 30 % Physical → Chaos (`D-C16` rules apply) |
+
+#### Generation rules
+
+```
+RollMonsterMods(rarity, monsterType, areaLevel, rng):
+  1. count = Magic:1, Rare:2 (3 if areaLevel ≥ 20), Unique: authored, else 0
+  2. pool  = modPool filtered by monsterType.tags (e.g. casters don't roll Swift melee-only variants — slice: no tag filter, all 10 eligible)
+  3. pick `count` DISTINCT mods (weighted; MM06/MM07 weight 50, others 100)
+  4. assert no duplicate mod id on one monster
+```
+
+- Mods roll **once at spawn** from the area seed (`16` §6) — deterministic, saved only
+  through the area seed, not per-monster (respawn = fresh roll).
+- **Stacking:** mod effects enter the monster's stat aggregation using the same modifier
+  rules as players (`11` §1.3): MM01/MM05 are `More` factors (never compound with map
+  modifiers in an additive group), MM02/M04 use the standard groups. Map modifiers
+  (`16` §4) and monster mods are **separate sources** — both apply, order per `11` §2.
+- **Readable:** Rare monsters show their mod list as small icons + names in the health
+  bar header (`17` §3.2); on-death mods (MM06) show a ground telegraph before the
+  explosion. Any mod that changes outgoing damage type (MM10) recolors the hit VFX.
+- **Balance:** a Rare with 3 damage mods must still respect `19` §4.2 TTK — the
+  simulator's monster-mod matrix (`19` §8, add scenario "rare_worst_mods") asserts this.
+- **Out of slice:** PoE-style mod *interactions* (e.g. "Volatile + Plaguebearer" combo
+  tables), modifier-specific rewards, and Nemesis-style升级 mods are post-slice.
 
 ---
 

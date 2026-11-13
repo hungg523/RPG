@@ -143,7 +143,10 @@ CritChance = (BaseChance + AdditionalChance) × (1 + Increased) × (1 + More)
 
 ### 2.4 Damage over Time (DoT) System (FINAL)
 
-#### 2.3.1 Tick Rate
+> **Superseded by `11_Combat_Formulas_Specification.md` §6** (D-C10…D-C20) where they
+> overlap. Kept for research continuity; `11` wins on any conflict.
+
+#### 2.4.1 Tick Rate
 
 | Game | Tick Rate | Decision |
 |------|-----------|----------|
@@ -157,7 +160,7 @@ CritChance = (BaseChance + AdditionalChance) × (1 + Increased) × (1 + More)
 - Smoother visual feedback
 - Better for action-oriented gameplay
 
-#### 2.3.2 DoT Types
+#### 2.4.2 DoT Types
 
 | Type | Duration | Stacking | Rationale |
 |------|----------|----------|-----------|
@@ -168,24 +171,30 @@ CritChance = (BaseChance + AdditionalChance) × (1 + Increased) × (1 + More)
 | Freeze | Instant | Single | Crowd control, not damage |
 | Shock | Instant | Single | Crowd control, not damage |
 
-#### 2.3.3 Stacking Rules (FINAL)
+#### 2.4.3 Stacking Rules (FINAL) **[X20 fixed]**
 
-**Rule 1: Independent Stacking**
+> Corrected: the old "Rule 1: Independent Stacking" example showed *highest only* —
+> contradictory. Per **D-C11**, independent stacking means **all instances tick**.
+
+**Rule 1: Independent Stacking (Poison / Bleed / Burn)**
 ```
 Poison 1: 50 DPS (5s duration)
-Poison 2: 60 DPS (5s duration)
-Result: 60 DPS (highest only)
+Poison 2: 60 DPS (7s duration)
+Result: 110 DPS; instance 1 expires at t=5s, instance 2 at t=7s
 ```
 
-**Rule 2: Independent Duration Stacking (Like Last Epoch)**
+**Rule 1b: Highest-only (Ignite only)**
 ```
-Poison 1: 50 DPS (5s duration)
-Poison 2: 60 DPS (5s duration)
-Result: 60 DPS (10s duration)
+Ignite 1: 50 DPS (5s)
+Ignite 2: 60 DPS → replaces (higher); Ignite 3: 40 DPS → rejected
+```
+
+**Rule 2: Durations are independent — never merged or extended**
+```
+Re-application creates a NEW instance; durations run in parallel (LE-style)
 ```
 
 **Why?**
-- Last Epoch allows independent duration stacking
 - More build diversity
 - Encourages frequent DoT application
 
@@ -215,11 +224,11 @@ Do not update if source damage changes
 4. Calculate Resistance (on converted damage)
 ```
 
-**Example:**
+**Example [X21 fixed]:**
 - Base Damage: 100 Physical
 - 50% conversion to Fire
 - 50% conversion to Cold
-- After conversion: 50 Physical + 50 Fire + 50 Cold
+- After conversion: **0 Physical + 50 Fire + 50 Cold** (Σ = 100 — conversion preserves total, D-C16)
 - **Resistance applies to each type separately**
 
 #### 2.5.2 Conversion Types
@@ -282,34 +291,36 @@ public HitResult CalculateDamage(
     // 1. Start with base damage
     float damage = baseDamage;
     
-    // 2. Apply Increased/Reduced modifiers
-    foreach (var modifier in attacker.Stats.IncreasedModifiers)
-    {
-        damage *= (1 + modifier.Value);
-    }
-    
-    // 3. Apply More/Less modifiers
+    // 2. Apply More/Less modifiers — each multiplies individually (D-C01 order)
     foreach (var modifier in attacker.Stats.MoreModifiers)
     {
         damage *= (1 + modifier.Value);
     }
     
-    // 4. Apply damage conversion
+    // 3. Apply Increased/Reduced — ONE summed factor (D-C03) [X13-adjacent fix]
+    float increased = attacker.Stats.IncreasedModifiers.Sum(m => m.Value)
+                    - attacker.Stats.ReducedModifiers.Sum(m => m.Value);
+    damage *= (1 + increased);
+    
+    // 4. Apply damage conversion (preserves total, D-C16)
     damage = ApplyConversion(damage, attacker, defender);
     
-    // 5. Calculate resistance
+    // 5. Calculate resistance — clamp PER TARGET KIND (D-C07) [X22 fixed]
+    bool isPlayer = defender.IsPlayer;
+    float capMax = isPlayer ? 50f : 75f;
     float resistance = defender.GetResistance(damage.Type);
-    resistance = ClampResistance(resistance, -50, 75);
+    resistance = ClampResistance(resistance, -50f, capMax);
     
-    // 6. Apply penetration
+    // 6. Apply penetration — per-type cap (D-C09)
     float penetration = attacker.GetPenetration(damage.Type);
-    float effectiveResistance = resistance - penetration;
-    effectiveResistance = ClampResistance(effectiveResistance, -50, 75);
+    float penCap = damage.Type == DamageType.Physical ? 50f : 75f;
+    penetration = Math.Clamp(penetration, 0f, penCap);
+    float effectiveResistance = ClampResistance(resistance - penetration, -50f, capMax);
     
     // 7. Apply resistance
     damage *= (100f / (100f + effectiveResistance));
     
-    // 8. Apply critical multiplier
+    // 8. Apply critical multiplier (D-C04: 2.0 base)
     if (IsCriticalHit(attacker))
     {
         damage *= attacker.CriticalMultiplier;

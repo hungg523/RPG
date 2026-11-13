@@ -396,7 +396,8 @@ Phase 3 Mechanics:
 - [ ] Luck system (PoE style)
 - [ ] Bifurcated crits
 - [ ] Frailty mechanic (LE style)
-- [ ] More damage types (Acid, Chaos)
+- [x] ~~More damage types (Acid, Chaos)~~ **[X23 fixed]** — Acid & Chaos are **core**
+      damage types required by the slice (D-N03); not optional
 
 ---
 

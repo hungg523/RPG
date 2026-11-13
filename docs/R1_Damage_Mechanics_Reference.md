@@ -314,8 +314,11 @@ Examples:
 - Additive resistance stacking
 - Snapshotting for DoTs
 - First DoT gets kill credit
-- Luck-like system (multiple crit rolls)
-- Bifurcated crit mechanics
+
+❌ **Not adopted [X24]:**
+- Luck-like system (multiple crit rolls) — our design uses a single crit roll
+  (D-C04/D-C05); see §6.1 "Our Design: No"
+- Bifurcated crit mechanics — same reason; kept out of the slice
 
 ### 7.2 Modify from PoE
 

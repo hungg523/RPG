@@ -14,36 +14,36 @@
 
 | # | File | Role | Status |
 |---|------|------|--------|
-| 01 | `01_Game_Design_Document.md` | Vision, systems overview, content lists | ✅ current (defects: §D list) |
-| 02 | `02_Technical_Design_Document.md` | Tech stack, layers, component code sketches | ✅ current |
-| 03 | `03_Runtime_Architecture.md` | Interfaces, thread/memory model, runtime config | ✅ current |
-| 04 | `04_Domain_Model.md` | DDD entities / value objects / aggregates / events | ✅ current |
-| 05 | `05_Data_Schema_Specification.md` | JSON Schemas (Skill, Support, Item, Passive, Monster, Modifier) | ✅ current |
-| 06A | `06_Combat_Calculation_Specification.md` | **FINAL** combat math decisions | ✅ authoritative for combat |
-| 06B | `06_Comprehensive_Mechanics_Analysis.md` | Research: PoE / Grim Dawn / Last Epoch comparison | 📚 research notes (non-authoritative) |
-| 07 | `07_Skill_Gem_Execution_Specification.md` | Active + support gem composition, execution flow, triggers | ✅ current |
-| 08 | `08_Vertical_Slice_Implementation_Plan.md` | 7 phases, tasks, timeline, milestones | ✅ current |
-| 09 | `09_Risk_Assessment.md` | Risks, mitigations, contingencies | ✅ current |
+| 01 | `01_Game_Design_Document.md` | Vision, systems overview, content lists | ✅ current (X25–X28 fixed) |
+| 02 | `02_Technical_Design_Document.md` | Tech stack, layers, component code sketches | ✅ current (X15–X18 fixed) |
+| 03 | `03_Runtime_Architecture.md` | Interfaces, thread/memory model, runtime config | ✅ current (X17–X19 fixed) |
+| 04 | `04_Domain_Model.md` | DDD entities / value objects / aggregates / events | ✅ current (X01–X04 fixed) |
+| 05 | `05_Data_Schema_Specification.md` | JSON Schemas (Skill, Support, Item, Passive, Monster, Modifier) | ✅ current (X05–X10 fixed) |
+| 06A | `06A_Combat_Calculation_Specification.md` | **FINAL** combat math decisions | ✅ authoritative for combat (X20–X22 fixed) |
+| 06B | `06B_Comprehensive_Mechanics_Analysis.md` | Research: PoE / Grim Dawn / Last Epoch comparison | 📚 research notes (non-authoritative, X23 fixed) |
+| 07 | `07_Skill_Gem_Execution_Specification.md` | Active + support gem composition, execution flow, triggers | ✅ current (X11–X14, X16 fixed) |
+| 08 | `08_Vertical_Slice_Implementation_Plan.md` | 7 phases, tasks, timeline, milestones | ✅ current (X30 note added) |
+| 09 | `09_Risk_Assessment.md` | Risks, mitigations, contingencies | ✅ current (X29 fixed) |
 | 10 | `10_Acceptance_Criteria.md` | **Authoritative** acceptance criteria | ✅ authoritative for acceptance |
-| R1 | `R1_Damage_Mechanics_Reference.md` | PoE research appendix | 📚 research notes |
+| R1 | `R1_Damage_Mechanics_Reference.md` | PoE research appendix | 📚 research notes (X24 fixed) |
 
-> **Planned rename (pending defect-fix pass):** `06_Combat_Calculation_Specification.md`
-> → `06A_…`, `06_Comprehensive_Mechanics_Analysis.md` → `06B_…` (resolves duplicate "06").
+> **Rename completed:** duplicate "06" resolved — `06A_` = combat math (authoritative),
+> `06B_` = research notes.
 
 ### 1.2 Specifications added to close gaps
 
 | # | File | Closes | Status |
 |---|------|--------|--------|
 | 00 | `00_Index_and_Decision_Log.md` | Index, decision log, defect register | ✅ this file |
-| 11 | `11_Combat_Formulas_Specification.md` | A1–A7: hit/evasion/block, modifier modes, DoT, EHP, ailments, trigger runtime | 📝 planned (P0) |
-| 12 | `12_Progression_Specification.md` | B1: XP curve, all point economies, attribute scaling, respec | 📝 planned (P0) |
-| 13 | `13_Save_Load_Specification.md` | B2: save format, versioning, migration | 📝 planned (P1) |
-| 14 | `14_Itemization_and_Loot_Specification.md` | B3: affix pools, generation, drop tables, economy | 📝 planned (P1) |
-| 15 | `15_Monster_AI_and_Boss_Specification.md` | B4, B5: AI states, boss phase triggers | 📝 planned (P1) |
-| 16 | `16_World_Map_Encounter_Specification.md` | B6, B10: maps, spawns, modifiers, endgame, achievements | 📝 planned (P2) |
-| 17 | `17_UI_UX_Specification.md` | B7: screens, HUD, inventory/tree/socket flows | 📝 planned (P2) |
-| 18 | `18_Content_Pipeline_and_Mod_SDK.md` | B9 + schema addendum (Trigger, StatusEffect, BaseItem, LootTable, MapData) | 📝 planned (P2) |
-| 19 | `19_Balance_Targets_and_Simulator_Spec.md` | B8: numeric balance targets, simulator matrix | 📝 planned (P1) |
+| 11 | `11_Combat_Formulas_Specification.md` | A1–A7: hit/evasion/block, modifier modes, DoT, EHP, ailments, trigger runtime | ✅ written |
+| 12 | `12_Progression_Specification.md` | B1: XP curve, all point economies, attribute scaling, respec | ✅ written |
+| 13 | `13_Save_Load_Specification.md` | B2: save format, versioning, migration | ✅ written |
+| 14 | `14_Itemization_and_Loot_Specification.md` | B3: affix pools, generation, drop tables, economy + weapon types & local/global mods | ✅ written |
+| 15 | `15_Monster_AI_and_Boss_Specification.md` | B4, B5: AI states, boss phase triggers + monster rarity/mod system | ✅ written |
+| 16 | `16_World_Map_Encounter_Specification.md` | B6, B10: maps, spawns, modifiers, endgame, achievements | ✅ written |
+| 17 | `17_UI_UX_Specification.md` | B7: screens, HUD, inventory/tree/socket flows | ✅ written |
+| 18 | `18_Content_Pipeline_and_Mod_SDK.md` | B9 + schema addendum (Trigger, StatusEffect, BaseItem, LootTable, MapData) | ✅ written |
+| 19 | `19_Balance_Targets_and_Simulator_Spec.md` | B8: numeric balance targets, simulator matrix | ✅ written |
 
 ### 1.3 Document rules
 
@@ -81,6 +81,8 @@
 | D-C16 | Damage conversion | Conversion **preserves total damage** (Σ after = Σ before); each resulting portion is resisted separately; conversion happens before resistance | fixes `06A` §2.5 example math (50+50+50 ≠ 100) |
 | D-C17 | Vulnerable mechanic | **Not in vertical slice** | resolves `06A` step 8 vs `06B` "no vulnerable" |
 | D-C18 | Trigger limits | Event budget **1000/tick (reset every tick)**, max recursion depth **10**, self-trigger blocked for effects < 0.1 s | `02` never reset the budget |
+| D-C19 | DoT damage formula & multiplier | `DoT DPS = HitSnapshot × Ailment% × type-group × (1+ΣIncDoT) × Π(DoTMulti) × resist`. **Ailment %:** Ignite 30, Poison 25, Bleed 40, Burn 20 (% of hit snapshot, placeholder → `19`). `DamageOverTimeMultiplier` = per-damage-type additive group, **clamped Σ [0, +100%]** | **new** — closes gaps H1–H4 (no DoT formula existed) |
+| D-C20 | Increased-DoT group | `DamageOverTime` = one shared additive group ("X% increased Damage over Time"), separate from per-type hit groups; hit modifiers affect only the snapshot, never a live instance | **new** — gives pure-DoT builds their own scaling axis |
 
 ### 2.2 Progression — `D-P##`
 
@@ -139,42 +141,43 @@
 
 ---
 
-## 3. DEFECT REGISTER (open — fix pass pending)
+## 3. DEFECT REGISTER (all fixed in this pass)
 
-Defects found during the document review. Fix in the owning file, then mark ✅.
+Defects found during the document review. Every entry has been fixed in its owning
+file and verified — status column shows ✅.
 
-| ID | File | Defect | Sev |
-|----|------|--------|-----|
-| X01 | `04` §2.3 | `ItemSlot` enum lists `Boots` twice → compile error | 🔴 |
-| X02 | `04` §3.1 | `EHP => Health * (1 + Mana * 0.5f)` — wrong stat, wrong formula (see D-T06) | 🔴 |
-| X03 | `04` §2.4 | `PassivePointsAvailable++` mutates a get-only expression property → compile error; also increments every level (spec points must start at level 11) | 🔴 |
-| X04 | `04` §2.4 | `GainExperience` handles only one level-up per call (no `while` loop) | 🟡 |
-| X05 | `05` §5.2 | Example uses `"type": "FireResistance"` which is **not in the schema's own enum** → example fails validation | 🔴 |
-| X06 | `05` §5.2 | `prefixes: ["Fire", "of Destruction"], suffixes: ["Staff"]` — prefix/suffix swapped; title says "Wand" but item is a Staff | 🟡 |
-| X07 | `05` §9.1 | Pseudo JSON Schema uses non-existent keywords (`exists`, `validate`) | 🟡 |
-| X08 | `05` §3.1 | Tag enum missing `Attack`, `Spell` (listed as legal in `07` §3.2) | 🟡 |
-| X09 | `05` §3/§4 | Schema lacks fields used by `07`: `multihitCount`, `multihitInterval`, `summonId`, `summonDuration`, plus any Trigger schema | 🟡 |
-| X10 | `05` §4/§5/§8 | Modifier `increased`/`reduced` booleans cannot express **More/Less** (see D-C03) | 🔴 |
-| X11 | `07` §4.3 | Table defines `Increased` as *"More X modifier"* — semantically wrong | 🔴 |
-| X12 | `07` §5.3 | `CheckCompatibility` has no special case for `requiredTags: ["All"]` → every wildcard support fails | 🔴 |
-| X13 | `07` §10.1 | Worked example multiplies two *increased* modifiers (50×1.2×1.5=90); per D-C03 they must **sum** (50×1.7=85 → 68 after resist) | 🟡 |
-| X14 | `07` §11.3 | Emberfall example uses `areaRadius`/`doTDamage`/`doTDuration` — not in schema (use `areaOfEffect` + `effects[]`) | 🟡 |
-| X15 | `02` §4.5 | `string supportIds[]` — invalid C# syntax | 🟡 |
-| X16 | `02` §4.7, `07` §8.3 | DoT/cooldown code uses `DateTime.UtcNow` (see D-T03) | 🔴 |
-| X17 | `02` §4.6, `03` §4.3 | `async Task` in combat core (see D-T02); `03` §6 models a worker combat thread (see D-T01) | 🟡 |
-| X18 | `02` §4.1, `03` §4.1 | `Vector2` in core interfaces — resolves to `Godot.Vector2` (see D-T04) | 🔴 |
-| X19 | `03` §4.2 | `ICombatant.Resistance` is a single float (see D-T05) | 🔴 |
-| X20 | `06A` §2.4 | Stacking rules self-contradict (Rule 1 example says "highest only" under "Independent"); subsection numbering `2.3.x` used inside §2.4 | 🔴 |
-| X21 | `06A` §2.5 | Conversion example math: "50 Physical + 50 Fire + 50 Cold" from 100 base = 150 (see D-C16) | 🔴 |
-| X22 | `06A` §3.2 | `ClampResistance(resistance, -50, 75)` applied to all defenders (see D-C07) | 🔴 |
-| X23 | `06B` §8.4 | Acid/Chaos listed as "nice to have" though 6 slice skills require them (see D-N03) | 🟡 |
-| X24 | `R1` §7.1 vs §6.1 | Recommends adopting Luck/bifurcated crits while §6.1 says "Our Design: No" | 🟡 |
-| X25 | `01` §5.5 | Status table lists **Frozen twice** (3 s stun *and* 5 s slow) | 🟡 |
-| X26 | `01` §6.5 | Class restrictions ("Rangers", "two-handed classes") in a classless game (see D-I03) | 🟡 |
-| X27 | `01` §7 | Passive "120 points", specialization "80 by max" both impossible at level 80 (see D-P02/P04); §7.3 skill points undefined (see D-P03) | 🔴 |
-| X28 | `01` §8.4 | "Boss health = 10× normal elite" → 4000, but content table says 5000 | 🟢 |
-| X29 | `09` | Risk IDs don't match subsections (`RISK 2.1.4` inside §2.2, `3.1.3` inside §3.2, `4.1.3` inside §4.2, `5.1.3` inside §5.2) | 🟢 |
-| X30 | `01/02/08` | Acceptance summaries must defer to `10` (see rule 1.3) | 🟢 |
+| ID | File | Defect | Sev | Status |
+|----|------|--------|-----|--------|
+| X01 | `04` §2.3 | `ItemSlot` enum lists `Boots` twice → compile error | 🔴 | ✅ fixed |
+| X02 | `04` §3.1 | `EHP => Health * (1 + Mana * 0.5f)` — wrong stat, wrong formula (see D-T06) | 🔴 | ✅ fixed |
+| X03 | `04` §2.4 | `PassivePointsAvailable++` mutates a get-only expression property → compile error; also increments every level (spec points must start at level 11) | 🔴 | ✅ fixed |
+| X04 | `04` §2.4 | `GainExperience` handles only one level-up per call (no `while` loop) | 🟡 | ✅ fixed |
+| X05 | `05` §5.2 | Example uses `"type": "FireResistance"` which is **not in the schema's own enum** → example fails validation | 🔴 | ✅ fixed |
+| X06 | `05` §5.2 | `prefixes: ["Fire", "of Destruction"], suffixes: ["Staff"]` — prefix/suffix swapped; title says "Wand" but item is a Staff | 🟡 | ✅ fixed |
+| X07 | `05` §9.1 | Pseudo JSON Schema uses non-existent keywords (`exists`, `validate`) | 🟡 | ✅ fixed |
+| X08 | `05` §3.1 | Tag enum missing `Attack`, `Spell` (listed as legal in `07` §3.2) | 🟡 | ✅ fixed |
+| X09 | `05` §3/§4 | Schema lacks fields used by `07`: `multihitCount`, `multihitInterval`, `summonId`, `summonDuration`, plus any Trigger schema | 🟡 | ✅ fixed |
+| X10 | `05` §4/§5/§8 | Modifier `increased`/`reduced` booleans cannot express **More/Less** (see D-C03) | 🔴 | ✅ fixed |
+| X11 | `07` §4.3 | Table defines `Increased` as *"More X modifier"* — semantically wrong | 🔴 | ✅ fixed |
+| X12 | `07` §5.3 | `CheckCompatibility` has no special case for `requiredTags: ["All"]` → every wildcard support fails | 🔴 | ✅ fixed |
+| X13 | `07` §10.1 | Worked example multiplies two *increased* modifiers (50×1.2×1.5=90); per D-C03 they must **sum** (50×1.7=85 → 68 after resist) | 🟡 | ✅ fixed |
+| X14 | `07` §11.3 | Emberfall example uses `areaRadius`/`doTDamage`/`doTDuration` — not in schema (use `areaOfEffect` + `effects[]`) | 🟡 | ✅ fixed |
+| X15 | `02` §4.5 | `string supportIds[]` — invalid C# syntax | 🟡 | ✅ fixed |
+| X16 | `02` §4.7, `07` §8.3 | DoT/cooldown code uses `DateTime.UtcNow` (see D-T03) | 🔴 | ✅ fixed |
+| X17 | `02` §4.6, `03` §4.3 | `async Task` in combat core (see D-T02); `03` §6 models a worker combat thread (see D-T01) | 🟡 | ✅ fixed |
+| X18 | `02` §4.1, `03` §4.1 | `Vector2` in core interfaces — resolves to `Godot.Vector2` (see D-T04) | 🔴 | ✅ fixed |
+| X19 | `03` §4.2 | `ICombatant.Resistance` is a single float (see D-T05) | 🔴 | ✅ fixed |
+| X20 | `06A` §2.4 | Stacking rules self-contradict (Rule 1 example says "highest only" under "Independent"); subsection numbering `2.3.x` used inside §2.4 | 🔴 | ✅ fixed |
+| X21 | `06A` §2.5 | Conversion example math: "50 Physical + 50 Fire + 50 Cold" from 100 base = 150 (see D-C16) | 🔴 | ✅ fixed |
+| X22 | `06A` §3.2 | `ClampResistance(resistance, -50, 75)` applied to all defenders (see D-C07) | 🔴 | ✅ fixed |
+| X23 | `06B` §8.4 | Acid/Chaos listed as "nice to have" though 6 slice skills require them (see D-N03) | 🟡 | ✅ fixed |
+| X24 | `R1` §7.1 vs §6.1 | Recommends adopting Luck/bifurcated crits while §6.1 says "Our Design: No" | 🟡 | ✅ fixed |
+| X25 | `01` §5.5 | Status table lists **Frozen twice** (3 s stun *and* 5 s slow) | 🟡 | ✅ fixed |
+| X26 | `01` §6.5 | Class restrictions ("Rangers", "two-handed classes") in a classless game (see D-I03) | 🟡 | ✅ fixed |
+| X27 | `01` §7 | Passive "120 points", specialization "80 by max" both impossible at level 80 (see D-P02/P04); §7.3 skill points undefined (see D-P03) | 🔴 | ✅ fixed |
+| X28 | `01` §8.4 | "Boss health = 10× normal elite" → 4000, but content table says 5000 | 🟢 | ✅ fixed |
+| X29 | `09` | Risk IDs don't match subsections (`RISK 2.1.4` inside §2.2, `3.1.3` inside §3.2, `4.1.3` inside §4.2, `5.1.3` inside §5.2) | 🟢 | ✅ fixed |
+| X30 | `01/02/08` | Acceptance summaries must defer to `10` (see rule 1.3) | 🟢 | ✅ fixed |
 
 ---
 
@@ -182,6 +185,7 @@ Defects found during the document review. Fix in the owning file, then mark ✅.
 
 | Gap | Closed by | Blocks |
 |-----|-----------|--------|
+| **DoT damage formula, hit→ailment %, DoT scaling groups undefined (H1–H4)** | `11` §6.2 + D-C19/D-C20 | Phase 1 balance |
 | Hit/Evasion/Dodge/Block formulas undefined | `11` | Phase 1 acceptance |
 | Modifier Added/Increased/Reduced/More/Less semantics | `11` | Phase 0 stat engine |
 | DoT stacking: 3 conflicting definitions | `11` | Phase 1 |
@@ -200,8 +204,27 @@ Defects found during the document review. Fix in the owning file, then mark ✅.
 
 ---
 
-## 5. VERSION HISTORY
+## 5. POST-SLICE BACKLOG (recorded, not planned)
+
+From the PoE2 mechanics review — **not** part of the vertical slice, not in the gap
+register above, not estimated:
+
+| Item | Disposition |
+|------|-------------|
+| Dodge roll | **Rejected** — not adopted (i-frame movement not in design) |
+| Life/mana flask | **Rejected** — not adopted |
+| Skill combos | Deferred post-slice |
+| Spirit resource | Deferred post-slice |
+| Weapon-set swapping | Deferred post-slice |
+| Gold economy | Deferred post-slice |
+| Socket-on-skill | Already matches our design — no change |
+| Telegraphed boss attacks | Already present in `15` — no change |
+
+---
+
+## 6. VERSION HISTORY
 
 | Version | Date | Changes |
 |---------|------|---------|
 | 1.0 | 2026-01-05 | Initial index, standardized parameter set (D-##), defect register (X##), gap register |
+| 1.1 | 2026-11-13 | New specs `16`–`19` written (gaps closed, status ✅); DoT damage upgrade **D-C19/D-C20** (formula, ailment %, DoT multiplier groups, `11` §6.2, tests T18–T21); monster rarity/mod system (`15` §6.2); weapon types + local/global mods (`14` §1.3/§1.4); renamed `06A`/`06B` (duplicate "06"); renamed `PoE_Damage_Mechanics_Reference` → `R1` and skill Firestorm → Emberfall; **all defects X01–X30 fixed**; PoE2 review recorded (§5) |

@@ -242,10 +242,13 @@ No fixed class restrictions. Players build their character through:
 | Poison | DoT | 5s | Independent |
 | Bleed | DoT | 8s | Independent |
 | Burn | DoT | 6s | Independent |
+| Ignite | DoT | 5s | Highest only |
 | Frozen | Stun | 3s | Single |
 | Stunned | Stun | 2s | Single |
 | Slowed | Speed Reduction | 5s | Single |
-| Frozen | Speed Reduction | 5s | Single |
+
+> **[X25 fixed]:** "Frozen" appeared twice (3 s stun *and* 5 s slow). One row now;
+> the 5 s slow is `Slowed`. Full table: `11` §6.3.
 
 #### Resistance System
 
@@ -336,8 +339,8 @@ Each item has:
 
 | Slot | Type | Equipable By |
 |------|------|--------------|
-| Main Hand | Weapon | All |
-| Off Hand | Weapon | Two-handed classes |
+| Main Hand | Weapon | All (two-handed occupies Off Hand too) |
+| Off Hand | Weapon / Shield | All |
 | Helm | Armor | All |
 | Chest | Armor | All |
 | Gloves | Armor | All |
@@ -345,7 +348,10 @@ Each item has:
 | Amulet | Jewelry | All |
 | Ring (Left) | Jewelry | All |
 | Ring (Right) | Jewelry | All |
-| Quiver | Special | Rangers |
+| Quiver | Special | All (no class restrictions — D-I03) |
+
+> **[X26 fixed]:** "Two-handed classes" / "Rangers" removed — the game is classless
+> (`D-I03`); gating is level + attributes only. Authoritative table: `14` §5.1.
 
 ---
 
@@ -355,7 +361,7 @@ Each item has:
 
 **Structure:**
 - **Total Nodes:** 40 (Vertical Slice)
-- **Points Available:** 120 (level + 1)
+- **Points Available:** 40 at max level — `ceil(Level / 2)` (D-P02, `12` §4.1)
 - **Node Types:**
   - **Standard:** Single effect
   - **Linked:** Requires another node
@@ -377,8 +383,8 @@ Each item has:
 
 **Specialization Points:**
 - Earned: 1 per level after level 10
-- Total Available: 80 by max level
-- Used to unlock advanced skill variants
+- Total Available: **70** at level 80 (D-P04, `12` §5)
+- Used to unlock advanced skill variants (content deferred — accrual only in slice)
 
 **Specialization Skills:**
 - Advanced versions of base skills
@@ -386,9 +392,9 @@ Each item has:
 
 ### 7.3 Skill Points
 
-- **Initial Points:** 1 at level 1
-- **Per Level:** 1 additional point
-- **Total at Max Level:** 80
+> **[X27 fixed] Skill points do not exist (D-P03).** Skills are acquired through gem
+> drops (`12` §2). This section previously granted 80 points with no defined use —
+> deleted; see `12_Progression_Specification.md`.
 
 ---
 
@@ -436,7 +442,7 @@ Each item has:
 ### 8.4 Boss Design
 
 **Boss Encounters:**
-- **Health:** 10x normal elite
+- **Health:** authored at **5000** (D-N04 — supersedes "10× normal elite" ≈ 4000) **[X28 fixed]**
 - **Phases:** 3 phases (33% health each)
 - **Mechanics:** Unique abilities per phase
 - **Loot:** Unique drops, high-value gear
@@ -560,6 +566,9 @@ Content/
 ---
 
 ## 12. ACCEPTANCE CRITERIA
+
+> **[X30] Informational summary only — `10_Acceptance_Criteria.md` is authoritative**
+> (rule 1.3 in `00`). Where any line here differs from `10`, `10` wins.
 
 ### 12.1 Phase 0 - Research & Foundation
 

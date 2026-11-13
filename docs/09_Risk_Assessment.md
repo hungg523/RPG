@@ -94,7 +94,7 @@ This document identifies and assesses potential risks in the ARPG framework deve
 
 ### 2.2 Medium Priority Risks
 
-#### RISK 2.1.4: Trigger Loop Prevention
+#### RISK 2.2.1: Trigger Loop Prevention
 
 **Description:** Complex trigger chains may create infinite loops.
 
@@ -114,7 +114,7 @@ This document identifies and assesses potential risks in the ARPG framework deve
 
 ---
 
-#### RISK 2.1.5: JSON Content Validation
+#### RISK 2.2.2: JSON Content Validation
 
 **Description:** Complex validation rules may be difficult to implement.
 
@@ -136,7 +136,7 @@ This document identifies and assesses potential risks in the ARPG framework deve
 
 ### 2.3 Low Priority Risks
 
-#### RISK 2.1.6: Godot Export Issues
+#### RISK 2.3.1: Godot Export Issues
 
 **Description:** C# projects may have export issues on different Windows versions.
 
@@ -201,7 +201,7 @@ This document identifies and assesses potential risks in the ARPG framework deve
 
 ### 3.2 Medium Priority Risks
 
-#### RISK 3.1.3: Build Diversity
+#### RISK 3.2.1: Build Diversity
 
 **Description:** May not achieve desired build diversity with limited content.
 
@@ -221,7 +221,7 @@ This document identifies and assesses potential risks in the ARPG framework deve
 
 ---
 
-#### RISK 3.1.4: Endgame Progression
+#### RISK 3.2.2: Endgame Progression
 
 **Description:** Endgame may feel repetitive or unclear.
 
@@ -243,7 +243,7 @@ This document identifies and assesses potential risks in the ARPG framework deve
 
 ### 3.3 Low Priority Risks
 
-#### RISK 3.1.5: Boss Design
+#### RISK 3.3.1: Boss Design
 
 **Description:** Bosses may become predictable.
 
@@ -309,7 +309,7 @@ This document identifies and assesses potential risks in the ARPG framework deve
 
 ### 4.2 Medium Priority Risks
 
-#### RISK 4.1.3: Testing Time
+#### RISK 4.2.1: Testing Time
 
 **Description:** Extensive testing may take longer than expected.
 
@@ -329,7 +329,7 @@ This document identifies and assesses potential risks in the ARPG framework deve
 
 ---
 
-#### RISK 4.1.4: Content Creation
+#### RISK 4.2.2: Content Creation
 
 **Description:** Creating 40+ passive nodes, 30 items may take longer.
 
@@ -351,7 +351,7 @@ This document identifies and assesses potential risks in the ARPG framework deve
 
 ### 4.3 Low Priority Risks
 
-#### RISK 4.1.5: Asset Creation
+#### RISK 4.3.1: Asset Creation
 
 **Description:** Creating assets may take longer than expected.
 
@@ -417,7 +417,7 @@ This document identifies and assesses potential risks in the ARPG framework deve
 
 ### 5.2 Medium Priority Risks
 
-#### RISK 5.1.3: Content Completeness
+#### RISK 5.2.1: Content Completeness
 
 **Description:** May not create all planned content.
 

@@ -24,6 +24,10 @@
 
 This document defines the implementation plan for the first vertical slice of the ARPG framework. The vertical slice demonstrates a complete, playable game loop from start to finish.
 
+> **[X30] All "Acceptance Criteria" sections in this document are informational
+> summaries — `10_Acceptance_Criteria.md` is authoritative** (rule 1.3 in `00`).
+> Where any line here differs from `10`, `10` wins.
+
 **Goal:** Create a playable prototype with 2 distinct build archetypes, 10 skills, 12 supports, and complete combat progression.
 
 ---

@@ -149,7 +149,7 @@ public interface IGameEntity : IDisposable
 {
     Guid Id { get; }
     bool IsAlive { get; }
-    Vector2 Position { get; set; }
+    System.Numerics.Vector2 Position { get; set; }   // [X18 fixed] — D-T04: core uses System.Numerics
     float Rotation { get; set; }
     
     // Component management
@@ -184,7 +184,12 @@ public interface ICombatant : IGameEntity
     
     // Combat stats
     float Damage { get; set; }
-    float Resistance { get; set; }
+    ResistanceValue Resistances { get; set; }       // [X19 fixed] — per damage type (D-T05), not one float
+    float Accuracy { get; set; }
+    float Evasion { get; set; }
+    float CritAvoidance { get; set; }
+    float BlockChance { get; set; }
+    float BlockEffectiveness { get; set; }
     float CriticalChance { get; set; }
     float CriticalMultiplier { get; set; }
     
@@ -314,16 +319,16 @@ public enum DamageType
 ```csharp
 public interface ISkillExecutor
 {
-    // Execution
-    Task<SkillResult> ExecuteAsync(
+    // Execution — synchronous (D-T02) [X17 fixed: was Task<SkillResult> ExecuteAsync]
+    SkillResult Execute(
         string skillId,
-        List<string> supportIds,
+        IReadOnlyList<string> supportIds,
         ICombatant caster,
         ICombatant target);
     
     // Data
     SkillData GetSkillData(string skillId);
-    bool IsCompatible(string skillId, List<string> supportIds);
+    bool IsCompatible(string skillId, IReadOnlyList<string> supportIds);
     
     // Resource management
     bool CanCast(ICombatant caster);
@@ -470,67 +475,57 @@ public enum ItemSlot
 
 ## 6. THREAD MODEL
 
-### 6.1 Single-Threaded Combat Core
+### 6.1 Main-Thread Combat Core
 
-**Design Decision:** Combat Core runs on a single thread to ensure deterministic behavior.
+**Design Decision (D-T01):** The combat core runs **synchronously on the game main
+thread** — worker threads are used only for content load/validation, never for combat.
 
 ```
 ┌─────────────────────────────────────────────────────────┐
 │                    Thread Model                          │
 ├─────────────────────────────────────────────────────────┤
-│                                                          │
-│  Godot Thread (Main)                                    │
+│  Godot Main Thread                                       │
 │  │  ┌─────────────────────────────────────────┐        │
-│  │  │  Game Loop                               │        │
-│  │  │  ┌─────────┐  ┌─────────┐  ┌─────────┐ │        │
-│  │  │  │  Input   │  │  Update  │  │  Render  │ │        │
-│  │  │  └─────────┘  └─────────┘  └─────────┘ │        │
+│  │  │  Game Loop (60 FPS)                      │        │
+│  │  │  ┌─────────┐  ┌──────────────┐  ┌──────┐ │        │
+│  │  │  │  Input   │→│ Combat Tick   │→│Render│ │        │
+│  │  │  └─────────┘  │  DoT / Events │  └──────┘ │        │
+│  │  │               │  Damage calc  │           │        │
+│  │  │               │  AI intents   │           │        │
+│  │  │               └──────────────┘           │        │
 │  │  └─────────────────────────────────────────┘        │
-│  │                          │                          │
-│  │                          ▼                          │
-│  │                  Combat Thread (Worker)             │
-│  │  ┌─────────────────────────────────────────┐        │
-│  │  │  Combat Tick Loop                       │        │
-│  │  │  ┌─────────┐  ┌─────────┐  ┌─────────┐ │        │
-│  │  │  │  DoT    │  │  Event  │  │  Damage  │ │        │
-│  │  │  │  Tick   │  │  Process│  │  Calc   │ │        │
-│  │  │  └─────────┘  └─────────┘  └─────────┘ │        │
-│  │  └─────────────────────────────────────────┘        │
+│  │                                                      │
+│  Worker Threads (content only)                          │
+│  │  JSON parse → schema validate → registry swap        │
+│  │  (applied at next safe point, 18 §5.2)               │
 │  └─────────────────────────────────────────────────────┘
-│                                                          │
 └─────────────────────────────────────────────────────────┘
 ```
 
+> **[X17 fixed]** the previous diagram ran a "Combat Thread (Worker)" — that contradicts
+> D-T01/D-T02 (sync combat, no `async` in the core) and required snapshot/interpolation.
+
 ### 6.2 Synchronization
 
-**Thread Safety:**
-- Combat Core is single-threaded (no locks needed)
-- Godot thread accesses combat data via thread-safe queue
-- Events use lock-free patterns where possible
+**Thread safety:**
+- Combat core: **no locks** — single-threaded by construction.
+- Content loader runs on a worker; it publishes an **immutable registry snapshot** that
+  the main thread swaps in at a safe point (never mid-tick, `18` §5.2).
+- Render reads authoritative combat positions once per frame; no lock-free queues needed
+  inside combat.
 
 **Example:**
 ```csharp
-// Thread-safe event queue
+// Plain queue — combat is single-threaded, no locks required (D-T01)
 public class CombatEventQueue
 {
     private readonly Queue<CombatEvent> _queue = new();
-    private readonly object _lock = new();
     
-    public void Enqueue(CombatEvent @event)
-    {
-        lock (_lock)
-        {
-            _queue.Enqueue(@event);
-        }
-    }
+    public void Enqueue(CombatEvent @event) => _queue.Enqueue(@event);
     
-    public CombatEvent Dequeue()
-    {
-        lock (_lock)
-        {
-            return _queue.Dequeue();
-        }
-    }
+    public CombatEvent Dequeue() => _queue.Dequeue();
+    
+    public int Count => _queue.Count;
 }
 ```
 
@@ -584,8 +579,8 @@ public class DoTManager
     
     public void Tick(float deltaTime)
     {
-        // Find expired DoTs
-        var now = DateTime.UtcNow;
+        // Find expired DoTs — game clock only (D-T03) [X16 fixed]
+        var now = _gameClock.Seconds;
         foreach (var kvp in _activeDoTs)
         {
             if (now - kvp.Value.AppliedAt > kvp.Value.Duration)
