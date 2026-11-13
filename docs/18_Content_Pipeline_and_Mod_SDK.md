@@ -344,8 +344,8 @@ from `15` §7).
     "bossId": { "type": "string", "pattern": "^B[0-9]{2}$" },
     "achievementIds": { "type": "array",
       "items": { "type": "string", "pattern": "^ACH[0-9]{3}$" } },
-    "endgameTierBase": { "type": "integer", "minimum": 1, "maximum": 4,
-      "$comment": "monsterLevel = endgameTierBase + (tier-1)*5, 16 §5.1" }
+    "endgameTierBase": { "type": "integer", "minimum": 1, "maximum": 80,
+      "$comment": "monsterLevel = endgameTierBase + (tier-1)*5, 16 §5.1; base = 20 for AR03 [X32 fixed: max was 4]" }
   }
 }
 ```

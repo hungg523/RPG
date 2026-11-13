@@ -187,8 +187,8 @@ Skills failing this checklist are a **content bug** and fail review (`18` §4 va
 
 ```
 MonsterStats = BaseStats(monsterType)
-             + AreaScaling(areaLevel)        // campaign areas, §16
-             + MapModifierScaling(mapMods)    // endgame, §16
+             + AreaScaling(areaLevel)        // campaign areas, `16` §3
+             + MapModifierScaling(mapMods)    // endgame, `16` §4
              + RarityMods(rarity, mods)       // §6.2
 ```
 
@@ -386,4 +386,5 @@ currency/loot-table drops. See `14` §6.3.
 ---
 
 *Document maintained by development team. Created: 2026-01-05. Closes gaps B4/B5 of
-`00_Index_and_Decision_Log.md`. Balance values are placeholders pending `19`.*
+`00_Index_and_Decision_Log.md`. Balance values follow `19` §3.3 (baseline & scaling
+targets).*

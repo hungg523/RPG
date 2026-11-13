@@ -44,6 +44,7 @@
 | 17 | `17_UI_UX_Specification.md` | B7: screens, HUD, inventory/tree/socket flows | ✅ written |
 | 18 | `18_Content_Pipeline_and_Mod_SDK.md` | B9 + schema addendum (Trigger, StatusEffect, BaseItem, LootTable, MapData) | ✅ written |
 | 19 | `19_Balance_Targets_and_Simulator_Spec.md` | B8: numeric balance targets, simulator matrix | ✅ written |
+| 20 | `20_Story_and_Lore_Plan.md` | Story/lore production plan, Core + DLC content model (D-G05) | ✅ written |
 
 ### 1.3 Document rules
 
@@ -137,7 +138,8 @@
 | D-G01 | Source of truth | This file for parameters · `10` for acceptance · `06A` + `11` for combat math |
 | D-G02 | Timeline | 17 weeks + 20 % buffer ≈ **20 weeks** (reconciles `08` §11 with `09` §6.3) |
 | D-G03 | Test coverage | **90%+** overall; **100%** for combat & modifier calculations (reconciles `10` §10.1 with `08` §10.1) |
-| D-G04 | Doc numbering | Single sequence `00`–`19` + `R1`; never two files with the same number |
+| D-G04 | Doc numbering | Single sequence `00`–`21` + `R1` (`21` = Narrative Bible, planned); never two files with the same number |
+| D-G05 | Content model | **Core + DLC.** Core = base game (full acts, endgame loop, lore foundation). DLC = **data-only content drops** (new areas/quests/monsters/lore via the `18` pipeline) that never modify `00` decisions, combat formulas, or schemas — ship in batches; saves stay compatible (`13` §4.3) |
 
 ---
 
@@ -178,6 +180,12 @@ file and verified — status column shows ✅.
 | X28 | `01` §8.4 | "Boss health = 10× normal elite" → 4000, but content table says 5000 | 🟢 | ✅ fixed |
 | X29 | `09` | Risk IDs don't match subsections (`RISK 2.1.4` inside §2.2, `3.1.3` inside §3.2, `4.1.3` inside §4.2, `5.1.3` inside §5.2) | 🟢 | ✅ fixed |
 | X30 | `01/02/08` | Acceptance summaries must defer to `10` (see rule 1.3) | 🟢 | ✅ fixed |
+| X31 | `19` §2.1 | Balance yardsticks "MELEE-B (Strength 2H melee)" don't match the slice archetypes Poison Assassin / Elemental Arcanist (`08` §2.2, `10` §9.2); also cited non-existent `01` §3 | 🔴 | ✅ fixed |
+| X32 | `18` §3.6 | `endgameTierBase` max 4 contradicts `16` §5.1 base 20 (monsterLevel = 20 + (tier−1)×5) | 🟡 | ✅ fixed |
+| X33 | `10` §3.2 | "Resistance Range −50…+50" contradicts D-C07 (enemy cap +75) | 🟡 | ✅ fixed |
+| X34 | `17` §4.2 | Malformed cross-ref "§14 §5.3" (should be `14` §5.3) | 🟢 | ✅ fixed |
+| X35 | `12` §3.1 | Editorial thinking-out-loud artifact ("240 if counting level 1's implicit3? No: …") | 🟢 | ✅ fixed |
+| X36 | `15` §6.1 | Code comments cite "§16" — `15` has no §16; should reference document `16` | 🟢 | ✅ fixed |
 
 ---
 
@@ -185,7 +193,10 @@ file and verified — status column shows ✅.
 
 | Gap | Closed by | Blocks |
 |-----|-----------|--------|
-| **DoT damage formula, hit→ailment %, DoT scaling groups undefined (H1–H4)** | `11` §6.2 + D-C19/D-C20 | Phase 1 balance |
+| H1: No DoT **damage formula** existed | `11` §6.2 + D-C19 | Phase 1 balance |
+| H2: **Hit→ailment %** undefined (how much of a hit becomes DoT) | `11` §6.2, values in `19` §2.5 | Phase 1 balance |
+| H3: No **"increased DoT"** scaling group | D-C20 (`11` §6.2) | Phase 1 build variety |
+| H4: No **per-type DoT multiplier** | D-C19 (`11` §6.2) | Phase 1 build variety |
 | Hit/Evasion/Dodge/Block formulas undefined | `11` | Phase 1 acceptance |
 | Modifier Added/Increased/Reduced/More/Less semantics | `11` | Phase 0 stat engine |
 | DoT stacking: 3 conflicting definitions | `11` | Phase 1 |
@@ -200,6 +211,7 @@ file and verified — status column shows ✅.
 | UI flows (inventory, tree, socketing, tooltip) | `17` | Phase 5 |
 | Mod SDK, hot-reload, schema addendum | `18` | Post-slice |
 | Numeric balance targets for the simulator | `19` | Every phase |
+| Story/lore undefined; no batch content-drop model | `20` (D-G05) | Content roadmap (W1+) |
 | Art/audio pipeline, CI conventions, localization | — | P3, deferred by agreement |
 
 ---
@@ -228,3 +240,4 @@ register above, not estimated:
 |---------|------|---------|
 | 1.0 | 2026-01-05 | Initial index, standardized parameter set (D-##), defect register (X##), gap register |
 | 1.1 | 2026-11-13 | New specs `16`–`19` written (gaps closed, status ✅); DoT damage upgrade **D-C19/D-C20** (formula, ailment %, DoT multiplier groups, `11` §6.2, tests T18–T21); monster rarity/mod system (`15` §6.2); weapon types + local/global mods (`14` §1.3/§1.4); renamed `06A`/`06B` (duplicate "06"); renamed `PoE_Damage_Mechanics_Reference` → `R1` and skill Firestorm → Emberfall; **all defects X01–X30 fixed**; PoE2 review recorded (§5) |
+| 1.2 | 2026-11-13 | **Story/lore plan `20`** + content model **D-G05** (Core + DLC, id blocks, canon gates); `19` gains ailment/DoT targets §2.5 (closes H1–H4 "pending `19`"), monster scaling §3.3, spawn density §6.3, sim tests B16–B19; yardsticks renamed ASSASSIN-B/ARCANIST-B; `10` gains DoT acceptance (T18–T21, B16); **defects X31–X36 fixed** |

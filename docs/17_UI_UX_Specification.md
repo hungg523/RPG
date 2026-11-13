@@ -106,7 +106,7 @@ adapters only (`02` golden rule: no gameplay logic in UI code).
 ```
 Click item        → pick up (attaches to cursor)
 Click slot       → place / swap (swap returns old item to cursor)
-Shift+click      → quick-equip to matching slot (validates §14 §5.3 rules)
+Shift+click      → quick-equip to matching slot (validates `14` §5.3 rules)
 Ctrl+click       → move to/from overflow
 Right-click      → open item context: Equip / Compare / Drop (Drop confirm)
 Hover           → tooltip (§7)

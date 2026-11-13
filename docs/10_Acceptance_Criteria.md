@@ -61,6 +61,7 @@ This document defines the acceptance criteria for each phase of the ARPG framewo
 - [ ] Resistance calculation correct
 - [ ] Critical hit calculation correct
 - [ ] DoT application correct
+- [ ] DoT damage formula & ailment percentages match `11` §6.2 (**D-C19/D-C20**, tests T18–T21)
 - [ ] Event firing correct
 - [ ] No trigger loops
 
@@ -94,7 +95,7 @@ This document defines the acceptance criteria for each phase of the ARPG framewo
 - [ ] Resistance system
 - [ ] Penetration system
 - [ ] Status effect system
-- [ ] DoT system
+- [ ] DoT system (formula `11` §6.2, stacking `D-C11`, snapshot & kill credit `D-C12`)
 - [ ] Combat event system
 
 ### 3.2 Technical Requirements
@@ -103,8 +104,9 @@ This document defines the acceptance criteria for each phase of the ARPG framewo
 |-------------|--------|-------------|
 | Hit Accuracy | 100% | Test cases |
 | Critical Chance | 0-100% | Random test |
-| Resistance Range | -50% to +50% | Clamp test |
+| Resistance Range | Player −50…+50, Enemy −50…+75 (`D-C07`) | Clamp test [X33 fixed: said −50…+50 for all] |
 | DoT Tick Rate | 60 ticks/sec | Profiler |
+| DoT Formula | matches `11` §6.2 (D-C19/D-C20) | Tests T18–T21 |
 | Event Budget | 1000/tick | Code check |
 
 ### 3.3 Combat Simulator Requirements
@@ -425,6 +427,7 @@ This document defines the acceptance criteria for each phase of the ARPG framewo
 **Poison Assassin:**
 - [ ] Can use Chaos damage skills
 - [ ] DoT skills functional
+- [ ] DoT share of boss DPS ≥ 45 %, 6–10 concurrent instances (`19` §2.5, sim B16)
 - [ ] Critical hits working
 - [ ] Viable build (can defeat boss)
 
@@ -609,6 +612,7 @@ This document defines the acceptance criteria for each phase of the ARPG framewo
 - [ ] Invalid content rejected
 - [ ] Validation errors reported
 - [ ] Content version tracked
+- [ ] Lore entries present for every area, monster, boss and Unique (`20` §8 N1)
 
 ---
 

@@ -88,8 +88,8 @@ Each level-up grants:
 ### 3.1 Distribution
 
 - **+3 points per level**, freely allocated among **Strength / Dexterity / Intelligence**.
-- 80 levels → **237 points** available at cap (240 if counting level 1's implicit3? No:
-  points are granted *on* level-up, so levels 2–80 grant 79 × 3 = **237**).
+- Levels 2–80 each grant 3 points → **237 points** available at level 80
+  (level 1 grants none; points are granted *on* level-up).
 - Allocation is part of the save file (`13`); unspent points are allowed and shown in UI.
 
 ### 3.2 Attribute effects
@@ -100,7 +100,8 @@ Each level-up grants:
 | **Dexterity** | +1 Accuracy per point, +1 Evasion per point, +0.2 % critical chance per 10 points (capped +30 %), requirements |
 | **Intelligence** | +2 flat Mana per point, +0.5 % Elemental damage per 10 points, +1 Energy Shield per 2 points, requirements |
 
-Scaling constants are **balance placeholders**; final values come from the simulator (`19`).
+Scaling constants are **balance targets** — per-point effects and share caps live in
+`19` §4.4; the simulator tunes within them (never in this file).
 
 ### 3.3 Requirements gate
 

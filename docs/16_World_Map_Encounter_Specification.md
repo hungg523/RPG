@@ -298,4 +298,4 @@ public class Achievement
 ---
 
 *Document maintained by development team. Created: 2026-01-05. Closes gaps B6/B10 of
-`00_Index_and_Decision_Log.md`. Spawn/scale numbers are placeholders pending `19`.*
+`00_Index_and_Decision_Log.md`. Spawn budgets follow `19` §6.3 (spawn-density targets).*

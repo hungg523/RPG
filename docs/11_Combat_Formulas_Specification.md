@@ -293,7 +293,7 @@ DoT DPS     = AilmentBase
 per tick    = DoT DPS / 60                                    // D-C10
 ```
 
-**Ailment percentages (hit → DoT base), placeholder pending `19`:**
+**Ailment percentages (hit → DoT base) — authoritative in `19` §2.5 [D-C19]:**
 
 | Ailment | % of hit snapshot | DoT damage type |
 |---------|-------------------|-----------------|
