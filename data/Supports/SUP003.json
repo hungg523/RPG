@@ -1,0 +1,21 @@
+{
+  "id": "SUP003",
+  "name": "loc.support.sup003.name",
+  "description": "loc.support.sup003.desc",
+  "requiredTags": [
+    "Cold"
+  ],
+  "excludedTags": [],
+  "modifiers": [
+    {
+      "id": "MOD_SUP003_01",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Cold",
+      "value": 0.5,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "executionBehavior": "OnCast"
+}

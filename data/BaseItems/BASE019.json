@@ -1,0 +1,38 @@
+{
+  "id": "BASE019",
+  "name": "loc.base.base019.name",
+  "slot": "Amulet",
+  "itemClass": "Amulet",
+  "hands": "OneHand",
+  "minDamage": 0,
+  "maxDamage": 0,
+  "attackSpeed": 1,
+  "critChance": 0,
+  "rangeMeters": 0,
+  "armour": 0,
+  "evasion": 0,
+  "energyShield": 10,
+  "requiredLevel": 1,
+  "requiredStrength": 0,
+  "requiredDexterity": 0,
+  "requiredIntelligence": 0,
+  "width": 1,
+  "height": 1,
+  "implicitModifiers": [
+    {
+      "id": "IMP_BASE019",
+      "type": "AllElementalResistance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 4,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "affixTags": [
+    "Jewelry",
+    "Amulet",
+    "Defensive",
+    "Caster"
+  ]
+}

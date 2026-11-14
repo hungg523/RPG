@@ -1,0 +1,16 @@
+{
+  "id": "ACH003",
+  "nameKey": "loc.ach.ach003.name",
+  "descriptionKey": "loc.ach.ach003.desc",
+  "category": "Combat",
+  "hidden": false,
+  "requirements": [
+    {
+      "event": "AreaCleared",
+      "count": 1,
+      "refId": "AR01",
+      "modifiers": 0
+    }
+  ],
+  "rewardTextKey": "loc.ach.ach003.reward"
+}

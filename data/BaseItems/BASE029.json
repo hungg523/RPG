@@ -1,0 +1,37 @@
+{
+  "id": "BASE029",
+  "name": "loc.base.base029.name",
+  "slot": "OffHand",
+  "itemClass": "Shield",
+  "hands": "OneHand",
+  "minDamage": 0,
+  "maxDamage": 0,
+  "attackSpeed": 1,
+  "critChance": 0,
+  "rangeMeters": 0,
+  "armour": 85,
+  "evasion": 30,
+  "energyShield": 25,
+  "requiredLevel": 16,
+  "requiredStrength": 20,
+  "requiredDexterity": 0,
+  "requiredIntelligence": 0,
+  "width": 2,
+  "height": 3,
+  "implicitModifiers": [
+    {
+      "id": "IMP_BASE029",
+      "type": "BlockChance",
+      "mode": "Added",
+      "appliesTo": "Shield",
+      "value": 24,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "affixTags": [
+    "OffHand",
+    "Shield",
+    "Defensive"
+  ]
+}

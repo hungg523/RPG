@@ -1,0 +1,23 @@
+{
+  "id": "SUP008",
+  "name": "loc.support.sup008.name",
+  "description": "loc.support.sup008.desc",
+  "requiredTags": [
+    "All"
+  ],
+  "excludedTags": [
+    "Summon"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_SUP008_01",
+      "type": "CriticalChance",
+      "mode": "Increased",
+      "appliesTo": "All",
+      "value": 0.05,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "executionBehavior": "OnCast"
+}

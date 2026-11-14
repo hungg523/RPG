@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/AchievementData.json",
+  "title": "AchievementData",
+  "type": "object",
+  "required": [
+    "id",
+    "nameKey",
+    "descriptionKey",
+    "category",
+    "requirements"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(MOD_[A-Z0-9]\u002B_)?ACH[0-9]{3}$"
+    },
+    "category": {
+      "enum": [
+        "Combat",
+        "Progression",
+        "Loot",
+        "Endgame",
+        "Secrets"
+      ]
+    }
+  }
+}

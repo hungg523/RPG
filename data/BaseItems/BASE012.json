@@ -1,0 +1,28 @@
+{
+  "id": "BASE012",
+  "name": "loc.base.base012.name",
+  "slot": "Chest",
+  "itemClass": "Chest",
+  "hands": "OneHand",
+  "minDamage": 0,
+  "maxDamage": 0,
+  "attackSpeed": 1,
+  "critChance": 0,
+  "rangeMeters": 0,
+  "armour": 110,
+  "evasion": 65,
+  "energyShield": 22,
+  "requiredLevel": 26,
+  "requiredStrength": 36,
+  "requiredDexterity": 20,
+  "requiredIntelligence": 0,
+  "width": 2,
+  "height": 3,
+  "implicitModifiers": [],
+  "affixTags": [
+    "Armour",
+    "Chest",
+    "Strength",
+    "Defensive"
+  ]
+}

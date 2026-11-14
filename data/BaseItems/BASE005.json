@@ -1,0 +1,38 @@
+{
+  "id": "BASE005",
+  "name": "loc.base.base005.name",
+  "slot": "MainHand",
+  "itemClass": "Bow",
+  "hands": "TwoHand",
+  "minDamage": 16,
+  "maxDamage": 30,
+  "attackSpeed": 1.25,
+  "critChance": 6,
+  "rangeMeters": 14,
+  "armour": 0,
+  "evasion": 0,
+  "energyShield": 0,
+  "requiredLevel": 5,
+  "requiredStrength": 0,
+  "requiredDexterity": 20,
+  "requiredIntelligence": 0,
+  "width": 2,
+  "height": 4,
+  "implicitModifiers": [
+    {
+      "id": "IMP_BASE005",
+      "type": "Accuracy",
+      "mode": "Added",
+      "appliesTo": "Accuracy",
+      "value": 40,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "affixTags": [
+    "Weapon",
+    "Bow",
+    "Attack",
+    "Ranged"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "MPD01",
+  "nameKey": "loc.mpd.mpd01.name",
+  "scope": "Monster",
+  "modifier": {
+    "id": "MPD01",
+    "type": "DamageMultiplier",
+    "mode": "Increased",
+    "appliesTo": "All",
+    "value": 0.25,
+    "priority": 0,
+    "description": ""
+  },
+  "weight": 100,
+  "requiresMapFlag": "mapModifiersAllowed"
+}

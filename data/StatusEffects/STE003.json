@@ -1,0 +1,14 @@
+{
+  "id": "STE003",
+  "name": "loc.ste.ste003.name",
+  "category": "DamageOverTime",
+  "damageType": "Fire",
+  "baseDps": 15,
+  "ailmentShare": 0.2,
+  "durationSeconds": 6,
+  "tickPerSecond": 60,
+  "stacking": "Independent",
+  "maxStacks": 20,
+  "modifiers": [],
+  "isHidden": false
+}

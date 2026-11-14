@@ -1,0 +1,21 @@
+{
+  "id": "SUP005",
+  "name": "loc.support.sup005.name",
+  "description": "loc.support.sup005.desc",
+  "requiredTags": [
+    "Acid"
+  ],
+  "excludedTags": [],
+  "modifiers": [
+    {
+      "id": "MOD_SUP005_01",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Acid",
+      "value": 0.5,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "executionBehavior": "OnCast"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "PNS002",
+  "name": "loc.passive.pns002.name",
+  "description": "loc.passive.pns002.desc",
+  "branch": "Attributes",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS001",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS002",
+      "type": "Dexterity",
+      "mode": "Added",
+      "appliesTo": "Dexterity",
+      "value": 10,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 240,
+  "uiY": 120
+}

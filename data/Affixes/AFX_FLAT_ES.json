@@ -1,0 +1,47 @@
+{
+  "id": "AFX_FLAT_ES",
+  "slot": "Prefix",
+  "displayName": "loc.afx.afx_flat_es.name",
+  "scope": "Local",
+  "modifierTemplate": {
+    "id": "AFX_FLAT_ES",
+    "type": "EnergyShield",
+    "mode": "Added",
+    "appliesTo": "EnergyShield",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 8,
+      "max": 14,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 16,
+      "max": 26,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 28,
+      "max": 42,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 44,
+      "max": 64,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 400,
+  "tags": [
+    "Armour",
+    "OffHand"
+  ],
+  "statGroup": "LocalES"
+}

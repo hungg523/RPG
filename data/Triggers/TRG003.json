@@ -1,0 +1,19 @@
+{
+  "id": "TRG003",
+  "event": "OnKill",
+  "chance": 1,
+  "priority": 30,
+  "minIntervalSeconds": 0.1,
+  "effects": [
+    {
+      "kind": "GrantResource",
+      "target": "Self",
+      "statusId": "",
+      "damageType": "Fire",
+      "amount": 10,
+      "durationSeconds": 0,
+      "monsterId": "",
+      "count": 1
+    }
+  ]
+}

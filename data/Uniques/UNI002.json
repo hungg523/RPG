@@ -1,0 +1,38 @@
+{
+  "id": "UNI002",
+  "name": "loc.uni.uni002.name",
+  "baseItemId": "BASE011",
+  "requiredItemLevel": 18,
+  "dropRestrictionKind": "WorldDrop",
+  "dropRestrictionRefId": "MON002",
+  "uniqueEffects": [
+    {
+      "id": "UNI002_ES",
+      "type": "EnergyShield",
+      "mode": "Added",
+      "appliesTo": "EnergyShield",
+      "value": 65,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "UNI002_FIRE",
+      "type": "DamageMultiplier",
+      "mode": "More",
+      "appliesTo": "Fire",
+      "value": 0.22,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "UNI002_MANA",
+      "type": "Mana",
+      "mode": "Added",
+      "appliesTo": "Mana",
+      "value": 45,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "flavorText": "loc.uni.uni002.flavor"
+}

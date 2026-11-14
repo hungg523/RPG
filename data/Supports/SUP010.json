@@ -1,0 +1,21 @@
+{
+  "id": "SUP010",
+  "name": "loc.support.sup010.name",
+  "description": "loc.support.sup010.desc",
+  "requiredTags": [
+    "All"
+  ],
+  "excludedTags": [],
+  "modifiers": [
+    {
+      "id": "MOD_SUP010_01",
+      "type": "ResourceCost",
+      "mode": "Reduced",
+      "appliesTo": "Mana",
+      "value": 0.1,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "executionBehavior": "OnCast"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "MM06",
+  "name": "loc.mm.mm06.name",
+  "scope": "Aura",
+  "weight": 80,
+  "modifiers": [
+    {
+      "id": "MM06",
+      "type": "AllElementalResistance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 10,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": []
+}

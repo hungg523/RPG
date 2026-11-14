@@ -1,0 +1,34 @@
+{
+  "id": "PNS004",
+  "name": "loc.passive.pns004.name",
+  "description": "loc.passive.pns004.desc",
+  "branch": "Attributes",
+  "prerequisite": "Alternative",
+  "prerequisiteNodeId": "PNS003",
+  "alternativeNodes": [
+    "PNS005"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_PNS004A",
+      "type": "Strength",
+      "mode": "Added",
+      "appliesTo": "Strength",
+      "value": 15,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS004B",
+      "type": "Health",
+      "mode": "Added",
+      "appliesTo": "Health",
+      "value": 40,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 400,
+  "uiY": 80
+}

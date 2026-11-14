@@ -1,0 +1,29 @@
+{
+  "id": "UNI003",
+  "name": "loc.uni.uni003.name",
+  "baseItemId": "BASE008",
+  "requiredItemLevel": 16,
+  "dropRestrictionKind": "WorldDrop",
+  "dropRestrictionRefId": "MON004",
+  "uniqueEffects": [
+    {
+      "id": "UNI003_HP",
+      "type": "Health",
+      "mode": "Added",
+      "appliesTo": "Health",
+      "value": 70,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "UNI003_EVA",
+      "type": "Evasion",
+      "mode": "Added",
+      "appliesTo": "Evasion",
+      "value": 120,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "flavorText": "loc.uni.uni003.flavor"
+}

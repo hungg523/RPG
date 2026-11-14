@@ -1,0 +1,16 @@
+{
+  "id": "ACH007",
+  "nameKey": "loc.ach.ach007.name",
+  "descriptionKey": "loc.ach.ach007.desc",
+  "category": "Loot",
+  "hidden": false,
+  "requirements": [
+    {
+      "event": "ItemFound",
+      "count": 1,
+      "refId": "Rare",
+      "modifiers": 0
+    }
+  ],
+  "rewardTextKey": "loc.ach.ach007.reward"
+}

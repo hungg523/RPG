@@ -1,0 +1,46 @@
+{
+  "id": "AFX_PCT_PHYS",
+  "slot": "Prefix",
+  "displayName": "loc.afx.afx_pct_phys.name",
+  "scope": "Local",
+  "modifierTemplate": {
+    "id": "AFX_PCT_PHYS",
+    "type": "DamageMultiplier",
+    "mode": "Increased",
+    "appliesTo": "Physical",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 0.1,
+      "max": 0.18,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 0.2,
+      "max": 0.3,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 0.32,
+      "max": 0.45,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 0.48,
+      "max": 0.65,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 420,
+  "tags": [
+    "Weapon"
+  ],
+  "statGroup": "PctPhysical"
+}

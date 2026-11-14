@@ -1,0 +1,25 @@
+{
+  "id": "PNS026",
+  "name": "loc.passive.pns026.name",
+  "description": "loc.passive.pns026.desc",
+  "branch": "DoT",
+  "prerequisite": "Alternative",
+  "prerequisiteNodeId": "PNS024",
+  "alternativeNodes": [
+    "PNS025"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_PNS026",
+      "type": "DamageOverTimeMultiplier",
+      "mode": "Added",
+      "appliesTo": "Fire",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 480,
+  "uiY": 440
+}

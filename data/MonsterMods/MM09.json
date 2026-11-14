@@ -1,0 +1,19 @@
+{
+  "id": "MM09",
+  "name": "loc.mm.mm09.name",
+  "scope": "Damage",
+  "weight": 90,
+  "modifiers": [
+    {
+      "id": "MM09",
+      "type": "CriticalChance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 10,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": []
+}

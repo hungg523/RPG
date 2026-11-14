@@ -1,0 +1,17 @@
+{
+  "id": "HZ_05",
+  "name": "Digesting Fen Pool",
+  "areaIds": [
+    "AR12"
+  ],
+  "windupSeconds": 0.65,
+  "activeSeconds": 2,
+  "cooldownSeconds": 5,
+  "radiusMeters": 3.5,
+  "lineWidthMeters": 0,
+  "damageType": "Acid",
+  "baseDamage": 25,
+  "tickDpsMaxEhpFraction": 0,
+  "statusId": "STE002",
+  "statusDurationSeconds": 5
+}

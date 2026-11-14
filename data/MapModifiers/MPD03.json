@@ -1,0 +1,16 @@
+{
+  "id": "MPD03",
+  "nameKey": "loc.mpd.mpd03.name",
+  "scope": "Monster",
+  "modifier": {
+    "id": "MPD03",
+    "type": "AllElementalResistance",
+    "mode": "Added",
+    "appliesTo": "All",
+    "value": 15,
+    "priority": 0,
+    "description": ""
+  },
+  "weight": 100,
+  "requiresMapFlag": "mapModifiersAllowed"
+}

@@ -1,0 +1,33 @@
+{
+  "id": "STE009",
+  "name": "loc.ste.ste009.name",
+  "category": "Buff",
+  "damageType": "Physical",
+  "baseDps": 0,
+  "ailmentShare": 0,
+  "durationSeconds": 8,
+  "tickPerSecond": 60,
+  "stacking": "SingleRefresh",
+  "maxStacks": 1,
+  "modifiers": [
+    {
+      "id": "MOD_STE009_DMG",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "All",
+      "value": 0.25,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_STE009_SPD",
+      "type": "AttackSpeed",
+      "mode": "Increased",
+      "appliesTo": "Attack",
+      "value": 0.15,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isHidden": false
+}

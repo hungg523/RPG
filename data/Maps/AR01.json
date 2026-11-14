@@ -1,0 +1,54 @@
+{
+  "id": "AR01",
+  "name": "loc.map.ar01.name",
+  "kind": "Campaign",
+  "recommendedLevel": 1,
+  "tileset": "fields",
+  "layout": "Linear",
+  "sizePreset": "Small",
+  "spawnBudget": 30,
+  "spawnTableId": "LTT_AR01",
+  "lootTableId": "LOT_AR01",
+  "mapModifiersAllowed": false,
+  "maxMapModifiers": 0,
+  "mapModifiersApplyToBoss": true,
+  "respawnPolicy": "OnEnter",
+  "exits": [
+    {
+      "toAreaId": "AR02",
+      "gate": "None"
+    }
+  ],
+  "bossId": null,
+  "achievementIds": [
+    "ACH001",
+    "ACH003"
+  ],
+  "endgameTierBase": 20,
+  "spawnPoints": [
+    {
+      "x": 14,
+      "y": 0
+    },
+    {
+      "x": 24,
+      "y": 3
+    },
+    {
+      "x": 36,
+      "y": -2
+    }
+  ],
+  "checkpoints": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 28,
+      "y": 0
+    }
+  ],
+  "vignetteKey": "vig.ar01",
+  "motifKey": "motif.ash"
+}

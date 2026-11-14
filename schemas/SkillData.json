@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/SkillData.json",
+  "title": "SkillData",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "baseDamage",
+    "tags",
+    "cooldown",
+    "resourceCost",
+    "targeting"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(MOD_[A-Z0-9]\u002B_)?SKL[0-9]{3}$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "baseDamage": {
+      "type": "number",
+      "minimum": 0
+    },
+    "weaponDamageMultiplier": {
+      "type": "number",
+      "minimum": 0
+    },
+    "damageType": {
+      "enum": [
+        "Physical",
+        "Fire",
+        "Cold",
+        "Lightning",
+        "Acid",
+        "Chaos"
+      ]
+    },
+    "resourceCost": {
+      "type": "number",
+      "minimum": 0
+    },
+    "cooldown": {
+      "type": "number",
+      "minimum": 0
+    },
+    "castTime": {
+      "type": "number",
+      "minimum": 0
+    },
+    "targeting": {
+      "enum": [
+        "SingleTarget",
+        "Area",
+        "Projectile",
+        "AoECircle",
+        "Line",
+        "Cone"
+      ]
+    }
+  }
+}

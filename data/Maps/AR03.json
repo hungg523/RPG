@@ -1,0 +1,59 @@
+{
+  "id": "AR03",
+  "name": "loc.map.ar03.name",
+  "kind": "EndgameMap",
+  "recommendedLevel": 20,
+  "tileset": "keep",
+  "layout": "ArenaSingle",
+  "sizePreset": "Large",
+  "spawnBudget": 80,
+  "spawnTableId": "LTT_AR03",
+  "lootTableId": "LOT_AR03",
+  "mapModifiersAllowed": true,
+  "maxMapModifiers": 5,
+  "mapModifiersApplyToBoss": true,
+  "respawnPolicy": "OnEnter",
+  "exits": [
+    {
+      "toAreaId": "AR01",
+      "gate": "BossAlive"
+    }
+  ],
+  "bossId": "B01",
+  "achievementIds": [
+    "ACH009",
+    "ACH010",
+    "ACH011"
+  ],
+  "endgameTierBase": 20,
+  "spawnPoints": [
+    {
+      "x": 14,
+      "y": 0
+    },
+    {
+      "x": 24,
+      "y": 6
+    },
+    {
+      "x": 36,
+      "y": -6
+    },
+    {
+      "x": 54,
+      "y": 0
+    }
+  ],
+  "checkpoints": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 42,
+      "y": 0
+    }
+  ],
+  "vignetteKey": "vig.ar03",
+  "motifKey": "motif.gates"
+}

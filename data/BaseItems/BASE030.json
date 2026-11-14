@@ -1,0 +1,37 @@
+{
+  "id": "BASE030",
+  "name": "loc.base.base030.name",
+  "slot": "OffHand",
+  "itemClass": "Shield",
+  "hands": "OneHand",
+  "minDamage": 0,
+  "maxDamage": 0,
+  "attackSpeed": 1,
+  "critChance": 0,
+  "rangeMeters": 0,
+  "armour": 10,
+  "evasion": 15,
+  "energyShield": 55,
+  "requiredLevel": 18,
+  "requiredStrength": 0,
+  "requiredDexterity": 0,
+  "requiredIntelligence": 24,
+  "width": 2,
+  "height": 2,
+  "implicitModifiers": [
+    {
+      "id": "IMP_BASE030",
+      "type": "Mana",
+      "mode": "Added",
+      "appliesTo": "Mana",
+      "value": 35,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "affixTags": [
+    "OffHand",
+    "Caster",
+    "Spell"
+  ]
+}

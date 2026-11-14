@@ -1,0 +1,47 @@
+{
+  "id": "AFX_BLOCK",
+  "slot": "Prefix",
+  "displayName": "loc.afx.afx_block.name",
+  "scope": "Global",
+  "modifierTemplate": {
+    "id": "AFX_BLOCK",
+    "type": "BlockChance",
+    "mode": "Added",
+    "appliesTo": "Shield",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 3,
+      "max": 5,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 6,
+      "max": 8,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 9,
+      "max": 12,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 13,
+      "max": 16,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 320,
+  "tags": [
+    "Shield",
+    "OffHand"
+  ],
+  "statGroup": "BlockChance"
+}

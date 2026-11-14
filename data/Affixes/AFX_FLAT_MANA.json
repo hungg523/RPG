@@ -1,0 +1,49 @@
+{
+  "id": "AFX_FLAT_MANA",
+  "slot": "Prefix",
+  "displayName": "loc.afx.afx_flat_mana.name",
+  "scope": "Global",
+  "modifierTemplate": {
+    "id": "AFX_FLAT_MANA",
+    "type": "Mana",
+    "mode": "Added",
+    "appliesTo": "Mana",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 10,
+      "max": 18,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 20,
+      "max": 32,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 34,
+      "max": 48,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 50,
+      "max": 70,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 450,
+  "tags": [
+    "Caster",
+    "Jewelry",
+    "OffHand",
+    "Weapon"
+  ],
+  "statGroup": "FlatMana"
+}

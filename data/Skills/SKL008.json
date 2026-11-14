@@ -1,0 +1,61 @@
+{
+  "id": "SKL008",
+  "name": "loc.skill.skl008.name",
+  "description": "loc.skill.skl008.desc",
+  "tags": [
+    "Acid",
+    "Attack",
+    "Area",
+    "DoT"
+  ],
+  "requiredLevel": 2,
+  "requiredStrength": 0,
+  "requiredDexterity": 0,
+  "requiredIntelligence": 0,
+  "baseDamage": 25,
+  "weaponDamageMultiplier": 1.1,
+  "damageType": "Acid",
+  "resourceCost": 14,
+  "resourceType": "Mana",
+  "cooldown": 2.5,
+  "castTime": 0.3,
+  "targeting": "Cone",
+  "areaOfEffect": 6,
+  "projectileSpeed": 0,
+  "projectileCount": 1,
+  "pierceCount": 0,
+  "coneAngleDegrees": 60,
+  "lineWidth": 1.5,
+  "multihitCount": 1,
+  "multihitInterval": 0,
+  "summonId": "",
+  "summonDuration": 0,
+  "effects": [
+    {
+      "kind": "ApplyStatus",
+      "target": "Area",
+      "statusId": "STE002",
+      "damageType": "Fire",
+      "amount": 0,
+      "durationSeconds": 5,
+      "monsterId": "",
+      "count": 1
+    },
+    {
+      "kind": "ApplyStatus",
+      "target": "Area",
+      "statusId": "STE004",
+      "damageType": "Fire",
+      "amount": 0,
+      "durationSeconds": 8,
+      "monsterId": "",
+      "count": 1
+    }
+  ],
+  "supportedModifiers": [
+    "Damage",
+    "ResourceCost",
+    "Cooldown",
+    "AttackSpeed"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "PNS038",
+  "name": "loc.passive.pns038.name",
+  "description": "loc.passive.pns038.desc",
+  "branch": "Utility",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS037",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS038",
+      "type": "ResourceCost",
+      "mode": "Reduced",
+      "appliesTo": "Mana",
+      "value": 0.12,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 640,
+  "uiY": 540
+}

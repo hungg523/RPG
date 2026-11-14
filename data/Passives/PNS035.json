@@ -1,0 +1,34 @@
+{
+  "id": "PNS035",
+  "name": "loc.passive.pns035.name",
+  "description": "loc.passive.pns035.desc",
+  "branch": "Utility",
+  "prerequisite": "Alternative",
+  "prerequisiteNodeId": "PNS033",
+  "alternativeNodes": [
+    "PNS034"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_PNS035A",
+      "type": "ChaosResistance",
+      "mode": "Added",
+      "appliesTo": "Chaos",
+      "value": 15,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS035B",
+      "type": "AcidResistance",
+      "mode": "Added",
+      "appliesTo": "Acid",
+      "value": 15,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 400,
+  "uiY": 580
+}

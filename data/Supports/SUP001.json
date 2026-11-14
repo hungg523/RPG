@@ -1,0 +1,21 @@
+{
+  "id": "SUP001",
+  "name": "loc.support.sup001.name",
+  "description": "loc.support.sup001.desc",
+  "requiredTags": [
+    "All"
+  ],
+  "excludedTags": [],
+  "modifiers": [
+    {
+      "id": "MOD_SUP001_01",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "All",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "executionBehavior": "OnCast"
+}

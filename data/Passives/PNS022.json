@@ -1,0 +1,32 @@
+{
+  "id": "PNS022",
+  "name": "loc.passive.pns022.name",
+  "description": "loc.passive.pns022.desc",
+  "branch": "DoT",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS021",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS022A",
+      "type": "DamageOverTime",
+      "mode": "Increased",
+      "appliesTo": "Chaos",
+      "value": 0.18,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS022B",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Acid",
+      "value": 0.18,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 240,
+  "uiY": 400
+}

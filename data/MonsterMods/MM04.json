@@ -1,0 +1,19 @@
+{
+  "id": "MM04",
+  "name": "loc.mm.mm04.name",
+  "scope": "Offensive",
+  "weight": 100,
+  "modifiers": [
+    {
+      "id": "MM04",
+      "type": "AttackSpeed",
+      "mode": "Increased",
+      "appliesTo": "Attack",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": []
+}

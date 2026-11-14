@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/MapModifierData.json",
+  "title": "MapModifierData",
+  "type": "object",
+  "required": [
+    "id",
+    "nameKey",
+    "scope",
+    "modifier",
+    "weight"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(MOD_[A-Z0-9]\u002B_)?MPD[0-9]{2}$"
+    },
+    "scope": {
+      "enum": [
+        "Monster",
+        "Player",
+        "Loot"
+      ]
+    }
+  }
+}

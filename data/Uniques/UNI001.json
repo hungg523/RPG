@@ -1,0 +1,38 @@
+{
+  "id": "UNI001",
+  "name": "loc.uni.uni001.name",
+  "baseItemId": "BASE006",
+  "requiredItemLevel": 20,
+  "dropRestrictionKind": "Boss",
+  "dropRestrictionRefId": "B01",
+  "uniqueEffects": [
+    {
+      "id": "UNI001_HP",
+      "type": "Health",
+      "mode": "Added",
+      "appliesTo": "Health",
+      "value": 80,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "UNI001_BLK",
+      "type": "BlockChance",
+      "mode": "Added",
+      "appliesTo": "Shield",
+      "value": 18,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "UNI001_RES",
+      "type": "AllElementalResistance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 15,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "flavorText": "loc.uni.uni001.flavor"
+}

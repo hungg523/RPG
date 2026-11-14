@@ -1,0 +1,42 @@
+{
+  "id": "B04",
+  "name": "loc.mon.b04.name",
+  "kind": "Boss",
+  "maxHealth": 5600,
+  "baseDamage": 110,
+  "attackSpeed": 1.15,
+  "baseResistances": {},
+  "moveSpeedMeters": 3.5,
+  "aggroRadiusMeters": 20,
+  "leashRadiusMeters": 30,
+  "experienceReward": 2000,
+  "spawnCost": 20,
+  "retreatThreshold": 0,
+  "canFlee": false,
+  "hasBasicAttack": true,
+  "castGapMs": 200,
+  "isImmuneToStun": false,
+  "isImmuneToFreeze": false,
+  "aiBehavior": "Boss",
+  "skillIds": [],
+  "skillEntries": [
+    {
+      "skillId": "B04_STRIKE",
+      "weight": 1,
+      "minRangeMeters": 0,
+      "maxRangeMeters": 4,
+      "idealRangeMeters": 1.8,
+      "windupMs": 650,
+      "recoveryMs": 450,
+      "cooldownSeconds": 2.5,
+      "damageScale": 1,
+      "damageType": "Physical",
+      "executeTargetHpBelow": 1,
+      "unlockPhase": 1
+    }
+  ],
+  "phaseThresholds": [
+    0.66,
+    0.33
+  ]
+}

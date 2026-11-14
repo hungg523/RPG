@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Rpg.Simulator</RootNamespace>
+    <AssemblyName>Rpg.Simulator</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Rpg.Core\Rpg.Core.csproj" />
+    <ProjectReference Include="..\Rpg.Content\Rpg.Content.csproj" />
+    <ProjectReference Include="..\Rpg.Godot\Rpg.Godot.csproj" />
+  </ItemGroup>
+</Project>

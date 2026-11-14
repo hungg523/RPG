@@ -1,0 +1,34 @@
+{
+  "id": "PNS015",
+  "name": "loc.passive.pns015.name",
+  "description": "loc.passive.pns015.desc",
+  "branch": "Combat",
+  "prerequisite": "Alternative",
+  "prerequisiteNodeId": "PNS013",
+  "alternativeNodes": [
+    "PNS014"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_PNS015A",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Physical",
+      "value": 0.25,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS015B",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Acid",
+      "value": 0.25,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 400,
+  "uiY": 300
+}

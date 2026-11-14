@@ -1,0 +1,16 @@
+{
+  "id": "ACH006",
+  "nameKey": "loc.ach.ach006.name",
+  "descriptionKey": "loc.ach.ach006.desc",
+  "category": "Loot",
+  "hidden": false,
+  "requirements": [
+    {
+      "event": "ItemFound",
+      "count": 20,
+      "refId": "",
+      "modifiers": 0
+    }
+  ],
+  "rewardTextKey": "loc.ach.ach006.reward"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "ACT03",
+  "titleKey": "loc.act.act03.title",
+  "order": 3,
+  "areaIds": [
+    "AR03"
+  ],
+  "gateInType": "ActCompleted",
+  "gateInRefId": "ACT02",
+  "completionType": "ExitReached",
+  "completionRefId": "AR03",
+  "unlocks": [
+    {
+      "kind": "EndgameTier",
+      "refId": "T1"
+    }
+  ],
+  "flavorKey": "loc.act.act03.flavor"
+}

@@ -1,0 +1,50 @@
+{
+  "id": "PNS010",
+  "name": "loc.passive.pns010.name",
+  "description": "loc.passive.pns010.desc",
+  "branch": "Attributes",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS007",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS010A",
+      "type": "Strength",
+      "mode": "Increased",
+      "appliesTo": "Strength",
+      "value": 0.15,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS010B",
+      "type": "Dexterity",
+      "mode": "Increased",
+      "appliesTo": "Dexterity",
+      "value": 0.15,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS010C",
+      "type": "Intelligence",
+      "mode": "Increased",
+      "appliesTo": "Intelligence",
+      "value": 0.15,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS010D",
+      "type": "Accuracy",
+      "mode": "Added",
+      "appliesTo": "Accuracy",
+      "value": 20,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": true,
+  "uiX": 740,
+  "uiY": 120
+}

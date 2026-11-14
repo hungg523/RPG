@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/Effect.json",
+  "title": "Effect",
+  "type": "object",
+  "required": [
+    "kind"
+  ],
+  "properties": {
+    "kind": {
+      "enum": [
+        "Damage",
+        "ApplyStatus",
+        "RemoveStatus",
+        "Heal",
+        "GrantResource",
+        "Summon",
+        "Move",
+        "ModifyStat",
+        "PlayFeedback"
+      ]
+    },
+    "target": {
+      "enum": [
+        "Self",
+        "EventTarget",
+        "Area"
+      ]
+    },
+    "statusId": {
+      "type": "string",
+      "pattern": "^(MOD_[A-Z0-9]\u002B_)?STE[0-9]{3}$"
+    },
+    "damageType": {
+      "enum": [
+        "Physical",
+        "Fire",
+        "Cold",
+        "Lightning",
+        "Acid",
+        "Chaos"
+      ]
+    },
+    "amount": {
+      "type": "number"
+    },
+    "durationSeconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "monsterId": {
+      "type": "string"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+    }
+  }
+}

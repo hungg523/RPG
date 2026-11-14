@@ -1,0 +1,19 @@
+{
+  "id": "TRG002",
+  "event": "OnHit",
+  "chance": 0.2,
+  "priority": 20,
+  "minIntervalSeconds": 0.2,
+  "effects": [
+    {
+      "kind": "ApplyStatus",
+      "target": "EventTarget",
+      "statusId": "STE002",
+      "damageType": "Fire",
+      "amount": 0,
+      "durationSeconds": 5,
+      "monsterId": "",
+      "count": 1
+    }
+  ]
+}

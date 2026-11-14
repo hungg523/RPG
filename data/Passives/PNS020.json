@@ -1,0 +1,23 @@
+{
+  "id": "PNS020",
+  "name": "loc.passive.pns020.name",
+  "description": "loc.passive.pns020.desc",
+  "branch": "Combat",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS017",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS020",
+      "type": "DamageMultiplier",
+      "mode": "More",
+      "appliesTo": "All",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": true,
+  "uiX": 740,
+  "uiY": 260
+}

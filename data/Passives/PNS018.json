@@ -1,0 +1,25 @@
+{
+  "id": "PNS018",
+  "name": "loc.passive.pns018.name",
+  "description": "loc.passive.pns018.desc",
+  "branch": "Combat",
+  "prerequisite": "Alternative",
+  "prerequisiteNodeId": "PNS017",
+  "alternativeNodes": [
+    "PNS019"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_PNS018",
+      "type": "ResistancePenetration",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 10,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 640,
+  "uiY": 220
+}

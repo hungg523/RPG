@@ -1,0 +1,38 @@
+{
+  "id": "UNI004",
+  "name": "loc.uni.uni004.name",
+  "baseItemId": "BASE004",
+  "requiredItemLevel": 12,
+  "dropRestrictionKind": "WorldDrop",
+  "dropRestrictionRefId": "MON003",
+  "uniqueEffects": [
+    {
+      "id": "UNI004_DOT",
+      "type": "DamageOverTime",
+      "mode": "More",
+      "appliesTo": "Chaos",
+      "value": 0.25,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "UNI004_ACID",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Acid",
+      "value": 0.35,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "UNI004_CRIT",
+      "type": "CriticalChance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 8,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "flavorText": "loc.uni.uni004.flavor"
+}

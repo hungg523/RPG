@@ -1,0 +1,18 @@
+{
+  "id": "HZ_06",
+  "name": "Sundered Shear-Line",
+  "areaIds": [
+    "AR08",
+    "AR14"
+  ],
+  "windupSeconds": 0.7,
+  "activeSeconds": 2,
+  "cooldownSeconds": 5,
+  "radiusMeters": 2,
+  "lineWidthMeters": 1.5,
+  "damageType": "Physical",
+  "baseDamage": 50,
+  "tickDpsMaxEhpFraction": 0,
+  "statusId": "STE004",
+  "statusDurationSeconds": 8
+}

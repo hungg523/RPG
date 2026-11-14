@@ -1,0 +1,44 @@
+{
+  "id": "MON004",
+  "name": "loc.mon.mon004.name",
+  "kind": "EliteMonster",
+  "maxHealth": 260,
+  "baseDamage": 18,
+  "attackSpeed": 0.9,
+  "baseResistances": {
+    "Physical": 25,
+    "Chaos": 15
+  },
+  "moveSpeedMeters": 2.8,
+  "aggroRadiusMeters": 20,
+  "leashRadiusMeters": 30,
+  "experienceReward": 120,
+  "spawnCost": 4,
+  "retreatThreshold": 0,
+  "canFlee": false,
+  "hasBasicAttack": true,
+  "castGapMs": 200,
+  "isImmuneToStun": false,
+  "isImmuneToFreeze": false,
+  "aiBehavior": "Defensive",
+  "skillIds": [
+    "SKL007"
+  ],
+  "skillEntries": [
+    {
+      "skillId": "SKL007",
+      "weight": 1.4,
+      "minRangeMeters": 0,
+      "maxRangeMeters": 3,
+      "idealRangeMeters": 2,
+      "windupMs": 550,
+      "recoveryMs": 400,
+      "cooldownSeconds": 3,
+      "damageScale": 1.35,
+      "damageType": "Physical",
+      "executeTargetHpBelow": 1,
+      "unlockPhase": 1
+    }
+  ],
+  "phaseThresholds": []
+}

@@ -1,0 +1,14 @@
+{
+  "id": "STE002",
+  "name": "loc.ste.ste002.name",
+  "category": "DamageOverTime",
+  "damageType": "Chaos",
+  "baseDps": 0,
+  "ailmentShare": 0.25,
+  "durationSeconds": 5,
+  "tickPerSecond": 60,
+  "stacking": "Independent",
+  "maxStacks": 20,
+  "modifiers": [],
+  "isHidden": false
+}

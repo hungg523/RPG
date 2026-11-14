@@ -1,0 +1,14 @@
+{
+  "id": "STE005",
+  "name": "loc.ste.ste005.name",
+  "category": "CrowdControl",
+  "damageType": "Cold",
+  "baseDps": 0,
+  "ailmentShare": 0,
+  "durationSeconds": 3,
+  "tickPerSecond": 60,
+  "stacking": "SingleRefresh",
+  "maxStacks": 1,
+  "modifiers": [],
+  "isHidden": false
+}

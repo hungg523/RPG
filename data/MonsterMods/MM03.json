@@ -1,0 +1,19 @@
+{
+  "id": "MM03",
+  "name": "loc.mm.mm03.name",
+  "scope": "Offensive",
+  "weight": 100,
+  "modifiers": [
+    {
+      "id": "MM03",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "All",
+      "value": 0.25,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": []
+}

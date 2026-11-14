@@ -1,0 +1,23 @@
+{
+  "id": "PNS003",
+  "name": "loc.passive.pns003.name",
+  "description": "loc.passive.pns003.desc",
+  "branch": "Attributes",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS002",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS003",
+      "type": "Intelligence",
+      "mode": "Added",
+      "appliesTo": "Intelligence",
+      "value": 10,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 320,
+  "uiY": 120
+}

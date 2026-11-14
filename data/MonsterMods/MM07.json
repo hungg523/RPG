@@ -1,0 +1,19 @@
+{
+  "id": "MM07",
+  "name": "loc.mm.mm07.name",
+  "scope": "OnHit",
+  "weight": 90,
+  "modifiers": [
+    {
+      "id": "MM07",
+      "type": "DamageOverTime",
+      "mode": "Increased",
+      "appliesTo": "Chaos",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": []
+}

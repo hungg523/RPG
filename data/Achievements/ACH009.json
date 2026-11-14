@@ -1,0 +1,16 @@
+{
+  "id": "ACH009",
+  "nameKey": "loc.ach.ach009.name",
+  "descriptionKey": "loc.ach.ach009.desc",
+  "category": "Endgame",
+  "hidden": false,
+  "requirements": [
+    {
+      "event": "BossKilled",
+      "count": 1,
+      "refId": "B01",
+      "modifiers": 0
+    }
+  ],
+  "rewardTextKey": "loc.ach.ach009.reward"
+}

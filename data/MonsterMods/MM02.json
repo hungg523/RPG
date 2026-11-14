@@ -1,0 +1,19 @@
+{
+  "id": "MM02",
+  "name": "loc.mm.mm02.name",
+  "scope": "Defensive",
+  "weight": 100,
+  "modifiers": [
+    {
+      "id": "MM02",
+      "type": "Health",
+      "mode": "Increased",
+      "appliesTo": "Health",
+      "value": 0.35,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": []
+}

@@ -1,0 +1,25 @@
+{
+  "id": "PNS009",
+  "name": "loc.passive.pns009.name",
+  "description": "loc.passive.pns009.desc",
+  "branch": "Attributes",
+  "prerequisite": "Alternative",
+  "prerequisiteNodeId": "PNS007",
+  "alternativeNodes": [
+    "PNS008"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_PNS009",
+      "type": "Health",
+      "mode": "Increased",
+      "appliesTo": "Health",
+      "value": 0.18,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 640,
+  "uiY": 160
+}

@@ -1,0 +1,48 @@
+{
+  "id": "AFX_FIRE_RES",
+  "slot": "Suffix",
+  "displayName": "loc.afx.afx_fire_res.name",
+  "scope": "Global",
+  "modifierTemplate": {
+    "id": "AFX_FIRE_RES",
+    "type": "FireResistance",
+    "mode": "Added",
+    "appliesTo": "Fire",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 6,
+      "max": 10,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 11,
+      "max": 16,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 17,
+      "max": 23,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 24,
+      "max": 30,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 460,
+  "tags": [
+    "Defensive",
+    "Armour",
+    "Jewelry"
+  ],
+  "statGroup": "FireResist"
+}

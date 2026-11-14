@@ -1,0 +1,38 @@
+{
+  "id": "BASE022",
+  "name": "loc.base.base022.name",
+  "slot": "Amulet",
+  "itemClass": "Amulet",
+  "hands": "OneHand",
+  "minDamage": 0,
+  "maxDamage": 0,
+  "attackSpeed": 1,
+  "critChance": 0,
+  "rangeMeters": 0,
+  "armour": 0,
+  "evasion": 0,
+  "energyShield": 0,
+  "requiredLevel": 25,
+  "requiredStrength": 0,
+  "requiredDexterity": 0,
+  "requiredIntelligence": 0,
+  "width": 1,
+  "height": 1,
+  "implicitModifiers": [
+    {
+      "id": "IMP_BASE022",
+      "type": "DamageOverTime",
+      "mode": "Increased",
+      "appliesTo": "Chaos",
+      "value": 0.12,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "affixTags": [
+    "Jewelry",
+    "Amulet",
+    "Chaos",
+    "Acid"
+  ]
+}

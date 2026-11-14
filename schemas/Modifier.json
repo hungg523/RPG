@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/Modifier.json",
+  "title": "ModifierDefinition",
+  "type": "object",
+  "required": [
+    "id",
+    "type",
+    "mode",
+    "value"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "Added",
+        "Increased",
+        "Reduced",
+        "More",
+        "Less"
+      ]
+    },
+    "appliesTo": {
+      "type": "string"
+    },
+    "value": {
+      "type": "number"
+    }
+  }
+}

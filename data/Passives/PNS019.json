@@ -1,0 +1,25 @@
+{
+  "id": "PNS019",
+  "name": "loc.passive.pns019.name",
+  "description": "loc.passive.pns019.desc",
+  "branch": "Combat",
+  "prerequisite": "Alternative",
+  "prerequisiteNodeId": "PNS017",
+  "alternativeNodes": [
+    "PNS018"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_PNS019",
+      "type": "CriticalChance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 8,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 640,
+  "uiY": 300
+}

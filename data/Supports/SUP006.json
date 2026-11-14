@@ -1,0 +1,21 @@
+{
+  "id": "SUP006",
+  "name": "loc.support.sup006.name",
+  "description": "loc.support.sup006.desc",
+  "requiredTags": [
+    "Chaos"
+  ],
+  "excludedTags": [],
+  "modifiers": [
+    {
+      "id": "MOD_SUP006_01",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Chaos",
+      "value": 0.5,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "executionBehavior": "OnCast"
+}

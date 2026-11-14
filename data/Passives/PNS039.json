@@ -1,0 +1,32 @@
+{
+  "id": "PNS039",
+  "name": "loc.passive.pns039.name",
+  "description": "loc.passive.pns039.desc",
+  "branch": "Utility",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS038",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS039A",
+      "type": "Health",
+      "mode": "Increased",
+      "appliesTo": "Health",
+      "value": 0.15,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS039B",
+      "type": "EnergyShield",
+      "mode": "Added",
+      "appliesTo": "EnergyShield",
+      "value": 80,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 700,
+  "uiY": 540
+}

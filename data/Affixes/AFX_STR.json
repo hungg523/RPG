@@ -1,0 +1,49 @@
+{
+  "id": "AFX_STR",
+  "slot": "Suffix",
+  "displayName": "loc.afx.afx_str.name",
+  "scope": "Global",
+  "modifierTemplate": {
+    "id": "AFX_STR",
+    "type": "Strength",
+    "mode": "Added",
+    "appliesTo": "Strength",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 5,
+      "max": 9,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 10,
+      "max": 16,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 17,
+      "max": 25,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 26,
+      "max": 36,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 440,
+  "tags": [
+    "Strength",
+    "Weapon",
+    "Armour",
+    "Jewelry"
+  ],
+  "statGroup": "StrengthStat"
+}

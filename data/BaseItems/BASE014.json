@@ -1,0 +1,28 @@
+{
+  "id": "BASE014",
+  "name": "loc.base.base014.name",
+  "slot": "Gloves",
+  "itemClass": "Gloves",
+  "hands": "OneHand",
+  "minDamage": 0,
+  "maxDamage": 0,
+  "attackSpeed": 1,
+  "critChance": 0,
+  "rangeMeters": 0,
+  "armour": 18,
+  "evasion": 42,
+  "energyShield": 22,
+  "requiredLevel": 16,
+  "requiredStrength": 0,
+  "requiredDexterity": 24,
+  "requiredIntelligence": 18,
+  "width": 2,
+  "height": 2,
+  "implicitModifiers": [],
+  "affixTags": [
+    "Armour",
+    "Gloves",
+    "Acid",
+    "Defensive"
+  ]
+}

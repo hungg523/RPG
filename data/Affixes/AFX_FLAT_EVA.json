@@ -1,0 +1,47 @@
+{
+  "id": "AFX_FLAT_EVA",
+  "slot": "Prefix",
+  "displayName": "loc.afx.afx_flat_eva.name",
+  "scope": "Local",
+  "modifierTemplate": {
+    "id": "AFX_FLAT_EVA",
+    "type": "Evasion",
+    "mode": "Added",
+    "appliesTo": "Evasion",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 12,
+      "max": 22,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 25,
+      "max": 40,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 44,
+      "max": 68,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 72,
+      "max": 100,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 400,
+  "tags": [
+    "Armour",
+    "OffHand"
+  ],
+  "statGroup": "LocalEvasion"
+}

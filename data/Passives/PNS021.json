@@ -1,0 +1,23 @@
+{
+  "id": "PNS021",
+  "name": "loc.passive.pns021.name",
+  "description": "loc.passive.pns021.desc",
+  "branch": "DoT",
+  "prerequisite": "None",
+  "prerequisiteNodeId": "",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS021",
+      "type": "DamageOverTime",
+      "mode": "Increased",
+      "appliesTo": "All",
+      "value": 0.15,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 160,
+  "uiY": 400
+}

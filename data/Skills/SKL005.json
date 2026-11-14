@@ -1,0 +1,71 @@
+{
+  "id": "SKL005",
+  "name": "loc.skill.skl005.name",
+  "description": "loc.skill.skl005.desc",
+  "tags": [
+    "Fire",
+    "Spell",
+    "Area",
+    "DoT"
+  ],
+  "requiredLevel": 4,
+  "requiredStrength": 0,
+  "requiredDexterity": 0,
+  "requiredIntelligence": 0,
+  "baseDamage": 20,
+  "weaponDamageMultiplier": 0,
+  "damageType": "Fire",
+  "resourceCost": 22,
+  "resourceType": "Mana",
+  "cooldown": 5,
+  "castTime": 0.6,
+  "targeting": "AoECircle",
+  "areaOfEffect": 3,
+  "projectileSpeed": 0,
+  "projectileCount": 1,
+  "pierceCount": 0,
+  "coneAngleDegrees": 60,
+  "lineWidth": 1.5,
+  "multihitCount": 1,
+  "multihitInterval": 0,
+  "summonId": "",
+  "summonDuration": 0,
+  "effects": [
+    {
+      "kind": "Damage",
+      "target": "Area",
+      "statusId": "",
+      "damageType": "Fire",
+      "amount": 20,
+      "durationSeconds": 0,
+      "monsterId": "",
+      "count": 1
+    },
+    {
+      "kind": "ApplyStatus",
+      "target": "Area",
+      "statusId": "STE001",
+      "damageType": "Fire",
+      "amount": 0,
+      "durationSeconds": 5,
+      "monsterId": "",
+      "count": 1
+    },
+    {
+      "kind": "ApplyStatus",
+      "target": "Area",
+      "statusId": "STE003",
+      "damageType": "Fire",
+      "amount": 0,
+      "durationSeconds": 6,
+      "monsterId": "",
+      "count": 1
+    }
+  ],
+  "supportedModifiers": [
+    "Damage",
+    "ResourceCost",
+    "Cooldown",
+    "SpellSpeed"
+  ]
+}

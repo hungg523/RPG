@@ -1,0 +1,48 @@
+{
+  "id": "AFX_CRIT_CHANCE",
+  "slot": "Suffix",
+  "displayName": "loc.afx.afx_crit_chance.name",
+  "scope": "Global",
+  "modifierTemplate": {
+    "id": "AFX_CRIT_CHANCE",
+    "type": "CriticalChance",
+    "mode": "Added",
+    "appliesTo": "All",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 2,
+      "max": 4,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 4,
+      "max": 6,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 6,
+      "max": 9,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 10,
+      "max": 14,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 380,
+  "tags": [
+    "Weapon",
+    "Jewelry",
+    "Gloves"
+  ],
+  "statGroup": "CritChance"
+}

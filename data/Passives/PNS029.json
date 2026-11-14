@@ -1,0 +1,32 @@
+{
+  "id": "PNS029",
+  "name": "loc.passive.pns029.name",
+  "description": "loc.passive.pns029.desc",
+  "branch": "DoT",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS028",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS029A",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Chaos",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS029B",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Acid",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 700,
+  "uiY": 400
+}

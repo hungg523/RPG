@@ -1,0 +1,39 @@
+{
+  "id": "MON001",
+  "name": "loc.mon.mon001.name",
+  "kind": "NormalMonster",
+  "maxHealth": 60,
+  "baseDamage": 8,
+  "attackSpeed": 1,
+  "baseResistances": {},
+  "moveSpeedMeters": 3,
+  "aggroRadiusMeters": 12,
+  "leashRadiusMeters": 30,
+  "experienceReward": 25,
+  "spawnCost": 1,
+  "retreatThreshold": 0,
+  "canFlee": false,
+  "hasBasicAttack": true,
+  "castGapMs": 200,
+  "isImmuneToStun": false,
+  "isImmuneToFreeze": false,
+  "aiBehavior": "Aggressive",
+  "skillIds": [],
+  "skillEntries": [
+    {
+      "skillId": "MS_THRALL_CLAW",
+      "weight": 1,
+      "minRangeMeters": 0,
+      "maxRangeMeters": 2,
+      "idealRangeMeters": 1.8,
+      "windupMs": 450,
+      "recoveryMs": 300,
+      "cooldownSeconds": 1.2,
+      "damageScale": 1,
+      "damageType": "Physical",
+      "executeTargetHpBelow": 1,
+      "unlockPhase": 1
+    }
+  ],
+  "phaseThresholds": []
+}

@@ -1,0 +1,33 @@
+{
+  "id": "STE008",
+  "name": "loc.ste.ste008.name",
+  "category": "Debuff",
+  "damageType": "Cold",
+  "baseDps": 0,
+  "ailmentShare": 0,
+  "durationSeconds": 5,
+  "tickPerSecond": 60,
+  "stacking": "SingleRefresh",
+  "maxStacks": 1,
+  "modifiers": [
+    {
+      "id": "MOD_STE008_AS",
+      "type": "AttackSpeed",
+      "mode": "Reduced",
+      "appliesTo": "Attack",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_STE008_SS",
+      "type": "SpellSpeed",
+      "mode": "Reduced",
+      "appliesTo": "Spell",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isHidden": false
+}

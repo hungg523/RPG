@@ -1,0 +1,11 @@
+{
+  "id": "LRE011",
+  "kind": "Faction",
+  "name": "loc.lore.lre011.name",
+  "bodyKey": "loc.lore.lre011.body",
+  "introKey": "",
+  "unlockEvent": "Manual",
+  "unlockRefId": "ACT02",
+  "hidden": false,
+  "maxWords": 80
+}

@@ -1,0 +1,19 @@
+{
+  "id": "HZ_01",
+  "name": "Ember Vent",
+  "areaIds": [
+    "AR05",
+    "AR06",
+    "AR09"
+  ],
+  "windupSeconds": 0.7,
+  "activeSeconds": 2,
+  "cooldownSeconds": 5,
+  "radiusMeters": 3,
+  "lineWidthMeters": 0,
+  "damageType": "Fire",
+  "baseDamage": 35,
+  "tickDpsMaxEhpFraction": 0,
+  "statusId": "STE001",
+  "statusDurationSeconds": 4
+}

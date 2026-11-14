@@ -1,0 +1,58 @@
+{
+  "id": "AR02",
+  "name": "loc.map.ar02.name",
+  "kind": "Dungeon",
+  "recommendedLevel": 8,
+  "tileset": "crypt",
+  "layout": "Rooms",
+  "sizePreset": "Medium",
+  "spawnBudget": 60,
+  "spawnTableId": "LTT_AR02",
+  "lootTableId": "LOT_AR02",
+  "mapModifiersAllowed": true,
+  "maxMapModifiers": 5,
+  "mapModifiersApplyToBoss": true,
+  "respawnPolicy": "OnEnter",
+  "exits": [
+    {
+      "toAreaId": "AR03",
+      "gate": "None"
+    }
+  ],
+  "bossId": null,
+  "achievementIds": [
+    "ACH002",
+    "ACH007"
+  ],
+  "endgameTierBase": 20,
+  "spawnPoints": [
+    {
+      "x": 14,
+      "y": 2
+    },
+    {
+      "x": 26,
+      "y": -6
+    },
+    {
+      "x": 38,
+      "y": 5
+    },
+    {
+      "x": 50,
+      "y": 0
+    }
+  ],
+  "checkpoints": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 30,
+      "y": 0
+    }
+  ],
+  "vignetteKey": "vig.ar02",
+  "motifKey": "motif.rosters"
+}

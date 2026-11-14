@@ -1,0 +1,17 @@
+{
+  "id": "HZ_04",
+  "name": "Still-Frost Patch",
+  "areaIds": [
+    "AR10"
+  ],
+  "windupSeconds": 0.75,
+  "activeSeconds": 2,
+  "cooldownSeconds": 5,
+  "radiusMeters": 4,
+  "lineWidthMeters": 0,
+  "damageType": "Cold",
+  "baseDamage": 30,
+  "tickDpsMaxEhpFraction": 0,
+  "statusId": "STE005",
+  "statusDurationSeconds": 2
+}

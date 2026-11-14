@@ -1,0 +1,38 @@
+{
+  "id": "BASE002",
+  "name": "loc.base.base002.name",
+  "slot": "MainHand",
+  "itemClass": "Staff",
+  "hands": "TwoHand",
+  "minDamage": 18,
+  "maxDamage": 34,
+  "attackSpeed": 1.1,
+  "critChance": 6.5,
+  "rangeMeters": 3,
+  "armour": 0,
+  "evasion": 0,
+  "energyShield": 24,
+  "requiredLevel": 1,
+  "requiredStrength": 0,
+  "requiredDexterity": 0,
+  "requiredIntelligence": 18,
+  "width": 2,
+  "height": 4,
+  "implicitModifiers": [
+    {
+      "id": "IMP_BASE002",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "All",
+      "value": 0.15,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "affixTags": [
+    "Weapon",
+    "Staff",
+    "Spell",
+    "TwoHand"
+  ]
+}

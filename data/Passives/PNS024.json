@@ -1,0 +1,23 @@
+{
+  "id": "PNS024",
+  "name": "loc.passive.pns024.name",
+  "description": "loc.passive.pns024.desc",
+  "branch": "DoT",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS023",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS024",
+      "type": "DamageOverTime",
+      "mode": "Increased",
+      "appliesTo": "Physical",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 400,
+  "uiY": 400
+}

@@ -1,0 +1,23 @@
+{
+  "id": "PNS027",
+  "name": "loc.passive.pns027.name",
+  "description": "loc.passive.pns027.desc",
+  "branch": "DoT",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS024",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS027",
+      "type": "DamageOverTimeMultiplier",
+      "mode": "Added",
+      "appliesTo": "Physical",
+      "value": 0.15,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 560,
+  "uiY": 400
+}

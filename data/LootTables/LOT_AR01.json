@@ -1,0 +1,47 @@
+{
+  "id": "LOT_AR01",
+  "kind": "Loot",
+  "baseDropChance": 0.3,
+  "commonWeight": 600,
+  "magicWeight": 300,
+  "rareWeight": 95,
+  "uniqueWeight": 5,
+  "entries": [
+    {
+      "refId": "BASE001",
+      "weight": 20,
+      "minCount": 1,
+      "maxCount": 1,
+      "minItemLevel": 1
+    },
+    {
+      "refId": "BASE003",
+      "weight": 20,
+      "minCount": 1,
+      "maxCount": 1,
+      "minItemLevel": 1
+    },
+    {
+      "refId": "BASE007",
+      "weight": 20,
+      "minCount": 1,
+      "maxCount": 1,
+      "minItemLevel": 1
+    },
+    {
+      "refId": "BASE010",
+      "weight": 20,
+      "minCount": 1,
+      "maxCount": 1,
+      "minItemLevel": 1
+    },
+    {
+      "refId": "BASE023",
+      "weight": 20,
+      "minCount": 1,
+      "maxCount": 1,
+      "minItemLevel": 1
+    }
+  ],
+  "bossGuarantees": null
+}

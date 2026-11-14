@@ -1,0 +1,11 @@
+{
+  "id": "LRE003",
+  "kind": "Area",
+  "name": "loc.lore.lre003.name",
+  "bodyKey": "loc.lore.lre003.body",
+  "introKey": "",
+  "unlockEvent": "AreaEntered",
+  "unlockRefId": "AR03",
+  "hidden": false,
+  "maxWords": 60
+}

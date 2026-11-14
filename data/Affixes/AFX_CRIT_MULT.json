@@ -1,0 +1,47 @@
+{
+  "id": "AFX_CRIT_MULT",
+  "slot": "Suffix",
+  "displayName": "loc.afx.afx_crit_mult.name",
+  "scope": "Global",
+  "modifierTemplate": {
+    "id": "AFX_CRIT_MULT",
+    "type": "CriticalMultiplier",
+    "mode": "Added",
+    "appliesTo": "All",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 0.1,
+      "max": 0.18,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 0.2,
+      "max": 0.3,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 0.32,
+      "max": 0.45,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 0.48,
+      "max": 0.65,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 340,
+  "tags": [
+    "Weapon",
+    "Jewelry"
+  ],
+  "statGroup": "CritMult"
+}

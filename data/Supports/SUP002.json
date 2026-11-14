@@ -1,0 +1,21 @@
+{
+  "id": "SUP002",
+  "name": "loc.support.sup002.name",
+  "description": "loc.support.sup002.desc",
+  "requiredTags": [
+    "Fire"
+  ],
+  "excludedTags": [],
+  "modifiers": [
+    {
+      "id": "MOD_SUP002_01",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Fire",
+      "value": 0.5,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "executionBehavior": "OnCast"
+}

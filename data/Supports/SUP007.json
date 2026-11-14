@@ -1,0 +1,23 @@
+{
+  "id": "SUP007",
+  "name": "loc.support.sup007.name",
+  "description": "loc.support.sup007.desc",
+  "requiredTags": [
+    "All"
+  ],
+  "excludedTags": [
+    "Summon"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_SUP007_01",
+      "type": "CriticalMultiplier",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 0.25,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "executionBehavior": "OnCast"
+}

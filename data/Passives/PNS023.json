@@ -1,0 +1,23 @@
+{
+  "id": "PNS023",
+  "name": "loc.passive.pns023.name",
+  "description": "loc.passive.pns023.desc",
+  "branch": "DoT",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS022",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS023",
+      "type": "DamageOverTime",
+      "mode": "Increased",
+      "appliesTo": "Fire",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 320,
+  "uiY": 400
+}

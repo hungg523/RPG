@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/UniqueItemData.json",
+  "title": "UniqueItemData",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "baseItemId",
+    "requiredItemLevel",
+    "uniqueEffects",
+    "flavorText"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(MOD_[A-Z0-9]\u002B_)?UNI[0-9]{3}$"
+    },
+    "requiredItemLevel": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 80
+    }
+  }
+}

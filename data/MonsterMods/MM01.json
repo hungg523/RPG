@@ -1,0 +1,19 @@
+{
+  "id": "MM01",
+  "name": "loc.mm.mm01.name",
+  "scope": "Defensive",
+  "weight": 100,
+  "modifiers": [
+    {
+      "id": "MM01",
+      "type": "AllElementalResistance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 20,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": []
+}

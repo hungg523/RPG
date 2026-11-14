@@ -1,0 +1,28 @@
+{
+  "id": "BASE017",
+  "name": "loc.base.base017.name",
+  "slot": "Boots",
+  "itemClass": "Boots",
+  "hands": "OneHand",
+  "minDamage": 0,
+  "maxDamage": 0,
+  "attackSpeed": 1,
+  "critChance": 0,
+  "rangeMeters": 0,
+  "armour": 24,
+  "evasion": 55,
+  "energyShield": 10,
+  "requiredLevel": 14,
+  "requiredStrength": 0,
+  "requiredDexterity": 24,
+  "requiredIntelligence": 0,
+  "width": 2,
+  "height": 2,
+  "implicitModifiers": [],
+  "affixTags": [
+    "Armour",
+    "Boots",
+    "Evasion",
+    "Defensive"
+  ]
+}

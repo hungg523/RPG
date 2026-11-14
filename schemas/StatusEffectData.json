@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/StatusEffectData.json",
+  "title": "StatusEffectData",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "category",
+    "durationSeconds",
+    "stacking"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(MOD_[A-Z0-9]\u002B_)?STE[0-9]{3}$"
+    },
+    "category": {
+      "enum": [
+        "DamageOverTime",
+        "Buff",
+        "Debuff",
+        "CrowdControl"
+      ]
+    },
+    "stacking": {
+      "enum": [
+        "Independent",
+        "HighestOnly",
+        "SingleRefresh"
+      ]
+    },
+    "durationSeconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "maxStacks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    }
+  }
+}

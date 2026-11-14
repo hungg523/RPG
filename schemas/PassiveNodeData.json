@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/PassiveNodeData.json",
+  "title": "PassiveNodeData",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "prerequisite",
+    "modifiers"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(MOD_[A-Z0-9]\u002B_)?PNS[0-9]{3}$"
+    },
+    "prerequisite": {
+      "enum": [
+        "None",
+        "Linked",
+        "Alternative"
+      ]
+    },
+    "isKeystone": {
+      "type": "boolean"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "UNI006",
+  "name": "loc.uni.uni006.name",
+  "baseItemId": "BASE023",
+  "requiredItemLevel": 10,
+  "dropRestrictionKind": "WorldDrop",
+  "dropRestrictionRefId": "MON001",
+  "uniqueEffects": [
+    {
+      "id": "UNI006_ALL",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "All",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "UNI006_STR",
+      "type": "Strength",
+      "mode": "Added",
+      "appliesTo": "Strength",
+      "value": 15,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "UNI006_DEX",
+      "type": "Dexterity",
+      "mode": "Added",
+      "appliesTo": "Dexterity",
+      "value": 15,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "flavorText": "loc.uni.uni006.flavor"
+}

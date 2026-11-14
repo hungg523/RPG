@@ -1,0 +1,38 @@
+{
+  "id": "BASE006",
+  "name": "loc.base.base006.name",
+  "slot": "OffHand",
+  "itemClass": "Shield",
+  "hands": "OneHand",
+  "minDamage": 0,
+  "maxDamage": 0,
+  "attackSpeed": 1,
+  "critChance": 0,
+  "rangeMeters": 0,
+  "armour": 60,
+  "evasion": 20,
+  "energyShield": 20,
+  "requiredLevel": 1,
+  "requiredStrength": 14,
+  "requiredDexterity": 0,
+  "requiredIntelligence": 0,
+  "width": 2,
+  "height": 3,
+  "implicitModifiers": [
+    {
+      "id": "IMP_BASE006",
+      "type": "BlockChance",
+      "mode": "Added",
+      "appliesTo": "Shield",
+      "value": 20,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "affixTags": [
+    "OffHand",
+    "Shield",
+    "Armour",
+    "Defensive"
+  ]
+}

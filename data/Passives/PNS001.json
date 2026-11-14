@@ -1,0 +1,23 @@
+{
+  "id": "PNS001",
+  "name": "loc.passive.pns001.name",
+  "description": "loc.passive.pns001.desc",
+  "branch": "Attributes",
+  "prerequisite": "None",
+  "prerequisiteNodeId": "",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS001",
+      "type": "Strength",
+      "mode": "Added",
+      "appliesTo": "Strength",
+      "value": 10,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 160,
+  "uiY": 120
+}

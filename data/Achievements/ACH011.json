@@ -1,0 +1,16 @@
+{
+  "id": "ACH011",
+  "nameKey": "loc.ach.ach011.name",
+  "descriptionKey": "loc.ach.ach011.desc",
+  "category": "Endgame",
+  "hidden": false,
+  "requirements": [
+    {
+      "event": "AreaCleared",
+      "count": 1,
+      "refId": "",
+      "modifiers": 5
+    }
+  ],
+  "rewardTextKey": "loc.ach.ach011.reward"
+}

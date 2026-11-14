@@ -1,0 +1,32 @@
+{
+  "id": "PNS031",
+  "name": "loc.passive.pns031.name",
+  "description": "loc.passive.pns031.desc",
+  "branch": "Utility",
+  "prerequisite": "None",
+  "prerequisiteNodeId": "",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS031A",
+      "type": "Health",
+      "mode": "Added",
+      "appliesTo": "Health",
+      "value": 35,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS031B",
+      "type": "AllElementalResistance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 5,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 160,
+  "uiY": 540
+}

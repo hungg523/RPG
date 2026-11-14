@@ -1,0 +1,21 @@
+{
+  "id": "SUP004",
+  "name": "loc.support.sup004.name",
+  "description": "loc.support.sup004.desc",
+  "requiredTags": [
+    "Lightning"
+  ],
+  "excludedTags": [],
+  "modifiers": [
+    {
+      "id": "MOD_SUP004_01",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Lightning",
+      "value": 0.5,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "executionBehavior": "OnCast"
+}

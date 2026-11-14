@@ -1,0 +1,32 @@
+{
+  "id": "PNS028",
+  "name": "loc.passive.pns028.name",
+  "description": "loc.passive.pns028.desc",
+  "branch": "DoT",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS027",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS028A",
+      "type": "DamageOverTime",
+      "mode": "Increased",
+      "appliesTo": "All",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS028B",
+      "type": "ResistancePenetration",
+      "mode": "Added",
+      "appliesTo": "Chaos",
+      "value": 5,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 640,
+  "uiY": 400
+}

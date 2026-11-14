@@ -1,0 +1,19 @@
+{
+  "id": "MM08",
+  "name": "loc.mm.mm08.name",
+  "scope": "ControlImmune",
+  "weight": 70,
+  "modifiers": [
+    {
+      "id": "MM08",
+      "type": "PhysicalResistance",
+      "mode": "Added",
+      "appliesTo": "Physical",
+      "value": 25,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": []
+}

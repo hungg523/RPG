@@ -1,0 +1,19 @@
+{
+  "id": "HZ_02",
+  "name": "Black-Water Miasma",
+  "areaIds": [
+    "AR02",
+    "AR07",
+    "AR13"
+  ],
+  "windupSeconds": 0.6,
+  "activeSeconds": 2,
+  "cooldownSeconds": 5,
+  "radiusMeters": 4,
+  "lineWidthMeters": 0,
+  "damageType": "Chaos",
+  "baseDamage": 0,
+  "tickDpsMaxEhpFraction": 0.03,
+  "statusId": "STE008",
+  "statusDurationSeconds": 3
+}

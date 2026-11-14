@@ -1,0 +1,27 @@
+{
+  "id": "BASE007",
+  "name": "loc.base.base007.name",
+  "slot": "Helm",
+  "itemClass": "Helm",
+  "hands": "OneHand",
+  "minDamage": 0,
+  "maxDamage": 0,
+  "attackSpeed": 1,
+  "critChance": 0,
+  "rangeMeters": 0,
+  "armour": 18,
+  "evasion": 12,
+  "energyShield": 8,
+  "requiredLevel": 1,
+  "requiredStrength": 0,
+  "requiredDexterity": 0,
+  "requiredIntelligence": 0,
+  "width": 2,
+  "height": 2,
+  "implicitModifiers": [],
+  "affixTags": [
+    "Armour",
+    "Helm",
+    "Defensive"
+  ]
+}

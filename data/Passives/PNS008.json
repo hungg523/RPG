@@ -1,0 +1,25 @@
+{
+  "id": "PNS008",
+  "name": "loc.passive.pns008.name",
+  "description": "loc.passive.pns008.desc",
+  "branch": "Attributes",
+  "prerequisite": "Alternative",
+  "prerequisiteNodeId": "PNS007",
+  "alternativeNodes": [
+    "PNS009"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_PNS008",
+      "type": "Mana",
+      "mode": "Increased",
+      "appliesTo": "Mana",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 640,
+  "uiY": 80
+}

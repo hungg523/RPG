@@ -1,0 +1,19 @@
+{
+  "id": "TRG004",
+  "event": "OnDamageTaken",
+  "chance": 0.35,
+  "priority": 40,
+  "minIntervalSeconds": 1,
+  "effects": [
+    {
+      "kind": "ApplyStatus",
+      "target": "Self",
+      "statusId": "STE010",
+      "damageType": "Fire",
+      "amount": 0,
+      "durationSeconds": 4,
+      "monsterId": "",
+      "count": 1
+    }
+  ]
+}

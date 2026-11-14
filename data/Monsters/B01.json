@@ -1,0 +1,78 @@
+{
+  "id": "B01",
+  "name": "loc.mon.b01.name",
+  "kind": "Boss",
+  "maxHealth": 5000,
+  "baseDamage": 100,
+  "attackSpeed": 1.1,
+  "baseResistances": {
+    "Physical": 20,
+    "Fire": 30,
+    "Cold": 30,
+    "Lightning": 30
+  },
+  "moveSpeedMeters": 3.4,
+  "aggroRadiusMeters": 20,
+  "leashRadiusMeters": 30,
+  "experienceReward": 1500,
+  "spawnCost": 20,
+  "retreatThreshold": 0,
+  "canFlee": false,
+  "hasBasicAttack": true,
+  "castGapMs": 200,
+  "isImmuneToStun": false,
+  "isImmuneToFreeze": false,
+  "aiBehavior": "Boss",
+  "skillIds": [
+    "SKL005",
+    "SKL009"
+  ],
+  "skillEntries": [
+    {
+      "skillId": "B01_CLEAVE",
+      "weight": 1.5,
+      "minRangeMeters": 0,
+      "maxRangeMeters": 3.2,
+      "idealRangeMeters": 2,
+      "windupMs": 650,
+      "recoveryMs": 450,
+      "cooldownSeconds": 2,
+      "damageScale": 1,
+      "damageType": "Physical",
+      "executeTargetHpBelow": 1,
+      "unlockPhase": 1
+    },
+    {
+      "skillId": "SKL005",
+      "weight": 1.8,
+      "minRangeMeters": 0,
+      "maxRangeMeters": 10,
+      "idealRangeMeters": 5,
+      "windupMs": 700,
+      "recoveryMs": 500,
+      "cooldownSeconds": 4.5,
+      "damageScale": 0.8,
+      "damageType": "Fire",
+      "executeTargetHpBelow": 1,
+      "unlockPhase": 2
+    },
+    {
+      "skillId": "SKL009",
+      "weight": 2,
+      "minRangeMeters": 0,
+      "maxRangeMeters": 14,
+      "idealRangeMeters": 6,
+      "windupMs": 800,
+      "recoveryMs": 600,
+      "cooldownSeconds": 6,
+      "damageScale": 1,
+      "damageType": "Chaos",
+      "executeTargetHpBelow": 1,
+      "unlockPhase": 3
+    }
+  ],
+  "phaseThresholds": [
+    0.66,
+    0.33
+  ]
+}

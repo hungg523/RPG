@@ -1,0 +1,24 @@
+{
+  "id": "STE006",
+  "name": "loc.ste.ste006.name",
+  "category": "Debuff",
+  "damageType": "Lightning",
+  "baseDps": 0,
+  "ailmentShare": 0,
+  "durationSeconds": 4,
+  "tickPerSecond": 60,
+  "stacking": "SingleRefresh",
+  "maxStacks": 1,
+  "modifiers": [
+    {
+      "id": "MOD_STE006_SHOCK",
+      "type": "AllElementalResistance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": -15,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isHidden": false
+}

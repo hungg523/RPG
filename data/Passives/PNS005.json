@@ -1,0 +1,34 @@
+{
+  "id": "PNS005",
+  "name": "loc.passive.pns005.name",
+  "description": "loc.passive.pns005.desc",
+  "branch": "Attributes",
+  "prerequisite": "Alternative",
+  "prerequisiteNodeId": "PNS003",
+  "alternativeNodes": [
+    "PNS004"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_PNS005A",
+      "type": "Dexterity",
+      "mode": "Added",
+      "appliesTo": "Dexterity",
+      "value": 15,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS005B",
+      "type": "Evasion",
+      "mode": "Added",
+      "appliesTo": "Evasion",
+      "value": 50,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 400,
+  "uiY": 160
+}

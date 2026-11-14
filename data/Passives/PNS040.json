@@ -1,0 +1,32 @@
+{
+  "id": "PNS040",
+  "name": "loc.passive.pns040.name",
+  "description": "loc.passive.pns040.desc",
+  "branch": "Utility",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS039",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS040A",
+      "type": "BlockChance",
+      "mode": "Added",
+      "appliesTo": "Shield",
+      "value": 15,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS040B",
+      "type": "AllElementalResistance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 10,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": true,
+  "uiX": 780,
+  "uiY": 540
+}

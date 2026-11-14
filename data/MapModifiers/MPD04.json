@@ -1,0 +1,16 @@
+{
+  "id": "MPD04",
+  "nameKey": "loc.mpd.mpd04.name",
+  "scope": "Player",
+  "modifier": {
+    "id": "MPD04",
+    "type": "Health",
+    "mode": "Reduced",
+    "appliesTo": "Health",
+    "value": 0.1,
+    "priority": 0,
+    "description": ""
+  },
+  "weight": 100,
+  "requiresMapFlag": "mapModifiersAllowed"
+}

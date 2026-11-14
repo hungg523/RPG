@@ -1,0 +1,19 @@
+{
+  "id": "ACT01",
+  "titleKey": "loc.act.act01.title",
+  "order": 1,
+  "areaIds": [
+    "AR01"
+  ],
+  "gateInType": "None",
+  "gateInRefId": "",
+  "completionType": "ExitReached",
+  "completionRefId": "AR01",
+  "unlocks": [
+    {
+      "kind": "Area",
+      "refId": "AR02"
+    }
+  ],
+  "flavorKey": "loc.act.act01.flavor"
+}

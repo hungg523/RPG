@@ -1,0 +1,47 @@
+{
+  "id": "AFX_ATK_SPD",
+  "slot": "Suffix",
+  "displayName": "loc.afx.afx_atk_spd.name",
+  "scope": "Local",
+  "modifierTemplate": {
+    "id": "AFX_ATK_SPD",
+    "type": "AttackSpeed",
+    "mode": "Increased",
+    "appliesTo": "Attack",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 0.05,
+      "max": 0.08,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 0.09,
+      "max": 0.13,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 0.14,
+      "max": 0.19,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 0.2,
+      "max": 0.26,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 380,
+  "tags": [
+    "Weapon",
+    "Gloves"
+  ],
+  "statGroup": "AttackSpeed"
+}

@@ -1,0 +1,32 @@
+{
+  "id": "PNS017",
+  "name": "loc.passive.pns017.name",
+  "description": "loc.passive.pns017.desc",
+  "branch": "Combat",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS016",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS017A",
+      "type": "AttackSpeed",
+      "mode": "Increased",
+      "appliesTo": "Attack",
+      "value": 0.08,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS017B",
+      "type": "SpellSpeed",
+      "mode": "Increased",
+      "appliesTo": "Spell",
+      "value": 0.08,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 560,
+  "uiY": 260
+}

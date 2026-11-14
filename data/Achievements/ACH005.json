@@ -1,0 +1,16 @@
+{
+  "id": "ACH005",
+  "nameKey": "loc.ach.ach005.name",
+  "descriptionKey": "loc.ach.ach005.desc",
+  "category": "Progression",
+  "hidden": false,
+  "requirements": [
+    {
+      "event": "LevelReached",
+      "count": 80,
+      "refId": "",
+      "modifiers": 0
+    }
+  ],
+  "rewardTextKey": "loc.ach.ach005.reward"
+}

@@ -1,0 +1,43 @@
+{
+  "id": "PNS014",
+  "name": "loc.passive.pns014.name",
+  "description": "loc.passive.pns014.desc",
+  "branch": "Combat",
+  "prerequisite": "Alternative",
+  "prerequisiteNodeId": "PNS013",
+  "alternativeNodes": [
+    "PNS015"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_PNS014A",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Fire",
+      "value": 0.25,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS014B",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Cold",
+      "value": 0.25,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS014C",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Lightning",
+      "value": 0.25,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 400,
+  "uiY": 220
+}

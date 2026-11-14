@@ -1,0 +1,38 @@
+{
+  "id": "BASE001",
+  "name": "loc.base.base001.name",
+  "slot": "MainHand",
+  "itemClass": "Wand",
+  "hands": "OneHand",
+  "minDamage": 8,
+  "maxDamage": 16,
+  "attackSpeed": 1.35,
+  "critChance": 7,
+  "rangeMeters": 12,
+  "armour": 0,
+  "evasion": 0,
+  "energyShield": 12,
+  "requiredLevel": 1,
+  "requiredStrength": 0,
+  "requiredDexterity": 0,
+  "requiredIntelligence": 0,
+  "width": 1,
+  "height": 3,
+  "implicitModifiers": [
+    {
+      "id": "IMP_BASE001",
+      "type": "SpellSpeed",
+      "mode": "Increased",
+      "appliesTo": "Spell",
+      "value": 0.08,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "affixTags": [
+    "Weapon",
+    "Wand",
+    "Spell",
+    "Caster"
+  ]
+}

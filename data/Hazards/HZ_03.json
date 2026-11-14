@@ -1,0 +1,18 @@
+{
+  "id": "HZ_03",
+  "name": "Ward-Laser Pylon",
+  "areaIds": [
+    "AR03",
+    "AR11"
+  ],
+  "windupSeconds": 0.65,
+  "activeSeconds": 2,
+  "cooldownSeconds": 5,
+  "radiusMeters": 3.5,
+  "lineWidthMeters": 0,
+  "damageType": "Lightning",
+  "baseDamage": 45,
+  "tickDpsMaxEhpFraction": 0,
+  "statusId": "STE006",
+  "statusDurationSeconds": 2
+}

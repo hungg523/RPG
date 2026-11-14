@@ -1,0 +1,16 @@
+{
+  "id": "ACH001",
+  "nameKey": "loc.ach.ach001.name",
+  "descriptionKey": "loc.ach.ach001.desc",
+  "category": "Combat",
+  "hidden": false,
+  "requirements": [
+    {
+      "event": "MonsterKilled",
+      "count": 1,
+      "refId": "",
+      "modifiers": 0
+    }
+  ],
+  "rewardTextKey": "loc.ach.ach001.reward"
+}

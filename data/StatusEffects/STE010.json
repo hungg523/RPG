@@ -1,0 +1,33 @@
+{
+  "id": "STE010",
+  "name": "loc.ste.ste010.name",
+  "category": "Buff",
+  "damageType": "Physical",
+  "baseDps": 0,
+  "ailmentShare": 0,
+  "durationSeconds": 6,
+  "tickPerSecond": 60,
+  "stacking": "SingleRefresh",
+  "maxStacks": 1,
+  "modifiers": [
+    {
+      "id": "MOD_STE010_RES",
+      "type": "AllElementalResistance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 15,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_STE010_BLK",
+      "type": "BlockChance",
+      "mode": "Added",
+      "appliesTo": "Shield",
+      "value": 15,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isHidden": false
+}

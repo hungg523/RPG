@@ -1,0 +1,16 @@
+{
+  "id": "ACH012",
+  "nameKey": "loc.ach.ach012.name",
+  "descriptionKey": "loc.ach.ach012.desc",
+  "category": "Progression",
+  "hidden": false,
+  "requirements": [
+    {
+      "event": "PassiveAllocated",
+      "count": 40,
+      "refId": "",
+      "modifiers": 0
+    }
+  ],
+  "rewardTextKey": "loc.ach.ach012.reward"
+}

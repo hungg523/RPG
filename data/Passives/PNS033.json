@@ -1,0 +1,32 @@
+{
+  "id": "PNS033",
+  "name": "loc.passive.pns033.name",
+  "description": "loc.passive.pns033.desc",
+  "branch": "Utility",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS032",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS033A",
+      "type": "BlockChance",
+      "mode": "Added",
+      "appliesTo": "Shield",
+      "value": 8,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS033B",
+      "type": "BlockEffectiveness",
+      "mode": "Added",
+      "appliesTo": "Shield",
+      "value": 8,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 320,
+  "uiY": 540
+}

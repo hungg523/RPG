@@ -1,0 +1,19 @@
+{
+  "id": "MM10",
+  "name": "loc.mm.mm10.name",
+  "scope": "Damage",
+  "weight": 85,
+  "modifiers": [
+    {
+      "id": "MM10",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Chaos",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": []
+}

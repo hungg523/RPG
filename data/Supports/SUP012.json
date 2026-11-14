@@ -1,0 +1,21 @@
+{
+  "id": "SUP012",
+  "name": "loc.support.sup012.name",
+  "description": "loc.support.sup012.desc",
+  "requiredTags": [
+    "All"
+  ],
+  "excludedTags": [],
+  "modifiers": [
+    {
+      "id": "MOD_SUP012_01",
+      "type": "ResistancePenetration",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 10,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "executionBehavior": "OnHit"
+}

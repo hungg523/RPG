@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/AffixData.json",
+  "title": "AffixData",
+  "type": "object",
+  "required": [
+    "id",
+    "slot",
+    "scope",
+    "modifierTemplate",
+    "tiers",
+    "weight"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(MOD_[A-Z0-9]\u002B_)?AFX_[A-Z0-9_]\u002B$"
+    },
+    "slot": {
+      "enum": [
+        "Prefix",
+        "Suffix"
+      ]
+    },
+    "scope": {
+      "enum": [
+        "Global",
+        "Local"
+      ]
+    }
+  }
+}

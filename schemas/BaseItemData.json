@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/BaseItemData.json",
+  "title": "BaseItemData",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "slot",
+    "itemClass"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(MOD_[A-Z0-9]\u002B_)?BASE[0-9]{3}$"
+    },
+    "slot": {
+      "enum": [
+        "MainHand",
+        "OffHand",
+        "Helm",
+        "Chest",
+        "Gloves",
+        "Boots",
+        "Amulet",
+        "RingLeft",
+        "RingRight",
+        "Quiver"
+      ]
+    }
+  }
+}

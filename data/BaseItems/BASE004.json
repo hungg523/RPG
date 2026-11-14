@@ -1,0 +1,39 @@
+{
+  "id": "BASE004",
+  "name": "loc.base.base004.name",
+  "slot": "MainHand",
+  "itemClass": "Dagger",
+  "hands": "OneHand",
+  "minDamage": 10,
+  "maxDamage": 20,
+  "attackSpeed": 1.5,
+  "critChance": 8,
+  "rangeMeters": 2,
+  "armour": 0,
+  "evasion": 0,
+  "energyShield": 0,
+  "requiredLevel": 1,
+  "requiredStrength": 0,
+  "requiredDexterity": 14,
+  "requiredIntelligence": 0,
+  "width": 1,
+  "height": 3,
+  "implicitModifiers": [
+    {
+      "id": "IMP_BASE004",
+      "type": "CriticalChance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 4,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "affixTags": [
+    "Weapon",
+    "Dagger",
+    "Attack",
+    "Acid",
+    "Chaos"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SKL002",
+  "name": "loc.skill.skl002.name",
+  "description": "loc.skill.skl002.desc",
+  "tags": [
+    "Cold",
+    "Spell",
+    "Area"
+  ],
+  "requiredLevel": 1,
+  "requiredStrength": 0,
+  "requiredDexterity": 0,
+  "requiredIntelligence": 0,
+  "baseDamage": 40,
+  "weaponDamageMultiplier": 0,
+  "damageType": "Cold",
+  "resourceCost": 15,
+  "resourceType": "Mana",
+  "cooldown": 3,
+  "castTime": 0.4,
+  "targeting": "Area",
+  "areaOfEffect": 4.5,
+  "projectileSpeed": 0,
+  "projectileCount": 1,
+  "pierceCount": 0,
+  "coneAngleDegrees": 60,
+  "lineWidth": 1.5,
+  "multihitCount": 1,
+  "multihitInterval": 0,
+  "summonId": "",
+  "summonDuration": 0,
+  "effects": [
+    {
+      "kind": "ApplyStatus",
+      "target": "Area",
+      "statusId": "STE005",
+      "damageType": "Fire",
+      "amount": 0,
+      "durationSeconds": 3,
+      "monsterId": "",
+      "count": 1
+    }
+  ],
+  "supportedModifiers": [
+    "Damage",
+    "ResourceCost",
+    "Cooldown",
+    "SpellSpeed"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SKL009",
+  "name": "loc.skill.skl009.name",
+  "description": "loc.skill.skl009.desc",
+  "tags": [
+    "Chaos",
+    "Spell",
+    "Area"
+  ],
+  "requiredLevel": 8,
+  "requiredStrength": 0,
+  "requiredDexterity": 0,
+  "requiredIntelligence": 0,
+  "baseDamage": 75,
+  "weaponDamageMultiplier": 0,
+  "damageType": "Chaos",
+  "resourceCost": 24,
+  "resourceType": "Mana",
+  "cooldown": 5,
+  "castTime": 0.6,
+  "targeting": "Line",
+  "areaOfEffect": 8,
+  "projectileSpeed": 0,
+  "projectileCount": 1,
+  "pierceCount": 0,
+  "coneAngleDegrees": 60,
+  "lineWidth": 2,
+  "multihitCount": 1,
+  "multihitInterval": 0,
+  "summonId": "",
+  "summonDuration": 0,
+  "effects": [
+    {
+      "kind": "ApplyStatus",
+      "target": "Area",
+      "statusId": "STE008",
+      "damageType": "Fire",
+      "amount": 0,
+      "durationSeconds": 5,
+      "monsterId": "",
+      "count": 1
+    }
+  ],
+  "supportedModifiers": [
+    "Damage",
+    "ResourceCost",
+    "Cooldown",
+    "SpellSpeed"
+  ]
+}

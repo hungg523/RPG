@@ -1,0 +1,58 @@
+{
+  "id": "LOT_AR03",
+  "kind": "Loot",
+  "baseDropChance": 0.45,
+  "commonWeight": 600,
+  "magicWeight": 300,
+  "rareWeight": 95,
+  "uniqueWeight": 5,
+  "entries": [
+    {
+      "refId": "BASE002",
+      "weight": 20,
+      "minCount": 1,
+      "maxCount": 1,
+      "minItemLevel": 1
+    },
+    {
+      "refId": "BASE005",
+      "weight": 20,
+      "minCount": 1,
+      "maxCount": 1,
+      "minItemLevel": 1
+    },
+    {
+      "refId": "BASE012",
+      "weight": 20,
+      "minCount": 1,
+      "maxCount": 1,
+      "minItemLevel": 1
+    },
+    {
+      "refId": "UNI001",
+      "weight": 5,
+      "minCount": 1,
+      "maxCount": 1,
+      "minItemLevel": 1
+    },
+    {
+      "refId": "SKL005",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 1,
+      "minItemLevel": 1
+    },
+    {
+      "refId": "SUP011",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 1,
+      "minItemLevel": 1
+    }
+  ],
+  "bossGuarantees": {
+    "unique": 1,
+    "rare": 3,
+    "skillGem": 1
+  }
+}

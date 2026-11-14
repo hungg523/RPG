@@ -1,0 +1,19 @@
+{
+  "id": "MM05",
+  "name": "loc.mm.mm05.name",
+  "scope": "OnDeath",
+  "weight": 80,
+  "modifiers": [
+    {
+      "id": "MM05",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Fire",
+      "value": 0.15,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": []
+}

@@ -1,0 +1,25 @@
+{
+  "id": "PNS025",
+  "name": "loc.passive.pns025.name",
+  "description": "loc.passive.pns025.desc",
+  "branch": "DoT",
+  "prerequisite": "Alternative",
+  "prerequisiteNodeId": "PNS024",
+  "alternativeNodes": [
+    "PNS026"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_PNS025",
+      "type": "DamageOverTimeMultiplier",
+      "mode": "Added",
+      "appliesTo": "Chaos",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 480,
+  "uiY": 360
+}

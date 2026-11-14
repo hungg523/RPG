@@ -1,0 +1,16 @@
+{
+  "id": "MPD02",
+  "nameKey": "loc.mpd.mpd02.name",
+  "scope": "Monster",
+  "modifier": {
+    "id": "MPD02",
+    "type": "Health",
+    "mode": "Increased",
+    "appliesTo": "Health",
+    "value": 0.4,
+    "priority": 0,
+    "description": ""
+  },
+  "weight": 100,
+  "requiresMapFlag": "mapModifiersAllowed"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "PNS034",
+  "name": "loc.passive.pns034.name",
+  "description": "loc.passive.pns034.desc",
+  "branch": "Utility",
+  "prerequisite": "Alternative",
+  "prerequisiteNodeId": "PNS033",
+  "alternativeNodes": [
+    "PNS035"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_PNS034",
+      "type": "AllElementalResistance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 10,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 400,
+  "uiY": 500
+}
