@@ -27,6 +27,7 @@
 11. [Lexicon & Naming Conventions](#11-lexicon--naming-conventions)
 12. [Acceptance & Validation](#12-acceptance--validation)
 13. [Depth Toolkit — Voices, Motifs & Rules](#13-depth-toolkit--voices-motifs--rules)
+14. [Act Boss Story Specs (B01–B03)](#14-act-boss-story-specs-b01b03)
 
 ---
 
@@ -437,6 +438,7 @@ between the acts that contradict it, which is where D4 (scale intimacy) pays off
 
 Working names (rule C5, rename-safe). **Ids are narrative reservations only** — stats,
 phases and AI are authored in `15` / `19` at W2; B01 is fully specified already.
+**Full story specs (intros, phases-as-narrative, death states, drops): §14.**
 
 | Id | Sits at | Name (working) | Narrative role | Depth hook |
 |----|---------|----------------|----------------|------------|
@@ -550,10 +552,10 @@ Every open thread has a **seed location** and an **owning drop** (rule C6).
 | # | Thread | Seeded in (Core) | Resolves in | Status |
 |---|--------|------------------|-------------|--------|
 | T1 | The shard "would hold, but not forever" — what happens when it leaves the Warlord's chest? | Act 2 fragment + boss death | **deliberately open after Core** — first DLC may claim | open, owned |
-| T2 | The corruption goes *down* — what is at the bottom of the Drowned Ossuary? | Act 2 escalation | **DLC 1 — Ashes Below** (the Undercrypt, AR45–59) | reserved |
+| T2 | The corruption goes *down* — what is at the bottom of the Drowned Ossuary? | Act 2 escalation; **armed** when B03 falls (§14.3) | **DLC 1 — Ashes Below** (the Undercrypt, AR45–59) | reserved → armed |
 | T3 | The Argent Synod's motherhouse "across the water" — and who taught Ilvara the binding? | Codex/name-drops; Warden account | **DLC 3 — The Ember Gospel** (the Ember Coast, AR75–89) | reserved |
 | T4 | Draeven's true name and the full Warden account of AF 0 | Act 2 Warden camp fragment | **DLC 2 — The Wardens' Return** (the Greymarch, AR60–74) | reserved |
-| T5 | Where do the Choir's harvested embers go? | Act 1 exit hook; Cinderwatch (AR06) | **DLC 3** (ember stockpile = the second baptism's fuel) | reserved |
+| T5 | Where do the Choir's harvested embers go? | Act 1 exit hook; Cinderwatch (AR06); route revealed at B02 (§14.2) | **DLC 3** (ember stockpile = the second baptism's fuel) | reserved → route known |
 | T6 | The Silent Pantheon — why did the gods stop answering? | §2.4 references only | future god-arc DLC (unassigned) | reserved |
 | T7 | The Far Shore — why didn't the fall's dead cross? | M01 bestiary implication | future afterlife DLC (unassigned) | reserved |
 | T8 | The Old Kingdom's fall — what ended it before the Fall? | AR02 history silence (gap G2) | future "king's tomb" arc (unassigned) | reserved |
@@ -659,7 +661,7 @@ one glossary update per rename (rule C5).
 | B1 | Every invented term appears in §11.1 before use (lint: glossary coverage) |
 | B2 | Every region in §4.1 maps to an owner block in `20` §2.3 — no orphan slots |
 | B3 | Every thread in §9 has a seed location **and** an owning drop (rule C6) |
-| B4 | All §8 drafts within word budgets and behind `Loc.Key()` (`20` §8 N2/N3) |
+| B4 | All §8 and §14 drafts within word budgets and behind `Loc.Key()` (`20` §8 N2/N3) |
 | B5 | Zero contradictions with `00` parameters, `15` roster, `16` areas (id cross-check) |
 | B6 | A DLC addendum never edits prior chapters (append-only review, `20` §5.2) |
 | B7 | Every §6.5 secret names a surfacing method and an owner; every §8 draft uses a §13.1 voice and ≥ 1 §13.2 motif where required (T-CANON6/7) |
@@ -728,6 +730,105 @@ must then use it at least twice.
 | D4 | **Scale intimacy** | Every epic fact (the Fall) needs one human echo: a counting song, a roster line, an unlit window |
 | D5 | **Silence is content** | Things left unexplained in Core (player's origin, the Warlord's voice) stay unexplained — depth ≠ answering everything |
 | D6 | **No edge-for-edge** | Bleakness comes from loss, duty and loyalty — never from gratuitous cruelty (tone: `01`, Grim Dawn × PoE) |
+
+---
+
+## 14. ACT BOSS STORY SPECS (B01–B03)
+
+> **Scope:** narrative spec only. Skills, HP, telegraphs and phase *mechanics* are
+> authored at W2 in `15` / `19`; phase **counts** follow `06B` (campaign bosses 1–2
+> phases → B02/B03 get **2**; endgame B01 gets **3**). Each boss ships two strings:
+> an `introKey` one-liner (voice **V5**, shown on `BossAggro`, `20` §4.2) and a codex
+> body (`bodyKey`, budget 25–50). Codex drafts here are part of acceptance **B4**.
+
+### 14.1 B01 — The Warlord (Act 3 · AR03 · endgame)
+
+| Field | Spec |
+|-------|------|
+| **What the player knows before aggro** | Everything except the daughter's voice: the Warden fragment named the bargain (§7 Act 2), AR08's gate showed the account was doctored (§7.4), the codex carried the rumors (LRE009) |
+| **Intro (V5)** | *"He has held this gate for nineteen years against nothing. You are something. Do not be proud of it."* |
+| **Codex** | **LRE009** (§8.3, W0) |
+
+**Phases as narrative (3 — endgame):**
+
+| Phase | Story beat | Mechanical intent (authored in `15`) |
+|-------|------------|----------------------------------------|
+| P1 — *The soldier* | He fights like garrison duty: stance, guard, no wasted motion. The Bound hold formation around him | standard telegraphs; formation adds |
+| P2 — *The commander* | He stops dueling and **commands** — the line reorganizes around his gestures; he never chases | repositioning adds; he holds ground |
+| P3 — *The shard answers* | He taps the shard fully. **This is where §6.5 happens:** he is listening to her voice while the wards crack | Warlord's Might channel → wards crack → vulnerable windows (D-N04, `15` §7) |
+
+- **Death & world state:** the pass is held by no one; the shard, freed of its bearer,
+  starts resonating with every breach → **endgame unlock** (§7). His gear is his
+  legacy (boss loot, D-N05); drop affinity **UNI001 The Long Vigil** (flavor ownership —
+  loot table authored in `14`/`16`).
+- **Threads:** arms **T1** (what leaves his chest?) and **T9** (resonance). Never
+  resurrected in Core; the first DLC may claim T1 (§9).
+
+### 14.2 B02 — The Answering Flame (Act 1 climax · AR06 · campaign)
+
+| Field | Spec |
+|-------|------|
+| **Identity** | The Choir's first convert who walked into the crater at midnight and came back burning — the living proof of the Hymn. **D2:** she is not lying; the fire did let her out (§6.5 Corvin needs her to be the answer) |
+| **Before the fight** | Through AR06 (LRE019): wagons unloading, Hymn carved into every wall, Corvin's empty room. **Corvin commands from the stair, then withdraws with the Hymn while she holds the floor** — he is reserved for DLC3 (§7.4) |
+| **What the player knows** | AR05 showed the harvest route; the Hymn's claim that "the fire answers" is standing in front of you |
+| **Intro (V5)** | *"She walked into the crater and the fire let her out. It has been waiting for her to come back."* |
+| **Codex** | **LRE023** (§14.5, W2) |
+
+**Phases as narrative (2 — campaign):**
+
+| Phase | Story beat | Mechanical intent (authored in `15`) |
+|-------|------------|----------------------------------------|
+| P1 — *The Cantor* | She conducts the fight like a hymn — gestures, not swings; the vent's heat answers her hands | fire fields on gesture cues; adds as singing acolytes |
+| P2 — *The Answer* | She stops holding back: the crater's fire comes up through her. Across the hall, **the empty room Corvin keeps catches fire — the guest has arrived** (ties LRE019) | full-Fire phase; telegraphed bursts per `15` §7 |
+
+- **Death & world state:** she dies mid-hymn — the last line unfinished (**held
+  breath** motif); the vent quiets. Most of the stockpile has already shipped east,
+  so **T5 survives** intact. Corvin withdraws east with the Hymn → the Choir's center
+  of gravity shifts (seeds T3/T5).
+- **Threads:** reveals T5's *route* (east, across the water) without resolving it.
+  Drop affinity **UNI002 Vestment of the Rapt**.
+
+### 14.3 B03 — The Ossuary King (Act 2 climax · AR07 · campaign)
+
+| Field | Spec |
+|-------|------|
+| **Identity** | Last of the Old Kingdom, seated in the drowned bone-house for four centuries, refusing to abdicate. **Mirror of the Warlord** (duty past the end of duty) and **D2:** his staying kept the names on the wall dry |
+| **Before the fight** | AR07 (LRE020): the throne standing in corruption, guard presenting arms, rosters ending mid-name. He does not rise to receive you |
+| **What the player knows** | The skipped hour (§6.5), the corruption draining down (T2), and that this man was *there* when his people ended |
+| **Intro (V5)** | *"He will not abdicate. The water rose to his knees and he called it a petition."* |
+| **Codex** | **LRE024** (§14.5, W2) |
+
+**Phases as narrative (2 — campaign):**
+
+| Phase | Story beat | Mechanical intent (authored in `15`) |
+|-------|------------|----------------------------------------|
+| P1 — *The Court* | Seated, unhurried, ceremonial — a nod, and the Bone Guard obeys. He fights as if an audience is expected | guard adds on nod cues; slow, readable telegraphs |
+| P2 — *Abdication* | When the fight reaches the **wall of names**, he **stands** for the first time in centuries — not for the crown, for the names. The water answers him | enrage-by-duty; water-level hazard; telegraphed throne swings |
+
+- **Death & world state:** he **sits back down**, and stays. The ward ends — the
+  standing water drains through the floor in hours and **the way to the lowest floor
+  opens**: T2 is now *armed* (DLC1's door is physically open). The rosters stay on
+  the wall (the names survive — D4). His last words go down with the water: the player
+  hears *something* about why the kingdom fell and never learns it in Core (**G2 kept,
+  D5**).
+- **Threads:** arms **T2**; seeds G2 without answering it. Drop affinity **UNI003
+  Oathbound Greathelm**.
+
+### 14.4 Boss → thread & drop map
+
+| Boss | Act | Phases | Intro trigger | Threads | Drop affinity | Codex |
+|------|-----|--------|---------------|---------|---------------|-------|
+| B01 The Warlord | 3 | 3 (endgame) | `BossAggro` | arms T1, T9 | UNI001 | LRE009 (W0) |
+| B02 The Answering Flame | 1 | 2 | `BossAggro` | reveals T5 route | UNI002 | LRE023 (W2) |
+| B03 The Ossuary King | 2 | 2 | `BossAggro` | arms T2, seeds G2 | UNI003 | LRE024 (W2) |
+| B04–B06 guardians (§7.5) | endgame | 2–3 (per site tier) | `BossAggro` | site-owned | authored at W2 | one LRE per site (§8.8 pattern) |
+
+### 14.5 Boss codex drafts (LRE023–024, delivered with W2)
+
+| ID | Ref | Draft |
+|----|-----|-------|
+| LRE023 | B02 The Answering Flame | *The first to walk into the crater came back burning and has not cooled since. The Choir points at her the way others point at scripture: proof that the fire answers. She does not preach. She repeats — one hymn, forever, in a voice that lights the dark.* (47 w) |
+| LRE024 | B03 The Ossuary King | *The last king of a kingdom that ended centuries ago still holds court in black water. He does not rise, does not speak, does not abdicate. His guard presents arms; he accepts. Whatever ended his people, he was there for it — and it is not your business.* (47 w) |
 
 ---
 

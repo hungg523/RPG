@@ -193,7 +193,7 @@ All channels are **data-driven** — no hand-written UI copy (`17` principle P3)
 | 1 | **Codex / bestiary** | `LoreEntry` JSON (§4.2) | Unlocks on first kill / area entry / item find |
 | 2 | **Item flavor text** | `flavorText` on Uniques (`17` §7.2) | On hover, italic |
 | 3 | **Area intro card** | `LoreEntry kind: Area` | On area entry (first time only) |
-| 4 | **Boss intro** | `LoreEntry kind: Boss` | On boss aggro (first time only) |
+| 4 | **Boss intro** | `LoreEntry kind: Boss` (`introKey` line) | On boss aggro (first time only) — event `BossAggro` |
 | 5 | **Environmental** | art/prop placement (`01` §11) | continuous — no text |
 | 6 | **Achievement names** | `16` §7.2 | toast + panel — follow §6.3 style |
 | 7 | **Loading-screen tips** | `LoreEntry kind: Tip` | loading screens |
@@ -211,10 +211,11 @@ All channels are **data-driven** — no hand-written UI copy (`17` principle P3)
     "kind": { "enum": ["Area", "Monster", "Boss", "Item", "Faction", "LoreFragment", "Tip"] },
     "name": { "type": "string", "maxLength": 60 },
     "bodyKey": { "type": "string", "$comment": "Loc.Key() — never raw text (17 §10)" },
+    "introKey": { "type": "string", "$comment": "optional short boss/area intro line (voice V5, 21 §14); shown on aggro, bodyKey in bestiary [X37 fixed]" },
     "unlock": {
       "type": "object",
       "properties": {
-        "event": { "enum": ["AreaEntered", "MonsterKilled", "BossKilled", "ItemFound", "Manual"] },
+        "event": { "enum": ["AreaEntered", "BossAggro", "MonsterKilled", "BossKilled", "ItemFound", "Manual"] },
         "refId": { "type": "string", "$comment": "AR##/MON###/B##/UNI### the entry is about" }
       }
     },

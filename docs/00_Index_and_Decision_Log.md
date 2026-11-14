@@ -187,6 +187,7 @@ file and verified — status column shows ✅.
 | X34 | `17` §4.2 | Malformed cross-ref "§14 §5.3" (should be `14` §5.3) | 🟢 | ✅ fixed |
 | X35 | `12` §3.1 | Editorial thinking-out-loud artifact ("240 if counting level 1's implicit3? No: …") | 🟢 | ✅ fixed |
 | X36 | `15` §6.1 | Code comments cite "§16" — `15` has no §16; should reference document `16` | 🟢 | ✅ fixed |
+| X37 | `20` §4.1/§4.2 | Boss intro unlocks "on aggro" but `unlock.event` enum has no `BossAggro`, and no field distinguishes the short intro line from the codex body | 🟡 | ✅ fixed (`BossAggro` + `introKey` added) |
 
 ---
 
@@ -246,3 +247,4 @@ register above, not estimated:
 | 1.4 | 2026-11-13 | **Skills explained in canon** — `21` §2.5 fallglass & invocation (active gem = shard, support = lens, tags = fallglass physics, Mana/cooldown fiction, classless democratization, gems-as-loot, DLC hook: new breach → new gems as data); glossary +4 terms, LRE013 draft, thread T10; pointers added in `07` §2.1 / `01` §5.1; `20` gains LoreFragment word budget (40–80), W0 row corrected |
 | 1.5 | 2026-11-13 | **Narrative depth layer** in `21`: §3.3 hour-by-hour of AF 0; §3.4 four contested accounts (Hymn/Rook/Hearthfall/Ilvara — contradictions owned by T3–T5); §6.5 secrets (Warlord's daughter-voice, Ilvara's accepted radius, Corvin's silence, Rook's skipped hour); §13 depth toolkit — voice registry V0–V5, motif registry, depth rules D1–D6; 3 voice drafts LRE014–016 (W2); glossary +11 terms; acceptance B7 + T-CANON6/7; `20` §6.3 voice exception, W2 row |
 | 1.6 | 2026-11-14 | **Core content fleshed out** in `21`: §4.3 area narrative sheets AR04–AR08 (Hearthfall/Glass March/Cinderwatch/Drowned Ossuary/Pass of Spears), §4.4 resonance-site framework + 6 seeded sites AR09–14 (one per plane), §7.4 full Core act order (hub between acts), §7.5 boss arc seeds B02 The Answering Flame / B03 The Ossuary King + slots B04–06, drafts LRE017–022, **6 Unique flavor texts UNI001–006** (W0 deliverable complete), reeve named Odvar Stenn, item naming pattern; `16` pointer, `20` W0/W2 rows |
+| 1.7 | 2026-11-14 | **Act boss story specs `21` §14** (B01–B03): what player knows pre-fight, V5 intro lines (`introKey`), phases-as-narrative (B01×3 endgame / B02–B03×2 campaign per `06B`), death & world-state changes (endgame unlock / T5 route / T2 armed), drop affinities UNI001–003, codex drafts LRE023–024; §9 T2/T5 status updated, B4 covers §14; **defect X37 fixed** (`BossAggro` event + `introKey` in `20` §4.2) |
