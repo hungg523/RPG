@@ -519,18 +519,18 @@ This document defines the implementation plan for the first vertical slice of th
 
 ### A.1 Skills (10 Active)
 
-| ID | Name | Type | Damage |
-|----|------|------|--------|
-| SKL001 | Fireball | Projectile | Fire |
-| SKL002 | Ice Nova | AoE | Cold |
-| SKL003 | Lightning Bolt | Projectile | Lightning |
-| SKL004 | Poison Cloud | DoT | Chaos |
-| SKL005 | Emberfall | AoE | Fire |
-| SKL006 | Arcane Lash | Single Target | Lightning |
-| SKL007 | Cold Snap | Single Target | Cold |
-| SKL008 | Acid Spray | DoT | Acid |
-| SKL009 | Chaos Wave | AoE | Chaos |
-| SKL010 | Energy Vortex | Summon | Chaos |
+| ID | Name | Type / Category | Damage |
+|----|------|-----------------|--------|
+| SKL001 | Fireball | Projectile (`Spell`) | Fire |
+| SKL002 | Ice Nova | AoE (`Spell`) | Cold |
+| SKL003 | Lightning Bolt | Projectile (`Spell`) | Lightning |
+| SKL004 | Poison Cloud | DoT (`Spell`) | Chaos |
+| SKL005 | Emberfall | AoE (`Spell`) | Fire |
+| SKL006 | Arcane Lash | Single Target (`Attack`, `Spell`, weapon-scaled per D-C22) | Lightning |
+| SKL007 | Cold Snap | Single Target (`Spell`) | Cold |
+| SKL008 | Acid Spray | DoT / Cone (`Attack`, weapon-scaled per D-C22) | Acid |
+| SKL009 | Chaos Wave | AoE (`Spell`) | Chaos |
+| SKL010 | Energy Vortex | Summon (`Spell`) | Chaos |
 
 ### A.2 Supports (12)
 
@@ -556,20 +556,20 @@ This document defines the implementation plan for the first vertical slice of th
 - 10 DoT nodes (Poison/Bleed/Burn)
 - 10 Utility nodes (Heal/Resist/Block)
 
-### A.4 Items (30)
+### A.4 Items (30 Base Definitions, `D-I04`)
 
-- 6 Weapon bases × 5 rarities = 30 items
-- 30 Equipment items (helm, chest, gloves, boots, amulet, rings, quiver)
+- **30 base item definitions** = 6 weapon bases (`Wand`, `Staff`, `Sword`, `Dagger`, `Bow`, `Shield`) + 24 armor/jewelry bases (`12` armor + `12` jewelry/quiver), each rollable across **4 rarities** (`Common`, `Magic`, `Rare`, `Unique`)
 
-### A.5 Monsters (5 Types)
+### A.5 Monsters (5 Canonical Types + Boss, `15` §6 / `21` §8)
 
-| Type | Name | Health | Damage |
-|------|------|--------|--------|
-| Normal | Goblin Scout | 100 | 10 |
-| Normal | Orc Warrior | 200 | 20 |
-| Elite | Goblin Shaman | 300 | 25 |
-| Elite | Orc Berserker | 400 | 35 |
-| Boss | Warlord | 5000 | 100 |
+| ID | Type | Name | Base HP | Base Damage |
+|----|------|------|---------|-------------|
+| MON001 | Normal | Hollow Thrall | 60 | 8 |
+| MON002 | Normal | Cinder Acolyte | 45 | 12 |
+| MON003 | Normal | Plague Hound | 80 | 10 |
+| MON004 | Elite | Bone Guard | 260 | 18 |
+| MON005 | Elite | Storm Siren | 180 | 22 |
+| MON006 | Boss (B01) | The Warlord | 5000 | 100 |
 
 ### A.6 Boss Phases
 

@@ -109,6 +109,14 @@ Gears and skills declare `requiredStrength/Dexterity/Intelligence`. Requirements
 on equip/cast only — **there are no class restrictions anywhere [D-I03]**; a wizard can
 equip an axe if the attribute requirement is met.
 
+### 3.4 Level 1 Starter Loadout & Movement Baseline `[D-T10, D-C21]`
+
+- **Spawn location:** `AR04` (*Hearthfall* safe hub), Level 1, `100` Base Health, `50` Base Mana, `BaseMoveSpeed = 4.0 m/s` (`256 px/s`).
+- **Starter items & gems (selected at character creation):**
+  - *Caster starter:* Common T4 Wand (`BASE001`) + Active Skill Gem `SKL001` (*Fireball*).
+  - *Weapon/Attack starter:* Common T4 Dagger (`BASE004`) + Active Skill Gem `SKL006` (*Arcane Lash*).
+- **Gem Acquisition Rule (`D-P03`):** Skill and support gems drop via `LootTableData` (`18` §3.5) and unlock directly into the character's Skill Collection (`S` panel, never consuming the 40-slot equipment inventory).
+
 ---
 
 ## 4. PASSIVE TREE
@@ -154,6 +162,75 @@ public int PassivePointsAvailable => PassivePointsEarned - PassivePointsSpent;
 
 Skills come from gems. Passive nodes may *modify* skills (e.g. "Fireball has 20 % increased
 area") but never *unlock* them.
+
+### 4.5 Canonical 40-Node Passive Tree Catalog (`PNS001–PNS040`)
+
+All 40 slice nodes validate against `05` §6.1 `PassiveNodeData.json` and use only the canonical
+29-value `ModifierType` enum (`05` §8.1 / `11` §1.2). The graph contains **6 Alternative
+mutually exclusive pairs** (`PNS015↔PNS016`, `PNS017↔PNS018`, `PNS025↔PNS026`,
+`PNS027↔PNS028`, `PNS035↔PNS036`, `PNS037↔PNS038`, exceeding the `≥ 5` floor in `[D-P02]`)
+and **4 Keystones** (`PNS020`, `PNS030`, `PNS039`, `PNS040`). Root gateways (`PNS001`,
+`PNS004`, `PNS007`) carry `prerequisite: "None"`.
+
+#### Branch A — Attribute Spine (`PNS001–PNS010`)
+
+| ID | Name | Prerequisite (`type / prerequisiteNodeId`) | Alternative (`alternativeNodes`) | Modifier (`type / mode / appliesTo / value`) |
+|----|------|------------------------------------------|----------------------------------|----------------------------------------------|
+| `PNS001` | **Brawn Gateway** | `None` / — | — | `Strength / Added / Strength / 10` |
+| `PNS002` | **Titan's Sinew** | `Linked` / `PNS001` | — | `Strength / Added / Strength / 15` |
+| `PNS003` | **Iron-Bound Might** | `Linked` / `PNS002` | — | `Strength / Added / Strength / 20`, `Health / Added / Health / 20` |
+| `PNS004` | **Agility Gateway** | `None` / — | — | `Dexterity / Added / Dexterity / 10` |
+| `PNS005` | **Fleet Footwork** | `Linked` / `PNS004` | — | `Dexterity / Added / Dexterity / 15` |
+| `PNS006` | **Razor Reflexes** | `Linked` / `PNS005` | — | `Dexterity / Added / Dexterity / 20`, `Accuracy / Added / Accuracy / 30` |
+| `PNS007` | **Acumen Gateway** | `None` / — | — | `Intelligence / Added / Intelligence / 10` |
+| `PNS008` | **Scholar's Focus** | `Linked` / `PNS007` | — | `Intelligence / Added / Intelligence / 15` |
+| `PNS009` | **Astral Acuity** | `Linked` / `PNS008` | — | `Intelligence / Added / Intelligence / 20`, `Mana / Added / Mana / 20` |
+| `PNS010` | **Triune Harmony** | `Linked` / `PNS005` | — | `Strength / Added / Strength / 8`, `Dexterity / Added / Dexterity / 8`, `Intelligence / Added / Intelligence / 8` |
+
+#### Branch B — Direct Combat & Crit (`PNS011–PNS020`)
+
+| ID | Name | Prerequisite (`type / prerequisiteNodeId`) | Alternative (`alternativeNodes`) | Keystone | Modifier (`type / mode / appliesTo / value`) |
+|----|------|------------------------------------------|----------------------------------|----------|----------------------------------------------|
+| `PNS011` | **Ember Conduit** | `Linked` / `PNS007` | — | No | `DamageMultiplier / Increased / Fire / 0.18` |
+| `PNS012` | **Frost Conduit** | `Linked` / `PNS008` | — | No | `DamageMultiplier / Increased / Cold / 0.18` |
+| `PNS013` | **Storm Conduit** | `Linked` / `PNS008` | — | No | `DamageMultiplier / Increased / Lightning / 0.18` |
+| `PNS014` | **Keen Precision** | `Linked` / `PNS005` | — | No | `CriticalChance / Increased / All / 0.12`, `Accuracy / Increased / Accuracy / 0.10` |
+| `PNS015` | **Rapid Incantation** | `Alternative` / `PNS011` | `["PNS016"]` | No | `SpellSpeed / Increased / Spell / 0.15`, `AttackSpeed / Increased / Attack / 0.10` |
+| `PNS016` | **Heavy Invocation** | `Alternative` / `PNS011` | `["PNS015"]` | No | `DamageMultiplier / More / All / 0.18`, `SpellSpeed / Reduced / Spell / 0.08` |
+| `PNS017` | **Devastating Criticals** | `Alternative` / `PNS014` | `["PNS018"]` | No | `CriticalMultiplier / Added / All / 0.40` |
+| `PNS018` | **Measured Strikes** | `Alternative` / `PNS014` | `["PNS017"]` | No | `DamageMultiplier / Increased / All / 0.25`, `CriticalChance / Added / All / 0.05` |
+| `PNS019` | **Rending Pierce** | `Linked` / `PNS012` | — | No | `ResistancePenetration / Added / All / 8.0` |
+| `PNS020` | **Arcane Overload** | `Linked` / `PNS019` | — | **Yes** | `DamageMultiplier / More / Spell / 0.25`, `ResourceCost / Increased / Mana / 0.20` |
+
+#### Branch C — DoT & Ailments (`PNS021–PNS030`)
+
+| ID | Name | Prerequisite (`type / prerequisiteNodeId`) | Alternative (`alternativeNodes`) | Keystone | Modifier (`type / mode / appliesTo / value`) |
+|----|------|------------------------------------------|----------------------------------|----------|----------------------------------------------|
+| `PNS021` | **Noxious Fumes** | `Linked` / `PNS004` | — | No | `DamageOverTime / Increased / All / 0.18` |
+| `PNS022` | **Searing Wounds** | `Linked` / `PNS021` | — | No | `DamageOverTimeMultiplier / Added / Fire / 0.20` |
+| `PNS023` | **Venomous Fang** | `Linked` / `PNS021` | — | No | `DamageOverTimeMultiplier / Added / Chaos / 0.20` |
+| `PNS024` | **Serrated Edge** | `Linked` / `PNS001` | — | No | `DamageOverTimeMultiplier / Added / Physical / 0.20` |
+| `PNS025` | **Deep Caustic** | `Alternative` / `PNS023` | `["PNS026"]` | No | `DamageMultiplier / Increased / Acid / 0.22`, `DamageOverTime / Increased / Chaos / 0.15` |
+| `PNS026` | **Spreading Blight** | `Alternative` / `PNS023` | `["PNS025"]` | No | `DamageOverTime / Increased / All / 0.28` |
+| `PNS027` | **Lingering Agony** | `Alternative` / `PNS022` | `["PNS028"]` | No | `DamageOverTimeMultiplier / Added / Fire / 0.25`, `DamageOverTimeMultiplier / Added / Physical / 0.15` |
+| `PNS028` | **Vile Acceleration** | `Alternative` / `PNS022` | `["PNS027"]` | No | `AttackSpeed / Increased / Attack / 0.12`, `DamageOverTimeMultiplier / Added / Chaos / 0.15` |
+| `PNS029` | **Blighted Veins** | `Linked` / `PNS024` | — | No | `DamageMultiplier / Increased / Chaos / 0.20`, `DamageOverTime / Increased / Physical / 0.15` |
+| `PNS030` | **Crimson Agony** | `Linked` / `PNS029` | — | **Yes** | `DamageOverTimeMultiplier / Added / All / 0.35`, `CriticalMultiplier / Reduced / All / 0.50` |
+
+#### Branch D — Defense & Utility (`PNS031–PNS040`)
+
+| ID | Name | Prerequisite (`type / prerequisiteNodeId`) | Alternative (`alternativeNodes`) | Keystone | Modifier (`type / mode / appliesTo / value`) |
+|----|------|------------------------------------------|----------------------------------|----------|----------------------------------------------|
+| `PNS031` | **Vital Vessel** | `Linked` / `PNS001` | — | No | `Health / Added / Health / 45`, `Health / Increased / Health / 0.08` |
+| `PNS032` | **Deep Reservoir** | `Linked` / `PNS007` | — | No | `Mana / Added / Mana / 30`, `Mana / Increased / Mana / 0.10` |
+| `PNS033` | **Aetheric Ward** | `Linked` / `PNS032` | — | No | `EnergyShield / Added / EnergyShield / 40`, `EnergyShield / Increased / EnergyShield / 0.15` |
+| `PNS034` | **Phantom Stride** | `Linked` / `PNS004` | — | No | `Evasion / Added / Evasion / 60`, `Evasion / Increased / Evasion / 0.15` |
+| `PNS035` | **Bastion of Ash** | `Alternative` / `PNS031` | `["PNS036"]` | No | `AllElementalResistance / Added / Resistance / 10.0`, `PhysicalResistance / Added / Resistance / 6.0` |
+| `PNS036` | **Chaos Tempered** | `Alternative` / `PNS031` | `["PNS035"]` | No | `ChaosResistance / Added / Resistance / 18.0`, `Health / Added / Health / 35` |
+| `PNS037` | **Quickened Cadence** | `Alternative` / `PNS032` | `["PNS038"]` | No | `CooldownReduction / Reduced / Cooldown / 0.12` |
+| `PNS038` | **Frugal Channeling** | `Alternative` / `PNS032` | `["PNS037"]` | No | `ResourceCost / Reduced / Mana / 0.15`, `Mana / Added / Mana / 20` |
+| `PNS039` | **Phase Acrobatics** | `Linked` / `PNS034` | — | **Yes** | `Evasion / More / Evasion / 0.30`, `BlockChance / Reduced / Shield / 10.0` |
+| `PNS040` | **Iron Bulwark** | `Linked` / `PNS035` | — | **Yes** | `BlockChance / Added / Shield / 12.0`, `BlockEffectiveness / Added / Shield / 15.0`, `Evasion / Less / Evasion / 0.30` |
 
 ---
 

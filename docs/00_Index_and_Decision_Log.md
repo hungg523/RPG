@@ -88,8 +88,10 @@
 | D-C16 | Damage conversion | Conversion **preserves total damage** (Σ after = Σ before); each resulting portion is resisted separately; conversion happens before resistance | fixes `06A` §2.5 example math (50+50+50 ≠ 100) |
 | D-C17 | Vulnerable mechanic | **Not in vertical slice** | resolves `06A` step 8 vs `06B` "no vulnerable" |
 | D-C18 | Trigger limits | Event budget **1000/tick (reset every tick)**, max recursion depth **10**, self-trigger blocked for effects < 0.1 s | `02` never reset the budget |
-| D-C19 | DoT damage formula & multiplier | `DoT DPS = HitSnapshot × Ailment% × type-group × (1+ΣIncDoT) × Π(DoTMulti) × resist`. **Ailment %:** Ignite 30, Poison 25, Bleed 40, Burn 20 (% of hit snapshot, placeholder → `19`). `DamageOverTimeMultiplier` = per-damage-type additive group, **clamped Σ [0, +100%]** | **new** — closes gaps H1–H4 (no DoT formula existed) |
-| D-C20 | Increased-DoT group | `DamageOverTime` = one shared additive group ("X% increased Damage over Time"), separate from per-type hit groups; hit modifiers affect only the snapshot, never a live instance | **new** — gives pure-DoT builds their own scaling axis |
+| D-C19 | DoT damage formula & multiplier | **Ailment DoT:** snapshots **pre-mitigation, pre-hit-modifier Base Damage (`HitDamageBase`)**, then applies DoT/element modifiers and target resistance **once** (zero double-dipping): `DoT DPS = (HitDamageBase × Ailment%) × type-group × (1+ΣIncDoT) × Π(DoTMulti) × 100/(100+EffRes)`. **Base-DoT skills (`baseDps`):** replace `HitDamageBase × Ailment%` with `StatusEffectData.baseDps`. **Ailment %:** Ignite 30, Poison 25, Bleed 40, Burn 20 (`19`). `DamageOverTimeMultiplier` = per-type additive group, **clamped Σ [0, +100%]** | closes gaps H1–H4 and resolves `07` §10.1 vs `11` §6.2 double-dipping (`X38`) |
+| D-C20 | Increased-DoT group | `DamageOverTime` = one shared additive group ("X% increased Damage over Time"), separate from per-type hit groups; hit modifiers affect only the snapshot, never a live instance | gives pure-DoT builds their own scaling axis |
+| D-C21 | Resource regeneration & sustain | In-combat baseline: `ManaRegen = 3.0% MaxMana/s`, `HealthRegen = 0.5% MaxHealth/s`. Out-of-combat (triggers `4.0 s` after last hit dealt or taken): `HealthRegen = 6.0% MaxHealth/s`, `ManaRegen = 10.0% MaxMana/s`, `ESRecharge = 33.3% MaxES/s` after `2.0 s` (`≤ 17 s` to full) | fills flaskless combat & `19` §4.3 recovery loop |
+| D-C22 | Skill weapon scaling & Attack skills | Vertical-slice skills `SKL006 (Arcane Lash)` and `SKL008 (Acid Spray)` carry the `Attack` tag with `weaponDamageMultiplier` scaling off equipped weapon damage and rolling `Accuracy` vs `Evasion` (`D-C14`) | ensures all 6 weapon classes and `ASSASSIN-B` / physical builds function in slice (`X50`) |
 
 ### 2.2 Progression — `D-P##`
 
@@ -108,20 +110,21 @@
 
 | ID | Parameter | Chosen value | Notes / replaces |
 |----|-----------|--------------|------------------|
-| D-I01 | Affix counts by rarity | **Common 3** (2 prefix + 1 suffix), **Magic 4** (3P + 1S), **Rare 4** (2P + 2S), **Unique** = unique effects only (replace affixes) | resolves GDD (Rare 5) vs `06B`/`R1` (Rare 4) vs `02` code (2/3) |
-| D-I02 | Item naming | `[Prefix] + [BaseType] + [Suffix]` | |
+| D-I01 | Affix counts by rarity | **Common 3** (2P + 1S, **capped at Tier 4**), **Magic 4** (3P + 1S, **capped at Tiers 3–4**), **Rare 4** (2P + 2S, **Tiers 1–2 unlocked + compound pools**), **Unique** = unique effects only (replace affixes) | ensures `Rare vs White ≥ 2×` at L40 (`19` B13); resolves `01`/`06B`/`02` counts (`X52`) |
+| D-I02 | Item naming | Common/Magic: `[Highest-Tier Prefix] + [BaseType] + [Highest-Tier Suffix]`; Rare: two-word authored title (`14` §2.3); Unique: authored name | resolves multi-prefix naming ambiguity (`X52`) |
 | D-I03 | Equipment slots | 10 slots: MainHand, OffHand, Helm, Chest, Gloves, Boots, Amulet, RingLeft, RingRight, Quiver — **no class restrictions**; requirements = level + attributes only | GDD §6.5 listed "Rangers" / "two-handed classes" in a classless game |
 | D-I04 | Slice item count | **30 item definitions = 6 weapon bases + 24 armor/jewelry bases** (all 10 slots covered) | fixes `08` A.4 "6 × 5 rarities = 30" (only 4 rarities exist) |
+| D-I05 | Socket-on-Skill canonical | Every Active Skill has **3 fixed Support Gem sockets** (`17` §2.5); equipment never grants or alters support sockets | resolves `00` §5 vs `14` §1.3 Staff "+1 socket" contradiction (`X54`) |
 
 ### 2.4 Content — `D-N##`
 
 | ID | Parameter | Chosen value | Notes |
 |----|-----------|--------------|-------|
-| D-N01 | Vertical-slice content | 10 active skills, 12 supports, 40 passive nodes, 30 items, 5 monsters, 1 boss (3 phases, 5000 HP), 1 campaign area + 1 dungeon + 1 endgame map | consistent across 01/08/10 |
+| D-N01 | Content roster (Core & Slice) | 10 active skills, 12 supports, 40–60 passive nodes, 30 base items, 5 core monsters (`MON001–MON005`) + 6 Core bosses (`B01–B06`) + 2 side bosses (`SB01–SB02`), 8 core campaign/hub areas (`AR01–AR08`; slice = `AR01–AR03`) + 6 seeded resonance sites (`AR09–AR14`; `AR15–AR30` reserve) | unified across `05`/`08`/`15`/`16`/`19`/`21`/`22` (`X51`) |
 | D-N02 | Support display names | "Increased Fire/Cold/Lightning/Acid/Chaos Damage", "Increased Area of Effect" | unifies 01 / 05 / 07 / 08 naming |
 | D-N03 | Acid & Chaos | **Core** damage types (6 total damage types) | fixes `06B` §8.4 listing them as "nice to have" while 6 slice skills need them |
 | D-N04 | Boss (Warlord) | 5000 HP; phases 100–67% / 66–33% / 33–0%; phase 3 ultimate: boss deals 100% damage for 10 s and is **immune except during 5 s vulnerable windows**; player must survive and CC | wording conflict in `06A` §4.3 resolved: "100% damage" refers to outgoing damage, immunity is separate |
-| D-N05 | Boss loot | Guaranteed unique drop + 3 rare items + currency | **new** — referenced but never specified (detail in 14) |
+| D-N05 | Boss loot | Guaranteed **1 unique drop + 3 rare items + 1 skill/support gem** | zero-currency invariant (`14` §8, `24` K-10); removes `"+ currency"` contradiction (`X53`) |
 
 ### 2.5 Technical — `D-T##`
 
@@ -136,6 +139,8 @@
 | D-T07 | Runtime config | `maxEntities: 1000` (hard cap), `initialEntityPool: 500`, `maxDoTPerTarget: 20`, `maxDoTsTotal: 100`, `maxEventBudget: 1000/tick`, `maxRecursionDepth: 10`, `combatTickRate: 60` | updates `03` appendix |
 | D-T08 | Enum / tag casing | Targeting value `AoECircle`; skill tags include **`Attack`, `Spell`**; `requiredTags: ["All"]` = wildcard (compatibility check must special-case it) | fixes `04` vs `05` casing, missing tags, and the `"All"` compatibility bug |
 | D-T09 | Performance | **Acceptance minimums:** 100 entities, 50 concurrent DoTs, 60 FPS, <1 ms combat tick, <500 MB. **Design targets:** 500 entities, 100 concurrent DoTs | reconciles `02` §6.2 (500/100) with `10` §9.4 (100/50) |
+| D-T10 | 2D isometric engine space & physics | Godot 4.2 C# uses **`Node2D` / `NavigationRegion2D` isometric/top-down space (`1.0 meter = 64 px`)**, base player movement speed `4.0 m/s (256 px/s)`, stylized low-poly 2.5D/pre-rendered assets, 6 collision layers (`22` §1.2) | resolves `01` §11.1 vs `15` §8 / `22` §1 space ambiguity |
+| D-T11 | Content ID vs Runtime Instance ID typing | Authored content IDs (`SkillId`, `PassiveNodeId`, `BaseItemId`, `MonsterId`, `AreaId`, `StatusId`) are **`string`** matching `^(MOD_[A-Z0-9]+_)?<PREFIX>[0-9]{2,3}$`; **`System.Guid`** is reserved exclusively for runtime entity/item instances | resolves `Guid` vs `"PNS001"` / `"SKL001"` mismatch (`X42`) |
 
 ### 2.6 Process — `D-G##`
 
@@ -193,6 +198,25 @@ file and verified — status column shows ✅.
 | X35 | `12` §3.1 | Editorial thinking-out-loud artifact ("240 if counting level 1's implicit3? No: …") | 🟢 | ✅ fixed |
 | X36 | `15` §6.1 | Code comments cite "§16" — `15` has no §16; should reference document `16` | 🟢 | ✅ fixed |
 | X37 | `20` §4.1/§4.2 | Boss intro unlocks "on aggro" but `unlock.event` enum has no `BossAggro`, and no field distinguishes the short intro line from the codex body | 🟡 | ✅ fixed (`BossAggro` + `introKey` added) |
+| X38 | `07` §10.1 vs `11` §6.2 | DoT snapshot double-dips hit-damage `%Increased` and skips resistance instead of snapshotting pre-modifier `HitDamageBase` (`D-C19`) | 🔴 | ✅ fixed |
+| X39 | `06A` §3.2 vs `11` §2.3/§9 | `CalculateDamage` / `CalculateHit` dropped multi-element converted damage channels (`D-C16`) | 🔴 | ✅ fixed |
+| X40 | `06A` §3.2 vs `11` §2.1/§9 | Block rolled before Crit instead of Crit (step 8) before Block (step 9) | 🔴 | ✅ fixed |
+| X41 | `01` §4.1/§4.4 | Legacy 25 passive points / 45 nodes / skill points / `1000 × L²` XP contradicted `D-P01–P07` | 🔴 | ✅ fixed |
+| X42 | `03` §4.3, `04` §2.4, `13` §2.1 | Authored string content IDs (`SkillId`, `PassiveNodeId`) typed as `Guid` (`D-T11`) | 🔴 | ✅ fixed |
+| X43 | `04` §2.4 | `PassivePointsAvailable` granted 1 at level 2 (`Level / 2` vs `ceil(Level / 2)`) and `Experience` scaled `0..100` vs normalized `[0.0, 1.0)` | 🟡 | ✅ fixed |
+| X44 | `04` §2.2/§3.1 | `TargetingType.AreaOfEffect` vs `AoECircle`, and stale 17-value `ModifierData.type` list | 🟡 | ✅ fixed |
+| X45 | `02` §4.2 | Broken `DerivedStats.EHP => Health * (1 + EnergyShield * 0.5f)` (`D-T06`) and additive `StatValue` bug | 🔴 | ✅ fixed |
+| X46 | `02` §4.4, `03` §4.2 | `ICombatant` omitted per-type resistances/penetration, `Accuracy`, `Evasion`, `CritAvoidance`, `Block`, `EnergyShield` (`D-T05`) | 🔴 | ✅ fixed |
+| X47 | `02` §4.7, `03` §7.2/App. A | `DoTManager` used `string` entity keys and cap `10` instead of `Guid` keys and `20` per target (`D-C13`, `D-T07`) | 🟡 | ✅ fixed |
+| X48 | `05` §3–§8, `18` §3 | Missing `MOD_` regex prefixes, missing Projectile/Cone/Line/Weapon fields, `duration` vs `durationSeconds`, missing `PassiveNodeData` `definitions`, missing `18` `§3.7–§3.12` schemas, `MapData` `AR##_` vs bare `AR##`, and illegal `"level"` exit gate (`23` `T-3`) | 🔴 | ✅ fixed |
+| X49 | `26` R3/R5/R8/R9/R10/R14 | Recipe JSONs used invalid `MaxLife`, `aiBehavior: Melee`, `baseItem`, legacy `StatusEffect` keys, and `ACH_CLEAR_AR15` | 🟡 | ✅ fixed |
+| X50 | `01` §5.2, `08` App. A.1 | All 10 starter skills tagged `Spell` leaving `Attack` & 6 weapon bases unexercised (`D-C22`) | 🟡 | ✅ fixed |
+| X51 | `01`, `05`, `07`, `08` | Legacy Goblin/Orc/Demon names & broken `STE_BURN_01`/`SUM_VORTEX` IDs contradicted Ashen Reach canon (`D-N01`) | 🟡 | ✅ fixed |
+| X52 | `01` §6.3, `02` §4.8, `05` §5.2, `14` | Rarity affix counts/tier caps (`3/4/4`, `T4`/`T3–4`/`T1–2`) & multi-prefix naming ambiguity (`D-I01`, `D-I02`) | 🟡 | ✅ fixed |
+| X53 | `14` §6.3, `15` §7, `16` §2.1/§7.1, `23` §2.3 | Boss loot `"+ currency"` / `10 Magic` vs `1 Unique + 3 Rare + 1 Gem` (`D-N05`), `AR03_WARLORD_KEEP` / `ACH_###` / `ACH_ACT##` ID drift | 🟡 | ✅ fixed |
+| X54 | `14` §1.3 vs `00` §5 | Staff implicit `+1 socket` contradicted Socket-on-Skill canonical design (`D-I05`) | 🟡 | ✅ fixed |
+| X55 | `11` §4.5–§4.6, `12` §3.4, `01` §11.1, `22` §2.1/§6.4 | Missing cast/interrupt & OOC sustain math (`D-C21`), starter loadout, and explicit `1m = 64px` / 6-layer physics / hazard registry (`D-T10`) | 🟢 | ✅ fixed |
+| X56 | `07` §3.3, `14` §3.1, `15` §6, `18` §3.4, `26` R8 | `AffixData` lacked explicit `scope` (`Local`/`Global`), `14` §3.1 had flat non-schema fields, `07` §3.3 `SKL001` used invalid `"Primary"` / unvalidated modifiers, and `15` §6 had typo `Screem` | 🟡 | ✅ fixed |
 
 ---
 
@@ -259,3 +283,5 @@ register above, not estimated:
 | 1.7 | 2026-11-14 | **Act boss story specs `21` §14** (B01–B03): what player knows pre-fight, V5 intro lines (`introKey`), phases-as-narrative (B01×3 endgame / B02–B03×2 campaign per `06B`), death & world-state changes (endgame unlock / T5 route / T2 armed), drop affinities UNI001–003, codex drafts LRE023–024; §9 T2/T5 status updated, B4 covers §14; **defect X37 fixed** (`BossAggro` event + `introKey` in `20` §4.2) |
 | 1.8 | 2026-11-14 | **New specs `22` + `23`** (D-G04 → `00`–`23`): `22` environment/scene — 8-layer scene model, tileset/palette registry (14 keys), lighting/ambience, environmental-storytelling rules S1–S5, readability color standard, scene sheets AR01–AR14 with vignettes/motifs, weather/FX, acceptance E1–E9 + T-SCENE1–8; `23` act/map mechanics — ACT## id block (row added to `20` §2.3), layout-key registry (`linear`/`rooms`/`hub`/`arena_single`/`crossroads`), geometry & room grammar, boss-arena contract, gates T-1–T-6 (no hard level gates), pacing rules P-1–P-5, checkpoints/death, ActData schema draft, acceptance A1–A10 + T-ACT1–8; pointers in `16` §2.2 / `21` §7.4; `10` Phase 5 gains act/scene checks; 2 gap rows |
 | 1.9 | 2026-11-14 | **Implementation support set `24`–`26`** (D-G04 → `00`–`26`): `24` Implementation Handbook — reading order by role/phase, spec→module map, conventions N-1…N-17, non-negotiables K-1…K-14, determinism playbook (7 rules), content pipeline quick path, 4-part Definition of Done, change protocol, test-id conventions with collision rule, pitfall catalog (X01–X37 defect classes), slice checklist; `25` Traceability Matrix — all D-C/D-P/D-I/D-N/D-T/D-G decisions → spec → `08` task → test, `10` acceptance → spec → test, full test-id registry (T/P/S/I/A/W/U/C/B + prefixed namespaces) + coverage-gap rules R-1…R-5; `26` Content Authoring Cookbook — 15 recipes (R1–R15: skill, support, monster, boss, map, act, scene, base/affix, unique, passive, lore, achievement, map modifier, trigger/status, DLC drop) with copy-ready JSON, id allocation cheat sheet, validation-gate tables, slice content-count ledger; 2 gap rows |
+| 1.10 | 2026-11-14 | **Full suite standardization & world/boss/scenery expansion (`X38–X55`):** reconciled combat math (`06A`/`11`/`07` DoT pre-modifier snapshot `D-C19`, OOC regen `D-C21`, `SKL006`/`SKL008` `Attack` scaling `D-C22`, `AllElementalResistance`, Crit before Block, 6-channel `Span<float>` conversion); aligned progression/items (`01`/`02`/`04`/`12`/`14` tier caps `D-I01`, multi-prefix naming `D-I02`, Socket-on-Skill `D-I05`, `string` content IDs `D-T11`); completed schema suite (`05`, `18` `§3.7–§3.12`, `26` recipes); expanded canon-aligned areas/scenery/hazards/physics (`16` §1.2 `AR01–AR14`, `22` §2.1 `1m=64px` & 6 collision layers + §6.4 `HZ_01–06`, `23` `ACH013–015`) and full Core boss/sub-boss roster (`15` §7.6 & `21` §7.5/§14.4–14.5 `B01–B06`, `SB01–02`, `LRE025–027`); updated `25` RTM (`D-C21–22`, `D-I05`, `D-T10–11`, `T1–T24`, `X01–X55`) |
+| 1.11 | 2026-11-14 | **100% Data-Ready Content Catalogs & Schema Alignment (`X56`):** authored complete canonical slice data catalogs across `07` App. A (`SKL001–010`, `SUP001–012`, `STE001–010`), `12` §4.5 (`PNS001–040` with 6 Alternative pairs & 4 Keystones), `14` §7.1–§7.3 (`BASE001–030`, 20 core affixes `T4–T1`, `UNI001–006` matching `21` §8.9), and `15` §6 (`MON001–005` & `B01` full stats/resistances/AI); added `AffixData.scope` to `18` §3.4 & `26` R8 and aligned `07` §3.3 + `14` §3.1 examples against `05`/`11`/`18` schemas |

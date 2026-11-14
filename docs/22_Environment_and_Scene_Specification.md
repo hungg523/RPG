@@ -80,6 +80,27 @@ Scene (authored room/corridor)
 | L-3 | L2/L3 never overlap a spawn point, an exit trigger, or a checkpoint (`16` §3.2/§6) |
 | L-4 | The scene is **static data**: no runtime mutation of L0–L3 that could affect the combat sim (`11` §8.4 determinism). Cosmetic destruction is post-slice and must not change collision |
 
+### 2.1 2D Isometric World Scale & Physics Collision Layers **[D-T10]**
+
+Every Godot 4.2 area scene operates in **`Node2D` / `NavigationRegion2D` 2D isometric world space**:
+
+| Parameter | Value | Notes |
+|-----------|-------|-------|
+| World scale | **`1.0 meter = 64 px`** | All distances in `05`/`15`/`16`/`18` (e.g., `8 m` spawn LOS = `512 px`) convert via `px = m × 64` |
+| Player base move speed | **`4.0 m/s` (`256 px/s`)** | Matches `04` `Character.BaseMoveSpeed` and `12` §3.4 |
+| Camera projection | Fixed 2:1 isometric projection | Scene geometry + navigation live in 2D metric plane |
+
+To separate visual render order (`L0–L7` above) from Godot 2D physics simulation, all colliders use these **6 Physics Collision Layers**:
+
+| Physics Layer | Identifier | Collides / Masks With | Used By |
+|---------------|------------|-----------------------|---------|
+| Layer 1 | `L1_WorldStatic` | Blocks `L2`, `L3`, `L4`, `L5` | L1 walls, gates, pillars, arena doors |
+| Layer 2 | `L2_PlayerBody` | `L1_WorldStatic`, `L5_MonsterProjectile`, `L6_TriggerZone` | Player capsule (`CharacterBody2D`) |
+| Layer 3 | `L3_MonsterBody` | `L1_WorldStatic`, `L3_MonsterBody` (soft separation), `L4_PlayerProjectile`, `L6_TriggerZone` | `MON###`, `B##`, `SB##` bodies |
+| Layer 4 | `L4_PlayerProjectile` | `L1_WorldStatic`, `L3_MonsterBody` | Player projectile skills (`SKL001`, etc.) — ignores `L2` |
+| Layer 5 | `L5_MonsterProjectile` | `L1_WorldStatic`, `L2_PlayerBody` | Enemy projectiles — ignores `L3` |
+| Layer 6 | `L6_TriggerZone` | Overlaps `L2_PlayerBody` (and `L3_MonsterBody` for ground hazards) | Exits, checkpoints, aggro zones, `HZ_01–HZ_06` hazards (`Area2D`) |
+
 ---
 
 ## 3. TILESET & PALETTE REGISTRY
@@ -194,6 +215,19 @@ sightline of the main path (layout constraint: vignettes sit in breather rooms,
 | L1 structure | yes | no (geometry defines those zones) | walls, gates |
 | L2 set dressing | **no** | no | crates, braziers, spears |
 | L3 decal/residue | no | yes (flat, non-interactive) | ash drift, scorch |
+
+### 6.4 Environmental Hazard Registry (`HZ_01`–`HZ_06`)
+
+Static or boss-activated environmental hazards share one deterministic pipeline: a visible `L7` telegraph ground warning followed by an active `L6_TriggerZone` (`Area2D`) overlapping `L2_PlayerBody` on `combatTickRate` (`60 Hz`). Every hazard strictly follows §6.1 color rules:
+
+| ID | Hazard Name | Primary Areas | Render / Physics Layers | Telegraph Windup | Mechanical Effect | Presentation Hue (§6.1) |
+|----|-------------|---------------|-------------------------|------------------|-------------------|------------------------|
+| `HZ_01` | **Ember Vent** | `AR05`, `AR06`, `AR09` | `L7` ground crack + `L6_TriggerZone` | `700 ms` radial crack glow before eruption | Applies Fire hit + `Ignite` (`STE001`, 4 s) or periodic `Burn` (`STE003`) while standing inside `3 m` vent | Hostile ember red-orange outline + translucent fill |
+| `HZ_02` | **Black-Water Miasma** | `AR02`, `AR07`, `AR13` | `L7` pool perimeter + `L6_TriggerZone` | `600 ms` bubbling surface warning (`0 ms` for fixed room perimeter flood in `B03` Phase 2) | Applies Chaos DoT tick (`3 % MaxEHP/s`) and `Slow` (`STE008`, −20 % move speed while submerged) | Hostile violet-crimson border ripple over dark `L0` water |
+| `HZ_03` | **Ward-Laser Pylon** | `AR03`, `AR11` | `L1_WorldStatic` pylon base + `L7` sweep telegraph + `L6_TriggerZone` | `650 ms` narrow target beam before active discharge | Sweeping Lightning beam dealing scaled Lightning damage + `Shock` (`STE006`, 2 s) | Hostile warning amber-red beam outline during windup → electric core |
+| `HZ_04` | **Still-Frost Patch** | `AR10` | `L7` crystalline border + `L6_TriggerZone` | `750 ms` rime-creep expansion ring | Chills ground in `4 m` radius; deals Cold damage and builds toward `Freeze` (`STE005`) | Hostile frost-orange rim outline (`R-1`: never benign cyan) |
+| `HZ_05` | **Digesting Fen Pool** | `AR12` | `L7` acid bubble boundary + `L6_TriggerZone` | `650 ms` cauldron surge ring | Applies stacking `Poison` (`STE002`, Chaos-aligned Acid/DoT pool) and reduces armour effectiveness | Hostile warning orange-acid ring perimeter |
+| `HZ_06` | **Sundered Shear-Line** | `AR08`, `AR14` | `L7` fissure line + `L6_TriggerZone` | `700 ms` dust-tremor line telegraph (`1.5 m` width) | Physical ground shear inflicting heavy Physical hit + `Bleed` (`STE004`, 8 s) and brief `Stun` (`STE007`) on direct hit | Hostile deep red-orange fissure stroke |
 
 ---
 

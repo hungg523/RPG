@@ -2,9 +2,14 @@
 ## Next-Generation ARPG Framework
 
 > **Authority:** New spec — closes gap **B9** (mod SDK / hot-reload) in
-> `00_Index_and_Decision_Log.md` §4 and provides the **schema addendum** for six content
-> types referenced across `11`–`16` but missing from `05`. `05` remains the base schema
-> document; this file's §3 **extends** it (same versioning rules, `05` §2).
+> `00_Index_and_Decision_Log.md` §4 and provides the **schema addendum** for **twelve**
+> content types referenced across `11`–`23` but missing from `05`. `05` remains the base
+> schema document; this file's §3 **extends** it (same versioning rules, `05` §2).
+>
+> **Display strings (K-12):** in *shipped* content every display-string field — `name`,
+> `displayName`, `titleKey`, `bodyKey`, `introKey`, `flavorKey`, `description` — holds a
+> `Loc.Key()`. English prose appears only in documentation examples. L4 lint enforces this
+> (`24` N-10 / K-12, test T-LORE6).
 
 ---
 
@@ -45,29 +50,36 @@ JSON files  →  Schema validation (05 + §3 addendum)
 
 ```
 Content/
-├── Skills/       SKL001_Fireball.json … (active + support, `05` §3/§4)
-├── Passives/     PNS001_….json        (`05` §6)
-├── Monsters/     MON001_….json        (`05` §7)
-├── BaseItems/    BASE001_….json       (§3.3 addendum)
-├── Affixes/      AFX_….json           (§3.4 addendum)
-├── Uniques/      UNI001_….json        (`14` §3.4)
-├── LootTables/   LOT_….json, LTT_….json (§3.5 addendum)
-├── Maps/         AR01_….json          (§3.6 addendum)
-├── Triggers/     TRG_….json           (§3.1 addendum)
-├── StatusEffects/STE_….json           (§3.2 addendum)
-├── Achievements/ ACH_….json           (`16` §7)
-└── MapModifiers/ MPD_….json           (`16` §4.2)
+├── Skills/        SKL001_Fireball.json … (active + support gems, `05` §3/§4)
+├── Passives/      PNS001_….json        (`05` §6)
+├── Monsters/      MON001_….json, B01_….json  (`05` §7 — bosses use their `B##` id)
+├── BaseItems/     BASE001_….json       (§3.3 addendum)
+├── Affixes/       AFX_….json           (§3.4 addendum)
+├── Uniques/       UNI001_….json        (§3.12 addendum, `14` §3.4)
+├── LootTables/    LOT_….json, LTT_….json (§3.5 addendum)
+├── Maps/          AR01_….json          (§3.6 addendum — file id `AR##`)
+├── Triggers/      TRG001_….json        (§3.1 addendum)
+├── StatusEffects/ STE001_….json        (§3.2 addendum)
+├── Achievements/  ACH001_….json        (§3.9 addendum, `16` §7)
+├── MapModifiers/  MPD01_….json         (§3.10 addendum, `16` §4.2)
+├── MonsterMods/   MM01_….json          (§3.11 addendum, `15` §6.2)
+├── Lore/          LRE001_….json        (§3.7 addendum, `20` §4.2)
+└── Acts/          ACT01_….json         (§3.8 addendum, `23` §8)
 ```
+
+Filename convention `<ID>_<ShortName>.json`; the **file's `id` field is the bare id**
+(`AR03`, not `AR03_WARLORD_KEEP`) — the descriptive suffix exists only so humans can find
+the file.
 
 ### 2.2 Load order & dependency resolution
 
 ```
 1. Schemas (static)
 2. StatusEffects, Triggers       (leaf types)
-3. BaseItems, Affixes
+3. BaseItems, Affixes, MonsterMods
 4. Skills (may reference Triggers/StatusEffects)
 5. Passives, Monsters            (may reference Skills, StatusEffects)
-6. LootTables, MapModifiers, Achievements
+6. LootTables, MapModifiers, Achievements, Lore, Acts, Uniques
 7. Maps                          (may reference everything above)
 8. Cross-reference pass          (every referenced id resolves)
 ```
@@ -81,6 +93,16 @@ Content ids are **globally unique**; a duplicate id is a hard error naming both 
 All schemas below follow `05` conventions: draft-07, `schemaVersion`/`contentVersion`,
 `$id` under `https://rpg-framework.local/schemas/`.
 
+**Shared sub-schemas (resolved by `$id`, not by relative filename):**
+
+| `$id` | Defined in | Used by |
+|-------|-----------|---------|
+| `…/schemas/Effect.json` | §3.1 (Effect block) | TriggerData, StatusEffectData, SkillData |
+| `…/schemas/Modifier.json` | `05` §8.1 (`ModifierDefinition.json` — same schema, short alias) | every `modifiers[]` / `modifier` field |
+
+> **Fixes the broken `$ref`s** (`Effect.json`, `Modifier.json` with no defining document)
+> reported by the readiness audit: both now resolve to a real `$id`.
+
 ### 3.1 TriggerData — `TRG###`
 
 Runtime semantics live in `11` §8; this is the data half.
@@ -92,7 +114,7 @@ Runtime semantics live in `11` §8; this is the data half.
   "type": "object",
   "required": ["id", "event", "effects"],
   "properties": {
-    "id":      { "type": "string", "pattern": "^TRG[0-9]{3}$" },
+    "id":      { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?TRG[0-9]{3}$" },
     "event":   { "enum": ["OnHit", "OnCritical", "OnKill", "OnDamageTaken", "OnStart", "OnEnd"] },
     "chance":  { "type": "number", "minimum": 0, "maximum": 1, "default": 1 },
     "priority":{ "type": "integer", "minimum": 0, "default": 0 },
@@ -106,10 +128,11 @@ Runtime semantics live in `11` §8; this is the data half.
 }
 ```
 
-**Effect** (shared sub-schema used by Trigger and StatusEffect):
+**Effect** (shared sub-schema used by Trigger, StatusEffect and `05` §3.1 SkillEffect):
 
 ```json
 {
+  "$id": "https://rpg-framework.local/schemas/Effect.json",
   "type": "object",
   "required": ["kind"],
   "properties": {
@@ -117,14 +140,15 @@ Runtime semantics live in `11` §8; this is the data half.
       "Damage", "ApplyStatus", "RemoveStatus", "Heal", "GrantResource",
       "Summon", "Move", "ModifyStat", "PlayFeedback" ] },
     "target":     { "enum": ["Self", "EventTarget", "Area"] },
-    "statusId":   { "type": "string", "pattern": "^STE[0-9]{3}$" },
+    "statusId":   { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?STE[0-9]{3}$" },
     "damageType": { "enum": ["Physical","Fire","Cold","Lightning","Acid","Chaos"] },
     "amount":     { "type": "number" },
     "stat":       { "type": "string" },
     "mode":       { "enum": ["Added","Increased","Reduced","More","Less"] },
     "radius":     { "type": "number", "minimum": 0 },
-    "durationSeconds": { "type": "number", "minimum": 0 },
-    "monsterId":  { "type": "string", "pattern": "^MON[0-9]{3}$" },
+    "durationSeconds": { "type": "number", "minimum": 0,
+      "$comment": "canonical duration in seconds (aligned with 05 §3.1)" },
+    "monsterId":  { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?(MON[0-9]{3}|B[0-9]{2}|SB[0-9]{2})$" },
     "count":      { "type": "integer", "minimum": 1, "maximum": 10 }
   },
   "allOf": [
@@ -133,10 +157,15 @@ Runtime semantics live in `11` §8; this is the data half.
     { "if":   { "properties": { "kind": { "const": "Damage" } } },
       "then": { "required": ["damageType", "amount", "target"] } },
     { "if":   { "properties": { "kind": { "const": "Summon" } } },
-      "then": { "required": ["monsterId", "count", "durationSeconds"] } }
+      "then": { "required": ["monsterId", "count", "durationSeconds"] } },
+    { "if":   { "properties": { "kind": { "const": "ModifyStat" } } },
+      "then": { "required": ["stat", "mode", "amount", "target"] } }
   ]
 }
 ```
+
+> **Alignment fix (readiness audit A7 / v1.10):** `05` §3.1 `SkillEffect` matches this
+> sub-schema cleanly and uses `durationSeconds` canonically (`duration` alias removed).
 
 ### 3.2 StatusEffectData — `STE###`
 
@@ -150,7 +179,7 @@ One schema for DoTs, buffs, debuffs, CC — replaces the scattered fields in `07
   "type": "object",
   "required": ["id", "name", "category", "durationSeconds", "stacking"],
   "properties": {
-    "id":   { "type": "string", "pattern": "^STE[0-9]{3}$" },
+    "id":   { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?STE[0-9]{3}$" },
     "name": { "type": "string", "maxLength": 50 },
     "category": { "enum": ["DamageOverTime", "Buff", "Debuff", "CrowdControl"] },
     "damageType": { "enum": ["Physical","Fire","Cold","Lightning","Acid","Chaos"] },
@@ -186,7 +215,7 @@ from `15` §7).
   "type": "object",
   "required": ["id", "name", "slot", "itemClass", "implicitModifiers", "affixTags"],
   "properties": {
-    "id":   { "type": "string", "pattern": "^BASE[0-9]{3}$" },
+    "id":   { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?BASE[0-9]{3}$" },
     "name": { "type": "string", "maxLength": 50 },
     "slot": { "enum": ["MainHand","OffHand","Helm","Chest","Gloves","Boots",
                        "Amulet","RingLeft","RingRight","Quiver"],
@@ -195,6 +224,14 @@ from `15` §7).
                             "Helm","Chest","Gloves","Boots",
                             "Amulet","Ring","Quiver"] },
     "hands": { "enum": ["OneHand","TwoHand"], "default": "OneHand" },
+    "minDamage":   { "type": "number", "minimum": 0, "$comment": "weapon bases" },
+    "maxDamage":   { "type": "number", "minimum": 0, "$comment": "weapon bases" },
+    "attackSpeed": { "type": "number", "minimum": 0, "$comment": "base attacks/s" },
+    "critChance":  { "type": "number", "minimum": 0, "maximum": 100 },
+    "range":       { "type": "number", "minimum": 0, "$comment": "meters (1 m = 64 px)" },
+    "armour":      { "type": "integer", "minimum": 0, "$comment": "armor/shield bases" },
+    "evasion":     { "type": "integer", "minimum": 0 },
+    "energyShield":{ "type": "integer", "minimum": 0 },
     "implicitModifiers": { "type": "array", "maxItems": 3,
       "items": { "$ref": "Modifier.json" } },
     "affixTags":  { "type": "array", "items": { "type": "string" },
@@ -223,14 +260,16 @@ from `15` §7).
   "type": "object",
   "required": ["id", "slot", "modifier", "tiers", "weight"],
   "properties": {
-    "id": { "type": "string", "pattern": "^AFX_[A-Z0-9_]+$" },
+    "id": { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?AFX_[A-Z0-9_]+$" },
     "slot": { "enum": ["prefix", "suffix"] },
     "displayName": { "type": "string" },
+    "scope": { "enum": ["Local", "Global"], "default": "Global",
+      "$comment": "14 §1.4 local weapon/armour base vs global character stat" },
     "modifier": {
       "type": "object",
       "required": ["type", "mode", "appliesTo"],
       "properties": {
-        "type":   { "$ref": "Modifier.json#/definitions/type" },
+        "type":   { "$ref": "Modifier.json#/properties/type" },
         "mode":   { "enum": ["Added","Increased","Reduced","More","Less"],
                     "$comment": "D-C03, replaces increased/reduced booleans (fixes X10)" },
         "appliesTo": { "type": "string" }
@@ -265,7 +304,7 @@ from `15` §7).
   "type": "object",
   "required": ["id", "kind"],
   "properties": {
-    "id": { "type": "string", "pattern": "^(LOT|LTT)_[A-Z0-9_]+$" },
+    "id": { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?(LOT|LTT)_[A-Z0-9_]+$" },
     "kind": { "enum": ["Loot", "Spawn"] },
     "baseDropChance": { "type": "number", "minimum": 0, "maximum": 1,
       "$comment": "Loot only" },
@@ -286,7 +325,8 @@ from `15` §7).
         "required": ["ref", "weight"],
         "properties": {
           "ref": { "type": "string",
-            "$comment": "BASE###/UNI### for Loot; MON### for Spawn" },
+            "pattern": "^(MOD_[A-Z0-9]+_)?((BASE|UNI|SKL|SUP|MON)[0-9]{3}|(B|SB)[0-9]{2})$",
+            "$comment": "BASE###/UNI###/SKL###/SUP### for Loot; MON###/B##/SB## for Spawn" },
           "weight": { "type": "integer", "minimum": 1 },
           "minCount": { "type": "integer", "minimum": 1, "default": 1 },
           "maxCount": { "type": "integer", "minimum": 1, "default": 1 },
@@ -296,11 +336,11 @@ from `15` §7).
     },
     "bossGuarantees": {
       "type": "object",
-      "$comment": "D-N05, 14 §6.3: unique=1, rare=3, magic=10",
+      "$comment": "D-N05, 14 §6.3: unique=1, rare=3, skillGem=1 (zero currency)",
       "properties": {
-        "unique": { "type": "integer", "minimum": 0, "maximum": 5 },
-        "rare":   { "type": "integer", "minimum": 0, "maximum": 20 },
-        "magic":  { "type": "integer", "minimum": 0, "maximum": 50 }
+        "unique":   { "type": "integer", "minimum": 0, "maximum": 5 },
+        "rare":     { "type": "integer", "minimum": 0, "maximum": 20 },
+        "skillGem": { "type": "integer", "minimum": 0, "maximum": 10 }
       }
     }
   }
@@ -317,16 +357,18 @@ from `15` §7).
   "required": ["id", "name", "kind", "recommendedLevel", "spawnBudget",
                "spawnTableId", "lootTableId"],
   "properties": {
-    "id":   { "type": "string", "pattern": "^AR[0-9]{2}_[A-Z0-9_]+$" },
+    "id":   { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?AR[0-9]{2}$",
+      "$comment": "Bare ID matches §2.1 & 23 §8 (e.g., AR03)" },
     "name": { "type": "string", "maxLength": 60 },
     "kind": { "enum": ["Campaign", "Dungeon", "EndgameMap"] },
     "recommendedLevel": { "type": "integer", "minimum": 1, "maximum": 80 },
-    "tileset": { "type": "string" },
-    "layout":  { "enum": ["linear", "rooms", "arena_single"] },
+    "tileset": { "type": "string", "$comment": "Registered key from 22 §3" },
+    "layout":  { "enum": ["linear", "rooms", "hub", "arena_single", "crossroads"],
+      "$comment": "Registered grammar keys from 23 §3.1" },
     "sizePreset": { "enum": ["Small", "Medium", "Large"] },
     "spawnBudget": { "type": "integer", "minimum": 1, "maximum": 500 },
-    "spawnTableId": { "type": "string", "pattern": "^LTT_" },
-    "lootTableId":  { "type": "string", "pattern": "^LOT_" },
+    "spawnTableId": { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?LTT_" },
+    "lootTableId":  { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?LOT_" },
     "mapModifiersAllowed": { "type": "boolean", "default": false },
     "maxMapModifiers":     { "type": "integer", "minimum": 0, "maximum": 5 },
     "mapModifiersApplyToBoss": { "type": "boolean", "default": true },
@@ -336,16 +378,187 @@ from `15` §7).
         "type": "object",
         "required": ["to"],
         "properties": {
-          "to":    { "type": "string", "pattern": "^AR[0-9]{2}_" },
-          "gate":  { "enum": ["none", "bossAlive", "level"] },
-          "requiresLevel": { "type": "integer", "minimum": 1, "maximum": 80 }
+          "to":    { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?AR[0-9]{2}$" },
+          "gate":  { "enum": ["none", "bossAlive", "actCompleted", "questFlag"],
+            "$comment": "23 T-3: no hard level gates anywhere" }
         }
       } },
-    "bossId": { "type": "string", "pattern": "^B[0-9]{2}$" },
+    "bossId": { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?(B|SB)[0-9]{2}$" },
     "achievementIds": { "type": "array",
-      "items": { "type": "string", "pattern": "^ACH[0-9]{3}$" } },
+      "items": { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?ACH[0-9]{3}$" } },
     "endgameTierBase": { "type": "integer", "minimum": 1, "maximum": 80,
       "$comment": "monsterLevel = endgameTierBase + (tier-1)*5, 16 §5.1; base = 20 for AR03 [X32 fixed: max was 4]" }
+  }
+}
+```
+
+### 3.7 LoreEntryData — `LRE###` (`20` §4.2, `26` R11)
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/LoreEntry.json",
+  "type": "object",
+  "required": ["id", "kind", "name", "bodyKey"],
+  "properties": {
+    "id":       { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?LRE[0-9]{3}$" },
+    "kind":     { "enum": ["Area", "Monster", "Boss", "Item", "Faction", "LoreFragment", "Tip"] },
+    "name":     { "type": "string", "maxLength": 60 },
+    "bodyKey":  { "type": "string", "$comment": "Loc.Key() — never raw text (17 §10)" },
+    "introKey": { "type": "string", "$comment": "Optional short boss/area intro line (voice V5)" },
+    "unlock": {
+      "type": "object",
+      "required": ["event", "refId"],
+      "properties": {
+        "event": { "enum": ["AreaEntered", "BossAggro", "MonsterKilled", "BossKilled", "ItemFound", "Manual"] },
+        "refId": { "type": "string", "$comment": "AR## / MON### / B## / SB## / UNI###" }
+      }
+    },
+    "hidden":   { "type": "boolean", "default": false },
+    "maxWords": { "type": "integer", "minimum": 5, "maximum": 80 }
+  }
+}
+```
+
+### 3.8 ActData — `ACT##` (`23` §8, `26` R6)
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/ActData.json",
+  "type": "object",
+  "required": ["id", "titleKey", "order", "areaIds", "completion"],
+  "properties": {
+    "id":       { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?ACT[0-9]{2}$" },
+    "titleKey": { "type": "string", "$comment": "Loc.Key() — never raw text (17 §10)" },
+    "order":    { "type": "integer", "minimum": 1 },
+    "areaIds":  { "type": "array", "minItems": 1,
+      "items": { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?AR[0-9]{2}$" } },
+    "gateIn": {
+      "type": "object",
+      "properties": {
+        "type":  { "enum": ["None", "ActCompleted", "ExitReached"] },
+        "refId": { "type": "string", "$comment": "ACT## or AR##" }
+      }
+    },
+    "completion": {
+      "type": "object",
+      "required": ["type", "refId"],
+      "properties": {
+        "type":  { "enum": ["ExitReached", "BossKilled", "AreaCleared"] },
+        "refId": { "type": "string", "$comment": "AR## or B## / SB##" }
+      }
+    },
+    "unlocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "refId"],
+        "properties": {
+          "kind":  { "enum": ["Exit", "Area", "Achievement", "EndgameTier"] },
+          "refId": { "type": "string" }
+        }
+      }
+    },
+    "flavorKey": { "type": "string", "$comment": "Optional act intro text (voice V0, 21 §13.1)" }
+  }
+}
+```
+
+### 3.9 AchievementData — `ACH###` (`16` §7, `26` R12)
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/AchievementData.json",
+  "type": "object",
+  "required": ["id", "nameKey", "descriptionKey", "category", "requirements"],
+  "properties": {
+    "id":             { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?ACH[0-9]{3}$" },
+    "nameKey":        { "type": "string", "$comment": "Loc.Key()" },
+    "descriptionKey": { "type": "string", "$comment": "Loc.Key()" },
+    "category":       { "enum": ["Combat", "Progression", "Loot", "Endgame", "Secrets"] },
+    "hidden":         { "type": "boolean", "default": false },
+    "requirements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["event", "count"],
+        "properties": {
+          "event":     { "enum": ["MonsterKilled", "BossKilled", "AreaEntered", "AreaCleared", "LevelReached", "ItemFound", "PassiveAllocated", "Trigger"] },
+          "refId":     { "type": "string" },
+          "count":     { "type": "integer", "minimum": 1 },
+          "modifiers": { "type": "integer", "minimum": 0, "maximum": 5 }
+        }
+      }
+    },
+    "rewardTextKey":  { "type": "string", "$comment": "Cosmetic label key only" }
+  }
+}
+```
+
+### 3.10 MapModifierData — `MPD##` (`16` §4.2, `26` R13)
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/MapModifierData.json",
+  "type": "object",
+  "required": ["id", "nameKey", "scope", "modifier", "weight"],
+  "properties": {
+    "id":              { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?MPD[0-9]{2}$" },
+    "nameKey":         { "type": "string", "$comment": "Loc.Key()" },
+    "scope":           { "enum": ["monster", "player", "loot"] },
+    "modifier":        { "$ref": "Modifier.json" },
+    "weight":          { "type": "integer", "minimum": 1, "maximum": 1000 },
+    "requiresMapFlag": { "type": "string", "default": "mapModifiersAllowed" }
+  }
+}
+```
+
+### 3.11 MonsterModData — `MM##` (`15` §6.2)
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/MonsterModData.json",
+  "type": "object",
+  "required": ["id", "name", "scope", "weight"],
+  "properties": {
+    "id":          { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?MM[0-9]{2}$" },
+    "name":        { "type": "string", "maxLength": 50 },
+    "scope":       { "enum": ["defensive", "offensive", "on-death", "aura", "on-hit", "control-immune", "damage"] },
+    "weight":      { "type": "integer", "minimum": 1, "maximum": 1000, "default": 100 },
+    "modifiers":   { "type": "array", "items": { "$ref": "Modifier.json" } },
+    "effects":     { "type": "array", "items": { "$ref": "Effect.json" } },
+    "allowedTags": { "type": "array", "items": { "type": "string" } }
+  }
+}
+```
+
+### 3.12 UniqueItemData — `UNI###` (`14` §3.4, `26` R9)
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/UniqueItemData.json",
+  "type": "object",
+  "required": ["id", "name", "baseItemId", "requiredItemLevel", "uniqueEffects", "flavorText"],
+  "properties": {
+    "id":                { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?UNI[0-9]{3}$" },
+    "name":              { "type": "string", "maxLength": 60 },
+    "baseItemId":        { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?BASE[0-9]{3}$" },
+    "requiredItemLevel": { "type": "integer", "minimum": 1, "maximum": 80 },
+    "uniqueEffects":     { "type": "array", "minItems": 1, "items": { "$ref": "Modifier.json" } },
+    "flavorText":        { "type": "string", "$comment": "Loc.Key() — 15-30 word lore budget (20 §4.3)" },
+    "dropRestriction": {
+      "type": "object",
+      "properties": {
+        "kind":  { "enum": ["Boss", "Area", "WorldDrop"] },
+        "refId": { "type": "string", "$comment": "B## / SB## / AR##" }
+      }
+    }
   }
 }
 ```

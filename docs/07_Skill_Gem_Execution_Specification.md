@@ -87,18 +87,29 @@ Skills have tags that determine:
 {
   "id": "SKL001",
   "name": "Fireball",
-  "tags": ["Fire", "Single Target", "Projectile"],
+  "tags": ["Fire", "Spell", "Single Target", "Projectile"],
   "baseDamage": 50,
+  "weaponDamageMultiplier": 0.0,
   "damageType": "Fire",
   "resourceCost": 10,
+  "resourceType": "Mana",
   "cooldown": 2.0,
-  "targeting": "SingleTarget",
+  "castTime": 0.5,
+  "targeting": "Projectile",
+  "projectileSpeed": 18.0,
   "effects": [
     {
-      "type": "DoT",
-      "value": 10,
-      "duration": 5.0
+      "kind": "ApplyStatus",
+      "statusId": "STE001",
+      "target": "EventTarget",
+      "durationSeconds": 5.0
     }
+  ],
+  "supportedModifiers": [
+    "Damage",
+    "ResourceCost",
+    "Cooldown",
+    "SpellSpeed"
   ]
 }
 ```
@@ -356,16 +367,21 @@ public bool CheckCompatibility(
 │                    SKILL STATE MACHINE                       │
 ├─────────────────────────────────────────────────────────────┤
 │                                                              │
-│  READY ──[Cast]──▶ CHARGING ──[Cast Complete]──▶ EXECUTING │
-│    │                   │                              │      │
-│    │                  └──────[Cancel]────────────────┘      │
-│    │                                                          │
-│    └──────────[Cooldown]───────────────────────────────────┘ │
-│                                                               │
-│  EXECUTING ──[Complete]──▶ COOLDOWN ──[Cooldown Expired]──▶ READY
-│                                                               │
+│  READY ──[Cast]──▶ CHARGING ──[Cast Point]──▶ EXECUTING     │
+│    ▲                   │                        │            │
+│    │             [Stun/Freeze]              [Complete]       │
+│    │                   ▼                        ▼            │
+│    │              INTERRUPTED ─────────┐     COOLDOWN        │
+│    │              (no cost/CD)         │        │            │
+│    └───────────────────────────────────┴──[CD Expired]       │
+│                                                              │
 └─────────────────────────────────────────────────────────────┘
 ```
+
+**Cast & Interrupt Rules (`D-T10`):**
+- While `CHARGING` (`castTime > 0`), player movement is locked (`velocity = 0`).
+- **Commit Point:** Mana/Energy cost and Cooldown begin **only when transitioning from `CHARGING → EXECUTING`** (instant-cast skills with `castTime = 0` commit immediately).
+- If interrupted by **Stun** or **Freeze** during `CHARGING`, transition to `INTERRUPTED → READY`: **zero Mana spent, zero Cooldown started**, and no projectiles/effects are spawned.
 
 ---
 
@@ -513,14 +529,18 @@ Example:
 
 ```json
 {
-  "id": "TRG_SKL001_001",
-  "triggerType": "OnHit",
+  "id": "TRG001",
+  "ownerSkillId": "SKL001",
+  "event": "OnHit",
+  "chancePercent": 100.0,
+  "internalCooldownSeconds": 0.0,
+  "maxTriggersPerSecond": 20,
   "effects": [
     {
-      "type": "DoT",
-      "value": 15,
-      "duration": 5.0,
-      "doTType": "Poison"
+      "kind": "ApplyStatus",
+      "statusId": "STE002",
+      "target": "EventTarget",
+      "durationSeconds": 5.0
     }
   ]
 }
@@ -586,7 +606,7 @@ public class TriggerSystem
 Scenario:
 - Character casts Fireball (SKL001)
 - Linked supports: Increased Damage (SUP001), Increased Fire Damage (SUP002)
-- Target: Goblin with +25% Fire Resistance
+- Target: Hollow Thrall (`MON001`) with +25% Fire Resistance
 - Character has: 10% Critical Chance, 2.5x Critical Multiplier
 
 Execution:
@@ -602,7 +622,7 @@ Execution:
    - SKL001 cooldown: 0s ✓
 
 4. Load Data
-   - Active: Fireball (base 50 Fire, 10 DoT)
+   - Active: Fireball (base 50 Fire)
    - Support 1: +20% Damage
    - Support 2: +50% Fire Damage
 
@@ -612,17 +632,16 @@ Execution:
    - SUP002 requires [Fire] ✓
 
 6. Apply Modifiers (D-C03: Increased/Reduced SUM into one group)
-   - Base Damage: 50
+   - Base Damage (pre-modifier): 50
    - ΣIncreased = +20% (SUP001) + 50% (SUP002) = +70%   [X13 fixed: was ×1.2×1.5]
-   - After modifiers: 50 × 1.70 = 85
-   - DoT: 10 (unchanged; DoT formula per 11 §6.2)
+   - Hit damage after modifiers: 50 × 1.70 = 85
 
 7. Execute Skill
-   - Fireball projectile travels to target
-   - Hits Goblin
+   - Fireball projectile travels to target (18 m/s)
+   - Hits Hollow Thrall
 
 8. Calculate Damage
-   - Base: 85 Fire
+   - Post-modifier Fire: 85
    - Resistance: +25% Fire
    - Damage Taken: 85 × (100/125) = 68
 
@@ -631,19 +650,19 @@ Execution:
    - Not critical
 
 10. Apply Damage
-    - Goblin takes 68 Fire Damage
-    - Goblin Health: 100 → 32
+    - Hollow Thrall takes 68 Fire Damage
+    - Remaining Health: 60 → 0 (or if Elite 240 → 172)
 
-11. Trigger OnHit
+11. Trigger OnHit (no double-dip, D-C19 [X38])
     - Trigger: "On Hit: Apply Poison"
-    - Apply Poison DoT: base 25% × 68 snapshot = 17 DPS over 5s (11 §6.2)
+    - Poison base = 25% × pre-modifier base (50) = 12.5 DPS × (1 + ΣInc_Poison/Chaos) × 100/(100+ChaosRes)
 
 12. Start Cooldown
     - SKL001 cooldown: 2.0s
 
 13. Return Result
     - Damage: 68
-    - Affected: [Goblin]
+    - Affected: [MON001]
     - Success: true
 ```
 
@@ -652,7 +671,7 @@ Execution:
 ```csharp
 public class SkillResult
 {
-    public Guid SkillId { get; set; }
+    public string SkillId { get; set; }                                // ContentId [D-T11, X42]
     public string SkillName { get; set; }
     public float DamageDealt { get; set; }
     public List<ICombatant> AffectedTargets { get; set; }
@@ -676,7 +695,7 @@ Some skills hit multiple times:
 {
   "id": "SKL003",
   "name": "Lightning Bolt",
-  "tags": ["Lightning", "Single Target", "Projectile"],
+  "tags": ["Lightning", "Spell", "Single Target", "Projectile"],
   "baseDamage": 40,
   "multihitCount": 3,
   "multihitInterval": 0.3
@@ -691,9 +710,9 @@ Some skills create summoned entities:
 {
   "id": "SKL010",
   "name": "Energy Vortex",
-  "tags": ["Chaos", "Summon"],
+  "tags": ["Chaos", "Spell", "Summon"],
   "baseDamage": 0,
-  "summonId": "SUM_VORTEX",
+  "summonId": "MON005",
   "summonDuration": 30.0
 }
 ```
@@ -704,13 +723,13 @@ Some skills create summoned entities:
 {
   "id": "SKL005",
   "name": "Emberfall",
-  "tags": ["Fire", "Area", "DoT"],
+  "tags": ["Fire", "Spell", "Area", "DoT"],
   "baseDamage": 20,
   "targeting": "AoECircle",
   "areaOfEffect": 3.0,
   "effects": [
-    { "kind": "Damage", "damageType": "Fire", "target": "Area" },
-    { "kind": "ApplyStatus", "statusId": "STE_BURN_01", "target": "Area" }
+    { "kind": "Damage", "damageType": "Fire", "target": "Area", "amount": 20 },
+    { "kind": "ApplyStatus", "statusId": "STE001", "target": "Area", "durationSeconds": 4.0 }
   ]
 }
 ```
@@ -759,25 +778,65 @@ public class SkillCache
 
 ---
 
-## APPENDIX A: SUPPORT REFERENCE
+## APPENDIX A: CANONICAL SKILL, SUPPORT & STATUS EFFECT CATALOGS
 
-### A.1 All Available Supports
+### A.1 Active Skills Catalog (`SKL001–SKL010`)
 
-| ID | Name | Required Tags | Effect |
-|----|------|---------------|--------|
-| SUP001 | Increased Damage | All | +20% Damage |
-| SUP002 | Fire Damage | Fire | +50% Fire Damage |
-| SUP003 | Cold Damage | Cold | +50% Cold Damage |
-| SUP004 | Lightning Damage | Lightning | +50% Lightning Damage |
-| SUP005 | Acid Damage | Acid | +50% Acid Damage |
-| SUP006 | Chaos Damage | Chaos | +50% Chaos Damage |
-| SUP007 | Critical Multiplier | All | +25% Critical Multiplier |
-| SUP008 | Critical Chance | All | +5% Critical Chance |
-| SUP009 | Cooldown Reduction | All | -10% Cooldown |
-| SUP010 | Reduced Resource Cost | All | -10% Resource Cost |
-| SUP011 | Increased AoE | Area | +30% Area of Effect |
-| SUP012 | Reduced Enemy Resistance | All | -10% Enemy Resistance |
+All 10 vertical slice active skills validate against `05` §3.1 `SkillData.json` and align with
+`01` §5.2, `07` §11, `08` App. A.1, and `[D-C22]` (dual Spell/Attack coverage across ranged,
+AoE, DoT, summon, and weapon-scaled strike kits).
+
+| ID | Name | Tags | DamageType | BaseDamage | WeaponMult | Cost (`Mana`) | Cooldown (s) | CastTime (s) | Targeting (`05` §3.1) | Geometry / Special Fields | Effects (`kind` / `target` / payload) | SupportedModifiers |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `SKL001` | **Fireball** | `["Fire", "Spell", "Single Target", "Projectile"]` | `Fire` | `50` | `0.0` | `10` | `2.0` | `0.5` | `Projectile` | `projectileSpeed: 18.0`, `projectileCount: 1` | `ApplyStatus(STE001, EventTarget, 5.0s)` | `["Damage", "ResourceCost", "Cooldown", "SpellSpeed"]` |
+| `SKL002` | **Ice Nova** | `["Cold", "Spell", "Area"]` | `Cold` | `40` | `0.0` | `15` | `3.0` | `0.4` | `Area` | `areaOfEffect: 4.5` | `ApplyStatus(STE005, Area, 3.0s)` | `["Damage", "ResourceCost", "Cooldown", "SpellSpeed"]` |
+| `SKL003` | **Lightning Bolt** | `["Lightning", "Spell", "Single Target", "Projectile"]` | `Lightning` | `40` | `0.0` | `12` | `1.5` | `0.3` | `Projectile` | `projectileSpeed: 22.0`, `multihitCount: 3`, `multihitInterval: 0.3` | `ApplyStatus(STE006, EventTarget, 4.0s)` | `["Damage", "ResourceCost", "Cooldown", "SpellSpeed"]` |
+| `SKL004` | **Poison Cloud** | `["Chaos", "Spell", "Area", "DoT"]` | `Chaos` | `15` | `0.0` | `18` | `4.0` | `0.5` | `AoECircle` | `areaOfEffect: 4.0` | `ApplyStatus(STE002, Area, 5.0s)` | `["Damage", "ResourceCost", "Cooldown", "SpellSpeed"]` |
+| `SKL005` | **Emberfall** | `["Fire", "Spell", "Area", "DoT"]` | `Fire` | `20` | `0.0` | `22` | `5.0` | `0.6` | `AoECircle` | `areaOfEffect: 3.0` | `Damage(Fire, Area, 20)` + `ApplyStatus(STE001, Area, 5.0s)` + `ApplyStatus(STE003, Area, 6.0s)` | `["Damage", "ResourceCost", "Cooldown", "SpellSpeed"]` |
+| `SKL006` | **Arcane Lash** | `["Lightning", "Attack", "Spell", "Single Target"]` | `Lightning` | `30` | `1.25` | `8` | `1.0` | `0.2` | `SingleTarget` | `areaOfEffect: 2.5` (strike reach) | `ApplyStatus(STE006, EventTarget, 4.0s)` | `["Damage", "ResourceCost", "Cooldown", "AttackSpeed", "SpellSpeed"]` |
+| `SKL007` | **Cold Snap** | `["Cold", "Spell", "Single Target"]` | `Cold` | `65` | `0.0` | `16` | `4.0` | `0.4` | `SingleTarget` | `areaOfEffect: 1.0` | `ApplyStatus(STE005, EventTarget, 3.0s)` + `ApplyStatus(STE007, EventTarget, 2.0s)` | `["Damage", "ResourceCost", "Cooldown", "SpellSpeed"]` |
+| `SKL008` | **Acid Spray** | `["Acid", "Attack", "Area", "DoT"]` | `Acid` | `25` | `1.10` | `14` | `2.5` | `0.3` | `Cone` | `areaOfEffect: 6.0`, `coneAngleDegrees: 60.0` | `ApplyStatus(STE002, Area, 5.0s)` + `ApplyStatus(STE004, Area, 8.0s)` | `["Damage", "ResourceCost", "Cooldown", "AttackSpeed"]` |
+| `SKL009` | **Chaos Wave** | `["Chaos", "Spell", "Area"]` | `Chaos` | `75` | `0.0` | `24` | `5.0` | `0.6` | `Line` | `areaOfEffect: 8.0`, `lineWidth: 2.0` | `ApplyStatus(STE008, Area, 5.0s)` | `["Damage", "ResourceCost", "Cooldown", "SpellSpeed"]` |
+| `SKL010` | **Energy Vortex** | `["Chaos", "Spell", "Area", "Summon"]` | `Chaos` | `0` | `0.0` | `30` | `10.0` | `0.8` | `AoECircle` | `areaOfEffect: 4.0`, `summonId: "MON005"`, `summonDuration: 30.0` | `Summon(MON005, Area, 30.0s)` | `["Damage", "ResourceCost", "Cooldown", "SpellSpeed"]` |
+
+### A.2 Support Gems Catalog (`SUP001–SUP012`)
+
+All 12 slice supports validate against `05` §4.1 `SupportData.json`, use `[D-N02]` display names,
+`["All"]` wildcard per `[D-T08]`, and strictly reference the 29-value `ModifierType` enum (`05` §8.1).
+
+| ID | Name (`D-N02`) | RequiredTags | ExcludedTags | ModifierType (`05` §8.1) | Mode (`D-C03`) | AppliesTo | Value | ExecutionBehavior |
+|---|---|---|---|---|---|---|---|---|
+| `SUP001` | **Increased Damage** | `["All"]` | `[]` | `DamageMultiplier` | `Increased` | `"All"` | `0.20` | `OnCast` |
+| `SUP002` | **Increased Fire Damage** | `["Fire"]` | `[]` | `DamageMultiplier` | `Increased` | `"Fire"` | `0.50` | `OnCast` |
+| `SUP003` | **Increased Cold Damage** | `["Cold"]` | `[]` | `DamageMultiplier` | `Increased` | `"Cold"` | `0.50` | `OnCast` |
+| `SUP004` | **Increased Lightning Damage** | `["Lightning"]` | `[]` | `DamageMultiplier` | `Increased` | `"Lightning"` | `0.50` | `OnCast` |
+| `SUP005` | **Increased Acid Damage** | `["Acid"]` | `[]` | `DamageMultiplier` | `Increased` | `"Acid"` | `0.50` | `OnCast` |
+| `SUP006` | **Increased Chaos Damage** | `["Chaos"]` | `[]` | `DamageMultiplier` | `Increased` | `"Chaos"` | `0.50` | `OnCast` |
+| `SUP007` | **Critical Multiplier** | `["All"]` | `["Summon"]` | `CriticalMultiplier` | `Added` | `"All"` | `0.25` | `OnCast` |
+| `SUP008` | **Critical Chance** | `["All"]` | `["Summon"]` | `CriticalChance` | `Increased` | `"All"` | `0.05` | `OnCast` |
+| `SUP009` | **Cooldown Reduction** | `["All"]` | `[]` | `CooldownReduction` | `Reduced` | `"All"` | `0.10` | `OnCast` |
+| `SUP010` | **Reduced Resource Cost** | `["All"]` | `[]` | `ResourceCost` | `Reduced` | `"All"` | `0.10` | `OnCast` |
+| `SUP011` | **Increased Area of Effect** | `["Area"]` | `[]` | `DamageMultiplier` | `Increased` | `"Area"` | `0.30` | `OnCast` (also multiplies resolved `skill.areaOfEffect × 1.30` in `SkillComposer`) |
+| `SUP012` | **Reduced Enemy Resistance** | `["All"]` | `[]` | `ResistancePenetration` | `Added` | `"All"` | `10.0` | `OnHit` |
+
+### A.3 Status Effects & Buffs Catalog (`STE001–STE010`)
+
+All 10 slice status definitions validate against `18` §3.2 `StatusEffectData.json` and enforce
+stacking rules from `11` §6.3–§6.6 (`[D-C11]`, `[D-C13]`) and ailment shares from `19` §2.5.
+
+| ID | Name | Category (`18` §3.2) | DamageType | BaseDPS | Ailment % of Hit (`19` §2.5) | DurationSeconds (`11` §6.3) | Stacking (`D-C11`) | MaxStacks (`D-C13`) | Modifiers / Mechanical Effect |
+|---|---|---|---|---|---|---|---|---|---|
+| `STE001` | **Ignite** | `DamageOverTime` | `Fire` | `0.0` | `0.30` (`30%` of Fire hit snapshot/s) | `5.0` | `HighestOnly` | `1` | Highest-DPS instance ticks; same-source reapply refreshes duration (`11` §6.4) |
+| `STE002` | **Poison** | `DamageOverTime` | `Chaos` | `0.0` | `0.25` (`25%` of Chaos/Acid/Phys hit snapshot/s) | `5.0` | `Independent` | `20` | Independent ticking instances (`11` §6.4) |
+| `STE003` | **Burn** | `DamageOverTime` | `Fire` | `15.0` | `0.20` (`+20%` of Fire hit snapshot/s when hit-applied) | `6.0` | `Independent` | `20` | Persistent zone or hit-applied Fire DoT (`11` §6.3, `HZ_01`) |
+| `STE004` | **Bleed** | `DamageOverTime` | `Physical` | `0.0` | `0.40` (`40%` of Physical hit snapshot/s) | `8.0` | `Independent` | `20` | Physical DoT (`11` §6.3) |
+| `STE005` | **Freeze** | `CrowdControl` | `Cold` | `0.0` | `0.0` | `3.0` | `SingleRefresh` | `1` | Halts action & movement (`velocity = 0`); bosses reduce duration by `50%` (`15` §6.3) |
+| `STE006` | **Shock** | `Debuff` | `Lightning` | `0.0` | `0.0` | `4.0` | `SingleRefresh` | `1` | Applies `AllElementalResistance` `-15.0` (`Added`) to affected defender |
+| `STE007` | **Stun** | `CrowdControl` | `Physical` | `0.0` | `0.0` | `2.0` | `SingleRefresh` | `1` | Interrupts cast/windup and halts movement for `2.0s` (`11` §4.5) |
+| `STE008` | **Slow** | `Debuff` | `Cold` | `0.0` | `0.0` | `5.0` | `SingleRefresh` | `1` | `AttackSpeed` `-0.20` (`Reduced`), `SpellSpeed` `-0.20` (`Reduced`), movement speed `×0.75` |
+| `STE009` | **Warlord's Might** | `Buff` | `Physical` | `0.0` | `0.0` | `8.0` | `SingleRefresh` | `1` | `DamageMultiplier` (`All`) `+0.25` (`Increased`), `AttackSpeed` `+0.15` (`Increased`) (`B01` Phase 2/3) |
+| `STE010` | **Aegis Shield** | `Buff` | `Physical` | `0.0` | `0.0` | `6.0` | `SingleRefresh` | `1` | `AllElementalResistance` `+15.0` (`Added`), `BlockChance` `+15.0` (`Added`) |
 
 ---
 
-*Document maintained by development team. Last updated: 2026-01-01*
+*Document maintained by development team. Last updated: 2026-11-14*

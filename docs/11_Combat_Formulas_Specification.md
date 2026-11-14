@@ -66,12 +66,11 @@ CriticalChance, CriticalMultiplier, AttackSpeed, SpellSpeed,
 Health, Mana, EnergyShield, Strength, Dexterity, Intelligence,
 ResourceCost, CooldownReduction,
 PhysicalResistance, FireResistance, ColdResistance,
-LightningResistance, AcidResistance, ChaosResistance,
+LightningResistance, AcidResistance, ChaosResistance, AllElementalResistance,
 ResistancePenetration, Evasion, Accuracy, BlockChance, BlockEffectiveness
 ```
 
-> Element-specific resistance types (`FireResistance`, …) exist so that `05` §5.2's example
-> passes its own schema **[X05]**.
+> `AllElementalResistance` expands equally across `PhysicalResistance` through `ChaosResistance` at aggregation time (supports `SUP012`, `MM02`, `MPD03`, **`[X46]`**). Element-specific resistance types (`FireResistance`, …) exist so that `05` §5.2's example passes its own schema **[X05]**.
 > `DamageOverTime` = additive "increased DoT" group (D-C20); `DamageOverTimeMultiplier`
 > = the multiplicative DoT multiplier group (D-C19).
 
@@ -222,6 +221,29 @@ Example: 20 % crit chance, 30 % avoidance → 14 % effective.
 Luck and bifurcated critical strikes are **deferred past the slice** (`R1` §7.1 conflicts with
 `R1` §6.1 — resolved: not adopted now **[X24]**).
 
+### 4.5 Player Cast & Interrupt State `[D-T10]`
+
+- Base player movement speed is **`4.0 m/s`** (`256 px/s` at `1 m = 64 px`).
+- Entering `CHARGING` (`castTime > 0`) locks player movement for the cast windup.
+- **Mana cost and Cooldown commit at the Cast Point** (`CHARGING → EXECUTING`).
+- If Stun or Freeze interrupts `CHARGING`, the state returns to `INTERRUPTED → READY` (`IDLE`) with **zero Mana spent and zero Cooldown triggered** (`07` §6.2).
+
+### 4.6 Resource Regeneration & Sustain `[D-C21]`
+
+Because Life/Mana flasks are rejected (`00` §5), baseline sustain uses in-combat and out-of-combat regeneration:
+
+| State | Trigger | Health Regen | Mana Regen | Energy Shield Recharge |
+|-------|---------|--------------|------------|------------------------|
+| **In-combat** | Any hit dealt or taken within last `4.0 s` | `0.5% MaxHealth / s` + flat gear/passive regen | `3.0% MaxMana / s` + flat gear/passive regen | Delayed (no base recharge in combat) |
+| **Out-of-combat** | `≥ 4.0 s` elapsed since last hit dealt or taken | `6.0% MaxHealth / s` | `10.0% MaxMana / s` | `33.3% MaxES / s` after `2.0 s` without damage |
+
+```
+CombatState = (GameClock.Seconds - LastCombatActionAt) >= 4.0f ? OutOfCombat : InCombat
+```
+
+- Full recovery from `1 HP / 0 Mana / 0 ES` completes in `≤ 17.0 s` (`19` §4.3 target: `≤ 20 s`), and transitioning between areas restores `100%` Health, Mana, and Energy Shield.
+- Regeneration ticks at `60 Hz` on the main combat loop (`TickRegen(1f / 60f)`).
+
 ---
 
 ## 5. RESISTANCE & PENETRATION
@@ -278,19 +300,32 @@ Example: enemy Fire Res +75 %, Fire Pen 50 % → EffRes 25 % → damage taken 80
 
 **60 ticks/sec** (16.67 ms), matching `combatTickRate`. Damage per tick = `DPS / 60`.
 
-### 6.2 DoT damage formula **[D-C19, D-C20]**
+### 6.2 DoT damage formula **[D-C19, D-C20, X38]**
 
-DoT does **not** re-run the hit pipeline (`11` §2). It snapshots once at application:
+DoT does **not** re-run the hit pipeline (`11` §2) and must **never double-dip** hit-damage `%Increased` or defender resistance. It snapshots once at application using either a hit's **pre-modifier, pre-mitigation base damage** (`HitDamageBase`) or a skill's authored `baseDps`:
+
+#### 6.2.1 Hit-Derived Ailment DoT (Ignite / Poison / Bleed / Burn)
 
 ```
-AilmentBase = HitDamageSnapshot × AilmentPercent(type)
+AilmentBase = HitDamageBase × AilmentPercent(type)            // pre-modifier, pre-resistance base damage (no double-dip)
 
 DoT DPS     = AilmentBase
-            × Π(1 + Moreᵢ) × (1 + ΣIncreased − ΣReduced)     // type group (Fire/Chaos/…)
+            × Π(1 + Moreᵢ) × (1 + ΣIncreased − ΣReduced)     // applicable DoT / element group (applied ONCE)
             × (1 + ΣDamageOverTime)                           // additive DoT group [D-C20]
             × Π(1 + DamageOverTimeMultiplierᵢ)                // multiplicative DoT multiplier [D-C19]
-            × 100 / (100 + EffectiveRes(target, dotType))     // resistance applies, snapshot-resolved
+            × 100 / (100 + EffectiveRes(target, dotType))     // resistance applies ONCE at snapshot
 per tick    = DoT DPS / 60                                    // D-C10
+```
+
+#### 6.2.2 Base-DoT Skills (e.g., `SKL004 Poison Cloud`, `SKL008 Acid Spray`)
+
+Skills with an authored `StatusEffectData.baseDps` (`18` §3.2) bypass `AilmentBase` and scale directly:
+
+```
+DoT DPS     = StatusEffectData.baseDps
+            × Π(1 + More_DoT_i) × (1 + ΣInc_Element_or_DoT − ΣRed)
+            × Π(1 + DamageOverTimeMultiplierᵢ)
+            × 100 / (100 + EffectiveRes(target, dotType))
 ```
 
 **Ailment percentages (hit → DoT base) — authoritative in `19` §2.5 [D-C19]:**
@@ -462,7 +497,8 @@ public HitResult CalculateHit(ICombatant attacker, ICombatant defender, DamageTy
     if (!hit)
         return new HitResult { HitConfirmed = false, HitChance = hitChance };
 
-    // 2. Base damage
+    // 2. Base damage (saved pre-modifier for ailment snapshot, D-C19 [X38])
+    float preModifierBase = baseDamage;
     float damage = baseDamage;
 
     // 3. More/Less — each multiplies individually
@@ -474,33 +510,56 @@ public HitResult CalculateHit(ICombatant attacker, ICombatant defender, DamageTy
         .Where(s => (s.Mode is ModifierMode.Increased or ModifierMode.Reduced)
                  && s.AppliesTo(type))
         .Sum(s => s.Mode == ModifierMode.Increased ? s.Value : -s.Value);
-    damage *= 1f + inc;
+    damage *= MathF.Max(0f, 1f + inc);
 
-    // 5. Conversion (preserves total)
-    damage = ApplyConversion(damage, attacker, type, out var resultingType);
+    // 5. Conversion — distributes damage across up to 6 DamageType channels while preserving total (D-C16 [X39])
+    Span<float> channels = stackalloc float[6];
+    channels[(int)type] = damage;
+    ApplyConversion(channels, attacker);
 
-    // 6-7. Resistance and penetration, clamped per target kind
+    // 6-7. Resistance and penetration per channel, clamped per target kind
     float capMax = defender.IsPlayer ? 50f : 75f;
-    float res   = Clamp(defender.GetResistance(resultingType), -50f, capMax);
-    float pen   = Clamp(attacker.GetPenetration(resultingType), 0f,
-                        resultingType == DamageType.Physical ? 50f : 75f);
-    float effRes = Clamp(res - pen, -50f, capMax);
-    damage *= 100f / (100f + effRes);
+    float totalPostResist = 0f;
+    DamageType primaryType = type;
+    float highestChannel = -1f;
 
-    // 8. Block
-    float blockChance = Clamp(defender.BlockChance, 0f, 75f);
-    bool  blocked = Roll() * 100f < blockChance;
-    if (blocked) damage *= 1f - Clamp(defender.BlockEffectiveness, 0f, 75f);
+    for (int i = 0; i < 6; i++)
+    {
+        float portion = channels[i];
+        if (portion <= 0f) continue;
 
-    // 9. Crit
+        var chType = (DamageType)i;
+        float res    = Clamp(defender.GetResistance(chType), -50f, capMax);
+        float pen    = Clamp(attacker.GetPenetration(chType), 0f,
+                             chType == DamageType.Physical ? 50f : 75f);
+        float effRes = Clamp(res - pen, -50f, capMax);
+        float mitigated = portion * (100f / (100f + effRes));
+        totalPostResist += mitigated;
+
+        if (mitigated > highestChannel)
+        {
+            highestChannel = mitigated;
+            primaryType = chType;
+        }
+    }
+
+    damage = totalPostResist;
+
+    // 8. Crit BEFORE Block (canonical RNG order per §3.2 & §4.4 [X40])
     bool crit = Roll() * 100f <
                 Clamp(attacker.CritChance * (1f - Clamp(defender.CritAvoidance, 0f, 1f)), 0f, 100f);
     if (crit) damage *= attacker.CriticalMultiplier;   // 2.0 base [D-C04]
 
+    // 9. Block (rolled after Hit & Crit)
+    float blockChance = Clamp(defender.BlockChance, 0f, 75f);
+    bool  blocked = Roll() * 100f < blockChance;
+    if (blocked) damage *= 1f - Clamp(defender.BlockEffectiveness, 0f, 75f);
+
     return new HitResult
     {
         HitConfirmed = true, IsBlocked = blocked, IsCritical = crit,
-        HitChance = hitChance, FinalDamage = damage, Type = resultingType
+        HitChance = hitChance, BaseDamage = preModifierBase,
+        FinalDamage = damage, Type = primaryType
     };
 }
 ```
@@ -532,6 +591,9 @@ public HitResult CalculateHit(ICombatant attacker, ICombatant defender, DamageTy
 | T19 | DoT Multi sources +60 % + +70 % Fire | Σ clamped to +100 % → ×2.0, not ×1.6×1.7 |
 | T20 | DoT applied, then +100 % hit damage buff | live instance unchanged (snapshot, D-C12) |
 | T21 | Burn 20 % vs Ignite 30 % same hit | both apply (different ailments), each own instance |
+| T22 | Base-DoT skill (`baseDps: 40`), +50 % DoT, 25 % enemy Chaos Res | `40 × 1.5 × (100/125) = 48.0 DPS` (`D-C19`, X38) |
+| T23 | RNG order check: 50 % Crit, 50 % Block | Crit roll always consumes PRNG state prior to Block roll (`§4.4`, X40) |
+| T24 | Out-of-combat regen (`t = 4.0 s`) from 0% HP/Mana/ES | Reaches 100 % HP/Mana/ES in `≤ 17 s` (`D-C21`) |
 
 ---
 

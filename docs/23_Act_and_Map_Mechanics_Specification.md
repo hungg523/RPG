@@ -82,10 +82,10 @@ Pattern: `^ACT[0-9]{2}$`. Slice uses **ACT01, ACT02, ACT03** only.
 
 | Act | Id | Route | Completion condition (Core) | Grants |
 |-----|----|-------|------------------------------|--------|
-| 1 — The Beginning | ACT01 | AR01 → AR04(hub) → AR05 → AR06 | **B02 killed** (AR06) | AR06 exit sealed after? no — unlocks hub routes west/east + ACH_ACT01 |
-| 2 — The Challenge | ACT02 | AR04 → AR02 → AR07 | **B03 killed** (AR07) | unlocks AR08 route + ACH_ACT02; arms T2 (`21` §14.3) |
-| 3 — The Endgame | ACT03 | AR04 → AR08 → AR03 | **B01 killed** (AR03) | **endgame unlock** (resonance sites) + ACH_ACT03 |
-| Endgame | ACT04 (reserve) | AR09–AR30 | n/a — repeatable tiers (`16` §5) | tier ladder |
+| 1 — The Beginning | ACT01 | AR01 → AR04(hub) → AR05 → AR06 | **B02 killed** (AR06) | AR06 exit sealed after? no — unlocks hub routes west/east + `ACH013` |
+| 2 — The Challenge | ACT02 | AR04 → AR02 → AR07 | **B03 killed** (AR07) | unlocks AR08 route + `ACH014`; arms T2 (`21` §14.3) |
+| 3 — The Endgame | ACT03 | AR04 → AR08 → AR03 | **B01 killed** (AR03) | **endgame unlock** (resonance sites) + `ACH015` |
+| Endgame | ACT04 (reserve) | AR09–AR14 seeded (`AR15–AR30` reserve) | n/a — repeatable tiers (`16` §5) | tier ladder |
 
 Slice mapping: ACT01 = AR01 only, ACT02 = AR02 only, ACT03 = AR03 only; completion
 conditions in the slice are **exit reached** (no bosses gate, `16` §6).

@@ -251,17 +251,19 @@ public struct StatValue
     public float BaseValue { get; set; }
     public float Increased { get; set; }
     public float Reduced { get; set; }
-    
+    public float MoreMultiplier { get; set; }
+
     public float GetFinalValue()
     {
-        return BaseValue * (1 + Increased) * (1 + Reduced);
+        float more = MoreMultiplier <= 0f ? 1f : MoreMultiplier;
+        return (BaseValue + Value) * more * MathF.Max(0f, 1f + Increased - Reduced); // D-C02
     }
 }
 
 // Derived Stats
 public class DerivedStats
 {
-    public float EHP => Health * (1 + EnergyShield * 0.5f);
+    public float EHP => Health + EnergyShield;                         // D-T06 [X02 fixed]
     public float DPS => TotalDamage * AttackSpeed;
     public float DoTDPS => TotalDoT * DoTInterval;
 }
@@ -379,14 +381,23 @@ public class CombatCalculator
     }
 }
 
-// Combatant Interface
+// Combatant Interface (D-T05)
 public interface ICombatant
 {
     Guid Id { get; }
+    bool IsPlayer { get; }
     float Health { get; set; }
     float MaxHealth { get; set; }
+    float EnergyShield { get; set; }
+    float MaxEnergyShield { get; set; }
     float Damage { get; set; }
-    float Resistance { get; set; }
+    float Accuracy { get; set; }
+    float Evasion { get; set; }
+    float CritAvoidance { get; set; }
+    float BlockChance { get; set; }
+    float BlockEffectiveness { get; set; }
+    float GetResistance(DamageType type);
+    float GetPenetration(DamageType type);
 }
 ```
 
@@ -533,50 +544,63 @@ public enum DoTStackPolicy
 
 public class DoTManager
 {
-    private readonly Dictionary<Guid, DoTInstance> _activeDoTs = new();
-    
-    public void ApplyDoT(
+    private const int MaxStacksPerTarget = 20;                         // D-C13 [X41 fixed]
+    private const int MaxTotalDoTs = 100;
+    private readonly Dictionary<Guid, List<DoTInstance>> _activeDoTs = new();
+
+    public bool ApplyDoT(
         Guid targetId,
         string doTId,
-        float damage,
+        float damagePerSecond,
         float duration,
         DoTStackPolicy policy)
     {
+        if (!_activeDoTs.TryGetValue(targetId, out var targetDoTs))
+        {
+            targetDoTs = new List<DoTInstance>(MaxStacksPerTarget);
+            _activeDoTs[targetId] = targetDoTs;
+        }
+
+        if (policy == DoTStackPolicy.Limited || targetDoTs.Count >= MaxStacksPerTarget)
+        {
+            if (targetDoTs.Count >= MaxStacksPerTarget) return false;  // D-C13: reject at cap
+        }
+
         var instance = new DoTInstance
         {
             TargetId = targetId,
             DoTId = doTId,
-            Damage = damage,
+            Damage = damagePerSecond,
             Duration = duration,
             Policy = policy,
             AppliedAt = _gameClock.Seconds      // game clock (D-T03) [X16 fixed]
         };
-        
-        _activeDoTs[targetId] = instance;
+
+        targetDoTs.Add(instance);
+        return true;
     }
-    
+
     public void Tick(float deltaTime)
     {
         var now = _gameClock.Seconds;           // never DateTime.UtcNow [D-T03]
-        var expired = _activeDoTs
-            .Where(x => now - x.Value.AppliedAt > x.Value.Duration)
-            .Select(x => x.Key);
-        
-        foreach (var id in expired)
-        {
-            _activeDoTs.Remove(id);
-        }
-        
-        // Process remaining DoTs
         foreach (var kvp in _activeDoTs)
         {
-            ProcessDoT(kvp.Key, kvp.Value, deltaTime);
+            var list = kvp.Value;
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                if (now - list[i].AppliedAt > list[i].Duration)
+                {
+                    list.RemoveAt(i);
+                    continue;
+                }
+                ProcessDoT(kvp.Key, list[i], deltaTime);
+            }
         }
     }
-    
+
     private void ProcessDoT(Guid targetId, DoTInstance instance, float deltaTime)
     {
-        // Calculate and apply damage based on policy
+        // Apply DoT damagePerSecond * deltaTime based on policy
     }
 }
 ```
@@ -615,16 +639,19 @@ public class ItemGenerator
             ImplicitModifiers = LoadImplicitModifiers(template.BaseTypeId)
         };
         
-        // Generate affixes based on rarity
+        // Generate affixes based on rarity (D-I01)
         switch (template.Rarity)
         {
             case Rarity.Common:
-                item.ExplicitModifiers = GenerateAffixes(2);
+                item.ExplicitModifiers = GenerateAffixes(prefixes: 2, suffixes: 1, maxTier: 4);
                 break;
             case Rarity.Magic:
-                item.ExplicitModifiers = GenerateAffixes(3);
+                item.ExplicitModifiers = GenerateAffixes(prefixes: 3, suffixes: 1, minTier: 3, maxTier: 4);
                 break;
-            // ...
+            case Rarity.Rare:
+                item.ExplicitModifiers = GenerateAffixes(prefixes: 2, suffixes: 2, minTier: 1, maxTier: 2);
+                break;
+            // Unique uses fixed authored modifiers (no affix generation)
         }
         
         return item;

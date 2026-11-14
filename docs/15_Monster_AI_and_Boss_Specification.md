@@ -172,16 +172,17 @@ Skills failing this checklist are a **content bug** and fail review (`18` §4 va
 
 ## 6. MONSTER ROSTER (SLICE)
 
-`D-N01`: **5 monsters + 1 boss**. All values are starting balance points tuned by `19`.
+`D-N01`: **5 canonical monster templates (`MON001–MON005`) + 1 slice boss (`B01`)**. All values are
+level-1 baselines scaled per `§6.1` & `19` §3.3 and validate against `05` §7.1 `MonsterData.json`.
 
-| ID | Name | Role | HP | Damage type | Skills | Aggro / Leash |
-|----|------|------|----|-------------|--------|----------------|
-| M01 | **Hollow Thrall** | fodder melee | 60 | Physical | Basic claw (melee, 0 windup) | 12 / 30 m |
-| M02 | **Cinder Acolyte** | ranged caster | 45 | Fire | Firebolt (ranged 12 m, 500 ms windup) | 12 / 30 m |
-| M03 | **Plague Hound** | charger | 80 | Chaos | Lunge (gap-close 8 m, 400 ms windup) | 12 / 30 m |
-| M04 | **Bone Guard** | elite tank | 260 | Physical | Shield Slam (melee, 600 ms windup), block 30 % | 20 / 30 m |
-| M05 | **Storm Siren** | elite caster | 180 | Lightning | Chain Spark (ranged, 500 ms), Screem (AoE 4 m, 700 ms) | 20 / 30 m |
-| B01 | **The Warlord** | boss | **5000** | Physical/Fire | see §7 | 20 / no leash (arena) |
+| Data ID | Short ID | Name | Tier | Role | Base HP | Base Dmg | APS | Res (`Phys / Fire / Cold / Light / Acid / Chaos`) | AI (`aiBehavior` / Aggression) | Skills | Aggro / Leash |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `MON001` | M01 | **Hollow Thrall** | `Normal` | fodder melee | 60 | 8 (`Physical`) | 1.0 | `0 / -10 / -10 / -10 / 0 / 0` | `Balanced` / 50 | Basic claw (melee, 0 windup) | 12 / 30 m |
+| `MON002` | M02 | **Cinder Acolyte** | `Normal` | ranged caster | 45 | 12 (`Fire`) | 0.9 | `0 / 25 / -15 / 0 / 0 / 0` | `Defensive` / 40 | Firebolt (ranged 12 m, 500 ms windup) | 12 / 30 m |
+| `MON003` | M03 | **Plague Hound** | `Normal` | charger | 80 | 10 (`Chaos`) | 1.25 | `0 / 0 / 0 / -10 / 20 / 20` | `Aggressive` / 85 | Lunge (gap-close 8 m, 400 ms windup) | 12 / 30 m |
+| `MON004` | M04 | **Bone Guard** | `Elite` | elite tank | 260 | 18 (`Physical`) | 0.85 | `25 / 0 / 15 / -15 / 0 / 0` | `Defensive` / 60 | Shield Slam (melee, 600 ms windup), block 30 % | 20 / 30 m |
+| `MON005` | M05 | **Storm Siren** | `Elite` | elite caster | 180 | 22 (`Lightning`) | 1.10 | `0 / 0 / 15 / 35 / -10 / 10` | `Aggressive` / 75 | Chain Spark (ranged, 500 ms), Scream (AoE 4 m, 700 ms) | 20 / 30 m |
+| `B01` | B01 | **The Warlord** | `Boss` | slice boss | **5000** | 100 (`Physical/Fire`) | 1.0 | `25 / 35 / 10 / 10 / 10 / 15` | `Aggressive` / 90 | see `§7` | 20 / no leash (arena) |
 
 ### 6.1 Monster stat model
 
@@ -270,7 +271,7 @@ RollMonsterMods(rarity, monsterType, areaLevel, rng):
 | HP | **5000** |
 | Phases | 3, by HP threshold |
 | Arena | fixed, boss leashed to arena (no flee) |
-| Loot | guaranteed **1 Unique + 3 Rare + currency** per `D-N05` / `14` §6.3 |
+| Loot | guaranteed **1 Unique + 3 Rare + 1 Skill/Support Gem** per `D-N05` / `14` §6.3 (zero currency) |
 
 ### 7.2 Phase triggers (authoritative)
 
@@ -334,8 +335,47 @@ Ultimate cycle (repeats until boss dies):
 ### 7.5 Boss loot (authoritative summary)
 
 On death, in addition to normal rolls (`14` §6.2): **guaranteed 1 Unique** (from the
-boss's authored unique pool, `requiredItemLevel` satisfied) + **3 Rare** items + normal
-currency/loot-table drops. See `14` §6.3.
+boss's authored unique pool, `requiredItemLevel` satisfied) + **3 Rare** items + **1 Skill or Support Gem** (`D-N05`; zero currency). See `14` §6.3.
+
+### 7.6 Full Core Boss & Sub-Boss Roster (`B01–B06`, `SB01–SB02`)
+
+Aligned with `21` §7.5 & §14 and `16` §1.2, every Core boss uses the telegraph rule (`≥ 400 ms` windup for hits `> 10 %` player EHP, A14), `60 Hz` deterministic AI, and `D-N05` loot:
+
+| ID | Name | Area (Role) | Level | Base HP | Phases (Thresholds) | Primary Elements | Drop Affinity |
+|----|------|-------------|-------|---------|---------------------|------------------|---------------|
+| `B01` | **The Warlord** | `AR03` (Act 3 climax / Endgame) | 20+ | 5000 | 3 (`100–67 / 66–33 / 33–0%`) | Physical / Fire / Lightning | `UNI001` (*The Long Vigil*) |
+| `B02` | **The Answering Flame** | `AR06` (Act 1 climax) | 12 | 2200 | 2 (`100–51 / 50–0%`) | Fire | `UNI002` (*Vestment of the Rapt*) |
+| `B03` | **The Ossuary King** | `AR07` (Act 2 climax) | 20 | 3600 | 2 (`100–51 / 50–0%`) | Physical / Chaos | `UNI003` (*Oathbound Greathelm*) |
+| `B04` | **The Cinder-Stuck** | `AR09` (Fire Resonance) | 25+ | 4500 | 3 (`100–67 / 66–33 / 33–0%`) | Fire / Physical | `UNI004` (*Hound-Tooth Dirk*) |
+| `B05` | **The Plane-Bound Chorus** | `AR10–AR13` (Cold/Light/Acid/Chaos Resonance) | 25+ | 4800 | 3 (`100–67 / 66–33 / 33–0%`) | Plane-keyed (see variants) | `UNI005` (*Siren's Circuit*) |
+| `B06` | **The Mile-Warden** | `AR14` (Physical Resonance) | 35+ | 5500 | 3 (`100–67 / 66–33 / 33–0%`) | Physical | `UNI006` (*Signet of the Unremembered*) |
+
+#### Boss Mechanics Beyond `B01` (`B02–B06`)
+
+- **`B02` — The Answering Flame (`AR06 Cinderwatch`, 2 phases):**
+  - *Phase 1 — The Cantor (100–51% HP):* `Ember Hymn` (`600 ms` windup, `8 m` `60°` Fire cone + `Ignite` `STE001`), `Searing Vent` (`700 ms` windup, activates `3 m` `HZ_01` ember vents for `6 s`), `Call the Congregation` (at `75%` HP, summons `2 × MON002 Cinder Acolytes`).
+  - *Phase 2 — The Answer (50–0% HP):* `1.5 s` unstoppable transition (ignites Corvin's empty room per `21` §14.2); unlocks `Baptismal Surge` (`900 ms` windup, expanding arena ring Fire wave blocked by stone hymn-pillars LOS) and `Crater's Breath` (`500 ms` windup, `4 m` targeted Fire burst).
+- **`B03` — The Ossuary King (`AR07 The Drowned Ossuary`, 2 phases):**
+  - *Phase 1 — The Court (100–51% HP):* Seated on the drowned throne; `Royal Decree` (`650 ms` windup, `12 m` Chaos/Physical line wave), `Present Arms` (summons `2 × MON004 Bone Guards` on nod cue, `18 s` CD), `Black-Water Petition` (`700 ms` windup, spawns three `3 m` `HZ_02` Chaos pools).
+  - *Phase 2 — Abdication (50–0% HP):* Stands before the wall of names (`21` §14.3); `Rising Tide` floods the outer arena ring with `HZ_02 Black-Water Miasma` (forcing inner-ring close-range positioning), `Sovereign Cleave` (`750 ms` windup, `5 m` `180°` Physical/Chaos arc), and `Weight of Names` (`800 ms` windup, `6 m` AoE slam + `Slow` `STE008`).
+- **`B04` — The Cinder-Stuck (`AR09 Ashglass Caldera`, 3 phases):**
+  - Core signature: `Glass-Rim Eruption` (`700 ms` windup, `4 m` Fire/Physical glass shrapnel AoE), `Molten Tether` (`600 ms` windup, sustained Fire beam linking player toward crater center), and Phase 3 `Caldera Inversion` (`850 ms` windup, pulls shadows and `HZ_01` fire waves inward toward the crater rim).
+- **`B05` — The Plane-Bound Chorus (`AR10–AR13`, 3 phases, plane-keyed variant per site):**
+  - *`AR10` Stillmere [Cold — The Mid-Splash Warden]:* `Suspended Wave` (`750 ms` windup, shatter cone + `Freeze` `STE005`), `Mirror-Ice Ring` (`HZ_04` hazard rings).
+  - *`AR11` Roarcliff [Lightning — The Unfinished Strike]:* `Grounding Arc` (`600 ms` windup, chaining Lightning bolt + `Shock` `STE006`), `Fulgerite Pylon` (`HZ_03` sweeping beams).
+  - *`AR12` Weeping Fen [Acid — The Fen-Maw]:* `Caustic Bile` (`700 ms` windup, `5 m` Acid spray + stacking `Poison` `STE002`), `Digesting Mire` (`HZ_05` pools).
+  - *`AR13` Deepmouth [Chaos — Breath of the Sink]:* `Exhaled Rift` (`800 ms` windup, short-range blink + `5 m` Chaos burst), `Unmapped Pull` (`HZ_02` shifting suction pools).
+- **`B06` — The Mile-Warden (`AR14 The Sundered Mile`, 3 phases):**
+  - Core signature: `Milestone Slam` (`700 ms` windup, `5 m` Physical shockwave + `Stun` `STE007`), `Folded-Road Charge` (`650 ms` windup, twin-corridor line dash across `HZ_06` shear seams), and Phase 3 `Barricade of Spears` (summons destructible spear walls + `Bleed` `STE004` pressure aura).
+
+#### Optional Wing / Side Bosses (`SB01–SB02`)
+
+Side bosses are single-phase optional encounters seated in dead-end wings or convoy pockets (`1 phase`, guaranteed **1 Rare + 1 Skill/Support Gem**, no Unique guarantee):
+
+| ID | Name | Area & Pocket | Level | HP | Element | Signature Mechanics |
+|----|------|---------------|-------|----|---------|---------------------|
+| `SB01` | **Furnace-Speaker Vael** | `AR05 The Glass March` (eastbound wagon pocket) | 9 | 1400 | Fire / Physical | `Convoy Brand` (`600 ms` windup, `10 m` Fire line) + `Warded Wagon Shield` (grants defensive buffer to nearby `MON002`) |
+| `SB02` | **Kennel-Master Vorn** | `AR02 Sunken Crypt` (dead-end kennel wing) | 15 | 2000 | Chaos / Acid | `Pack Call` (`700 ms` windup, summons `3 × MON003 Plague Hounds`) + `Corrupted Lash` (`550 ms` windup, `6 m` Chaos cone + `Poison` `STE002`) |
 
 ---
 

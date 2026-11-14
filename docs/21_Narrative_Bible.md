@@ -446,9 +446,11 @@ phases and AI are authored in `15` / `19` at W2; B01 is fully specified already.
 |----|---------|----------------|----------------|------------|
 | B02 | AR06, Act 1 climax | **The Answering Flame** | The Choir's first convert who walked into the crater and came back burning — the living proof of the Hymn; Corvin commands the siege, she *is* the siege | D2: she is not lying — she walked in and the fire let her out (T5) |
 | B03 | AR07, Act 2 climax | **The Ossuary King** | Last of the Old Kingdom, seated in the drowned bone-house, still refusing to abdicate — the Warlord's mirror: duty past the end of duty | Seeds gap G2 but never answers it (the *why* stays reserved); D2: his people kept *something* by his staying |
-| B04 | AR09 (Fire site), endgame | *slot* — first breach guardian | A native of the Emberwake that got stuck in the tear and never went home | one guardian per seeded site (§4.4), names authored W2 |
-| B05 | AR10–AR13 sites, endgame | *slot* | same pattern, plane-flavored | data-only additions per `16` §5 |
-| B06 | AR14+ sites, endgame | *slot* | same pattern; `01` §9.3's "5+ bosses" is met by B01–B06 | — |
+| B04 | AR09 (Fire site), endgame | **The Cinder-Stuck** | An Emberwake native caught in the first tear when the crater fused — it pushes the rim downward trying to pry its way back through the glass | Seeds T9: crater shadows lean inward because the tear is pulling both ways |
+| B05 | AR10–AR13 sites, endgame | **The Plane-Bound Chorus** | Plane-keyed breach guardians formed where Still/Roar/Blight/Deep hardened inside Core wounds (*Mid-Splash Warden*, *Unfinished Strike*, *Fen-Maw*, *Breath of the Sink*) | Data-only site variants (`15` §7.6, `16` §1.2) sharing one thematic echo |
+| B06 | AR14 (Physical site), endgame | **The Mile-Warden** | An Old Kingdom road-sentry crushed inside the folded mile at AF 0, measuring every intruder against a distance that no longer adds up | Closes Core's `01` §9.3 "5+ bosses" requirement (`B01–B06`); mirrors `AR08` spear rosters |
+
+> **Optional Wing / Side Bosses (`SB01–SB02`, mechanical detail `15` §7.6):** `SB01 Furnace-Speaker Vael` (eastbound Choir wagon pocket in `AR05 Glass March`, reinforces T5 logistics) and `SB02 Kennel-Master Vorn` (kennel dead-end wing in `AR02 Sunken Crypt`, shows the Plague Hound corruption vector).
 
 ---
 
@@ -823,14 +825,21 @@ must then use it at least twice.
 | B01 The Warlord | 3 | 3 (endgame) | `BossAggro` | arms T1, T9 | UNI001 | LRE009 (W0) |
 | B02 The Answering Flame | 1 | 2 | `BossAggro` | reveals T5 route | UNI002 | LRE023 (W2) |
 | B03 The Ossuary King | 2 | 2 | `BossAggro` | arms T2, seeds G2 | UNI003 | LRE024 (W2) |
-| B04–B06 guardians (§7.5) | endgame | 2–3 (per site tier) | `BossAggro` | site-owned | authored at W2 | one LRE per site (§8.8 pattern) |
+| B04 The Cinder-Stuck | endgame (`AR09`) | 3 (`15` §7.6) | `BossAggro` | deepens T9 | UNI004 (*Hound-Tooth Dirk*) | LRE025 (W2) |
+| B05 The Plane-Bound Chorus | endgame (`AR10–AR13`) | 3 (`15` §7.6) | `BossAggro` | plane-keyed T9 | UNI005 (*Siren's Circuit*) | LRE026 (W2) |
+| B06 The Mile-Warden | endgame (`AR14`) | 3 (`15` §7.6) | `BossAggro` | echoes `AR08` rosters | UNI006 (*Signet of the Unremembered*) | LRE027 (W2) |
 
-### 14.5 Boss codex drafts (LRE023–024, delivered with W2)
+> **Optional Wing / Side Bosses:** `SB01 Furnace-Speaker Vael` (`AR05`) and `SB02 Kennel-Master Vorn` (`AR02`) use 1-phase `MonsterKilled` codex unlock paths via their faction/beast entries (`LRE005`/`LRE006`).
+
+### 14.5 Boss codex drafts (`LRE023–027`, delivered with W2)
 
 | ID | Ref | Draft |
 |----|-----|-------|
 | LRE023 | B02 The Answering Flame | *The first to walk into the crater came back burning and has not cooled since. The Choir points at her the way others point at scripture: proof that the fire answers. She does not preach. She repeats — one hymn, forever, in a voice that lights the dark.* (47 w) |
 | LRE024 | B03 The Ossuary King | *The last king of a kingdom that ended centuries ago still holds court in black water. He does not rise, does not speak, does not abdicate. His guard presents arms; he accepts. Whatever ended his people, he was there for it — and it is not your business.* (47 w) |
+| LRE025 | B04 The Cinder-Stuck | *Something native to the Emberwake came halfway through when the crater fused, and glass closed around its ribs before it could turn back. Every flame it throws is not anger, only trying to melt the rim wide enough to finish leaving.* (41 w) |
+| LRE026 | B05 The Plane-Bound Chorus | *Four wounds in the Reach refused to scar clean. Where cold stalled mid-splash, lightning stayed upright, fen-water chewed bone, or stone exhaled, the tear grew a keeper around itself. Each answers a different plane, and each guards the same quiet.* (40 w) |
+| LRE027 | B06 The Mile-Warden | *He still measures every pace between milestone zero and milestone one, though the road folded ten leagues into eleven footsteps when the Veil broke. On his ledger you have not crossed the border yet, and only the dead keep marching.* (40 w) |
 
 ---
 

@@ -225,7 +225,7 @@ public enum TargetingType
     SingleTarget,
     Area,
     Projectile,
-    AoeCircle,
+    AoECircle,                                                         // D-T08 casing
     Line,
     Cone
 }
@@ -333,12 +333,22 @@ public class Character : ICharacter
     public Guid Id { get; set; }
     public string Name { get; set; }
     
-    // Progression
+    // Movement & Progression
+    public float BaseMoveSpeed { get; set; } = 4.0f;                  // 4.0 m/s = 256 px/s [D-T10]
     public int Level { get; set; }
     public int MaxLevel { get; set; } = 80;                           // D-P01
     public long Experience { get; set; }                              // cumulative total, 12 §1.2
     public int NextLevelExperience => (int)Math.Round(100 * Math.Pow(Level, 1.8)); // D-P07
-    public float ExperienceProgress => Experience / (float)NextLevelExperience;
+    public float ExperienceProgress                                   // normalized [0.0, 1.0) [X43 fixed]
+    {
+        get
+        {
+            if (Level >= MaxLevel) return 1.0f;
+            long levelFloor = CumulativeXPFor(Level);
+            long xpIntoLevel = Math.Max(0, Experience - levelFloor);
+            return Math.Clamp(xpIntoLevel / (float)NextLevelExperience, 0f, 1f);
+        }
+    }
     
     // Attributes
     public Attributes Attributes { get; set; }
@@ -407,15 +417,15 @@ public class Attributes
 public class PassiveTree
 {
     public List<PassiveNode> Nodes { get; set; }
-    public Dictionary<Guid, bool> NodeTaken { get; set; }
-    
-    public bool CanTakeNode(Guid nodeId)
+    public Dictionary<string, bool> NodeTaken { get; set; }           // ContentId string [D-T11, X42]
+
+    public bool CanTakeNode(string nodeId)
     {
         // Check prerequisites
         // Check alternatives
     }
-    
-    public void TakeNode(Guid nodeId)
+
+    public void TakeNode(string nodeId)
     {
         // Mark node as taken
         // Apply node effects
@@ -425,7 +435,7 @@ public class PassiveTree
 
 public class PassiveNode
 {
-    public Guid Id { get; set; }
+    public string Id { get; set; }                                     // e.g. "PNS001" [D-T11, X42]
     public string Name { get; set; }
     public NodePrerequisite Prerequisite { get; set; }
     public NodeAlternative Alternative { get; set; }
@@ -440,7 +450,7 @@ public enum NodePrerequisite
 
 public class NodeAlternative
 {
-    public List<Guid> AlternativeNodes { get; set; }
+    public List<string> AlternativeNodes { get; set; }                 // e.g. ["PNS012"]
 }
 ```
 
@@ -532,32 +542,57 @@ public struct ModifierData
 {
     public string Id { get; set; }
     public ModifierType Type { get; set; }
+    public ModifierMode Mode { get; set; }                             // D-C03 [X10 fixed]
+    public string AppliesTo { get; set; }
     public float Value { get; set; }
     public float Priority { get; set; }
-    public bool IsIncreased { get; set; }  // More/Less modifier
-    public bool IsReduced { get; set; }     // More/Less modifier
-    
+
     public void Apply(StatCollection stats)
     {
-        // Apply based on type
-        // Handle increased/reduced
+        // Aggregate Added flat sums, summed (1 + ΣInc - ΣRed), and Π(1 + Moreᵢ) * Π(1 - Lessⱼ)
     }
+}
+
+public enum ModifierMode
+{
+    Added,
+    Increased,
+    Reduced,
+    More,
+    Less
 }
 
 public enum ModifierType
 {
     DamageMultiplier,
     DamageAdded,
-    Resistance,
+    DamageConversion,
+    DamageOverTime,
+    DamageOverTimeMultiplier,
     ResistancePenetration,
     CriticalMultiplier,
     CriticalChance,
     AttackSpeed,
+    SpellSpeed,
     Health,
     Mana,
+    EnergyShield,
     Strength,
     Dexterity,
-    Intelligence
+    Intelligence,
+    ResourceCost,
+    CooldownReduction,
+    PhysicalResistance,
+    FireResistance,
+    ColdResistance,
+    LightningResistance,
+    AcidResistance,
+    ChaosResistance,
+    AllElementalResistance,
+    Evasion,
+    Accuracy,
+    BlockChance,
+    BlockEffectiveness
 }
 ```
 

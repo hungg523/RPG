@@ -14,11 +14,11 @@
 
 1. [How to Use This Matrix](#1-how-to-use-this-matrix)
 2. [Decision → Spec → Task → Test](#2-decision--spec--task--test)
-   - 2.1 [Combat D-C01–C20](#21-combat-d-c01c20)
+   - 2.1 [Combat D-C01–C22](#21-combat-d-c01c22)
    - 2.2 [Progression D-P01–P08](#22-progression-d-p01p08)
-   - 2.3 [Items D-I01–I04](#23-items-d-i01i04)
+   - 2.3 [Items D-I01–I05](#23-items-d-i01i05)
    - 2.4 [Content D-N01–N05](#24-content-d-n01n05)
-   - 2.5 [Technical D-T01–T09](#25-technical-d-t01t09)
+   - 2.5 [Technical D-T01–T11](#25-technical-d-t01t11)
    - 2.6 [Process D-G01–G05](#26-process-d-g01g05)
 3. [Acceptance → Spec → Test](#3-acceptance--spec--test)
 4. [Test-Id Registry](#4-test-id-registry)
@@ -42,7 +42,7 @@
 
 ## 2. DECISION → SPEC → TASK → TEST
 
-### 2.1 Combat D-C01–C20
+### 2.1 Combat D-C01–C22
 
 | Decision | Spec (defines it) | `08` task | Test(s) |
 |----------|-------------------|-----------|---------|
@@ -64,8 +64,10 @@
 | D-C16 conversion | `06A` §2.5 · `11` §2.3 | 0.6, 1.6 | T3 |
 | D-C17 no vulnerable (slice) | `06A` §4 note · `15` §7.4 (boss only) | 5.x (boss) | A9–A11 (boss immunity windows) |
 | D-C18 trigger limits | `11` §8.1–8.3 · `05` trigger schema | 0.7, 1.9 | T15, T16 |
-| D-C19 DoT formula & ailment % | `11` §6.2 · `19` §2.5 (values) | 0.8, 1.8 | T18, T19, `19` B16–B17 |
+| D-C19 DoT formula & ailment % | `11` §6.2 · `19` §2.5 (values) | 0.8, 1.8 | T18, T19, T22, `19` B16–B17 |
 | D-C20 `DamageOverTime` group | `11` §6.2 · `05` §8 | 0.5, 1.8 | T18 (groups separate) |
+| D-C21 resource regen & OOC sustain | `11` §4.6 · `19` §4.3 | 1.7, 2.x | T24 (OOC recovery ≤ 17 s) |
+| D-C22 `Attack` weapon scaling (`SKL006`/`SKL008`) | `01` §5.2 · `05` §3.1 · `08` App. A.1 | 2.x | T7, T8 (Accuracy/Evasion + weapon multiplier) |
 
 ### 2.2 Progression D-P01–P08
 
@@ -80,26 +82,27 @@
 | D-P07 XP `round(100×L^1.8)` | `12` §1.2 · `19` §5.1 (target) | 3.x | P1–P3, `19` B10 |
 | D-P08 Energy vs ES | `11` §7.3 (EHP) · `07` §8.1 · `12` §3.2 | 2.x, 3.x | T17 (EHP), `19` B7 |
 
-### 2.3 Items D-I01–I04
+### 2.3 Items D-I01–I05
 
 | Decision | Spec | `08` task | Test(s) |
 |----------|------|-----------|---------|
-| D-I01 affix counts 3/4/4 | `14` §2 · `05` §5 | 4.x | I1, I2, `19` B12–B13 |
+| D-I01 affix counts 3/4/4 & tier caps | `14` §2 · `05` §5 | 4.x | I1, I2, `19` B12–B13 |
 | D-I02 naming pattern | `14` §4 | 4.x | I8 |
 | D-I03 10 slots, classless | `14` §5.1 · `04` §2.3 | 4.x | I9, I10, U2, U3 |
 | D-I04 30 item definitions | `14` §8 · `08` Appendix A | 4.x (content) | L4 count lint vs D-N01 |
+| D-I05 socket-on-skill canonical | `14` §1.3 · `17` §2.5 | 2.x, 4.x | U4, L1 schema lint (0 sockets on gear) |
 
 ### 2.4 Content D-N01–N05
 
 | Decision | Spec | `08` task | Test(s) |
 |----------|------|-----------|---------|
-| D-N01 slice content counts | `01` §10 · `08` App. A · `16` §8 | all phases (content) | L4 count lint; `10` §12 content acceptance; W10 |
+| D-N01 slice & core content counts | `01` §10 · `08` App. A · `16` §1.2, §8 | all phases (content) | L4 count lint; `10` §12 content acceptance; W10 |
 | D-N02 support display names | `01` §5.3 · `05` §4.2 | 2.x (content) | L1/L4 lint; `10` §12 |
 | D-N03 Acid & Chaos core | `06A` (6 types) · `05` §3 (tags) | 0.6, 2.x | T18-style per-type case; 10 skills cover 6 types |
 | D-N04 boss 5000 HP, 3 phases | `15` §7 · `06A` §4.3 | 5.x (boss AI) | A8–A11, `19` B4–B6/B8 |
-| D-N05 boss loot | `14` §6 · `15` §7.5 · `16` §7 | 4.x, 5.x | I7, W8 |
+| D-N05 boss loot (1 Unique + 3 Rare + 1 Gem) | `14` §6 · `15` §7.5 · `16` §7 · `18` §3.5 | 4.x, 5.x | I7, W8 |
 
-### 2.5 Technical D-T01–T09
+### 2.5 Technical D-T01–T11
 
 | Decision | Spec | `08` task | Test(s) |
 |----------|------|-----------|---------|
@@ -112,6 +115,8 @@
 | D-T07 runtime config caps | `03` appendix (updated) | 0.x | T15, T16, D-C13 limit test, A13 |
 | D-T08 enum/tag casing + `All` wildcard | `04` §2 · `05` §3 · `07` §5.3 | 0.2, 2.x | U7 (wildcard), L1 lint |
 | D-T09 perf minimums vs targets | `02` §6 · `10` §9.4 | 5.x, 6.x | A13, `19` B15, `10` §9.4 measurement |
+| D-T10 2D isometric world scale & physics layers | `01` §11.1 · `15` §8 · `22` §2.1 | 5.x | T-SCENE1–8; `Node2D`/`NavigationRegion2D` `1m = 64px` |
+| D-T11 `string` content IDs vs `Guid` runtime IDs | `03` §4.3 · `04` §2.4 · `13` §2.1 · `05`/`18` | 0.x, 3.x | L1/L2 validation; S1–S12 |
 
 ### 2.6 Process D-G01–G05
 
@@ -161,7 +166,7 @@ names in code (`Combat_T18_…`). Mint new ids only from an owner row below.
 
 | Namespace | Owner doc | Range | Current max | Purpose | `08` phase home |
 |-----------|-----------|-------|-------------|---------|-----------------|
-| `T#` | `11` combat formulas | T1–T21 | **T21** | numeric pipeline cases | 0–1 |
+| `T#` | `11` combat formulas | T1–T24 | **T24** | numeric pipeline, conversion, regen cases | 0–1 |
 | `P#` | `12` progression | P1–P9 | **P9** | progression unit | 3 |
 | `S#` | `13` save/load | S1–S12 | **S12** | save integration | 3, 6 |
 | `I#` | `14` itemization | I1–I12 | **I12** | generator/loot | 4 |
@@ -176,8 +181,8 @@ names in code (`Combat_T18_…`). Mint new ids only from an owner row below.
 | `T-SCENE#` | `22` environment | 1–8 | **8** | scene validation/playtest | 5 |
 | `A#` | `23` act mechanics | A1–A10 | **A10** | act acceptance | 5 |
 | `T-ACT#` | `23` act mechanics | 1–8 | **8** | act validation | 5 |
-| `X##` | `00` §3 defects | X01–X37 | **X37** | defect register (not tests) | — |
-| `B##` | `21` §7.5 bosses | B01–B06 | **B06** | boss ids (not tests) | 5 |
+| `X##` | `00` §3 defects | X01–X55 | **X55** | defect register (not tests) | — |
+| `B##` | `21` §7.5, `15` §7.6 bosses | B01–B06, SB01–SB02 | **B06 / SB02** | boss & sub-boss ids (not tests) | 5 |
 | `T#` threads | `21` §9 | T1–T10 | **T10** | story threads (not tests) | content |
 
 > **Note:** `H#` in `00` §4 are **gap** ids, not test ids — never cite them as tests.

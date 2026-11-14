@@ -339,7 +339,7 @@ public interface ISkillExecutor
 
 public class SkillResult
 {
-    public Guid SkillId { get; set; }
+    public string SkillId { get; set; }                                // D-T11 [X42 fixed]
     public float DamageDealt { get; set; }
     public List<ICombatant> AffectedTargets { get; set; }
     public List<StatusEffect> AppliedEffects { get; set; }
@@ -574,27 +574,26 @@ public class EntityPool<T> where T : IGameEntity, new()
 ```csharp
 public class DoTManager
 {
-    private readonly Dictionary<Guid, DoTInstance> _activeDoTs = new();
-    private readonly List<Guid> _toRemove = new();
-    
+    private const int MaxStacksPerTarget = 20;                         // D-C13 [X41 fixed]
+    private const int MaxTotalDoTs = 100;
+    private readonly Dictionary<Guid, List<DoTInstance>> _activeDoTs = new();
+    private readonly List<DoTInstance> _toRemove = new();
+
     public void Tick(float deltaTime)
     {
         // Find expired DoTs — game clock only (D-T03) [X16 fixed]
         var now = _gameClock.Seconds;
         foreach (var kvp in _activeDoTs)
         {
-            if (now - kvp.Value.AppliedAt > kvp.Value.Duration)
+            var list = kvp.Value;
+            for (int i = list.Count - 1; i >= 0; i--)
             {
-                _toRemove.Add(kvp.Key);
+                if (now - list[i].AppliedAt > list[i].Duration)
+                {
+                    list.RemoveAt(i);
+                }
             }
         }
-        
-        // Remove expired
-        foreach (var id in _toRemove)
-        {
-            _activeDoTs.Remove(id);
-        }
-        _toRemove.Clear();
     }
 }
 ```
@@ -700,7 +699,8 @@ public class CombatException : Exception
   "schemaVersion": "1.0.0",
   "runtimeConfig": {
     "maxEntities": 1000,
-    "maxDoTPerTarget": 10,
+    "maxDoTPerTarget": 20,
+    "maxDoTsTotal": 100,
     "maxEventBudget": 1000,
     "maxRecursionDepth": 10,
     "combatTickRate": 60,

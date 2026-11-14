@@ -106,9 +106,9 @@ A data-driven, classless Action RPG built on Godot 4 with a pure C# combat simul
 No fixed class restrictions. Players build their character through:
 
 1. **Attribute Distribution** (Strength/Dexterity/Intelligence or custom)
-2. **Passive Tree Choices** (40+ nodes, 120 points available)
+2. **Passive Tree Choices** (40–60 nodes, 40 points available at level 80 per D-P02)
 3. **Skill Gem Selection** (10+ active skills, 12+ supports)
-4. **Equipment Loadout** (30+ items with affix-based stats)
+4. **Equipment Loadout** (30+ base items with affix-based stats across 4 rarities)
 
 ### 4.2 Attributes
 
@@ -136,8 +136,8 @@ No fixed class restrictions. Players build their character through:
 ### 4.4 Level & Experience
 
 - **Max Level:** 80 (Vertical Slice)
-- **Experience Curve:** Exponential with diminishing returns
-- **Level Rewards:** Stat increase, passive point, skill point
+- **Experience Curve:** Exponential (`100 × L^1.8`, `D-P07`)
+- **Level Rewards:** `+4 Life`, `+2 Mana`, `+3 Attribute points` per level; `+1 Passive point` on odd levels (`ceil(Level/2)`, 40 total at L80 per `D-P02`, `D-P06`; skills are acquired via gem drops, no skill points per `D-P03`)
 
 ---
 
@@ -179,16 +179,16 @@ No fixed class restrictions. Players build their character through:
 
 | ID | Name | Type | Tags | Damage Type |
 |----|------|------|------|-------------|
-| SKL001 | Fireball | Projectile | [Fire] [Single Target] | Fire |
-| SKL002 | Ice Nova | AoE | [Cold] [Area] | Cold |
-| SKL003 | Lightning Bolt | Projectile | [Lightning] [Single Target] | Lightning |
-| SKL004 | Poison Cloud | DoT | [Poison] [Area] | Chaos |
-| SKL005 | Emberfall | AoE | [Fire] [Area] [DoT] | Fire |
-| SKL006 | Arcane Lash | Single Target | [Lightning] [Single Target] | Lightning |
-| SKL007 | Cold Snap | Single Target | [Cold] [Single Target] [Stun] | Cold |
-| SKL008 | Acid Spray | DoT | [Acid] [Area] [DoT] | Acid |
-| SKL009 | Chaos Wave | AoE | [Chaos] [Area] | Chaos |
-| SKL010 | Energy Vortex | Summon | [Chaos] [Summon] | Chaos |
+| SKL001 | Fireball | Projectile | [Fire] [Spell] [Projectile] [Single Target] | Fire |
+| SKL002 | Ice Nova | AoE | [Cold] [Spell] [Area] | Cold |
+| SKL003 | Lightning Bolt | Projectile | [Lightning] [Spell] [Projectile] [Single Target] | Lightning |
+| SKL004 | Poison Cloud | DoT | [Poison] [Spell] [Area] [DoT] | Chaos |
+| SKL005 | Emberfall | AoE | [Fire] [Spell] [Area] [DoT] | Fire |
+| SKL006 | Arcane Lash | Attack / Strike | [Lightning] [Attack] [Spell] [Single Target] | Lightning |
+| SKL007 | Cold Snap | Single Target | [Cold] [Spell] [Single Target] [Stun] | Cold |
+| SKL008 | Acid Spray | Attack / Cone | [Acid] [Attack] [Area] [DoT] | Acid |
+| SKL009 | Chaos Wave | AoE | [Chaos] [Spell] [Area] | Chaos |
+| SKL010 | Energy Vortex | Summon | [Chaos] [Spell] [Summon] | Chaos |
 
 ### 5.3 Support Gems (Vertical Slice: 12 Supports)
 
@@ -257,9 +257,9 @@ No fixed class restrictions. Players build their character through:
 #### Resistance System
 
 ```
-Final Damage = Base Damage × (1 + Increased) × (1 + Reduced) × Conversion
-Resistance = 0% (Neutral)
-Final Damage Taken = Damage × (100% / (100% + Resistance%))
+Final Damage = Base × Π(1 + Moreᵢ) × Π(1 − Lessⱼ) × (1 + ΣIncreased − ΣReduced) × Conversion
+Resistance = 0% (Neutral), clamped Player [-50%, +50%], Enemy [-50%, +75%] (D-C07)
+Final Damage Taken = Final Damage × (100% / (100% + EffectiveResistance%))
 ```
 
 | Resistance | Damage Taken |
@@ -323,10 +323,10 @@ Example: "Fire" + "Staff" + "of Destruction"
 
 | Rarity | Color | Affix Rules |
 |--------|-------|-------------|
-| Common | White | 2 random prefixes, 1 random suffix |
-| Magic | Blue | 3 random prefixes, 1 random suffix |
-| Rare | Yellow | 4 random prefixes, 1 random suffix |
-| Unique | Orange | Unique name, unique affixes |
+| Common | White | 2 prefixes, 1 suffix (Tier 4 only) |
+| Magic | Blue | 3 prefixes, 1 suffix (Tier 3–4) |
+| Rare | Yellow | 2 prefixes, 2 suffixes (Tier 1–2) |
+| Unique | Orange | Fixed unique name, bespoke unique affixes |
 
 ### 6.4 Item Properties
 
@@ -439,9 +439,9 @@ Each item has:
 
 | Type | Description | Examples |
 |------|-------------|----------|
-| Normal | Basic enemies | Goblins, Orcs, Skeletons |
-| Elite | Enhanced stats | Elite Goblins, Mutated Orcs |
-| Boss | Major encounters | Warlord, Demon Lord, Dragon |
+| Normal | Basic enemies | Hollow Thrall, Cinder Acolyte, Plague Hound |
+| Elite | Enhanced stats & monster mods | Bone Guard, Storm Siren, Rare/Elite Packs |
+| Boss | Major encounters | The Warlord (`B01`), The Answering Flame (`B02`), The Ossuary King (`B03`) |
 
 ### 8.4 Boss Design
 
@@ -516,7 +516,7 @@ Content/
 │   ├── ITM001_Wand.json
 │   └── ...
 └── Monsters/
-    ├── MON001_Goblin.json
+    ├── MON001_HollowThrall.json
     └── ...
 ```
 
@@ -553,11 +553,11 @@ Content/
 
 ## 11. ART & AUDIO DIRECTION
 
-### 11.1 Visual Style
+### 11.1 Visual Style & World Scale **[D-T10]**
 
-- **Isometric Camera:** Classic ARPG perspective
-- **Low-Poly Assets:** Performance-friendly
-- **Clean UI:** Minimalist, readable
+- **2D Isometric Engine Space:** `Node2D` / `NavigationRegion2D` world space (`1.0 meter = 64 px`), base player movement `4.0 m/s` (`256 px/s`), 6 collision layers (`22` §1.2)
+- **Stylized Low-Poly 2.5D:** Pre-rendered low-poly 2.5D sprites and painted isometric tilesets across 8 scene layers (`L0–L7`, `22` §1.1)
+- **Clean UI:** Minimalist, readable combat telegraphs and crisp contrast silhouettes (`22` §5)
 - **Particle Effects:** Combat feedback
 
 ### 11.2 Audio Direction

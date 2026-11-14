@@ -71,8 +71,8 @@ All content must pass JSON Schema validation before being loaded into the runtim
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^SKL[0-9]{3}$",
-      "description": "Unique skill identifier (e.g., SKL001)"
+      "pattern": "^(MOD_[A-Z0-9]+_)?SKL[0-9]{3}$",
+      "description": "Unique skill identifier (e.g., SKL001 or MOD_CORE_SKL001)"
     },
     "name": {
       "type": "string",
@@ -171,7 +171,43 @@ All content must pass JSON Schema validation before being loaded into the runtim
       "type": "number",
       "minimum": 0,
       "default": 1,
-      "description": "Area of effect radius (for Area/AoE targets)"
+      "description": "Area of effect radius in meters (for Area/AoECircle targets)"
+    },
+    "projectileSpeed": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Projectile velocity in m/s (for Projectile targeting; 1 m = 64 px)"
+    },
+    "projectileCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "default": 1,
+      "description": "Number of projectiles fired per cast"
+    },
+    "pierceCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "default": 0,
+      "description": "How many targets a projectile pierces before expiring"
+    },
+    "coneAngleDegrees": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 360,
+      "description": "Spread angle in degrees (for Cone targeting)"
+    },
+    "lineWidth": {
+      "type": "number",
+      "minimum": 0.1,
+      "description": "Beam/dash corridor width in meters (for Line targeting)"
+    },
+    "weaponDamageMultiplier": {
+      "type": "number",
+      "minimum": 0,
+      "default": 1.0,
+      "description": "Fraction of equipped weapon base damage added for Attack-tagged skills (D-C22)"
     },
     "multihitCount": {
       "type": "integer",
@@ -188,7 +224,7 @@ All content must pass JSON Schema validation before being loaded into the runtim
     },
     "summonId": {
       "type": "string",
-      "pattern": "^MON[0-9]{3}$",
+      "pattern": "^(MOD_[A-Z0-9]+_)?MON[0-9]{3}$",
       "description": "Monster spawned by Summon effects (07 §11.2) [X09]"
     },
     "summonDuration": {
@@ -216,7 +252,7 @@ All content must pass JSON Schema validation before being loaded into the runtim
   },
   "definitions": {
     "SkillEffect": {
-      "$comment": "Aligned with the Effect sub-schema of 18 §3.1 (was type/value — incompatible)",
+      "$comment": "Aligned byte-for-byte with Effect.json in 18 §3.1 (D-C18)",
       "type": "object",
       "required": ["kind"],
       "properties": {
@@ -233,7 +269,7 @@ All content must pass JSON Schema validation before being loaded into the runtim
         },
         "statusId": {
           "type": "string",
-          "pattern": "^STE[0-9]{3}$",
+          "pattern": "^(MOD_[A-Z0-9]+_)?STE[0-9]{3}$",
           "description": "StatusEffect reference (18 §3.2)"
         },
         "damageType": {
@@ -241,12 +277,12 @@ All content must pass JSON Schema validation before being loaded into the runtim
           "enum": ["Physical", "Fire", "Cold", "Lightning", "Acid", "Chaos"]
         },
         "amount": { "type": "number" },
-        "duration": {
+        "durationSeconds": {
           "type": "number",
           "minimum": 0,
           "description": "Duration in seconds (0 = instant)"
         },
-        "monsterId": { "type": "string", "pattern": "^MON[0-9]{3}$" },
+        "monsterId": { "type": "string", "pattern": "^(MOD_[A-Z0-9]+_)?(MON[0-9]{3}|B[0-9]{2})$" },
         "count": { "type": "integer", "minimum": 1, "maximum": 10 }
       }
     }
@@ -261,7 +297,7 @@ All content must pass JSON Schema validation before being loaded into the runtim
   "id": "SKL001",
   "name": "Fireball",
   "description": "Launches a fireball at a target, dealing Fire damage.",
-  "tags": ["Fire", "Single Target", "Projectile"],
+  "tags": ["Fire", "Spell", "Single Target", "Projectile"],
   "requiredLevel": 1,
   "baseDamage": 50,
   "damageType": "Fire",
@@ -269,14 +305,16 @@ All content must pass JSON Schema validation before being loaded into the runtim
   "resourceType": "Mana",
   "cooldown": 2.0,
   "castTime": 0.5,
-  "targeting": "SingleTarget",
-  "areaOfEffect": 1,
+  "targeting": "Projectile",
+  "projectileSpeed": 18.0,
+  "projectileCount": 1,
+  "pierceCount": 0,
   "effects": [
     {
       "kind": "ApplyStatus",
-      "statusId": "STE_BURN_01",
+      "statusId": "STE001",
       "target": "EventTarget",
-      "duration": 5.0
+      "durationSeconds": 4.0
     }
   ],
   "supportedModifiers": ["Damage", "ResourceCost", "Cooldown"]
@@ -300,8 +338,8 @@ All content must pass JSON Schema validation before being loaded into the runtim
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^SUP[0-9]{3}$",
-      "description": "Unique support identifier (e.g., SUP001)"
+      "pattern": "^(MOD_[A-Z0-9]+_)?SUP[0-9]{3}$",
+      "description": "Unique support identifier (e.g., SUP001 or MOD_CORE_SUP001)"
     },
     "name": {
       "type": "string",
@@ -353,13 +391,17 @@ All content must pass JSON Schema validation before being loaded into the runtim
         "type": {
           "type": "string",
           "enum": [
-            "DamageMultiplier", "DamageAdded", "Resistance",
+            "DamageMultiplier", "DamageAdded", "DamageConversion",
             "ResistancePenetration", "CriticalMultiplier", "CriticalChance",
-            "AttackSpeed", "SpellSpeed", "Health", "Mana",
-            "Strength", "Dexterity", "Intelligence", "ResourceCost",
-            "CooldownReduction", "DamageOverTime", "DamageOverTimeMultiplier"
+            "AttackSpeed", "SpellSpeed", "Health", "Mana", "EnergyShield",
+            "Strength", "Dexterity", "Intelligence",
+            "PhysicalResistance", "FireResistance", "ColdResistance",
+            "LightningResistance", "AcidResistance", "ChaosResistance", "AllElementalResistance",
+            "Evasion", "Accuracy", "BlockChance", "BlockEffectiveness",
+            "ResourceCost", "CooldownReduction",
+            "DamageOverTime", "DamageOverTimeMultiplier"
           ],
-          "$comment": "Fixed X10: 'Increased'/'Reduced' removed as types — they are modes now (D-C03); DoT types per D-C19/D-C20"
+          "$comment": "Unified 29-value ModifierType enum aligned with 11 §1.2 and 05 §8.1 (D-C03, D-C19, D-C20)"
         },
         "value": {
           "type": "number",
@@ -427,7 +469,7 @@ All content must pass JSON Schema validation before being loaded into the runtim
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^ITM[0-9]{3}$",
+      "pattern": "^(MOD_[A-Z0-9]+_)?ITM[0-9]{3}$",
       "description": "Unique item identifier"
     },
     "name": {
@@ -437,7 +479,7 @@ All content must pass JSON Schema validation before being loaded into the runtim
     },
     "baseTypeId": {
       "type": "string",
-      "pattern": "^BASE[0-9]{3}$",
+      "pattern": "^(MOD_[A-Z0-9]+_)?BASE[0-9]{3}$",
       "description": "Reference to base item type"
     },
     "rarity": {
@@ -524,12 +566,12 @@ All content must pass JSON Schema validation before being loaded into the runtim
             "AttackSpeed", "SpellSpeed", "Health", "Mana", "EnergyShield",
             "Strength", "Dexterity", "Intelligence",
             "PhysicalResistance", "FireResistance", "ColdResistance",
-            "LightningResistance", "AcidResistance", "ChaosResistance",
+            "LightningResistance", "AcidResistance", "ChaosResistance", "AllElementalResistance",
             "Evasion", "Accuracy", "BlockChance", "BlockEffectiveness",
             "ResourceCost", "CooldownReduction",
             "DamageOverTime", "DamageOverTimeMultiplier"
           ],
-          "$comment": "Fixed X05/X10: element-specific resistances exist (D-C03 unified type enum in 11 §1.2)"
+          "$comment": "Unified 29-value enum matching 11 §1.2 (D-C03, D-C19, D-C20)"
         },
         "mode": {
           "type": "string",
@@ -554,13 +596,13 @@ All content must pass JSON Schema validation before being loaded into the runtim
 }
 ```
 
-### 5.2 Example Item (Rare Staff)
+### 5.2 Example Item (Rare Staff — 2 Prefixes + 2 Suffixes, Tier 1–2)
 
 ```json
 {
   "id": "ITM001",
-  "name": "Fire Staff of Destruction",
-  "baseTypeId": "BASE001",
+  "name": "Ashen Crozier",
+  "baseTypeId": "BASE002",
   "rarity": "Rare",
   "slot": "MainHand",
   "requiredLevel": 10,
@@ -568,31 +610,47 @@ All content must pass JSON Schema validation before being loaded into the runtim
   "implicitModifiers": [
     {
       "id": "IMM_STAFF_001",
-      "type": "SpellSpeed",
+      "type": "DamageMultiplier",
       "mode": "Increased",
-      "value": 0.1,
+      "appliesTo": "Spell",
+      "value": 0.25,
       "priority": 0
     }
   ],
   "explicitModifiers": [
     {
-      "id": "EXP_ITM001_001",
+      "id": "EXP_ITM001_P1",
       "type": "DamageMultiplier",
       "mode": "Increased",
       "appliesTo": "Fire",
-      "value": 0.25,
+      "value": 0.42,
       "priority": 0
     },
     {
-      "id": "EXP_ITM001_002",
+      "id": "EXP_ITM001_P2",
+      "type": "DamageAdded",
+      "mode": "Added",
+      "appliesTo": "Fire",
+      "value": 18,
+      "priority": 0
+    },
+    {
+      "id": "EXP_ITM001_S1",
       "type": "FireResistance",
       "mode": "Added",
-      "value": 10,
+      "value": 36,
+      "priority": 0
+    },
+    {
+      "id": "EXP_ITM001_S2",
+      "type": "SpellSpeed",
+      "mode": "Increased",
+      "value": 0.16,
       "priority": 0
     }
   ],
-  "prefixes": ["Fire"],
-  "suffixes": ["of Destruction"]
+  "prefixes": ["Scorching", "Immolating"],
+  "suffixes": ["of the Furnace", "of Alacrity"]
 }
 ```
 
@@ -613,7 +671,7 @@ All content must pass JSON Schema validation before being loaded into the runtim
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^PNS[0-9]{3}$",
+      "pattern": "^(MOD_[A-Z0-9]+_)?PNS[0-9]{3}$",
       "description": "Unique passive node identifier"
     },
     "name": {
@@ -632,12 +690,14 @@ All content must pass JSON Schema validation before being loaded into the runtim
     },
     "prerequisiteNodeId": {
       "type": "string",
+      "pattern": "^(MOD_[A-Z0-9]+_)?PNS[0-9]{3}$",
       "description": "Node ID that must be taken first (for Linked/Alternative)"
     },
     "alternativeNodes": {
       "type": "array",
       "items": {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(MOD_[A-Z0-9]+_)?PNS[0-9]{3}$"
       },
       "description": "Alternative node IDs (choose one)"
     },
@@ -652,6 +712,11 @@ All content must pass JSON Schema validation before being loaded into the runtim
       "type": "boolean",
       "default": false,
       "description": "If true, changes game mechanics"
+    }
+  },
+  "definitions": {
+    "ModifierData": {
+      "$ref": "Modifier.json"
     }
   }
 }
@@ -696,7 +761,7 @@ All content must pass JSON Schema validation before being loaded into the runtim
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^MON[0-9]{3}$"
+      "pattern": "^(MOD_[A-Z0-9]+_)?(MON[0-9]{3}|B[0-9]{2}|SB[0-9]{2})$"
     },
     "name": {
       "type": "string",
@@ -749,7 +814,8 @@ All content must pass JSON Schema validation before being loaded into the runtim
     "skills": {
       "type": "array",
       "items": {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(MOD_[A-Z0-9]+_)?SKL[0-9]{3}$"
       },
       "description": "Skills this monster can use"
     }
@@ -757,16 +823,16 @@ All content must pass JSON Schema validation before being loaded into the runtim
 }
 ```
 
-### 7.2 Example Monster
+### 7.2 Example Monster (Hollow Thrall — `AR01` Opening Pack)
 
 ```json
 {
   "id": "MON001",
-  "name": "Goblin Scout",
+  "name": "Hollow Thrall",
   "type": "Normal",
-  "health": 100,
-  "maxHealth": 100,
-  "baseDamage": 10,
+  "health": 60,
+  "maxHealth": 60,
+  "baseDamage": 8,
   "attackSpeed": 1.0,
   "resistance": {
     "physical": 0,
@@ -808,12 +874,12 @@ All content must pass JSON Schema validation before being loaded into the runtim
         "AttackSpeed", "SpellSpeed", "Health", "Mana", "EnergyShield",
         "Strength", "Dexterity", "Intelligence",
         "PhysicalResistance", "FireResistance", "ColdResistance",
-        "LightningResistance", "AcidResistance", "ChaosResistance",
+        "LightningResistance", "AcidResistance", "ChaosResistance", "AllElementalResistance",
         "Evasion", "Accuracy", "BlockChance", "BlockEffectiveness",
         "ResourceCost", "CooldownReduction",
         "DamageOverTime", "DamageOverTimeMultiplier"
       ],
-      "$comment": "Unified enum per 11 §1.2 (D-C03, D-C19, D-C20)"
+      "$comment": "Unified 29-value enum per 11 §1.2 (D-C03, D-C19, D-C20)"
     },
     "mode": {
       "type": "string",
@@ -933,7 +999,7 @@ content/
 │   ├── PNS001_Strength.json
 │   └── ...
 └── Monsters/
-    ├── MON001_Goblin.json
+    ├── MON001_HollowThrall.json
     └── ...
 ```
 

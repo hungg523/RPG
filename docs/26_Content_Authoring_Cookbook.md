@@ -196,11 +196,12 @@ per-type D-C19 group (they must not collide — T18 proves it). Wildcard `requir
   "name": "loc.monster.mon006.name",
   "type": "Normal",
   "health": 260,
+  "maxHealth": 260,
   "baseDamage": 14,
   "attackSpeed": 1.1,
   "resistance": { "physical": 0, "fire": 20, "cold": 0, "lightning": 0, "acid": 0, "chaos": 0 },
   "aggression": 60,
-  "aiBehavior": "Melee",
+  "aiBehavior": "Aggressive",
   "skills": ["SKL001"]
 }
 ```
@@ -245,7 +246,7 @@ Bosses are `type: "Boss"` monsters **plus** narrative rows — three artifacts i
 `06B` gives campaign bosses 1–2 phases and endgame bosses 3 (B02/B03 = 2, B01 = 3);
 telegraph ≥ 400 ms windup for skills > 10 % player EHP (A14); phase-3 ultimate exactly
 per D-N04 (100 % outgoing damage, immune except 5 s vulnerable windows — A9–A11);
-loot: `bossGuarantees` = unique 1, rare 3, magic 10 (D-N05, `18` §3.5); arena contract
+loot: `bossGuarantees` = `unique: 1, rare: 3, skillGem: 1` (D-N05; zero currency, `18` §3.5); arena contract
 `23` §3.4 (doors lock on `BossAggro`, checkpoint outside, clear floor ring).
 
 ---
@@ -277,7 +278,7 @@ pacing) · `22` (look) · `21` §4.3 (narrative sheet).
   "mapModifiersAllowed": false,
   "maxMapModifiers": 5,
   "exits": [ { "to": "AR16", "gate": "none" } ],
-  "achievementIds": ["ACH_CLEAR_AR15"],
+  "achievementIds": ["ACH015"],
   "respawnPolicy": "OnEnter"
 }
 ```
@@ -359,11 +360,15 @@ data you register in docs first**:
   "id": "BASE031",
   "name": "loc.base.base031.name",
   "slot": "Chest",
-  "type": "Armour",
-  "requiredLevel": 14,
-  "requiredStrength": 40,
+  "itemClass": "Chest",
   "armour": 180,
-  "implicitModifier": { "type": "MaxLife", "mode": "Added", "value": 30 }
+  "requirements": { "level": 14, "strength": 40 },
+  "implicitModifiers": [
+    { "id": "IMP_BASE031_01", "type": "Health", "mode": "Added", "appliesTo": "Health", "value": 30 }
+  ],
+  "affixTags": ["Chest", "Armour", "Strength", "Defensive"],
+  "width": 2,
+  "height": 3
 }
 ```
 
@@ -376,10 +381,13 @@ data you register in docs first**:
   "id": "AFX_FIRE_RESIST",
   "slot": "suffix",
   "displayName": "loc.afx.fire_resist.name",
+  "scope": "Global",
   "modifier": { "type": "FireResistance", "mode": "Added", "appliesTo": "Resistance" },
   "tiers": [
-    { "ilvl": 1,  "min": 10, "max": 18 },
-    { "ilvl": 40, "min": 19, "max": 30 }
+    { "ilvl": 1,  "min": 6,  "max": 10 },
+    { "ilvl": 15, "min": 11, "max": 16 },
+    { "ilvl": 35, "min": 17, "max": 23 },
+    { "ilvl": 60, "min": 24, "max": 30 }
   ],
   "weight": 400,
   "tags": ["Defensive"],
@@ -389,26 +397,28 @@ data you register in docs first**:
 
 **Gates:** L1 (`type` must be in the Modifier enum — never invent types, X05); L3 —
 `statGroup` exclusivity (no two same-group affixes on one item, I3); affix counts per
-D-I01: Common 2P+1S, Magic 3P+1S, Rare 2P+2S (I1/I2 — never the old "Rare 5"); ilvl
-tier bounds (I4); naming per D-I02 (`14` §4): `Prefix + Base + Suffix` (I8); equip
+D-I01: Common 2P+1S (T4), Magic 3P+1S (T3–T4), Rare 2P+2S (T1–T2) (I1/I2 — never the old "Rare 5"); ilvl
+tier bounds (I4); naming per D-I02 (`14` §4): `[Highest Prefix] + Base + [Highest Suffix]` (I8); equip
 requirements level + attributes only, classless (D-I03).
 
 ---
 
 ## RECIPE R9 — UNIQUE ITEM
 
-**Spec:** `14` §3.4 · flavor text canon: `21` (UNI001–006 written) · boss drop
+**Spec:** `14` §3.4 · `18` §3.12 · flavor text canon: `21` (UNI001–006 written) · boss drop
 affinities `21` §14.4.
 
 ```json
 {
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/UniqueItemData.json",
   "id": "UNI007",
   "name": "loc.uni.uni007.name",
-  "baseItem": "BASE031",
+  "baseItemId": "BASE031",
   "requiredItemLevel": 45,
   "uniqueEffects": [
-    { "type": "MaxLife", "mode": "Added", "value": 90 },
-    { "type": "DamageOverTime", "mode": "More", "value": 0.25 }
+    { "id": "UE_UNI007_01", "type": "Health", "mode": "Added", "appliesTo": "Health", "value": 90 },
+    { "id": "UE_UNI007_02", "type": "DamageOverTime", "mode": "More", "appliesTo": "All", "value": 0.25 }
   ],
   "flavorText": "loc.uni.uni007.flavor",
   "dropRestriction": { "kind": "Boss", "refId": "B05" }
@@ -437,7 +447,7 @@ must exist in `21` §14.4/§10 (narrative consistency review).
   "prerequisite": "Linked",
   "prerequisiteNodeId": "PNS001",
   "modifiers": [
-    { "type": "MaxLife", "mode": "Increased", "value": 0.08 }
+    { "id": "MOD_PNS041_01", "type": "Health", "mode": "Increased", "appliesTo": "Health", "value": 0.08 }
   ],
   "isKeystone": false
 }
@@ -451,8 +461,7 @@ keystones change mechanics → require a `00`-level note if they alter a formula
 
 ## RECIPE R11 — LORE ENTRY
 
-**Spec:** `20` §4 (schema, channels, budgets) · canon `21` (content must not contradict).
-`LoreEntry` "lands in `18` §3.7 when implemented" — author now, wire with the pipeline.
+**Spec:** `20` §4 (channels, budgets) · `18` §3.7 (`LoreEntry` schema) · canon `21` (content must not contradict).
 
 ```json
 {
@@ -478,10 +487,12 @@ voice-tagged (`21` §13, D1–D6, T-CANON6/7). Unlock events allowed: `AreaEnter
 
 ## RECIPE R12 — ACHIEVEMENT
 
-**Spec:** `16` §7 · schema `18` §3 · names follow `20` §6.3 style.
+**Spec:** `16` §7 · schema `18` §3.9 · names follow `20` §6.3 style.
 
 ```json
 {
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/AchievementData.json",
   "id": "ACH014",
   "nameKey": "loc.ach.ach014.name",
   "descriptionKey": "loc.ach.ach014.desc",
@@ -503,12 +514,14 @@ together.
 
 ## RECIPE R13 — MAP MODIFIER
 
-**Spec:** `16` §4. **Slice catalog:** MPD01–05 (§4.2). Max 5 per instance (D-…/`01`
+**Spec:** `16` §4 · schema `18` §3.10. **Slice catalog:** MPD01–05 (§4.2). Max 5 per instance (D-…/`01`
 §9.2); stacking is **sum-into-one-group, apply once** — modifiers never choose their own
 stacking (W5).
 
 ```json
 {
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/MapModifierData.json",
   "id": "MPD06",
   "nameKey": "loc.mpd.mpd06.name",
   "scope": "monster",
@@ -556,20 +569,19 @@ load respects event budget 1000/tick & depth 10 (T15/T16); `chance` ∈ [0,1].
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://rpg-framework.local/schemas/StatusEffectData.json",
   "id": "STE001",
-  "nameKey": "loc.ste.ste001.name",
-  "ailment": "Ignite",
-  "stacking": "HighestOnly",
-  "durationSeconds": 4,
-  "tickRate": 60,
-  "damagePerSecond": 0,
-  "snapshot": true
+  "name": "loc.ste.ste001.name",
+  "category": "DamageOverTime",
+  "damageType": "Fire",
+  "baseDps": 0,
+  "durationSeconds": 4.0,
+  "tickPerSecond": 60,
+  "stacking": "HighestOnly"
 }
 ```
 
 **Gates (the big three):** `stacking` must match D-C11 for the ailment — Poison/Bleed/
 Burn = `Independent`, Ignite = `HighestOnly`, Freeze/Shock/Stun = `SingleRefresh` (C6 is
-a hard L3 error); `tickRate` = 60 (D-C10); DoT damage computed by formula D-C19 from the
-hit snapshot — never stored as a free-standing number once applied (D-C12, T20).
+a hard L3 error); `tickPerSecond` = 60 (D-C10); hit-derived ailments set `baseDps: 0` and compute DoT DPS dynamically from `HitDamageBase` per D-C19 (never stored as a free-standing pre-multiplied number once applied, D-C12, T20), while base-DoT skills (`STE003` Burn) set `baseDps > 0`.
 
 ---
 

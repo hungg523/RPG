@@ -45,8 +45,8 @@
 | `name` | string | |
 | `level`, `experienceTotal` | int, long | `12` §1 |
 | `attributePoints` | { str, dex, int } earned & spent | `12` §3 |
-| `passivePointsSpent`, `takenNodeIds` | int, GUID[] | `12` §4 |
-| `specializationPoints`, `activeSpecializations` | int, GUID[] | `12` §5 |
+| `passivePointsSpent`, `takenNodeIds` | int, string[] (`"PNS001"`) | `12` §4, D-T11 |
+| `specializationPoints`, `activeSpecializations` | int, string[] | `12` §5, D-T11 |
 | `health`, `mana`, `energy`, `energyShield` | float | `11` §7 |
 | `skillGemLoadout` | per slot: `{ skillId, supportIds[] }` | `07` §2 |
 | `equippedItems` | per slot: `itemId` | `05` §5 |

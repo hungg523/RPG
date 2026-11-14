@@ -285,6 +285,7 @@ Clamped: max(-50%, min(+75%, Effective))
 ```csharp
 public HitResult CalculateDamage(
     float baseDamage,
+    DamageType damageType,
     ICombatant attacker,
     ICombatant defender)
 {
@@ -302,33 +303,39 @@ public HitResult CalculateDamage(
                     - attacker.Stats.ReducedModifiers.Sum(m => m.Value);
     damage *= (1 + increased);
     
-    // 4. Apply damage conversion (preserves total, D-C16)
-    damage = ApplyConversion(damage, attacker, defender);
-    
-    // 5. Calculate resistance — clamp PER TARGET KIND (D-C07) [X22 fixed]
+    // 4. Apply damage conversion (preserves total across all 6 DamageType channels, D-C16)
+    Span<float> damageByType = stackalloc float[6];
+    damageByType[(int)damageType] = damage;
+    ApplyConversion(damageByType, attacker);
+
+    // 5-7. Resistance and penetration per resulting damage channel (clamp PER TARGET KIND, D-C07) [X22, X39 fixed]
     bool isPlayer = defender.IsPlayer;
     float capMax = isPlayer ? 50f : 75f;
-    float resistance = defender.GetResistance(damage.Type);
-    resistance = ClampResistance(resistance, -50f, capMax);
-    
-    // 6. Apply penetration — per-type cap (D-C09)
-    float penetration = attacker.GetPenetration(damage.Type);
-    float penCap = damage.Type == DamageType.Physical ? 50f : 75f;
-    penetration = Math.Clamp(penetration, 0f, penCap);
-    float effectiveResistance = ClampResistance(resistance - penetration, -50f, capMax);
-    
-    // 7. Apply resistance
-    damage *= (100f / (100f + effectiveResistance));
-    
-    // 8. Apply critical multiplier (D-C04: 2.0 base)
+    float totalPostResist = 0f;
+    for (int i = 0; i < 6; i++)
+    {
+        float portion = damageByType[i];
+        if (portion <= 0f) continue;
+
+        var dt = (DamageType)i;
+        float resistance = ClampResistance(defender.GetResistance(dt), -50f, capMax);
+        float penCap = dt == DamageType.Physical ? 50f : 75f;
+        float penetration = Math.Clamp(attacker.GetPenetration(dt), 0f, penCap);
+        float effectiveResistance = ClampResistance(resistance - penetration, -50f, capMax);
+        totalPostResist += portion * (100f / (100f + effectiveResistance));
+    }
+
+    damage = totalPostResist;
+
+    // 8. Apply critical multiplier (D-C04: 2.0 base; rolled BEFORE Block per 11 §4.4)
     if (IsCriticalHit(attacker))
     {
         damage *= attacker.CriticalMultiplier;
     }
-    
-    // 9. Apply damage ailments (ignite, freeze, shock)
-    ApplyDamageAilments(damage, attacker, defender);
-    
+
+    // 9. Apply damage ailments from pre-modifier base damage snapshot (D-C19, X38 fixed)
+    ApplyDamageAilments(baseDamage, attacker, defender);
+
     return new HitResult { FinalDamage = damage };
 }
 ```

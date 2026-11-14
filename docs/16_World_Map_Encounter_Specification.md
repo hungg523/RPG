@@ -42,7 +42,28 @@ Everything outside these three (Acts 1–3 structure of `01` §8.1, 10+ endgame 
 > §2.3 (id blocks). `16` defines the schema; `21` decides what fills it.
 
 > **Narrative sheets:** AR04–AR08 are detailed in `21` §4.3; the resonance-site
-> framework (AR09–AR30) in `21` §4.4; full act order in `21` §7.4.
+> framework (AR09–AR30, 6 seeded at AR09–AR14) in `21` §4.4; full act order in `21` §7.4.
+
+### 1.2 Full Core Area & Encounter Roster (`AR01–AR14`)
+
+Beyond the 3 vertical-slice areas (`AR01–AR03`), Core expands along `21` §4.3–§4.4 and `22` §3/§7 across 8 campaign/hub areas and 6 seeded endgame Resonance Sites (using `23` §3.1 layout keys and `22` §6.4 environmental hazards):
+
+| ID | Area Name | Kind | Act / Tier | Rec. Level | Layout (`23`) | Tileset (`22`) | Spawn Budget | Monster Pool | Hazards (`22` §6.4) | Boss / Sub-Boss (`15` §7.6) |
+|----|-----------|------|------------|------------|---------------|----------------|--------------|--------------|---------------------|-----------------------------|
+| `AR01` | **Ashen Fields** | Campaign | Act 1 (Slice) | 1–10 | `linear` | `fields` | 40 | `MON001–003` | — | — |
+| `AR04` | **Hearthfall** | Hub (Safe) | Between acts | — | `hub` | `hub` | 0 (safe) | None | — | — |
+| `AR05` | **The Glass March** | Campaign | Act 1 | 6–10 | `linear` | `glass` | 50 | `MON001–003` | `HZ_01 Ember Vent` | `SB01 Furnace-Speaker Vael` |
+| `AR06` | **Cinderwatch** | Campaign | Act 1 climax | 10–14 | `rooms` | `watch` | 70 | `MON001, 002, 005` | `HZ_01 Ember Vent` | `B02 The Answering Flame` |
+| `AR02` | **Sunken Crypt** | Dungeon | Act 2 (Slice) | 10–20 | `rooms` | `crypt` | 50 | `MON001–004` | `HZ_02 Black-Water Miasma` | `SB02 Kennel-Master Vorn` |
+| `AR07` | **The Drowned Ossuary** | Campaign | Act 2 climax | 16–22 | `rooms` | `ossuary` | 80 | `MON001, 003, 004` | `HZ_02 Black-Water Miasma` | `B03 The Ossuary King` |
+| `AR08` | **The Pass of Spears** | Campaign | Act 3 | 18–24 | `linear` | `pass` | 75 | `MON001, 004, 005` | `HZ_06 Sundered Shear-Line` | — |
+| `AR03` | **Warlord's Keep** | EndgameMap | Act 3 / Endgame T1+ | 20+ | `arena_single` | `keep` | 60 | `MON001, 003–005` | `HZ_03 Ward-Laser Pylon` | `B01 The Warlord` |
+| `AR09` | **Ashglass Caldera** | EndgameMap | Resonance (Fire) | 25+ | `arena_single` | `caldera` | 80 | `MON001, 002, 005` | `HZ_01 Ember Vent` | `B04 The Cinder-Stuck` |
+| `AR10` | **Stillmere** | EndgameMap | Resonance (Cold) | 28+ | `rooms` | `mere` | 85 | `MON001, 004, 005` | `HZ_04 Still-Frost Patch` | `B05` (*Stillmere Variant*) |
+| `AR11` | **Roarcliff** | EndgameMap | Resonance (Lightning) | 30+ | `linear` | `cliff` | 90 | `MON002, 004, 005` | `HZ_03 Ward-Laser Pylon` | `B05` (*Roarcliff Variant*) |
+| `AR12` | **Weeping Fen** | EndgameMap | Resonance (Acid) | 32+ | `rooms` | `fen` | 95 | `MON001, 003, 004` | `HZ_05 Digesting Fen Pool` | `B05` (*Weeping Fen Variant*) |
+| `AR13` | **Deepmouth** | EndgameMap | Resonance (Chaos) | 35+ | `crossroads` | `deep` | 100 | `MON003–005` | `HZ_02 Black-Water Miasma` | `B05` (*Deepmouth Variant*) |
+| `AR14` | **The Sundered Mile** | EndgameMap | Resonance (Physical) | 38+ | `linear` | `road` | 110 | `MON001, 004, 005` | `HZ_06 Sundered Shear-Line` | `B06 The Mile-Warden` |
 
 ---
 
@@ -52,7 +73,7 @@ Everything outside these three (Acts 1–3 structure of `01` §8.1, 10+ endgame 
 
 ```json
 {
-  "id": "AR03_WARLORD_KEEP",
+  "id": "AR03",
   "name": "Warlord's Keep",
   "kind": "EndgameMap",
   "recommendedLevel": 20,
@@ -66,7 +87,7 @@ Everything outside these three (Acts 1–3 structure of `01` §8.1, 10+ endgame 
   "maxMapModifiers": 5,
   "exits": [ { "to": "AR01", "gate": "none" } ],
   "bossId": "B01",
-  "achievementIds": ["ACH_CLEAR_AR03"],
+  "achievementIds": ["ACH009"],
   "respawnPolicy": "OnEnter"
 }
 ```
@@ -232,7 +253,7 @@ Closes **B10**; implements `08` task 6.5 (`Progression/Achievements.cs`) and sat
 ```csharp
 public class Achievement
 {
-    public string Id;            // ACH_###
+    public string Id;            // ACH### (e.g., ACH001)
     public string Name;
     public string Description;
     public AchievementCategory Category;  // Combat, Progression, Loot, Endgame, Secrets
