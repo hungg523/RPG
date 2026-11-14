@@ -1,6 +1,6 @@
 {
   "ScreenId": "PassiveTree",
-  "ScreenTitle": "@Control@199",
+  "ScreenTitle": "@Control@243",
   "ScenePath": "",
   "ReferenceWidth": 1920,
   "ReferenceHeight": 1080,
@@ -8,8 +8,8 @@
   "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
   "Panels": [
     {
-      "Name": "@Control@199",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199",
+      "Name": "@Control@243",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243",
       "ControlType": "PassiveTreeScreen",
       "Rect": {
         "X": 0,
@@ -21,8 +21,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@ColorRect@208",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/@ColorRect@208",
+      "Name": "@ColorRect@252",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/@ColorRect@252",
       "ControlType": "ColorRect",
       "Rect": {
         "X": 0,
@@ -35,7 +35,7 @@
     },
     {
       "Name": "Header",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/Header",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/Header",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 48,
@@ -47,8 +47,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@209",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/Header/@HBoxContainer@209",
+      "Name": "@HBoxContainer@253",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/Header/@HBoxContainer@253",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 56,
@@ -60,8 +60,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@210",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/Header/@HBoxContainer@209/@Label@210",
+      "Name": "@Label@254",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/Header/@HBoxContainer@253/@Label@254",
       "ControlType": "Label",
       "Rect": {
         "X": 56,
@@ -73,8 +73,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@211",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/Header/@HBoxContainer@209/@Button@211",
+      "Name": "@Button@255",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/Header/@HBoxContainer@253/@Button@255",
       "ControlType": "Button",
       "Rect": {
         "X": 706,
@@ -86,8 +86,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@212",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/Header/@HBoxContainer@209/@Button@212",
+      "Name": "@Button@256",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/Header/@HBoxContainer@253/@Button@256",
       "ControlType": "Button",
       "Rect": {
         "X": 844,
@@ -99,8 +99,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@213",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/Header/@HBoxContainer@209/@Button@213",
+      "Name": "@Button@257",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/Header/@HBoxContainer@253/@Button@257",
       "ControlType": "Button",
       "Rect": {
         "X": 1022,
@@ -113,7 +113,7 @@
     },
     {
       "Name": "GraphCanvas",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 48,
@@ -126,7 +126,7 @@
     },
     {
       "Name": "EdgeAndNodeCanvas",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas",
       "ControlType": "Control",
       "Rect": {
         "X": 56,
@@ -138,8 +138,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@955",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@955",
+      "Name": "@Button@1029",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1029",
       "ControlType": "Button",
       "Rect": {
         "X": 100,
@@ -151,8 +151,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@956",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@956",
+      "Name": "@Button@1030",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1030",
       "ControlType": "Button",
       "Rect": {
         "X": 248.8,
@@ -164,8 +164,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@957",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@957",
+      "Name": "@Button@1031",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1031",
       "ControlType": "Button",
       "Rect": {
         "X": 397.6,
@@ -177,8 +177,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@958",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@958",
+      "Name": "@Button@1032",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1032",
       "ControlType": "Button",
       "Rect": {
         "X": 546.4,
@@ -190,8 +190,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@959",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@959",
+      "Name": "@Button@1033",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1033",
       "ControlType": "Button",
       "Rect": {
         "X": 546.4,
@@ -203,8 +203,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@960",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@960",
+      "Name": "@Button@1034",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1034",
       "ControlType": "Button",
       "Rect": {
         "X": 695.2,
@@ -216,8 +216,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@961",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@961",
+      "Name": "@Button@1035",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1035",
       "ControlType": "Button",
       "Rect": {
         "X": 844,
@@ -229,8 +229,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@962",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@962",
+      "Name": "@Button@1036",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1036",
       "ControlType": "Button",
       "Rect": {
         "X": 992.8,
@@ -242,8 +242,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@963",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@963",
+      "Name": "@Button@1037",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1037",
       "ControlType": "Button",
       "Rect": {
         "X": 992.8,
@@ -255,8 +255,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@964",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@964",
+      "Name": "@Button@1038",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1038",
       "ControlType": "Button",
       "Rect": {
         "X": 1178.8,
@@ -268,8 +268,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@965",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@965",
+      "Name": "@Button@1039",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1039",
       "ControlType": "Button",
       "Rect": {
         "X": 100,
@@ -281,8 +281,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@966",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@966",
+      "Name": "@Button@1040",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1040",
       "ControlType": "Button",
       "Rect": {
         "X": 248.8,
@@ -294,8 +294,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@967",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@967",
+      "Name": "@Button@1041",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1041",
       "ControlType": "Button",
       "Rect": {
         "X": 397.6,
@@ -307,8 +307,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@968",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@968",
+      "Name": "@Button@1042",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1042",
       "ControlType": "Button",
       "Rect": {
         "X": 546.4,
@@ -320,8 +320,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@969",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@969",
+      "Name": "@Button@1043",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1043",
       "ControlType": "Button",
       "Rect": {
         "X": 546.4,
@@ -333,8 +333,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@970",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@970",
+      "Name": "@Button@1044",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1044",
       "ControlType": "Button",
       "Rect": {
         "X": 695.2,
@@ -346,8 +346,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@971",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@971",
+      "Name": "@Button@1045",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1045",
       "ControlType": "Button",
       "Rect": {
         "X": 844,
@@ -359,8 +359,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@972",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@972",
+      "Name": "@Button@1046",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1046",
       "ControlType": "Button",
       "Rect": {
         "X": 992.8,
@@ -372,8 +372,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@973",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@973",
+      "Name": "@Button@1047",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1047",
       "ControlType": "Button",
       "Rect": {
         "X": 992.8,
@@ -385,8 +385,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@974",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@974",
+      "Name": "@Button@1048",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1048",
       "ControlType": "Button",
       "Rect": {
         "X": 1178.8,
@@ -398,8 +398,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@975",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@975",
+      "Name": "@Button@1049",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1049",
       "ControlType": "Button",
       "Rect": {
         "X": 100,
@@ -411,8 +411,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@976",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@976",
+      "Name": "@Button@1050",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1050",
       "ControlType": "Button",
       "Rect": {
         "X": 248.8,
@@ -424,8 +424,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@977",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@977",
+      "Name": "@Button@1051",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1051",
       "ControlType": "Button",
       "Rect": {
         "X": 397.6,
@@ -437,8 +437,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@978",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@978",
+      "Name": "@Button@1052",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1052",
       "ControlType": "Button",
       "Rect": {
         "X": 546.4,
@@ -450,8 +450,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@979",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@979",
+      "Name": "@Button@1053",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1053",
       "ControlType": "Button",
       "Rect": {
         "X": 695.2,
@@ -463,8 +463,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@980",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@980",
+      "Name": "@Button@1054",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1054",
       "ControlType": "Button",
       "Rect": {
         "X": 695.2,
@@ -476,8 +476,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@981",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@981",
+      "Name": "@Button@1055",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1055",
       "ControlType": "Button",
       "Rect": {
         "X": 844,
@@ -489,8 +489,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@982",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@982",
+      "Name": "@Button@1056",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1056",
       "ControlType": "Button",
       "Rect": {
         "X": 992.8,
@@ -502,8 +502,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@983",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@983",
+      "Name": "@Button@1057",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1057",
       "ControlType": "Button",
       "Rect": {
         "X": 1104.4,
@@ -515,8 +515,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@984",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@984",
+      "Name": "@Button@1058",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1058",
       "ControlType": "Button",
       "Rect": {
         "X": 1253.2,
@@ -528,8 +528,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@985",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@985",
+      "Name": "@Button@1059",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1059",
       "ControlType": "Button",
       "Rect": {
         "X": 100,
@@ -541,8 +541,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@986",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@986",
+      "Name": "@Button@1060",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1060",
       "ControlType": "Button",
       "Rect": {
         "X": 248.8,
@@ -554,8 +554,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@987",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@987",
+      "Name": "@Button@1061",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1061",
       "ControlType": "Button",
       "Rect": {
         "X": 397.6,
@@ -567,8 +567,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@988",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@988",
+      "Name": "@Button@1062",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1062",
       "ControlType": "Button",
       "Rect": {
         "X": 546.4,
@@ -580,8 +580,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@989",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@989",
+      "Name": "@Button@1063",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1063",
       "ControlType": "Button",
       "Rect": {
         "X": 546.4,
@@ -593,8 +593,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@990",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@990",
+      "Name": "@Button@1064",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1064",
       "ControlType": "Button",
       "Rect": {
         "X": 695.2,
@@ -606,8 +606,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@991",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@991",
+      "Name": "@Button@1065",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1065",
       "ControlType": "Button",
       "Rect": {
         "X": 844,
@@ -619,8 +619,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@992",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@992",
+      "Name": "@Button@1066",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1066",
       "ControlType": "Button",
       "Rect": {
         "X": 992.8,
@@ -632,8 +632,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@993",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@993",
+      "Name": "@Button@1067",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1067",
       "ControlType": "Button",
       "Rect": {
         "X": 1104.4,
@@ -645,8 +645,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@994",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/GraphCanvas/EdgeAndNodeCanvas/@Button@994",
+      "Name": "@Button@1068",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/GraphCanvas/EdgeAndNodeCanvas/@Button@1068",
       "ControlType": "Button",
       "Rect": {
         "X": 1253.2,
@@ -659,7 +659,7 @@
     },
     {
       "Name": "NodeInspector",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/NodeInspector",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/NodeInspector",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1408,
@@ -671,8 +671,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@214",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/NodeInspector/@VBoxContainer@214",
+      "Name": "@VBoxContainer@258",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/NodeInspector/@VBoxContainer@258",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 1418,
@@ -684,8 +684,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@996",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/NodeInspector/@VBoxContainer@214/@PanelContainer@996",
+      "Name": "@PanelContainer@1070",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/NodeInspector/@VBoxContainer@258/@PanelContainer@1070",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1418,
@@ -697,8 +697,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@997",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/NodeInspector/@VBoxContainer@214/@Label@997",
+      "Name": "@Label@1071",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/NodeInspector/@VBoxContainer@258/@Label@1071",
       "ControlType": "Label",
       "Rect": {
         "X": 1418,
@@ -710,8 +710,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@998",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/NodeInspector/@VBoxContainer@214/@Label@998",
+      "Name": "@Label@1072",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/NodeInspector/@VBoxContainer@258/@Label@1072",
       "ControlType": "Label",
       "Rect": {
         "X": 1418,
@@ -723,8 +723,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@999",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/NodeInspector/@VBoxContainer@214/@Label@999",
+      "Name": "@Label@1073",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/NodeInspector/@VBoxContainer@258/@Label@1073",
       "ControlType": "Label",
       "Rect": {
         "X": 1418,
@@ -736,8 +736,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@1000",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@199/NodeInspector/@VBoxContainer@214/@Button@1000",
+      "Name": "@Button@1074",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@243/NodeInspector/@VBoxContainer@258/@Button@1074",
       "ControlType": "Button",
       "Rect": {
         "X": 1418,

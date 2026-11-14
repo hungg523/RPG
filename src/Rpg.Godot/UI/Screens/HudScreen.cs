@@ -41,6 +41,7 @@ public partial class HudScreen : UiScreenBase
         // Background Live 2D Isometric World (`22` L0-L7)
         _worldArena = new PlayableWorldArena { Name = "WorldArenaHost", IsStandaloneMode = false };
         _worldArena.SetAnchorsPreset(LayoutPreset.FullRect);
+        _worldArena.WorldStateChanged += () => { if (Session != null) RefreshLiveCombatHud(Session); };
         AddChild(_worldArena);
 
         // Top-Right Octagonal Minimap + Riftgate Switcher (`Y=72` below ScreenshotToolbar)
@@ -414,6 +415,12 @@ public partial class HudScreen : UiScreenBase
         foreach (var st in session.DoTs.GetEffectsOnTarget(p.Id))
         {
             AddStatusBadge($"{Loc.Key(st.Name)} {st.RemainingSeconds:F1}s", UiDesignTokens.DamageDotViolet);
+        }
+
+        if (!p.IsAlive && Visible)
+        {
+            session.IsRealTimeMode = false;
+            NavigateRequested?.Invoke("Death");
         }
     }
 

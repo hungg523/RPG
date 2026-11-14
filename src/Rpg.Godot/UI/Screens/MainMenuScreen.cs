@@ -1,3 +1,4 @@
+using System.IO;
 using Godot;
 using Rpg.Godot.Adapters;
 using Rpg.Godot.UI.Common;
@@ -12,6 +13,7 @@ public partial class MainMenuScreen : UiScreenBase
 
     private PlayableWorldArena _worldBackdrop = null!;
     private VBoxContainer _slotsBox = null!;
+    private string _slotStatusText = "Select any archive slot to Save or Load (ARPGSAVE V1 CRC32 + GZip).";
 
     protected override void BuildScreenUi()
     {
@@ -53,7 +55,7 @@ public partial class MainMenuScreen : UiScreenBase
         AddChild(slotsPanel);
 
         _slotsBox = new VBoxContainer();
-        _slotsBox.AddThemeConstantOverride("separation", 10);
+        _slotsBox.AddThemeConstantOverride("separation", 6);
         slotsPanel.AddChild(_slotsBox);
     }
 
@@ -66,20 +68,85 @@ public partial class MainMenuScreen : UiScreenBase
         hdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
         _slotsBox.AddChild(hdr);
 
+        string saveDir = OS.GetUserDataDir();
         for (int i = 1; i <= 3; i++)
         {
-            var slotCard = new PanelContainer();
-            slotCard.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle(UiDesignTokens.SurfaceElevated, UiDesignTokens.BorderSubtle, 2, 8));
-            slotCard.AddChild(new Label
-            {
-                Text = $"Slot {i}: save_{i}.dat — {session.Player.Name} (Lv.{session.Progression.Level} {session.ActiveBuildArchetype})",
-                ClipText = true
-            });
-            _slotsBox.AddChild(slotCard);
+            int slotNum = i;
+            AddArchiveCard(
+                session,
+                title: $"Slot {slotNum}: save_{slotNum}.dat",
+                filePath: Path.Combine(saveDir, $"save_{slotNum}.dat"),
+                saveLabel: $"Save Slot {slotNum}",
+                loadLabel: $"Load Slot {slotNum}",
+                allowSave: true);
         }
-        var autoLbl = new Label { Text = "Autosave: save_auto.dat (Riftgate Safe-Point & 5 min interval)", AutowrapMode = TextServer.AutowrapMode.Word };
-        autoLbl.AddThemeColorOverride("font_color", UiDesignTokens.TextMuted);
-        _slotsBox.AddChild(autoLbl);
+
+        AddArchiveCard(
+            session,
+            title: "Autosave: save_auto.dat (Riftgate Safe-Point)",
+            filePath: Path.Combine(saveDir, "save_auto.dat"),
+            saveLabel: "Save Auto",
+            loadLabel: "Load Auto",
+            allowSave: true);
+
+        var statusLbl = new Label { Text = _slotStatusText, AutowrapMode = TextServer.AutowrapMode.Word };
+        statusLbl.AddThemeColorOverride("font_color", UiDesignTokens.TextMuted);
+        _slotsBox.AddChild(statusLbl);
+    }
+
+    private void AddArchiveCard(
+        GameSessionController session,
+        string title,
+        string filePath,
+        string saveLabel,
+        string loadLabel,
+        bool allowSave)
+    {
+        bool exists = File.Exists(filePath);
+        string stateTag = exists ? "Saved" : $"{session.Player.Name} Lv.{session.Progression.Level}";
+
+        var slotCard = new PanelContainer();
+        slotCard.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle(UiDesignTokens.SurfaceElevated, UiDesignTokens.BorderSubtle, 2, 5));
+
+        var stack = new VBoxContainer();
+        stack.AddThemeConstantOverride("separation", 3);
+        slotCard.AddChild(stack);
+
+        stack.AddChild(new Label { Text = $"{title} — {stateTag}", ClipText = true });
+
+        var actions = new HBoxContainer();
+        actions.AddThemeConstantOverride("separation", 6);
+        stack.AddChild(actions);
+
+        if (allowSave)
+        {
+            var saveBtn = new Button { Text = saveLabel, CustomMinimumSize = new Vector2(154, 28), ClipText = true, FocusMode = FocusModeEnum.None };
+            UiDesignTokens.ApplyBeveledButtonTheme(saveBtn, UiDesignTokens.BeneficialTeal, padX: 4, padY: 2);
+            saveBtn.Pressed += () =>
+            {
+                var res = session.SaveSlot(filePath);
+                _slotStatusText = res.Success ? $"Saved {Path.GetFileName(filePath)} cleanly." : $"Save blocked: {res.ErrorMessage}";
+                OnSessionBound(session);
+            };
+            actions.AddChild(saveBtn);
+        }
+
+        var loadBtn = new Button { Text = loadLabel, CustomMinimumSize = new Vector2(154, 28), ClipText = true, FocusMode = FocusModeEnum.None };
+        UiDesignTokens.ApplyBeveledButtonTheme(loadBtn, exists ? UiDesignTokens.BorderGold : UiDesignTokens.BorderSubtle, padX: 4, padY: 2);
+        loadBtn.Pressed += () =>
+        {
+            var res = session.LoadSlot(filePath);
+            _slotStatusText = res.Success ? $"Loaded {Path.GetFileName(filePath)} cleanly." : $"Load {Path.GetFileName(filePath)}: {res.ErrorMessage}";
+            OnSessionBound(session);
+        };
+        actions.AddChild(loadBtn);
+
+        var enterBtn = new Button { Text = "Enter Arena", CustomMinimumSize = new Vector2(154, 28), ClipText = true, FocusMode = FocusModeEnum.None };
+        UiDesignTokens.ApplyBeveledButtonTheme(enterBtn, UiDesignTokens.TextAccentGold, UiDesignTokens.SurfaceHeader, padX: 4, padY: 2);
+        enterBtn.Pressed += () => NavigateRequested?.Invoke("HUD");
+        actions.AddChild(enterBtn);
+
+        _slotsBox.AddChild(slotCard);
     }
 
     private Button MakeNavBtn(string label, string screenTarget, bool primary)

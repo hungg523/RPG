@@ -379,6 +379,13 @@ public sealed class SaveAndPipelineTests
 
             Loc.SetLocale("en");
             Assert.Equal("Fireball", Loc.Key("loc.skill.skl001.name"));
+
+            // 5. Lethal damage -> IsAlive == false -> RespawnAtCheckpoint restores full health
+            session.Player.ApplyDamage(session.Player.MaxHealth + session.Player.MaxEnergyShield + 500f);
+            Assert.False(session.Player.IsAlive);
+            session.RespawnAtCheckpoint();
+            Assert.True(session.Player.IsAlive);
+            Assert.Equal(session.Player.MaxHealth, session.Player.Health);
         }
         finally
         {

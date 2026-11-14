@@ -1,6 +1,6 @@
 {
   "ScreenId": "CharacterSheet",
-  "ScreenTitle": "@Control@424",
+  "ScreenTitle": "@Control@476",
   "ScenePath": "",
   "ReferenceWidth": 1920,
   "ReferenceHeight": 1080,
@@ -8,8 +8,8 @@
   "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
   "Panels": [
     {
-      "Name": "@Control@424",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424",
+      "Name": "@Control@476",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476",
       "ControlType": "CharacterSheetScreen",
       "Rect": {
         "X": 0,
@@ -22,7 +22,7 @@
     },
     {
       "Name": "WorldBackdrop",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/WorldBackdrop",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/WorldBackdrop",
       "ControlType": "PlayableWorldArena",
       "Rect": {
         "X": 0,
@@ -35,7 +35,7 @@
     },
     {
       "Name": "LeftDockScrim",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/LeftDockScrim",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/LeftDockScrim",
       "ControlType": "ColorRect",
       "Rect": {
         "X": 0,
@@ -48,7 +48,7 @@
     },
     {
       "Name": "RightDockScrim",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/RightDockScrim",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/RightDockScrim",
       "ControlType": "ColorRect",
       "Rect": {
         "X": 1236,
@@ -60,8 +60,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@433",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/@Button@433",
+      "Name": "@Button@485",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/@Button@485",
       "ControlType": "Button",
       "Rect": {
         "X": 36,
@@ -74,7 +74,7 @@
     },
     {
       "Name": "AttributeAllocator",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/AttributeAllocator",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/AttributeAllocator",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 36,
@@ -86,8 +86,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@434",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/AttributeAllocator/@VBoxContainer@434",
+      "Name": "@VBoxContainer@486",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/AttributeAllocator/@VBoxContainer@486",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 46,
@@ -99,8 +99,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@1053",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/AttributeAllocator/@VBoxContainer@434/@PanelContainer@1053",
+      "Name": "@PanelContainer@1131",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/AttributeAllocator/@VBoxContainer@486/@PanelContainer@1131",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 46,
@@ -112,8 +112,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1054",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/AttributeAllocator/@VBoxContainer@434/@Label@1054",
+      "Name": "@Label@1132",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/AttributeAllocator/@VBoxContainer@486/@Label@1132",
       "ControlType": "Label",
       "Rect": {
         "X": 46,
@@ -125,8 +125,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@1058",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/AttributeAllocator/@VBoxContainer@434/@HBoxContainer@1058",
+      "Name": "@HBoxContainer@1136",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/AttributeAllocator/@VBoxContainer@486/@HBoxContainer@1136",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 46,
@@ -138,8 +138,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@1062",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/AttributeAllocator/@VBoxContainer@434/@HBoxContainer@1062",
+      "Name": "@HBoxContainer@1140",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/AttributeAllocator/@VBoxContainer@486/@HBoxContainer@1140",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 46,
@@ -151,8 +151,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@1066",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/AttributeAllocator/@VBoxContainer@434/@HBoxContainer@1066",
+      "Name": "@HBoxContainer@1144",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/AttributeAllocator/@VBoxContainer@486/@HBoxContainer@1144",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 46,
@@ -165,7 +165,7 @@
     },
     {
       "Name": "OffenseStatsPanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/OffenseStatsPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/OffenseStatsPanel",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 36,
@@ -177,8 +177,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@435",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/OffenseStatsPanel/@VBoxContainer@435",
+      "Name": "@VBoxContainer@487",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/OffenseStatsPanel/@VBoxContainer@487",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 46,
@@ -190,8 +190,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@1068",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/OffenseStatsPanel/@VBoxContainer@435/@PanelContainer@1068",
+      "Name": "@PanelContainer@1146",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/OffenseStatsPanel/@VBoxContainer@487/@PanelContainer@1146",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 46,
@@ -203,8 +203,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1069",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/OffenseStatsPanel/@VBoxContainer@435/@Label@1069",
+      "Name": "@Label@1147",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/OffenseStatsPanel/@VBoxContainer@487/@Label@1147",
       "ControlType": "Label",
       "Rect": {
         "X": 46,
@@ -216,8 +216,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1070",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/OffenseStatsPanel/@VBoxContainer@435/@Label@1070",
+      "Name": "@Label@1148",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/OffenseStatsPanel/@VBoxContainer@487/@Label@1148",
       "ControlType": "Label",
       "Rect": {
         "X": 46,
@@ -229,8 +229,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1071",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/OffenseStatsPanel/@VBoxContainer@435/@Label@1071",
+      "Name": "@Label@1149",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/OffenseStatsPanel/@VBoxContainer@487/@Label@1149",
       "ControlType": "Label",
       "Rect": {
         "X": 46,
@@ -242,8 +242,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1072",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/OffenseStatsPanel/@VBoxContainer@435/@Label@1072",
+      "Name": "@Label@1150",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/OffenseStatsPanel/@VBoxContainer@487/@Label@1150",
       "ControlType": "Label",
       "Rect": {
         "X": 46,
@@ -255,8 +255,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1073",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/OffenseStatsPanel/@VBoxContainer@435/@Label@1073",
+      "Name": "@Label@1151",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/OffenseStatsPanel/@VBoxContainer@487/@Label@1151",
       "ControlType": "Label",
       "Rect": {
         "X": 46,
@@ -268,8 +268,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@1075",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/OffenseStatsPanel/@VBoxContainer@435/@PanelContainer@1075",
+      "Name": "@PanelContainer@1153",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/OffenseStatsPanel/@VBoxContainer@487/@PanelContainer@1153",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 46,
@@ -281,8 +281,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@1078",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/OffenseStatsPanel/@VBoxContainer@435/@HBoxContainer@1078",
+      "Name": "@HBoxContainer@1156",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/OffenseStatsPanel/@VBoxContainer@487/@HBoxContainer@1156",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 46,
@@ -294,8 +294,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@1081",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/OffenseStatsPanel/@VBoxContainer@435/@HBoxContainer@1081",
+      "Name": "@HBoxContainer@1159",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/OffenseStatsPanel/@VBoxContainer@487/@HBoxContainer@1159",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 46,
@@ -307,8 +307,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@1084",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/OffenseStatsPanel/@VBoxContainer@435/@HBoxContainer@1084",
+      "Name": "@HBoxContainer@1162",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/OffenseStatsPanel/@VBoxContainer@487/@HBoxContainer@1162",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 46,
@@ -320,8 +320,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@1087",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/OffenseStatsPanel/@VBoxContainer@435/@HBoxContainer@1087",
+      "Name": "@HBoxContainer@1165",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/OffenseStatsPanel/@VBoxContainer@487/@HBoxContainer@1165",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 46,
@@ -333,8 +333,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@1090",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/OffenseStatsPanel/@VBoxContainer@435/@HBoxContainer@1090",
+      "Name": "@HBoxContainer@1168",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/OffenseStatsPanel/@VBoxContainer@487/@HBoxContainer@1168",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 46,
@@ -346,8 +346,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@1093",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/OffenseStatsPanel/@VBoxContainer@435/@HBoxContainer@1093",
+      "Name": "@HBoxContainer@1171",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/OffenseStatsPanel/@VBoxContainer@487/@HBoxContainer@1171",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 46,
@@ -360,7 +360,7 @@
     },
     {
       "Name": "DefenseStatsPanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/DefenseStatsPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/DefenseStatsPanel",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1248,
@@ -372,8 +372,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@436",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/DefenseStatsPanel/@VBoxContainer@436",
+      "Name": "@VBoxContainer@488",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/DefenseStatsPanel/@VBoxContainer@488",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 1258,
@@ -385,8 +385,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@1095",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/DefenseStatsPanel/@VBoxContainer@436/@PanelContainer@1095",
+      "Name": "@PanelContainer@1173",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/DefenseStatsPanel/@VBoxContainer@488/@PanelContainer@1173",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1258,
@@ -398,8 +398,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1096",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/DefenseStatsPanel/@VBoxContainer@436/@Label@1096",
+      "Name": "@Label@1174",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/DefenseStatsPanel/@VBoxContainer@488/@Label@1174",
       "ControlType": "Label",
       "Rect": {
         "X": 1258,
@@ -411,8 +411,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1097",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/DefenseStatsPanel/@VBoxContainer@436/@Label@1097",
+      "Name": "@Label@1175",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/DefenseStatsPanel/@VBoxContainer@488/@Label@1175",
       "ControlType": "Label",
       "Rect": {
         "X": 1258,
@@ -424,8 +424,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1098",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/DefenseStatsPanel/@VBoxContainer@436/@Label@1098",
+      "Name": "@Label@1176",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/DefenseStatsPanel/@VBoxContainer@488/@Label@1176",
       "ControlType": "Label",
       "Rect": {
         "X": 1258,
@@ -437,8 +437,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1099",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/DefenseStatsPanel/@VBoxContainer@436/@Label@1099",
+      "Name": "@Label@1177",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/DefenseStatsPanel/@VBoxContainer@488/@Label@1177",
       "ControlType": "Label",
       "Rect": {
         "X": 1258,
@@ -450,8 +450,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@1101",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/DefenseStatsPanel/@VBoxContainer@436/@PanelContainer@1101",
+      "Name": "@PanelContainer@1179",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/DefenseStatsPanel/@VBoxContainer@488/@PanelContainer@1179",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1258,
@@ -463,8 +463,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@1105",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/DefenseStatsPanel/@VBoxContainer@436/@HBoxContainer@1105",
+      "Name": "@HBoxContainer@1183",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/DefenseStatsPanel/@VBoxContainer@488/@HBoxContainer@1183",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 1258,
@@ -476,8 +476,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@1109",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/DefenseStatsPanel/@VBoxContainer@436/@HBoxContainer@1109",
+      "Name": "@HBoxContainer@1187",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/DefenseStatsPanel/@VBoxContainer@488/@HBoxContainer@1187",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 1258,
@@ -489,8 +489,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@1113",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/DefenseStatsPanel/@VBoxContainer@436/@HBoxContainer@1113",
+      "Name": "@HBoxContainer@1191",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/DefenseStatsPanel/@VBoxContainer@488/@HBoxContainer@1191",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 1258,
@@ -502,8 +502,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@1117",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/DefenseStatsPanel/@VBoxContainer@436/@HBoxContainer@1117",
+      "Name": "@HBoxContainer@1195",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/DefenseStatsPanel/@VBoxContainer@488/@HBoxContainer@1195",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 1258,
@@ -515,8 +515,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@1121",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/DefenseStatsPanel/@VBoxContainer@436/@HBoxContainer@1121",
+      "Name": "@HBoxContainer@1199",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/DefenseStatsPanel/@VBoxContainer@488/@HBoxContainer@1199",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 1258,
@@ -528,8 +528,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@1125",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/DefenseStatsPanel/@VBoxContainer@436/@HBoxContainer@1125",
+      "Name": "@HBoxContainer@1203",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/DefenseStatsPanel/@VBoxContainer@488/@HBoxContainer@1203",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 1258,
@@ -541,8 +541,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@1127",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/DefenseStatsPanel/@VBoxContainer@436/@PanelContainer@1127",
+      "Name": "@PanelContainer@1205",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/DefenseStatsPanel/@VBoxContainer@488/@PanelContainer@1205",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1258,
@@ -554,8 +554,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1128",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/DefenseStatsPanel/@VBoxContainer@436/@Label@1128",
+      "Name": "@Label@1206",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/DefenseStatsPanel/@VBoxContainer@488/@Label@1206",
       "ControlType": "Label",
       "Rect": {
         "X": 1258,
@@ -567,8 +567,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1129",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@424/DefenseStatsPanel/@VBoxContainer@436/@Label@1129",
+      "Name": "@Label@1207",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@476/DefenseStatsPanel/@VBoxContainer@488/@Label@1207",
       "ControlType": "Label",
       "Rect": {
         "X": 1258,

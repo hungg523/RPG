@@ -203,8 +203,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@909",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@Label@909",
+      "Name": "@Label@961",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@Label@961",
       "ControlType": "Label",
       "Rect": {
         "X": 1334,
@@ -216,51 +216,64 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@911",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@911",
+      "Name": "@PanelContainer@968",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@968",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1334,
-        "Y": 286,
+        "Y": 282,
         "Width": 512,
-        "Height": 38
+        "Height": 63
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@913",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@913",
+      "Name": "@PanelContainer@975",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@975",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1334,
-        "Y": 334,
+        "Y": 351,
         "Width": 512,
-        "Height": 38
+        "Height": 63
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@915",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@915",
+      "Name": "@PanelContainer@982",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@982",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1334,
-        "Y": 382,
+        "Y": 420,
         "Width": 512,
-        "Height": 38
+        "Height": 63
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@Label@916",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@Label@916",
+      "Name": "@PanelContainer@989",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@989",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1334,
+        "Y": 489,
+        "Width": 512,
+        "Height": 63
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@990",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@Label@990",
       "ControlType": "Label",
       "Rect": {
         "X": 1334,
-        "Y": 430,
+        "Y": 558,
         "Width": 512,
         "Height": 22
       },

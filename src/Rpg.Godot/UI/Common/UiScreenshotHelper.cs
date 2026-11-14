@@ -201,7 +201,7 @@ public partial class UiScreenshotHelper : CanvasLayer
             img.Resize(1920, 1080, Image.Interpolation.Lanczos);
         }
         string pngPath = Path.Combine(outFolder, fileName);
-        img.SavePng(pngPath);
+        SavePngSafe(img, pngPath);
 
         if (capturePanelCrops && GetParent() is Control parentControl)
         {
@@ -219,7 +219,7 @@ public partial class UiScreenshotHelper : CanvasLayer
 
             foreach (var child in parentControl.GetChildren().OfType<Control>())
             {
-                if (!child.Visible || child == _gridOverlay) continue;
+                if (!child.Visible || child == _gridOverlay || child.Name.ToString().StartsWith('@')) continue;
                 var rect = child.GetGlobalRect();
                 int rx = Math.Clamp((int)rect.Position.X, 0, Math.Max(0, img.GetWidth() - 2));
                 int ry = Math.Clamp((int)rect.Position.Y, 0, Math.Max(0, img.GetHeight() - 2));
@@ -228,7 +228,7 @@ public partial class UiScreenshotHelper : CanvasLayer
                 if (rw < 8 || rh < 8) continue;
 
                 var crop = img.GetRegion(new Rect2I(rx, ry, rw, rh));
-                crop.SavePng(Path.Combine(cropsDir, $"{_screenId}_{child.Name}_{suffix}.png"));
+                SavePngSafe(crop, Path.Combine(cropsDir, $"{_screenId}_{child.Name}_{suffix}.png"));
             }
         }
 
@@ -245,6 +245,20 @@ public partial class UiScreenshotHelper : CanvasLayer
             _toastLabel.Visible = prevToast;
         }
         return pngPath;
+    }
+
+    private static void SavePngSafe(Image img, string path)
+    {
+        byte[] bytes = img.SavePngToBuffer();
+        try
+        {
+            File.WriteAllBytes(path, bytes);
+        }
+        catch (IOException)
+        {
+            System.Threading.Thread.Sleep(25);
+            File.WriteAllBytes(path, bytes);
+        }
     }
 
     public static UiScreenLayoutManifest ExtractLiveLayoutManifest(Control root, string screenId, float uiScalePercent)

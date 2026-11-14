@@ -24,6 +24,7 @@ public partial class PlayableWorldArena : Control
     private float _elapsedAnim;
 
     public bool IsStandaloneMode { get; set; } = true;
+    public event Action? WorldStateChanged;
 
     public void BindSession(GameSessionController session)
     {
@@ -97,6 +98,7 @@ public partial class PlayableWorldArena : Control
                 }
             }
             QueueRedraw();
+            WorldStateChanged?.Invoke();
         }
         else if (mb.ButtonIndex == MouseButton.Right)
         {
@@ -106,6 +108,7 @@ public partial class PlayableWorldArena : Control
                 _session.StepSimulationTicks(12);
             }
             QueueRedraw();
+            WorldStateChanged?.Invoke();
         }
     }
 

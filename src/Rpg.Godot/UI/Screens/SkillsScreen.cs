@@ -72,6 +72,7 @@ public partial class SkillsScreen : UiScreenBase
 
         // 1. Left Column: Mastery Thermometer + Slot Picker + Active Skills
         foreach (var c in _skillRoster.GetChildren()) c.QueueFree();
+        _skillRoster.AddThemeConstantOverride("separation", 5);
         int masteryRank = Math.Clamp(session.PassiveTree.AllocatedNodeIds.Count * 4 + session.Progression.Level, 1, 50);
         var mastHdr = new Label { Text = $"MASTERY THERMOMETER · RANK {masteryRank} / 50" };
         mastHdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
@@ -85,16 +86,21 @@ public partial class SkillsScreen : UiScreenBase
         slotHdr.AddThemeColorOverride("font_color", UiDesignTokens.TextMuted);
         _skillRoster.AddChild(slotHdr);
 
-        var slotBtns = new HBoxContainer();
-        slotBtns.AddThemeConstantOverride("separation", 6);
-        _skillRoster.AddChild(slotBtns);
-        for (int s = 1; s <= 4; s++)
+        var slotGrid = new GridContainer { Columns = 4 };
+        slotGrid.AddThemeConstantOverride("h_separation", 6);
+        slotGrid.AddThemeConstantOverride("v_separation", 4);
+        _skillRoster.AddChild(slotGrid);
+        for (int s = 1; s <= RuntimeConfig.MaxSkillBarSlots; s++)
         {
             int slotNum = s;
-            var sb = new Button { Text = $"Slot {slotNum}", CustomMinimumSize = new Vector2(98, 34), FocusMode = FocusModeEnum.None };
-            UiDesignTokens.ApplyBeveledButtonTheme(sb, slotNum == _selectedSlot ? UiDesignTokens.TextAccentGold : UiDesignTokens.BorderSubtle);
+            bool bound = session.SkillBar.ContainsKey(slotNum);
+            var sb = new Button { Text = $"Slot {slotNum}", CustomMinimumSize = new Vector2(98, 30), ClipText = true, FocusMode = FocusModeEnum.None };
+            Color sCol = slotNum == _selectedSlot
+                ? UiDesignTokens.TextAccentGold
+                : bound ? UiDesignTokens.BorderGold : UiDesignTokens.BorderSubtle;
+            UiDesignTokens.ApplyBeveledButtonTheme(sb, sCol, slotNum == _selectedSlot ? UiDesignTokens.SurfaceHeader : null, padX: 3, padY: 2);
             sb.Pressed += () => { _selectedSlot = slotNum; OnSessionBound(session); };
-            slotBtns.AddChild(sb);
+            slotGrid.AddChild(sb);
         }
 
         var rosterTitle = new Label { Text = "ACTIVE SKILLS ROSTER (SKL001–SKL010)" };
@@ -110,7 +116,7 @@ public partial class SkillsScreen : UiScreenBase
                 Text = $"{sk.Id}: {Loc.Key(sk.Name)} [{sk.DamageType}]",
                 Alignment = HorizontalAlignment.Left,
                 ClipText = true,
-                CustomMinimumSize = new Vector2(420, 42),
+                CustomMinimumSize = new Vector2(420, 36),
                 FocusMode = FocusModeEnum.None
             };
             UiDesignTokens.ApplyBeveledButtonTheme(btn, selected ? UiDesignTokens.TextAccentGold : dtColor, selected ? UiDesignTokens.SurfaceHeader : UiDesignTokens.SurfaceCanvas, selected ? UiDesignTokens.TextAccentGold : UiDesignTokens.TextPrimary);
@@ -154,8 +160,11 @@ public partial class SkillsScreen : UiScreenBase
                 string supId = activeSups[idx].Id;
                 sBtn.Pressed += () =>
                 {
-                    slotInfo.SupportIds.Remove(supId);
-                    OnSessionBound(session);
+                    if (session.SkillBar.TryGetValue(_selectedSlot, out var current))
+                    {
+                        current.SupportIds.Remove(supId);
+                        OnSessionBound(session);
+                    }
                 };
             }
             sockRow.AddChild(sBtn);
@@ -196,9 +205,14 @@ public partial class SkillsScreen : UiScreenBase
             UiDesignTokens.ApplyBeveledButtonTheme(btn, col, padX: 5, padY: 2);
             btn.Pressed += () =>
             {
-                if (!slotInfo.SupportIds.Contains(sup.Id) && slotInfo.SupportIds.Count < RuntimeConfig.MaxSkillSockets)
+                if (!session.SkillBar.TryGetValue(_selectedSlot, out var current))
                 {
-                    slotInfo.SupportIds.Add(sup.Id);
+                    current = (activeSkill.Id, []);
+                    session.SkillBar[_selectedSlot] = current;
+                }
+                if (!current.SupportIds.Contains(sup.Id) && current.SupportIds.Count < RuntimeConfig.MaxSkillSockets)
+                {
+                    current.SupportIds.Add(sup.Id);
                     OnSessionBound(session);
                 }
             };
