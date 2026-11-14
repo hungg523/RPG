@@ -16,7 +16,7 @@ public partial class SettingsScreen : UiScreenBase
 
     protected override void BuildScreenUi()
     {
-        var bg = new ColorRect { Color = new Color(0.04f, 0.045f, 0.055f, 0.94f) };
+        var bg = new ColorRect { Color = UiDesignTokens.SurfaceCanvas };
         bg.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(bg);
 
@@ -25,14 +25,14 @@ public partial class SettingsScreen : UiScreenBase
         AddChild(body);
 
         var videoPanel = new PanelContainer { Name = "VideoAudioPanel", Position = new Vector2(220, 120), Size = new Vector2(720, 780) };
-        videoPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle(UiDesignTokens.SurfaceElevated, UiDesignTokens.BorderGold));
+        videoPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfaceElevated, UiDesignTokens.BorderGold, 14));
         body.AddChild(videoPanel);
 
         var vStack = new VBoxContainer();
         vStack.AddThemeConstantOverride("separation", 12);
         videoPanel.AddChild(vStack);
 
-        var hdr = new Label { Text = "DISPLAY, UI SCALING & SAVE CONTROLS" };
+        var hdr = new Label { Text = "DISPLAY, UI SCALING & ARCHIVE CONTROLS" };
         hdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
         vStack.AddChild(hdr);
 
@@ -54,7 +54,8 @@ public partial class SettingsScreen : UiScreenBase
         vStack.AddChild(quickScaleRow);
         foreach (float preset in new[] { 80f, 100f, 120f })
         {
-            var btn = new Button { Text = $"{preset:F0}%" };
+            var btn = new Button { Text = $"{preset:F0}%", CustomMinimumSize = new Vector2(84, 38), FocusMode = FocusModeEnum.None };
+            UiDesignTokens.ApplyBeveledButtonTheme(btn, UiDesignTokens.BorderGold);
             btn.Pressed += () => _scaleSlider.Value = preset;
             quickScaleRow.AddChild(btn);
         }
@@ -63,9 +64,10 @@ public partial class SettingsScreen : UiScreenBase
         vStack.AddChild(_statusLabel);
 
         var saveRow = new HBoxContainer();
-        saveRow.AddThemeConstantOverride("separation", 8);
+        saveRow.AddThemeConstantOverride("separation", 10);
         vStack.AddChild(saveRow);
-        var saveBtn = new Button { Text = "Quick Save (save_1.dat)" };
+        var saveBtn = new Button { Text = "Quick Save (save_1.dat)", CustomMinimumSize = new Vector2(220, 42), FocusMode = FocusModeEnum.None };
+        UiDesignTokens.ApplyBeveledButtonTheme(saveBtn, UiDesignTokens.BeneficialTeal);
         saveBtn.Pressed += () =>
         {
             if (Session == null) return;
@@ -75,7 +77,8 @@ public partial class SettingsScreen : UiScreenBase
         };
         saveRow.AddChild(saveBtn);
 
-        var loadBtn = new Button { Text = "Quick Load (save_1.dat)" };
+        var loadBtn = new Button { Text = "Quick Load (save_1.dat)", CustomMinimumSize = new Vector2(220, 42), FocusMode = FocusModeEnum.None };
+        UiDesignTokens.ApplyBeveledButtonTheme(loadBtn, UiDesignTokens.BorderGold);
         loadBtn.Pressed += () =>
         {
             if (Session == null) return;
@@ -87,13 +90,14 @@ public partial class SettingsScreen : UiScreenBase
         saveRow.AddChild(loadBtn);
 
         var keyPanel = new PanelContainer { Name = "KeybindTablePanel", Position = new Vector2(980, 120), Size = new Vector2(720, 780) };
-        keyPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle());
+        keyPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfacePanel, UiDesignTokens.BorderSubtle, 14));
         body.AddChild(keyPanel);
         _keybindBox = new VBoxContainer();
-        _keybindBox.AddThemeConstantOverride("separation", 6);
+        _keybindBox.AddThemeConstantOverride("separation", 8);
         keyPanel.AddChild(_keybindBox);
 
-        var closeBtn = new Button { Text = "Close [ESC]", Position = new Vector2(48, 44), Size = new Vector2(140, 40) };
+        var closeBtn = new Button { Text = "Close [ESC]", Position = new Vector2(48, 40), Size = new Vector2(148, 42), FocusMode = FocusModeEnum.None };
+        UiDesignTokens.ApplyBeveledButtonTheme(closeBtn, UiDesignTokens.BorderGold);
         closeBtn.Pressed += () => CloseRequested?.Invoke();
         AddChild(closeBtn);
     }
@@ -110,16 +114,16 @@ public partial class SettingsScreen : UiScreenBase
 
         string[] binds =
         [
-            "I               -> Inventory & Equipment",
-            "P               -> Passive Skill Tree",
-            "K               -> Skills & Support Composer",
-            "C               -> Character Sheet",
-            "M               -> World Map & Endgame Tiers",
-            "U               -> Achievements & Lore Codex",
+            "I               -> Paper-Doll Inventory & Stash",
+            "P               -> Devotion Constellation Passive Tree",
+            "K               -> Mastery & Linked Support Skills",
+            "C               -> Split Character Sheet & EHP Matrix",
+            "M               -> Riftgate World Map & Monolith Tiers",
+            "U               -> Tome of Deeds & Bestiary",
             "ESC             -> Close Top Modal / Settings",
-            "F11             -> Toggle 8/32/64px Alignment Grid & Rect Inspector",
-            "F12             -> Capture Full Screen PNG",
-            "Shift + F12     -> Capture Panel Crops + .layout.json Manifest",
+            "F11             -> Toggle 8/32/64px Grid & Rect Inspector",
+            "F12             -> Capture Full Screen 1080p PNG",
+            "Shift + F12     -> Capture Panel Crops + .layout.json",
             "Ctrl+Shift+F12  -> Batch Capture All 10 Screens"
         ];
         foreach (var line in binds)

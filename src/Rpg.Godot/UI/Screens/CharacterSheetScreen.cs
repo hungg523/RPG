@@ -2,6 +2,7 @@ using Godot;
 using Rpg.Core.Stats;
 using Rpg.Godot.Adapters;
 using Rpg.Godot.UI.Common;
+using Rpg.Godot.World;
 
 namespace Rpg.Godot.UI.Screens;
 
@@ -10,107 +11,172 @@ public partial class CharacterSheetScreen : UiScreenBase
     public override string ScreenId => "CharacterSheet";
     public event Action? CloseRequested;
 
+    private PlayableWorldArena _worldBackdrop = null!;
     private VBoxContainer _attrBox = null!;
     private VBoxContainer _offenseBox = null!;
     private VBoxContainer _defenseBox = null!;
 
     protected override void BuildScreenUi()
     {
-        var bg = new ColorRect { Color = new Color(0.04f, 0.045f, 0.055f, 0.94f) };
-        bg.SetAnchorsPreset(LayoutPreset.FullRect);
-        AddChild(bg);
+        // Split-Screen Dock: Center Corridor (`X=620..1240`) shows live Hero & Arena
+        _worldBackdrop = new PlayableWorldArena { Name = "WorldBackdrop", IsStandaloneMode = false, MouseFilter = MouseFilterEnum.Ignore };
+        _worldBackdrop.SetAnchorsPreset(LayoutPreset.FullRect);
+        AddChild(_worldBackdrop);
 
-        var body = new Control { Name = "Body" };
-        body.SetAnchorsPreset(LayoutPreset.FullRect);
-        AddChild(body);
+        var leftScrim = new ColorRect
+        {
+            Name = "LeftDockScrim",
+            Position = Vector2.Zero,
+            Size = new Vector2(628, 1080),
+            Color = new Color(0.035f, 0.028f, 0.024f, 0.80f),
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        AddChild(leftScrim);
 
-        var attrPanel = new PanelContainer { Name = "AttributeAllocator", Position = new Vector2(64, 104), Size = new Vector2(460, 440) };
-        attrPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle(UiDesignTokens.SurfaceElevated, UiDesignTokens.BorderGold));
-        body.AddChild(attrPanel);
+        var rightScrim = new ColorRect
+        {
+            Name = "RightDockScrim",
+            Position = new Vector2(1236, 0),
+            Size = new Vector2(684, 1080),
+            Color = new Color(0.035f, 0.028f, 0.024f, 0.80f),
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        AddChild(rightScrim);
+
+        // Top-Left Close Button
+        var closeBtn = new Button { Text = "Close [C / ESC]", Position = new Vector2(36, 28), Size = new Vector2(160, 42), FocusMode = FocusModeEnum.None };
+        UiDesignTokens.ApplyBeveledButtonTheme(closeBtn, UiDesignTokens.BorderGold);
+        closeBtn.Pressed += () => CloseRequested?.Invoke();
+        AddChild(closeBtn);
+
+        // Left Dock Top: Physique / Cunning / Spirit Allocator (`X=36..616, Y=84..380`)
+        var attrPanel = new PanelContainer { Name = "AttributeAllocator", Position = new Vector2(36, 84), Size = new Vector2(580, 296) };
+        attrPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfaceElevated, UiDesignTokens.BorderGold, 10));
+        AddChild(attrPanel);
         _attrBox = new VBoxContainer();
-        _attrBox.AddThemeConstantOverride("separation", 8);
+        _attrBox.AddThemeConstantOverride("separation", 6);
         attrPanel.AddChild(_attrBox);
 
-        var offensePanel = new PanelContainer { Name = "OffenseStatsPanel", Position = new Vector2(548, 104), Size = new Vector2(620, 860) };
-        offensePanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle());
-        body.AddChild(offensePanel);
+        // Left Dock Bottom: Tab I / II Offense, OA & 6-Channel Penetration (`X=36..616, Y=392..980`)
+        var offensePanel = new PanelContainer { Name = "OffenseStatsPanel", Position = new Vector2(36, 392), Size = new Vector2(580, 588) };
+        offensePanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfacePanel, UiDesignTokens.BorderSubtle, 10));
+        AddChild(offensePanel);
         _offenseBox = new VBoxContainer();
-        _offenseBox.AddThemeConstantOverride("separation", 6);
+        _offenseBox.AddThemeConstantOverride("separation", 5);
         offensePanel.AddChild(_offenseBox);
 
-        var defensePanel = new PanelContainer { Name = "DefenseStatsPanel", Position = new Vector2(1192, 104), Size = new Vector2(664, 860) };
-        defensePanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle());
-        body.AddChild(defensePanel);
+        // Right Dock: Tab III Defense, 6 Resistance Progress Bars [-50..+50] & Last Epoch EHP Matrix (`X=1248..1884, Y=84..980`)
+        var defensePanel = new PanelContainer { Name = "DefenseStatsPanel", Position = new Vector2(1248, 84), Size = new Vector2(636, 896) };
+        defensePanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfacePanel, UiDesignTokens.BorderGold, 10));
+        AddChild(defensePanel);
         _defenseBox = new VBoxContainer();
         _defenseBox.AddThemeConstantOverride("separation", 6);
         defensePanel.AddChild(_defenseBox);
-
-        var closeBtn = new Button { Text = "Close [C / ESC]", Position = new Vector2(64, 44), Size = new Vector2(160, 40) };
-        closeBtn.Pressed += () => CloseRequested?.Invoke();
-        AddChild(closeBtn);
     }
 
     protected override void OnSessionBound(GameSessionController session)
     {
+        _worldBackdrop.BindSession(session);
         var prog = session.Progression;
         var p = session.Player;
         var d = p.Derived;
 
+        // Left Top: Attributes
         foreach (var c in _attrBox.GetChildren()) c.QueueFree();
-        AddSectionHeader(_attrBox, $"CHARACTER ATTRIBUTES — Lv.{prog.Level}");
-        _attrBox.AddChild(new Label { Text = $"Unspent Attribute Points: {prog.UnspentAttributePoints}" });
-        _attrBox.AddChild(new Label { Text = $"Passive Budget: {session.PassiveTree.AllocatedNodeIds.Count} / {prog.TotalPassivePointsEarned}" });
-        _attrBox.AddChild(new Label { Text = $"Specialization Points: {prog.SpecializationPointsEarned}" });
+        AddSectionHeader(_attrBox, $"{p.Name.ToUpperInvariant()} — Lv.{prog.Level} {session.ActiveBuildArchetype}");
+        _attrBox.AddChild(new Label
+        {
+            Text = $"Points — Attr: {prog.UnspentAttributePoints} | Devotion: {session.PassiveTree.AllocatedNodeIds.Count}/{prog.TotalPassivePointsEarned} | Spec: {prog.SpecializationPointsEarned}",
+            ClipText = true
+        });
 
-        AddAttributeRow("Strength", d.Strength, () => { prog.TryAllocateAttribute("str", 1, p); OnSessionBound(session); }, prog.UnspentAttributePoints > 0);
-        AddAttributeRow("Dexterity", d.Dexterity, () => { prog.TryAllocateAttribute("dex", 1, p); OnSessionBound(session); }, prog.UnspentAttributePoints > 0);
-        AddAttributeRow("Intelligence", d.Intelligence, () => { prog.TryAllocateAttribute("int", 1, p); OnSessionBound(session); }, prog.UnspentAttributePoints > 0);
+        AddAttributeRow("Physique (STR)", d.Strength, "+HP / Block", UiDesignTokens.ResourceHealth, () => { prog.TryAllocateAttribute("str", 1, p); OnSessionBound(session); }, prog.UnspentAttributePoints > 0);
+        AddAttributeRow("Cunning (DEX)", d.Dexterity, "+OA / Evasion", UiDesignTokens.BeneficialTeal, () => { prog.TryAllocateAttribute("dex", 1, p); OnSessionBound(session); }, prog.UnspentAttributePoints > 0);
+        AddAttributeRow("Spirit (INT)", d.Intelligence, "+Mana / ES / Elem", UiDesignTokens.ResourceMana, () => { prog.TryAllocateAttribute("int", 1, p); OnSessionBound(session); }, prog.UnspentAttributePoints > 0);
 
+        // Left Bottom: Offense & Penetrations
         foreach (var c in _offenseBox.GetChildren()) c.QueueFree();
-        AddSectionHeader(_offenseBox, "OFFENSE TELEMETRY");
+        AddSectionHeader(_offenseBox, "TAB I / II — OFFENSE & COMBAT TELEMETRY");
         var slot1 = session.GetComposedSlotSkill(1);
-        _offenseBox.AddChild(new Label { Text = $"Primary Slot Skill: {slot1?.BaseSkill.Id ?? "None"} — Est. DPS: {slot1?.PreviewEstimatedDps ?? 0f:F1}" });
-        _offenseBox.AddChild(new Label { Text = $"Accuracy Rating: {d.Accuracy:F1}" });
-        _offenseBox.AddChild(new Label { Text = $"Critical Strike Chance: {d.CritChance:F2}%" });
-        _offenseBox.AddChild(new Label { Text = $"Critical Multiplier: x{d.CritMultiplier:F2}" });
-        _offenseBox.AddChild(new Label { Text = $"Attack Speed Multiplier: x{d.AttackSpeedMultiplier:F2}" });
-        _offenseBox.AddChild(new Label { Text = $"Spell Speed Multiplier: x{d.SpellSpeedMultiplier:F2}" });
-        _offenseBox.AddChild(new Label { Text = $"Cooldown Reduction: {d.CooldownReductionFraction * 100f:F1}%" });
-        _offenseBox.AddChild(new Label { Text = $"Resource Cost Multiplier: x{d.ResourceCostMultiplier:F2}" });
-        _offenseBox.AddChild(new Label { Text = $"Weapon Avg Base Damage: {session.Equipment.GetEquippedWeaponAverageDamage():F1}" });
+        var dpsHdr = new Label { Text = $"Primary Slot [1]: {slot1?.BaseSkill.Id ?? "None"}  —  {slot1?.PreviewEstimatedDps ?? 0f:F1} DPS", ClipText = true };
+        dpsHdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
+        _offenseBox.AddChild(dpsHdr);
+        _offenseBox.AddChild(new Label { Text = $"Offensive Ability (Acc): {d.Accuracy:F1}   |   Weapon Avg: {session.Equipment.GetEquippedWeaponAverageDamage():F1}", ClipText = true });
+        _offenseBox.AddChild(new Label { Text = $"Critical Chance: {d.CritChance:F2}%   |   Crit Multiplier: x{d.CritMultiplier:F2}", ClipText = true });
+        _offenseBox.AddChild(new Label { Text = $"Attack Speed: x{d.AttackSpeedMultiplier:F2}   |   Cast Speed: x{d.SpellSpeedMultiplier:F2}", ClipText = true });
+        _offenseBox.AddChild(new Label { Text = $"Cooldown Reduction: {d.CooldownReductionFraction * 100f:F1}%   |   Resource Cost Mult: x{d.ResourceCostMultiplier:F2}", ClipText = true });
 
-        AddSectionHeader(_offenseBox, "RESISTANCE PENETRATIONS");
+        AddSectionHeader(_offenseBox, "6-CHANNEL PENETRATIONS & AFFINITIES");
         foreach (DamageType dt in Enum.GetValues<DamageType>())
         {
             float pen = d.Penetrations.TryGetValue(dt, out var val) ? val : 0f;
-            _offenseBox.AddChild(new Label { Text = $"  {dt} Penetration: {pen:F1}%" });
+            var row = new HBoxContainer();
+            row.AddThemeConstantOverride("separation", 8);
+            var lbl = new Label { Text = $"{dt,-10} Pen: {pen:F1}%", CustomMinimumSize = new Vector2(240, 24), ClipText = true };
+            lbl.AddThemeColorOverride("font_color", UiDesignTokens.GetDamageTypeColor(dt));
+            row.AddChild(lbl);
+
+            var bar = new ProgressBar { MinValue = 0, MaxValue = 50, Value = Math.Clamp(pen, 0f, 50f), CustomMinimumSize = new Vector2(290, 18) };
+            UiDesignTokens.ApplyResourceBarStyle(bar, UiDesignTokens.GetDamageTypeColor(dt));
+            row.AddChild(bar);
+            _offenseBox.AddChild(row);
         }
 
+        // Right Dock: Defense & 6 Resistances + Equipped Gear Link
         foreach (var c in _defenseBox.GetChildren()) c.QueueFree();
-        AddSectionHeader(_defenseBox, "DEFENSE & EHP");
-        _defenseBox.AddChild(new Label { Text = $"Health: {p.Health:F0} / {d.MaxHealth:F0}" });
-        _defenseBox.AddChild(new Label { Text = $"Mana: {p.Mana:F0} / {d.MaxMana:F0}" });
-        _defenseBox.AddChild(new Label { Text = $"Energy Shield: {p.EnergyShield:F0} / {d.MaxEnergyShield:F0}" });
-        _defenseBox.AddChild(new Label { Text = $"Untyped EHP: {d.EffectiveHealthPool:F0}" });
-        _defenseBox.AddChild(new Label { Text = $"Evasion Rating: {d.Evasion:F1}" });
-        _defenseBox.AddChild(new Label { Text = $"Block Chance: {d.BlockChance * 100f:F1}% | Effectiveness: {d.BlockEffectiveness * 100f:F1}%" });
-        _defenseBox.AddChild(new Label { Text = $"Crit Avoidance: {d.CritAvoidance:F1}%" });
+        AddSectionHeader(_defenseBox, "TAB III — DEFENSE, WARD & LAST EPOCH EHP");
+        _defenseBox.AddChild(new Label { Text = $"Health: {p.Health:F0} / {d.MaxHealth:F0}   |   Energy Shield: {p.EnergyShield:F0} / {d.MaxEnergyShield:F0}", ClipText = true });
+        _defenseBox.AddChild(new Label { Text = $"Mana Pool: {p.Mana:F0} / {d.MaxMana:F0}   |   Untyped EHP: {d.EffectiveHealthPool:F0}", ClipText = true });
+        _defenseBox.AddChild(new Label { Text = $"Evasion: {d.Evasion:F1}   |   Block: {d.BlockChance * 100f:F1}% (Eff {d.BlockEffectiveness * 100f:F0}%)", ClipText = true });
+        _defenseBox.AddChild(new Label { Text = $"Crit Avoidance: {d.CritAvoidance:F1}%", ClipText = true });
 
-        AddSectionHeader(_defenseBox, "RESISTANCES (PLAYER CLAMP [-50%, +50%])");
+        AddSectionHeader(_defenseBox, "RESISTANCE MATRIX (CLAMP [-50% .. +50%])");
         foreach (DamageType dt in Enum.GetValues<DamageType>())
         {
             float res = d.Resistances.TryGetValue(dt, out var r) ? r : 0f;
             float eff = DerivedStats.ClampResistance(res, isPlayer: true);
             float ehp = d.GetEffectiveHealthAgainst(dt, CombatantKind.Player);
-            _defenseBox.AddChild(new Label { Text = $"  {dt,-10}: {eff,5:F1}%  (EHP vs {dt}: {ehp:F0})" });
+            Color dtCol = UiDesignTokens.GetDamageTypeColor(dt);
+
+            var row = new HBoxContainer();
+            row.AddThemeConstantOverride("separation", 8);
+            var nLbl = new Label { Text = $"{dt,-9} {eff,5:F1}%", CustomMinimumSize = new Vector2(180, 26), ClipText = true };
+            nLbl.AddThemeColorOverride("font_color", dtCol);
+            row.AddChild(nLbl);
+
+            var resBar = new ProgressBar { MinValue = -50, MaxValue = 50, Value = eff, CustomMinimumSize = new Vector2(210, 20) };
+            UiDesignTokens.ApplyResourceBarStyle(resBar, eff >= 0f ? dtCol : UiDesignTokens.TelegraphDanger);
+            row.AddChild(resBar);
+
+            var ehpLbl = new Label { Text = $"EHP: {ehp:F0}", CustomMinimumSize = new Vector2(170, 26), ClipText = true };
+            ehpLbl.AddThemeColorOverride("font_color", UiDesignTokens.TextMuted);
+            row.AddChild(ehpLbl);
+            _defenseBox.AddChild(row);
+        }
+
+        AddSectionHeader(_defenseBox, $"EQUIPPED LOADOUT SUMMARY ({session.Equipment.EquippedItems.Count}/10 SLOTS)");
+        foreach (var kv in session.Equipment.EquippedItems.Take(5))
+        {
+            var gLbl = new Label { Text = $"• {kv.Key}: {kv.Value.DisplayName} [{kv.Value.Rarity}]", ClipText = true };
+            gLbl.AddThemeColorOverride("font_color", UiDesignTokens.GetRarityColor(kv.Value.Rarity));
+            _defenseBox.AddChild(gLbl);
         }
     }
 
-    private void AddAttributeRow(string label, int val, Action onAlloc, bool enabled)
+    private void AddAttributeRow(string label, int val, string bonusHint, Color accent, Action onAlloc, bool enabled)
     {
         var row = new HBoxContainer();
-        row.AddChild(new Label { Text = $"{label}: {val}", CustomMinimumSize = new Vector2(260, 28) });
-        var btn = new Button { Text = "+1 Point", Disabled = !enabled };
+        row.AddThemeConstantOverride("separation", 8);
+        var nameLbl = new Label { Text = $"{label}: {val}", CustomMinimumSize = new Vector2(220, 32), ClipText = true };
+        nameLbl.AddThemeColorOverride("font_color", accent.Lightened(0.30f));
+        row.AddChild(nameLbl);
+
+        var hintLbl = new Label { Text = bonusHint, CustomMinimumSize = new Vector2(200, 32), ClipText = true };
+        hintLbl.AddThemeColorOverride("font_color", UiDesignTokens.TextMuted);
+        row.AddChild(hintLbl);
+
+        var btn = new Button { Text = "+1", CustomMinimumSize = new Vector2(90, 32), Disabled = !enabled, FocusMode = FocusModeEnum.None };
+        UiDesignTokens.ApplyBeveledButtonTheme(btn, accent);
         btn.Pressed += onAlloc;
         row.AddChild(btn);
         _attrBox.AddChild(row);
@@ -118,8 +184,11 @@ public partial class CharacterSheetScreen : UiScreenBase
 
     private static void AddSectionHeader(VBoxContainer parent, string text)
     {
-        var lbl = new Label { Text = text };
+        var hdr = new PanelContainer();
+        hdr.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle(UiDesignTokens.SurfaceHeader, UiDesignTokens.BorderSubtle, 2, 5));
+        var lbl = new Label { Text = text, ClipText = true };
         lbl.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
-        parent.AddChild(lbl);
+        hdr.AddChild(lbl);
+        parent.AddChild(hdr);
     }
 }

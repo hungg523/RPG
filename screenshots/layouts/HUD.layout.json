@@ -8,82 +8,95 @@
   "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
   "Panels": [
     {
-      "Name": "HealthManaCluster",
-      "Path": "/HUD/BottomBar/HealthManaCluster",
-      "ControlType": "PanelContainer",
-      "Rect": {
-        "X": 24,
-        "Y": 900,
-        "Width": 260,
-        "Height": 156
-      },
-      "Visible": true,
-      "RoleNote": "Health Orb / Mana Orb / ES"
-    },
-    {
-      "Name": "SkillBar",
-      "Path": "/HUD/BottomBar/SkillBar",
-      "ControlType": "PanelContainer",
-      "Rect": {
-        "X": 560,
-        "Y": 956,
-        "Width": 800,
-        "Height": 96
-      },
-      "Visible": true,
-      "RoleNote": "8-Slot Skill Bar \u002B XP Bar"
-    },
-    {
       "Name": "MinimapPanel",
-      "Path": "/HUD/TopLeft/MinimapPanel",
+      "Path": "/HUD/TopRight/MinimapPanel",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 24,
-        "Y": 24,
-        "Width": 220,
-        "Height": 220
+        "X": 1628,
+        "Y": 72,
+        "Width": 268,
+        "Height": 256
       },
       "Visible": true,
-      "RoleNote": "Zone Minimap \u002B Map Mods"
+      "RoleNote": "Octagonal Minimap \u002B Riftgate Switcher"
     },
     {
       "Name": "BossFrame",
       "Path": "/HUD/TopCenter/BossFrame",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 660,
-        "Y": 24,
-        "Width": 600,
-        "Height": 84
+        "X": 620,
+        "Y": 20,
+        "Width": 680,
+        "Height": 96
       },
       "Visible": true,
-      "RoleNote": "Boss HP, Phase \u0026 Immunity Banner"
+      "RoleNote": "Boss HP, Phase Pips, Ward \u0026 Resist Strip"
     },
     {
       "Name": "StatusTrack",
-      "Path": "/HUD/BottomLeft/StatusTrack",
+      "Path": "/HUD/BottomBar/StatusTrack",
       "ControlType": "HBoxContainer",
       "Rect": {
-        "X": 300,
-        "Y": 900,
-        "Width": 420,
+        "X": 508,
+        "Y": 864,
+        "Width": 904,
         "Height": 44
       },
       "Visible": true,
-      "RoleNote": "Active Buff/Debuff/DoT Icons"
+      "RoleNote": "Last Epoch Active Buff/Ailment Pill Track"
+    },
+    {
+      "Name": "HealthManaCluster",
+      "Path": "/HUD/BottomBar/HealthManaCluster",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 256,
+        "Y": 916,
+        "Width": 240,
+        "Height": 144
+      },
+      "Visible": true,
+      "RoleNote": "PoE Crimson Life \u002B Energy Shield Globe"
+    },
+    {
+      "Name": "SkillBar",
+      "Path": "/HUD/BottomBar/SkillBar",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 508,
+        "Y": 916,
+        "Width": 904,
+        "Height": 144
+      },
+      "Visible": true,
+      "RoleNote": "5-Flask Belt \u002B 8-Slot Skill Console \u002B 10-Segment XP"
+    },
+    {
+      "Name": "CombatControlRow",
+      "Path": "/HUD/BottomRight/CombatControlRow",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1424,
+        "Y": 916,
+        "Width": 472,
+        "Height": 64
+      },
+      "Visible": true,
+      "RoleNote": "PoE Cobalt Mana Globe \u002B Sim/Archetype Controls"
     },
     {
       "Name": "QuickMenuBar",
       "Path": "/HUD/BottomRight/QuickMenuBar",
       "ControlType": "HBoxContainer",
       "Rect": {
-        "X": 1460,
-        "Y": 988,
-        "Width": 436,
-        "Height": 56
+        "X": 1424,
+        "Y": 992,
+        "Width": 472,
+        "Height": 68
       },
       "Visible": true,
-      "RoleNote": "Nav Shortcuts [I P K C M U ESC]"
+      "RoleNote": "Brass Nav Strip [I P K C M U]"
     },
     {
       "Name": "ScreenshotToolbar",

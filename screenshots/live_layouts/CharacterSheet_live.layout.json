@@ -1,6 +1,6 @@
 {
   "ScreenId": "CharacterSheet",
-  "ScreenTitle": "@Control@351",
+  "ScreenTitle": "@Control@421",
   "ScenePath": "",
   "ReferenceWidth": 1920,
   "ReferenceHeight": 1080,
@@ -8,8 +8,8 @@
   "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
   "Panels": [
     {
-      "Name": "@Control@351",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351",
+      "Name": "@Control@421",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421",
       "ControlType": "CharacterSheetScreen",
       "Rect": {
         "X": 0,
@@ -21,9 +21,9 @@
       "RoleNote": ""
     },
     {
-      "Name": "@ColorRect@360",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351/@ColorRect@360",
-      "ControlType": "ColorRect",
+      "Name": "WorldBackdrop",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/WorldBackdrop",
+      "ControlType": "PlayableWorldArena",
       "Rect": {
         "X": 0,
         "Y": 0,
@@ -34,105 +34,547 @@
       "RoleNote": ""
     },
     {
-      "Name": "Body",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351/Body",
-      "ControlType": "Control",
+      "Name": "LeftDockScrim",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/LeftDockScrim",
+      "ControlType": "ColorRect",
       "Rect": {
         "X": 0,
         "Y": 0,
-        "Width": 0,
-        "Height": 0
+        "Width": 628,
+        "Height": 1080
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "RightDockScrim",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/RightDockScrim",
+      "ControlType": "ColorRect",
+      "Rect": {
+        "X": 1236,
+        "Y": 0,
+        "Width": 684,
+        "Height": 1080
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@430",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/@Button@430",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 36,
+        "Y": 28,
+        "Width": 160,
+        "Height": 42
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
       "Name": "AttributeAllocator",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351/Body/AttributeAllocator",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/AttributeAllocator",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 64,
-        "Y": 104,
-        "Width": 460,
-        "Height": 440
+        "X": 36,
+        "Y": 84,
+        "Width": 580,
+        "Height": 296
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@361",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351/Body/AttributeAllocator/@VBoxContainer@361",
+      "Name": "@VBoxContainer@431",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/AttributeAllocator/@VBoxContainer@431",
       "ControlType": "VBoxContainer",
       "Rect": {
-        "X": 76,
-        "Y": 116,
-        "Width": 436,
-        "Height": 416
+        "X": 46,
+        "Y": 94,
+        "Width": 560,
+        "Height": 276
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@PanelContainer@1036",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/AttributeAllocator/@VBoxContainer@431/@PanelContainer@1036",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 46,
+        "Y": 94,
+        "Width": 560,
+        "Height": 32
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@1037",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/AttributeAllocator/@VBoxContainer@431/@Label@1037",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 46,
+        "Y": 132,
+        "Width": 560,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@HBoxContainer@1041",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/AttributeAllocator/@VBoxContainer@431/@HBoxContainer@1041",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 46,
+        "Y": 160,
+        "Width": 560,
+        "Height": 32
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@HBoxContainer@1045",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/AttributeAllocator/@VBoxContainer@431/@HBoxContainer@1045",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 46,
+        "Y": 198,
+        "Width": 560,
+        "Height": 32
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@HBoxContainer@1049",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/AttributeAllocator/@VBoxContainer@431/@HBoxContainer@1049",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 46,
+        "Y": 236,
+        "Width": 560,
+        "Height": 32
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
       "Name": "OffenseStatsPanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351/Body/OffenseStatsPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/OffenseStatsPanel",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 548,
-        "Y": 104,
-        "Width": 620,
-        "Height": 860
+        "X": 36,
+        "Y": 392,
+        "Width": 580,
+        "Height": 588
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@362",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351/Body/OffenseStatsPanel/@VBoxContainer@362",
+      "Name": "@VBoxContainer@432",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/OffenseStatsPanel/@VBoxContainer@432",
       "ControlType": "VBoxContainer",
       "Rect": {
-        "X": 560,
-        "Y": 116,
-        "Width": 596,
-        "Height": 836
+        "X": 46,
+        "Y": 402,
+        "Width": 560,
+        "Height": 568
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@PanelContainer@1051",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/OffenseStatsPanel/@VBoxContainer@432/@PanelContainer@1051",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 46,
+        "Y": 402,
+        "Width": 560,
+        "Height": 32
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@1052",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/OffenseStatsPanel/@VBoxContainer@432/@Label@1052",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 46,
+        "Y": 439,
+        "Width": 560,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@1053",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/OffenseStatsPanel/@VBoxContainer@432/@Label@1053",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 46,
+        "Y": 466,
+        "Width": 560,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@1054",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/OffenseStatsPanel/@VBoxContainer@432/@Label@1054",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 46,
+        "Y": 493,
+        "Width": 560,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@1055",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/OffenseStatsPanel/@VBoxContainer@432/@Label@1055",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 46,
+        "Y": 520,
+        "Width": 560,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@1056",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/OffenseStatsPanel/@VBoxContainer@432/@Label@1056",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 46,
+        "Y": 547,
+        "Width": 560,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@PanelContainer@1058",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/OffenseStatsPanel/@VBoxContainer@432/@PanelContainer@1058",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 46,
+        "Y": 574,
+        "Width": 560,
+        "Height": 32
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@HBoxContainer@1061",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/OffenseStatsPanel/@VBoxContainer@432/@HBoxContainer@1061",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 46,
+        "Y": 611,
+        "Width": 560,
+        "Height": 24
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@HBoxContainer@1064",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/OffenseStatsPanel/@VBoxContainer@432/@HBoxContainer@1064",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 46,
+        "Y": 640,
+        "Width": 560,
+        "Height": 24
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@HBoxContainer@1067",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/OffenseStatsPanel/@VBoxContainer@432/@HBoxContainer@1067",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 46,
+        "Y": 669,
+        "Width": 560,
+        "Height": 24
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@HBoxContainer@1070",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/OffenseStatsPanel/@VBoxContainer@432/@HBoxContainer@1070",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 46,
+        "Y": 698,
+        "Width": 560,
+        "Height": 24
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@HBoxContainer@1073",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/OffenseStatsPanel/@VBoxContainer@432/@HBoxContainer@1073",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 46,
+        "Y": 727,
+        "Width": 560,
+        "Height": 24
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@HBoxContainer@1076",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/OffenseStatsPanel/@VBoxContainer@432/@HBoxContainer@1076",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 46,
+        "Y": 756,
+        "Width": 560,
+        "Height": 24
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
       "Name": "DefenseStatsPanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351/Body/DefenseStatsPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/DefenseStatsPanel",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 1192,
-        "Y": 104,
-        "Width": 664,
-        "Height": 860
+        "X": 1248,
+        "Y": 84,
+        "Width": 636,
+        "Height": 896
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@363",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351/Body/DefenseStatsPanel/@VBoxContainer@363",
+      "Name": "@VBoxContainer@433",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/DefenseStatsPanel/@VBoxContainer@433",
       "ControlType": "VBoxContainer",
       "Rect": {
-        "X": 1204,
-        "Y": 116,
-        "Width": 640,
-        "Height": 836
+        "X": 1258,
+        "Y": 94,
+        "Width": 616,
+        "Height": 876
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@Button@364",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351/@Button@364",
-      "ControlType": "Button",
+      "Name": "@PanelContainer@1078",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/DefenseStatsPanel/@VBoxContainer@433/@PanelContainer@1078",
+      "ControlType": "PanelContainer",
       "Rect": {
-        "X": 64,
-        "Y": 44,
-        "Width": 160,
-        "Height": 40
+        "X": 1258,
+        "Y": 94,
+        "Width": 616,
+        "Height": 32
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@1079",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/DefenseStatsPanel/@VBoxContainer@433/@Label@1079",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 1258,
+        "Y": 132,
+        "Width": 616,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@1080",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/DefenseStatsPanel/@VBoxContainer@433/@Label@1080",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 1258,
+        "Y": 160,
+        "Width": 616,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@1081",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/DefenseStatsPanel/@VBoxContainer@433/@Label@1081",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 1258,
+        "Y": 188,
+        "Width": 616,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@1082",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/DefenseStatsPanel/@VBoxContainer@433/@Label@1082",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 1258,
+        "Y": 216,
+        "Width": 616,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@PanelContainer@1084",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/DefenseStatsPanel/@VBoxContainer@433/@PanelContainer@1084",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1258,
+        "Y": 244,
+        "Width": 616,
+        "Height": 32
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@HBoxContainer@1088",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/DefenseStatsPanel/@VBoxContainer@433/@HBoxContainer@1088",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 1258,
+        "Y": 282,
+        "Width": 616,
+        "Height": 26
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@HBoxContainer@1092",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/DefenseStatsPanel/@VBoxContainer@433/@HBoxContainer@1092",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 1258,
+        "Y": 314,
+        "Width": 616,
+        "Height": 26
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@HBoxContainer@1096",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/DefenseStatsPanel/@VBoxContainer@433/@HBoxContainer@1096",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 1258,
+        "Y": 346,
+        "Width": 616,
+        "Height": 26
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@HBoxContainer@1100",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/DefenseStatsPanel/@VBoxContainer@433/@HBoxContainer@1100",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 1258,
+        "Y": 378,
+        "Width": 616,
+        "Height": 26
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@HBoxContainer@1104",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/DefenseStatsPanel/@VBoxContainer@433/@HBoxContainer@1104",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 1258,
+        "Y": 410,
+        "Width": 616,
+        "Height": 26
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@HBoxContainer@1108",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/DefenseStatsPanel/@VBoxContainer@433/@HBoxContainer@1108",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 1258,
+        "Y": 442,
+        "Width": 616,
+        "Height": 26
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@PanelContainer@1110",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/DefenseStatsPanel/@VBoxContainer@433/@PanelContainer@1110",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1258,
+        "Y": 474,
+        "Width": 616,
+        "Height": 32
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@1111",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/DefenseStatsPanel/@VBoxContainer@433/@Label@1111",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 1258,
+        "Y": 512,
+        "Width": 616,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@1112",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@421/DefenseStatsPanel/@VBoxContainer@433/@Label@1112",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 1258,
+        "Y": 540,
+        "Width": 616,
+        "Height": 22
       },
       "Visible": true,
       "RoleNote": ""

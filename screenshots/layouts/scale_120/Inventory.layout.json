@@ -8,56 +8,56 @@
   "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
   "Panels": [
     {
+      "Name": "TooltipPreviewPanel",
+      "Path": "/Inventory/Body/TooltipPreviewPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 816,
+        "Y": 100.8,
+        "Width": 504,
+        "Height": 768
+      },
+      "Visible": true,
+      "RoleNote": "PoE/Last Epoch Item Compare Tooltip"
+    },
+    {
       "Name": "EquipmentSlotsPanel",
       "Path": "/Inventory/Body/EquipmentSlotsPanel",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 96,
-        "Y": 144,
-        "Width": 744,
-        "Height": 984
+        "X": 1344,
+        "Y": 100.8,
+        "Width": 921.6,
+        "Height": 523.2
       },
       "Visible": true,
-      "RoleNote": "10 Canonical Paperdoll Slots \u002B 2H Lock"
+      "RoleNote": "Right-Docked Paper-Doll Silhouette (10 Slots)"
     },
     {
       "Name": "InventoryGridPanel",
       "Path": "/Inventory/Body/InventoryGridPanel",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 888,
-        "Y": 144,
-        "Width": 888,
-        "Height": 744
+        "X": 1344,
+        "Y": 638.4,
+        "Width": 921.6,
+        "Height": 384
       },
       "Visible": true,
-      "RoleNote": "12x8 Item Grid"
+      "RoleNote": "12x8 Caravan Stash \u0026 Bag Grid"
     },
     {
       "Name": "OverflowTray",
       "Path": "/Inventory/Body/OverflowTray",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 888,
-        "Y": 912,
-        "Width": 888,
-        "Height": 216
+        "X": 1344,
+        "Y": 1036.8,
+        "Width": 921.6,
+        "Height": 139.2
       },
       "Visible": true,
       "RoleNote": "Overflow Safeguard Tray (U4)"
-    },
-    {
-      "Name": "TooltipPreviewPanel",
-      "Path": "/Inventory/Body/TooltipPreviewPanel",
-      "ControlType": "PanelContainer",
-      "Rect": {
-        "X": 1800,
-        "Y": 144,
-        "Width": 456,
-        "Height": 672
-      },
-      "Visible": true,
-      "RoleNote": "Item Compare Tooltip (Alt\u002BHover)"
     },
     {
       "Name": "ScreenshotToolbar",

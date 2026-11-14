@@ -1,6 +1,7 @@
 using Godot;
 using Rpg.Godot.Adapters;
 using Rpg.Godot.UI.Common;
+using Rpg.Godot.World;
 
 namespace Rpg.Godot.UI.Screens;
 
@@ -9,20 +10,25 @@ public partial class DeathScreen : UiScreenBase
     public override string ScreenId => "Death";
     public event Action? RespawnRequested;
 
+    private PlayableWorldArena _worldBackdrop = null!;
     private Label _detailsLabel = null!;
 
     protected override void BuildScreenUi()
     {
-        var dim = new ColorRect { Color = new Color(0.03f, 0.01f, 0.01f, 0.88f) };
+        _worldBackdrop = new PlayableWorldArena { Name = "WorldBackdrop", IsStandaloneMode = false, MouseFilter = MouseFilterEnum.Ignore };
+        _worldBackdrop.SetAnchorsPreset(LayoutPreset.FullRect);
+        AddChild(_worldBackdrop);
+
+        var dim = new ColorRect { Color = new Color(0.055f, 0.014f, 0.014f, 0.80f), MouseFilter = MouseFilterEnum.Ignore };
         dim.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(dim);
 
         var modal = new PanelContainer { Name = "CenterModal", Position = new Vector2(610, 300), Size = new Vector2(700, 420) };
-        modal.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle(UiDesignTokens.SurfaceElevated, UiDesignTokens.TelegraphDanger, 8, 24));
+        modal.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfaceElevated, UiDesignTokens.BorderCrimson, 24));
         AddChild(modal);
 
         var stack = new VBoxContainer();
-        stack.AddThemeConstantOverride("separation", 16);
+        stack.AddThemeConstantOverride("separation", 18);
         modal.AddChild(stack);
 
         var title = new Label { Text = "YOU HAVE FALLEN IN THE ASHEN REACH", HorizontalAlignment = HorizontalAlignment.Center };
@@ -38,7 +44,8 @@ public partial class DeathScreen : UiScreenBase
         };
         stack.AddChild(_detailsLabel);
 
-        var respawnBtn = new Button { Text = "Respawn at Last Checkpoint", CustomMinimumSize = new Vector2(360, 52) };
+        var respawnBtn = new Button { Text = "Resurrect at Last Riftgate Checkpoint", CustomMinimumSize = new Vector2(400, 56), FocusMode = FocusModeEnum.None };
+        UiDesignTokens.ApplyBeveledButtonTheme(respawnBtn, UiDesignTokens.BorderGold, UiDesignTokens.SurfaceHeader, UiDesignTokens.TextAccentGold);
         respawnBtn.Pressed += () =>
         {
             Session?.RespawnAtCheckpoint();
@@ -49,9 +56,10 @@ public partial class DeathScreen : UiScreenBase
 
     protected override void OnSessionBound(GameSessionController session)
     {
+        _worldBackdrop.BindSession(session);
         _detailsLabel.Text =
-            $"Fallen Character: {session.Player.Name} (Lv.{session.Progression.Level})\n" +
-            $"Zone: {session.WorldMap.CurrentArea?.Id ?? "AR01"} (Lv.{session.WorldMap.EffectiveMonsterLevel})\n" +
-            "Respawning restores HP/Mana/ES cleanly and resets active Boss encounters per contract.";
+            $"Fallen Ashwalker: {session.Player.Name} (Lv.{session.Progression.Level} {session.ActiveBuildArchetype})\n" +
+            $"Sector: {session.WorldMap.CurrentArea?.Id ?? "AR01"} (Monster Lv.{session.WorldMap.EffectiveMonsterLevel})\n" +
+            "Riftgate resurrection restores full Life, Mana & Energy Shield and resets active Guardian encounters per contract.";
     }
 }

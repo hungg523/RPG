@@ -13,38 +13,38 @@
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 48,
-        "Y": 104,
+        "Y": 96,
         "Width": 640,
-        "Height": 860
+        "Height": 900
       },
       "Visible": true,
-      "RoleNote": "ACT01-03 Route (AR01 -\u003E AR02 -\u003E AR03)"
+      "RoleNote": "Riftgate \u0026 Monolith Constellation Route (AR04-\u003EAR01-\u003EAR02-\u003EAR03)"
     },
     {
       "Name": "EndgameTierPanel",
       "Path": "/Map/Body/EndgameTierPanel",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 712,
-        "Y": 104,
-        "Width": 560,
-        "Height": 420
+        "X": 708,
+        "Y": 96,
+        "Width": 568,
+        "Height": 436
       },
       "Visible": true,
-      "RoleNote": "T1-T4 Tier Selector \u0026 Reward Scaling"
+      "RoleNote": "PoE Map Device / Last Epoch Corruption Tier Dial"
     },
     {
       "Name": "MapModifiersPanel",
       "Path": "/Map/Body/MapModifiersPanel",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 712,
-        "Y": 544,
-        "Width": 560,
-        "Height": 420
+        "X": 708,
+        "Y": 548,
+        "Width": 568,
+        "Height": 448
       },
       "Visible": true,
-      "RoleNote": "Active Map Modifiers (Cap 5) \u002B Enter Button"
+      "RoleNote": "Inscribed Map Affixes (Cap 5)"
     },
     {
       "Name": "CodexLorePanel",
@@ -52,12 +52,12 @@
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1296,
-        "Y": 104,
+        "Y": 96,
         "Width": 576,
-        "Height": 860
+        "Height": 900
       },
       "Visible": true,
-      "RoleNote": "Unlocked Area \u0026 Boss Lore Entries"
+      "RoleNote": "Inquisitor\u0027s Chronicle \u0026 Boss Lore"
     },
     {
       "Name": "ScreenshotToolbar",

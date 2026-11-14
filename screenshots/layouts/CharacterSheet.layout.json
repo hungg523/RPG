@@ -12,39 +12,39 @@
       "Path": "/CharacterSheet/Body/AttributeAllocator",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 64,
-        "Y": 104,
-        "Width": 460,
-        "Height": 440
+        "X": 36,
+        "Y": 84,
+        "Width": 580,
+        "Height": 296
       },
       "Visible": true,
-      "RoleNote": "STR / DEX / INT [\u002B1] Allocators"
+      "RoleNote": "Physique / Cunning / Spirit Left Dock"
     },
     {
       "Name": "OffenseStatsPanel",
       "Path": "/CharacterSheet/Body/OffenseStatsPanel",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 548,
-        "Y": 104,
-        "Width": 620,
-        "Height": 860
+        "X": 36,
+        "Y": 392,
+        "Width": 580,
+        "Height": 588
       },
       "Visible": true,
-      "RoleNote": "DPS, Accuracy, Crit, Attack/Spell Speed, Pen"
+      "RoleNote": "Tab I/II Offense, OA \u0026 6-Channel Penetration"
     },
     {
       "Name": "DefenseStatsPanel",
       "Path": "/CharacterSheet/Body/DefenseStatsPanel",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 1192,
-        "Y": 104,
-        "Width": 664,
-        "Height": 860
+        "X": 1248,
+        "Y": 84,
+        "Width": 636,
+        "Height": 896
       },
       "Visible": true,
-      "RoleNote": "HP, Mana, ES, Evasion, Block, 6 Resists [-50..\u002B50], EHP"
+      "RoleNote": "Tab III Right Dock: EHP \u0026 6 Resistance Bars [-50..\u002B50]"
     },
     {
       "Name": "ScreenshotToolbar",

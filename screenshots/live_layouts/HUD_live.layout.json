@@ -1,6 +1,6 @@
 {
   "ScreenId": "HUD",
-  "ScreenTitle": "@Control@39",
+  "ScreenTitle": "@Control@45",
   "ScenePath": "",
   "ReferenceWidth": 1920,
   "ReferenceHeight": 1080,
@@ -8,8 +8,8 @@
   "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
   "Panels": [
     {
-      "Name": "@Control@39",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39",
+      "Name": "@Control@45",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45",
       "ControlType": "HudScreen",
       "Rect": {
         "X": 0,
@@ -22,7 +22,7 @@
     },
     {
       "Name": "WorldArenaHost",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/WorldArenaHost",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/WorldArenaHost",
       "ControlType": "PlayableWorldArena",
       "Rect": {
         "X": 0,
@@ -35,38 +35,38 @@
     },
     {
       "Name": "MinimapPanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/MinimapPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/MinimapPanel",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 24,
-        "Y": 24,
+        "X": 1628,
+        "Y": 72,
         "Width": 268,
-        "Height": 252
+        "Height": 256
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@48",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/MinimapPanel/@VBoxContainer@48",
+      "Name": "@VBoxContainer@54",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/MinimapPanel/@VBoxContainer@54",
       "ControlType": "VBoxContainer",
       "Rect": {
-        "X": 36,
-        "Y": 36,
-        "Width": 244,
-        "Height": 228
+        "X": 1636,
+        "Y": 80,
+        "Width": 252,
+        "Height": 240
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@Label@49",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/MinimapPanel/@VBoxContainer@48/@Label@49",
+      "Name": "@Label@55",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/MinimapPanel/@VBoxContainer@54/@Label@55",
       "ControlType": "Label",
       "Rect": {
-        "X": 36,
-        "Y": 36,
-        "Width": 244,
+        "X": 1636,
+        "Y": 80,
+        "Width": 252,
         "Height": 47
       },
       "Visible": true,
@@ -74,364 +74,416 @@
     },
     {
       "Name": "MinimapRadar",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/MinimapPanel/@VBoxContainer@48/MinimapRadar",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/MinimapPanel/@VBoxContainer@54/MinimapRadar",
       "ControlType": "Control",
       "Rect": {
-        "X": 36,
-        "Y": 89,
-        "Width": 244,
+        "X": 1636,
+        "Y": 132,
+        "Width": 252,
         "Height": 128
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@50",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/MinimapPanel/@VBoxContainer@48/@HBoxContainer@50",
+      "Name": "@HBoxContainer@56",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/MinimapPanel/@VBoxContainer@54/@HBoxContainer@56",
       "ControlType": "HBoxContainer",
       "Rect": {
-        "X": 36,
-        "Y": 223,
-        "Width": 244,
-        "Height": 30
+        "X": 1636,
+        "Y": 265,
+        "Width": 252,
+        "Height": 32
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
       "Name": "BossFrame",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/BossFrame",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/BossFrame",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 640,
-        "Y": 24,
-        "Width": 640,
+        "X": 620,
+        "Y": 20,
+        "Width": 680,
         "Height": 96
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@55",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/BossFrame/@VBoxContainer@55",
+      "Name": "@VBoxContainer@61",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/BossFrame/@VBoxContainer@61",
       "ControlType": "VBoxContainer",
       "Rect": {
-        "X": 652,
-        "Y": 36,
-        "Width": 616,
-        "Height": 72
-      },
-      "Visible": true,
-      "RoleNote": ""
-    },
-    {
-      "Name": "@Label@56",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/BossFrame/@VBoxContainer@55/@Label@56",
-      "ControlType": "Label",
-      "Rect": {
-        "X": 652,
-        "Y": 36,
-        "Width": 616,
-        "Height": 22
-      },
-      "Visible": true,
-      "RoleNote": ""
-    },
-    {
-      "Name": "@ProgressBar@57",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/BossFrame/@VBoxContainer@55/@ProgressBar@57",
-      "ControlType": "ProgressBar",
-      "Rect": {
-        "X": 652,
-        "Y": 64,
-        "Width": 616,
-        "Height": 18
-      },
-      "Visible": true,
-      "RoleNote": ""
-    },
-    {
-      "Name": "HealthManaCluster",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/HealthManaCluster",
-      "ControlType": "PanelContainer",
-      "Rect": {
-        "X": 24,
-        "Y": 892,
-        "Width": 280,
-        "Height": 164
-      },
-      "Visible": true,
-      "RoleNote": ""
-    },
-    {
-      "Name": "@VBoxContainer@58",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/HealthManaCluster/@VBoxContainer@58",
-      "ControlType": "VBoxContainer",
-      "Rect": {
-        "X": 36,
-        "Y": 904,
-        "Width": 256,
-        "Height": 140
-      },
-      "Visible": true,
-      "RoleNote": ""
-    },
-    {
-      "Name": "@Label@59",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/HealthManaCluster/@VBoxContainer@58/@Label@59",
-      "ControlType": "Label",
-      "Rect": {
-        "X": 36,
-        "Y": 904,
-        "Width": 256,
-        "Height": 22
-      },
-      "Visible": true,
-      "RoleNote": ""
-    },
-    {
-      "Name": "@ProgressBar@60",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/HealthManaCluster/@VBoxContainer@58/@ProgressBar@60",
-      "ControlType": "ProgressBar",
-      "Rect": {
-        "X": 36,
-        "Y": 930,
-        "Width": 256,
-        "Height": 22
-      },
-      "Visible": true,
-      "RoleNote": ""
-    },
-    {
-      "Name": "@ProgressBar@61",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/HealthManaCluster/@VBoxContainer@58/@ProgressBar@61",
-      "ControlType": "ProgressBar",
-      "Rect": {
-        "X": 36,
-        "Y": 956,
-        "Width": 256,
-        "Height": 12
+        "X": 628,
+        "Y": 28,
+        "Width": 664,
+        "Height": 80
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
       "Name": "@Label@62",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/HealthManaCluster/@VBoxContainer@58/@Label@62",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/BossFrame/@VBoxContainer@61/@Label@62",
       "ControlType": "Label",
       "Rect": {
-        "X": 36,
-        "Y": 972,
-        "Width": 256,
+        "X": 628,
+        "Y": 28,
+        "Width": 664,
         "Height": 22
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@ProgressBar@63",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/HealthManaCluster/@VBoxContainer@58/@ProgressBar@63",
-      "ControlType": "ProgressBar",
+      "Name": "@Control@63",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/BossFrame/@VBoxContainer@61/@Control@63",
+      "ControlType": "Control",
       "Rect": {
-        "X": 36,
-        "Y": 998,
-        "Width": 256,
-        "Height": 18
+        "X": 628,
+        "Y": 53,
+        "Width": 664,
+        "Height": 20
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@66",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/BossFrame/@VBoxContainer@61/@Label@66",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 628,
+        "Y": 76,
+        "Width": 664,
+        "Height": 22
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
       "Name": "StatusTrack",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/StatusTrack",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/StatusTrack",
       "ControlType": "HBoxContainer",
       "Rect": {
-        "X": 320,
-        "Y": 892,
-        "Width": 210,
-        "Height": 40
+        "X": 508,
+        "Y": 864,
+        "Width": 904,
+        "Height": 44
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@PanelContainer@910",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/StatusTrack/@PanelContainer@910",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 508,
+        "Y": 864,
+        "Width": 180,
+        "Height": 44
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@909",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/StatusTrack/@PanelContainer@910/@Label@909",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 513,
+        "Y": 875,
+        "Width": 170,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "HealthManaCluster",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/HealthManaCluster",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 256,
+        "Y": 916,
+        "Width": 240,
+        "Height": 144
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@HBoxContainer@67",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/HealthManaCluster/@HBoxContainer@67",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 262,
+        "Y": 922,
+        "Width": 228,
+        "Height": 132
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "LifeGlobe",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/HealthManaCluster/@HBoxContainer@67/LifeGlobe",
+      "ControlType": "Control",
+      "Rect": {
+        "X": 262,
+        "Y": 922,
+        "Width": 106,
+        "Height": 132
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@68",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/HealthManaCluster/@HBoxContainer@67/@VBoxContainer@68",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 376,
+        "Y": 922,
+        "Width": 110,
+        "Height": 132
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
       "Name": "SkillBar",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/SkillBar",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/SkillBar",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 312,
-        "Y": 944,
-        "Width": 1012,
-        "Height": 112
+        "X": 508,
+        "Y": 916,
+        "Width": 904,
+        "Height": 144
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@64",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/SkillBar/@VBoxContainer@64",
+      "Name": "@VBoxContainer@73",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/SkillBar/@VBoxContainer@73",
       "ControlType": "VBoxContainer",
       "Rect": {
-        "X": 324,
-        "Y": 956,
-        "Width": 988,
-        "Height": 88
+        "X": 514,
+        "Y": 922,
+        "Width": 892,
+        "Height": 132
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@65",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/SkillBar/@VBoxContainer@64/@HBoxContainer@65",
+      "Name": "@HBoxContainer@74",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/SkillBar/@VBoxContainer@73/@HBoxContainer@74",
       "ControlType": "HBoxContainer",
       "Rect": {
-        "X": 324,
-        "Y": 956,
-        "Width": 988,
-        "Height": 60
+        "X": 514,
+        "Y": 922,
+        "Width": 892,
+        "Height": 28
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@ProgressBar@66",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/SkillBar/@VBoxContainer@64/@ProgressBar@66",
-      "ControlType": "ProgressBar",
+      "Name": "@HBoxContainer@82",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/SkillBar/@VBoxContainer@73/@HBoxContainer@82",
+      "ControlType": "HBoxContainer",
       "Rect": {
-        "X": 324,
-        "Y": 1022,
-        "Width": 988,
-        "Height": 10
+        "X": 514,
+        "Y": 954,
+        "Width": 892,
+        "Height": 56
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Control@83",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/SkillBar/@VBoxContainer@73/@Control@83",
+      "ControlType": "Control",
+      "Rect": {
+        "X": 514,
+        "Y": 1014,
+        "Width": 892,
+        "Height": 16
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
       "Name": "CombatControlRow",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/CombatControlRow",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/CombatControlRow",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1424,
+        "Y": 916,
+        "Width": 472,
+        "Height": 64
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@HBoxContainer@86",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/CombatControlRow/@HBoxContainer@86",
       "ControlType": "HBoxContainer",
       "Rect": {
-        "X": 1372,
-        "Y": 940,
-        "Width": 524,
+        "X": 1429,
+        "Y": 921,
+        "Width": 462,
+        "Height": 54
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "ManaGlobe",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/CombatControlRow/@HBoxContainer@86/ManaGlobe",
+      "ControlType": "Control",
+      "Rect": {
+        "X": 1429,
+        "Y": 921,
+        "Width": 46,
+        "Height": 54
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@87",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/CombatControlRow/@HBoxContainer@86/@Label@87",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 1481,
+        "Y": 926,
+        "Width": 114,
         "Height": 44
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@Button@67",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/CombatControlRow/@Button@67",
+      "Name": "@Button@88",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/CombatControlRow/@HBoxContainer@86/@Button@88",
       "ControlType": "Button",
       "Rect": {
-        "X": 1372,
-        "Y": 940,
-        "Width": 122,
-        "Height": 44
+        "X": 1601,
+        "Y": 921,
+        "Width": 128,
+        "Height": 54
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@Button@68",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/CombatControlRow/@Button@68",
+      "Name": "@Button@89",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/CombatControlRow/@HBoxContainer@86/@Button@89",
       "ControlType": "Button",
       "Rect": {
-        "X": 1502,
-        "Y": 940,
-        "Width": 123,
-        "Height": 44
+        "X": 1735,
+        "Y": 921,
+        "Width": 150,
+        "Height": 54
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
       "Name": "QuickMenuBar",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/QuickMenuBar",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/QuickMenuBar",
       "ControlType": "HBoxContainer",
       "Rect": {
-        "X": 1372,
-        "Y": 996,
-        "Width": 524,
-        "Height": 52
+        "X": 1424,
+        "Y": 992,
+        "Width": 472,
+        "Height": 68
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@Button@69",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/QuickMenuBar/@Button@69",
+      "Name": "@Button@90",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/QuickMenuBar/@Button@90",
       "ControlType": "Button",
       "Rect": {
-        "X": 1372,
-        "Y": 996,
-        "Width": 78,
-        "Height": 52
+        "X": 1424,
+        "Y": 992,
+        "Width": 74,
+        "Height": 68
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@Button@70",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/QuickMenuBar/@Button@70",
+      "Name": "@Button@91",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/QuickMenuBar/@Button@91",
       "ControlType": "Button",
       "Rect": {
-        "X": 1456,
-        "Y": 996,
-        "Width": 78,
-        "Height": 52
+        "X": 1503,
+        "Y": 992,
+        "Width": 74,
+        "Height": 68
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@Button@71",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/QuickMenuBar/@Button@71",
+      "Name": "@Button@92",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/QuickMenuBar/@Button@92",
       "ControlType": "Button",
       "Rect": {
-        "X": 1540,
-        "Y": 996,
-        "Width": 78,
-        "Height": 52
+        "X": 1582,
+        "Y": 992,
+        "Width": 74,
+        "Height": 68
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@Button@72",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/QuickMenuBar/@Button@72",
+      "Name": "@Button@93",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/QuickMenuBar/@Button@93",
       "ControlType": "Button",
       "Rect": {
-        "X": 1624,
-        "Y": 996,
-        "Width": 78,
-        "Height": 52
+        "X": 1661,
+        "Y": 992,
+        "Width": 74,
+        "Height": 68
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@Button@73",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/QuickMenuBar/@Button@73",
+      "Name": "@Button@94",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/QuickMenuBar/@Button@94",
       "ControlType": "Button",
       "Rect": {
-        "X": 1708,
-        "Y": 996,
-        "Width": 78,
-        "Height": 52
+        "X": 1740,
+        "Y": 992,
+        "Width": 74,
+        "Height": 68
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@Button@74",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@39/QuickMenuBar/@Button@74",
+      "Name": "@Button@95",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/QuickMenuBar/@Button@95",
       "ControlType": "Button",
       "Rect": {
-        "X": 1792,
-        "Y": 996,
-        "Width": 78,
-        "Height": 52
+        "X": 1819,
+        "Y": 992,
+        "Width": 74,
+        "Height": 68
       },
       "Visible": true,
       "RoleNote": ""

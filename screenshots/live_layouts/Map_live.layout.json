@@ -1,6 +1,6 @@
 {
   "ScreenId": "Map",
-  "ScreenTitle": "@Control@455",
+  "ScreenTitle": "@Control@588",
   "ScenePath": "",
   "ReferenceWidth": 1920,
   "ReferenceHeight": 1080,
@@ -8,8 +8,8 @@
   "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
   "Panels": [
     {
-      "Name": "@Control@455",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455",
+      "Name": "@Control@588",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588",
       "ControlType": "MapScreen",
       "Rect": {
         "X": 0,
@@ -21,8 +21,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@ColorRect@464",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/@ColorRect@464",
+      "Name": "@ColorRect@597",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/@ColorRect@597",
       "ControlType": "ColorRect",
       "Rect": {
         "X": 0,
@@ -35,7 +35,7 @@
     },
     {
       "Name": "Body",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/Body",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/Body",
       "ControlType": "Control",
       "Rect": {
         "X": 0,
@@ -48,117 +48,117 @@
     },
     {
       "Name": "AreaRoutePanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/Body/AreaRoutePanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/Body/AreaRoutePanel",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 48,
-        "Y": 104,
+        "Y": 96,
         "Width": 640,
-        "Height": 860
+        "Height": 900
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@465",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/Body/AreaRoutePanel/@VBoxContainer@465",
+      "Name": "@VBoxContainer@598",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/Body/AreaRoutePanel/@VBoxContainer@598",
       "ControlType": "VBoxContainer",
       "Rect": {
-        "X": 60,
-        "Y": 116,
-        "Width": 616,
-        "Height": 836
+        "X": 58,
+        "Y": 106,
+        "Width": 620,
+        "Height": 880
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
       "Name": "EndgameTierPanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/Body/EndgameTierPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/Body/EndgameTierPanel",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 712,
-        "Y": 104,
-        "Width": 560,
-        "Height": 420
+        "X": 708,
+        "Y": 96,
+        "Width": 568,
+        "Height": 436
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@466",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/Body/EndgameTierPanel/@VBoxContainer@466",
+      "Name": "@VBoxContainer@599",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/Body/EndgameTierPanel/@VBoxContainer@599",
       "ControlType": "VBoxContainer",
       "Rect": {
-        "X": 724,
-        "Y": 116,
-        "Width": 536,
-        "Height": 396
+        "X": 718,
+        "Y": 106,
+        "Width": 548,
+        "Height": 416
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
       "Name": "MapModifiersPanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/Body/MapModifiersPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/Body/MapModifiersPanel",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 712,
-        "Y": 544,
-        "Width": 560,
-        "Height": 420
+        "X": 708,
+        "Y": 548,
+        "Width": 568,
+        "Height": 448
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@467",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/Body/MapModifiersPanel/@VBoxContainer@467",
+      "Name": "@VBoxContainer@600",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/Body/MapModifiersPanel/@VBoxContainer@600",
       "ControlType": "VBoxContainer",
       "Rect": {
-        "X": 724,
-        "Y": 556,
-        "Width": 536,
-        "Height": 396
+        "X": 718,
+        "Y": 558,
+        "Width": 548,
+        "Height": 428
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
       "Name": "CodexLorePanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/Body/CodexLorePanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/Body/CodexLorePanel",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1296,
-        "Y": 104,
+        "Y": 96,
         "Width": 576,
-        "Height": 860
+        "Height": 900
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@468",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/Body/CodexLorePanel/@VBoxContainer@468",
+      "Name": "@VBoxContainer@601",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/Body/CodexLorePanel/@VBoxContainer@601",
       "ControlType": "VBoxContainer",
       "Rect": {
-        "X": 1308,
-        "Y": 116,
-        "Width": 552,
-        "Height": 836
+        "X": 1306,
+        "Y": 106,
+        "Width": 556,
+        "Height": 880
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@Button@469",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/@Button@469",
+      "Name": "@Button@602",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/@Button@602",
       "ControlType": "Button",
       "Rect": {
         "X": 48,
-        "Y": 44,
+        "Y": 36,
         "Width": 160,
-        "Height": 40
+        "Height": 42
       },
       "Visible": true,
       "RoleNote": ""

@@ -13,12 +13,12 @@
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 57.6,
-        "Y": 28.8,
-        "Width": 1104,
+        "Y": 24,
+        "Width": 1416,
         "Height": 76.8
       },
       "Visible": true,
-      "RoleNote": "Points Available \u002B Respec \u002B Undo (U5/U6)"
+      "RoleNote": "Devotion Affinity Totals \u002B Points \u002B Respec \u002B Undo (U5/U6)"
     },
     {
       "Name": "GraphCanvas",
@@ -26,25 +26,25 @@
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 57.6,
-        "Y": 124.8,
+        "Y": 115.2,
         "Width": 1608,
-        "Height": 1056
+        "Height": 1080
       },
       "Visible": true,
-      "RoleNote": "40-Node 4-Branch Graph \u002B 6 Alternative Locks"
+      "RoleNote": "Celestial Devotion Sky \u002B Brass Keystones"
     },
     {
       "Name": "NodeInspector",
       "Path": "/PassiveTree/NodeInspector",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 1694.4,
-        "Y": 124.8,
-        "Width": 552,
-        "Height": 504
+        "X": 1689.6,
+        "Y": 115.2,
+        "Width": 556.8,
+        "Height": 1080
       },
       "Visible": true,
-      "RoleNote": "Hovered/Selected Node Modifiers \u0026 Allocate Button"
+      "RoleNote": "Devotion Tome Node Inspector \u0026 Allocate"
     },
     {
       "Name": "ScreenshotToolbar",

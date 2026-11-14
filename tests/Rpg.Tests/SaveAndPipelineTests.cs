@@ -185,6 +185,29 @@ public sealed class SaveAndPipelineTests
             }
         }
 
+        // Verify Dark-fantasy ARPG structural layout contracts at 100%
+        var hudManifest = UiLayoutCatalog.BuildCanonicalManifest("HUD", 100f);
+        var hudMinimap = hudManifest.Panels.Single(p => p.Name == "MinimapPanel").Rect;
+        var hudToolbar = hudManifest.Panels.Single(p => p.Name == "ScreenshotToolbar").Rect;
+        Assert.True(hudMinimap.X >= 1500f && hudMinimap.Y > hudToolbar.Y + hudToolbar.Height,
+            "HUD MinimapPanel must sit top-right cleanly below ScreenshotToolbar.");
+
+        var csManifest = UiLayoutCatalog.BuildCanonicalManifest("CharacterSheet", 100f);
+        var csOffense = csManifest.Panels.Single(p => p.Name == "OffenseStatsPanel").Rect;
+        var csDefense = csManifest.Panels.Single(p => p.Name == "DefenseStatsPanel").Rect;
+        Assert.True(csDefense.X - (csOffense.X + csOffense.Width) >= 500f,
+            "CharacterSheet must maintain a >=500px split-dock open center corridor for the live hero.");
+
+        var invManifest = UiLayoutCatalog.BuildCanonicalManifest("Inventory", 100f);
+        var invTooltip = invManifest.Panels.Single(p => p.Name == "TooltipPreviewPanel").Rect;
+        Assert.True(invTooltip.X >= 600f,
+            "Inventory must dock right so the left world corridor remains open.");
+
+        var distinctDmgColors = Enum.GetValues<DamageType>().Select(UiDesignTokens.GetDamageTypeColor).Distinct().ToList();
+        Assert.Equal(6, distinctDmgColors.Count);
+        Assert.NotEqual(UiDesignTokens.SurfaceCanvas, UiDesignTokens.SurfaceElevated);
+        Assert.NotEqual(UiDesignTokens.BorderSubtle, UiDesignTokens.BorderGold);
+
         // Verify all 11 actual .tscn scenes in repo pre-embed ScreenshotHelper + ui_screenshot_helper.gd
         string repoRoot = FindRepoRoot();
         string[] tscnFiles = Directory.GetFiles(Path.Combine(repoRoot, "src", "Rpg.Godot", "UI"), "*.tscn", SearchOption.AllDirectories);

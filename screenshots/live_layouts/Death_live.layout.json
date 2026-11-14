@@ -1,6 +1,6 @@
 {
   "ScreenId": "Death",
-  "ScreenTitle": "@Control@705",
+  "ScreenTitle": "@Control@856",
   "ScenePath": "",
   "ReferenceWidth": 1920,
   "ReferenceHeight": 1080,
@@ -8,8 +8,8 @@
   "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
   "Panels": [
     {
-      "Name": "@Control@705",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@705",
+      "Name": "@Control@856",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@856",
       "ControlType": "DeathScreen",
       "Rect": {
         "X": 0,
@@ -21,8 +21,21 @@
       "RoleNote": ""
     },
     {
-      "Name": "@ColorRect@714",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@705/@ColorRect@714",
+      "Name": "WorldBackdrop",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@856/WorldBackdrop",
+      "ControlType": "PlayableWorldArena",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@ColorRect@865",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@856/@ColorRect@865",
       "ControlType": "ColorRect",
       "Rect": {
         "X": 0,
@@ -35,7 +48,7 @@
     },
     {
       "Name": "CenterModal",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@705/CenterModal",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@856/CenterModal",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 610,
@@ -47,8 +60,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@715",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@705/CenterModal/@VBoxContainer@715",
+      "Name": "@VBoxContainer@866",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@856/CenterModal/@VBoxContainer@866",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 634,
@@ -60,8 +73,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@716",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@705/CenterModal/@VBoxContainer@715/@Label@716",
+      "Name": "@Label@867",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@856/CenterModal/@VBoxContainer@866/@Label@867",
       "ControlType": "Label",
       "Rect": {
         "X": 634,
@@ -73,27 +86,27 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@717",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@705/CenterModal/@VBoxContainer@715/@Label@717",
+      "Name": "@Label@868",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@856/CenterModal/@VBoxContainer@866/@Label@868",
       "ControlType": "Label",
       "Rect": {
         "X": 634,
-        "Y": 362,
+        "Y": 364,
         "Width": 652,
-        "Height": 72
+        "Height": 97
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@Button@718",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@705/CenterModal/@VBoxContainer@715/@Button@718",
+      "Name": "@Button@869",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@856/CenterModal/@VBoxContainer@866/@Button@869",
       "ControlType": "Button",
       "Rect": {
         "X": 634,
-        "Y": 450,
+        "Y": 479,
         "Width": 652,
-        "Height": 52
+        "Height": 56
       },
       "Visible": true,
       "RoleNote": ""

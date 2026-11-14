@@ -399,8 +399,8 @@ public partial class UiScreenshotHelper : CanvasLayer
 
     private static void CollectInspectablePanels(Control node, List<Control> acc, int depth)
     {
-        if (depth > 2) return;
-        if (node is PanelContainer || (depth == 1 && node is Container && node.Size.X > 64))
+        if (depth > 1) return;
+        if (depth == 1 && (node is PanelContainer || (node is Container && node.Size.X > 64)))
         {
             acc.Add(node);
         }

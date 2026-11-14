@@ -13,35 +13,35 @@
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 48,
-        "Y": 104,
-        "Width": 420,
-        "Height": 860
+        "Y": 96,
+        "Width": 448,
+        "Height": 900
       },
       "Visible": true,
-      "RoleNote": "SKL001-SKL010 Roster"
+      "RoleNote": "Mastery Thermometer \u002B SKL001-SKL010"
     },
     {
       "Name": "SocketComposerPanel",
       "Path": "/Skills/Body/SocketComposerPanel",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 492,
-        "Y": 104,
-        "Width": 880,
-        "Height": 460
+        "X": 516,
+        "Y": 96,
+        "Width": 856,
+        "Height": 456
       },
       "Visible": true,
-      "RoleNote": "3 Support Sockets \u002B Live Preview DPS (U7/U8)"
+      "RoleNote": "PoE Linked 4-Socket Gem Chain (U7/U8)"
     },
     {
       "Name": "SupportStashPanel",
       "Path": "/Skills/Body/SupportStashPanel",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 492,
-        "Y": 584,
-        "Width": 880,
-        "Height": 380
+        "X": 516,
+        "Y": 568,
+        "Width": 856,
+        "Height": 428
       },
       "Visible": true,
       "RoleNote": "SUP001-SUP012 Compatibility Matrix"
@@ -51,13 +51,13 @@
       "Path": "/Skills/Body/SkillPreviewInspector",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 1396,
-        "Y": 104,
-        "Width": 476,
-        "Height": 860
+        "X": 1392,
+        "Y": 96,
+        "Width": 480,
+        "Height": 900
       },
       "Visible": true,
-      "RoleNote": "Composed Tooltip, Cost, Cooldown, Radius"
+      "RoleNote": "Last Epoch Hit/DoT/DPS Telemetry Inspector"
     },
     {
       "Name": "ScreenshotToolbar",

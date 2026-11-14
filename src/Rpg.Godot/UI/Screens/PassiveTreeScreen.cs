@@ -1,4 +1,5 @@
 using Godot;
+using Rpg.Core.Common;
 using Rpg.Core.Progression;
 using Rpg.Godot.Adapters;
 using Rpg.Godot.UI.Common;
@@ -14,24 +15,34 @@ public partial class PassiveTreeScreen : UiScreenBase
     private Control _graphCanvas = null!;
     private VBoxContainer _inspectorBox = null!;
     private string _selectedNodeId = "PNS001";
+    private readonly List<(Vector2 Pos, float Size, float Alpha)> _stars = [];
 
     protected override void BuildScreenUi()
     {
-        var bg = new ColorRect { Color = new Color(0.04f, 0.045f, 0.055f, 0.94f) };
+        var rng = new SeededRng(777UL);
+        for (int i = 0; i < 140; i++)
+        {
+            _stars.Add((new Vector2(rng.NextRange(12f, 1300f), rng.NextRange(12f, 860f)), rng.NextRange(1.0f, 2.5f), rng.NextRange(0.20f, 0.70f)));
+        }
+
+        var bg = new ColorRect { Color = UiDesignTokens.SurfaceCanvas };
         bg.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(bg);
 
-        var header = new PanelContainer { Name = "Header", Position = new Vector2(48, 24), Size = new Vector2(1040, 64) };
-        header.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle());
+        // Devotion Header: Affinity Totals + Points + Respec (`X=48..1228`)
+        var header = new PanelContainer { Name = "Header", Position = new Vector2(48, 20), Size = new Vector2(1180, 64) };
+        header.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfaceElevated, UiDesignTokens.BorderGold, 8));
         AddChild(header);
         var hRow = new HBoxContainer();
-        hRow.AddThemeConstantOverride("separation", 16);
+        hRow.AddThemeConstantOverride("separation", 10);
         header.AddChild(hRow);
 
-        _pointsLabel = new Label { Text = "Available Points: 1" };
+        _pointsLabel = new Label { Text = "Devotion: Avail 1 | Alloc 0/40", CustomMinimumSize = new Vector2(640, 36), VerticalAlignment = VerticalAlignment.Center, ClipText = true };
+        _pointsLabel.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
         hRow.AddChild(_pointsLabel);
 
-        var undoBtn = new Button { Text = "Undo Last" };
+        var undoBtn = new Button { Text = "Undo Last", CustomMinimumSize = new Vector2(128, 38), FocusMode = FocusModeEnum.None };
+        UiDesignTokens.ApplyBeveledButtonTheme(undoBtn, UiDesignTokens.BorderGold);
         undoBtn.Pressed += () =>
         {
             if (Session != null)
@@ -42,7 +53,8 @@ public partial class PassiveTreeScreen : UiScreenBase
         };
         hRow.AddChild(undoBtn);
 
-        var respecBtn = new Button { Text = "Respec Selected (Cascade)" };
+        var respecBtn = new Button { Text = "Respec Cascade", CustomMinimumSize = new Vector2(168, 38), FocusMode = FocusModeEnum.None };
+        UiDesignTokens.ApplyBeveledButtonTheme(respecBtn, UiDesignTokens.BorderCrimson);
         respecBtn.Pressed += () =>
         {
             if (Session != null)
@@ -53,21 +65,25 @@ public partial class PassiveTreeScreen : UiScreenBase
         };
         hRow.AddChild(respecBtn);
 
-        var closeBtn = new Button { Text = "Close [P / ESC]" };
+        var closeBtn = new Button { Text = "Close [P / ESC]", CustomMinimumSize = new Vector2(160, 38), FocusMode = FocusModeEnum.None };
+        UiDesignTokens.ApplyBeveledButtonTheme(closeBtn, UiDesignTokens.BorderGold);
         closeBtn.Pressed += () => CloseRequested?.Invoke();
         hRow.AddChild(closeBtn);
 
-        var canvasPanel = new PanelContainer { Name = "GraphCanvas", Position = new Vector2(48, 104), Size = new Vector2(1340, 880) };
-        canvasPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle());
+        // Starry Constellation Canvas (`X=48..1388, Y=96..996`)
+        var canvasPanel = new PanelContainer { Name = "GraphCanvas", Position = new Vector2(48, 96), Size = new Vector2(1340, 900) };
+        canvasPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.DevotionSkyBg, UiDesignTokens.BorderGold, 8));
         AddChild(canvasPanel);
-        _graphCanvas = new Control { Name = "EdgeAndNodeCanvas", CustomMinimumSize = new Vector2(1312, 852) };
+        _graphCanvas = new Control { Name = "EdgeAndNodeCanvas", CustomMinimumSize = new Vector2(1316, 876) };
         _graphCanvas.Draw += OnDrawTreeEdges;
         canvasPanel.AddChild(_graphCanvas);
 
-        var inspector = new PanelContainer { Name = "NodeInspector", Position = new Vector2(1412, 104), Size = new Vector2(460, 420) };
-        inspector.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle(UiDesignTokens.SurfaceElevated, UiDesignTokens.BorderGold));
+        // Right-Docked Devotion Tome Node Inspector (`X=1408..1872, Y=96..996`)
+        var inspector = new PanelContainer { Name = "NodeInspector", Position = new Vector2(1408, 96), Size = new Vector2(464, 900) };
+        inspector.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfacePanel, UiDesignTokens.BorderGold, 10));
         AddChild(inspector);
         _inspectorBox = new VBoxContainer();
+        _inspectorBox.AddThemeConstantOverride("separation", 10);
         inspector.AddChild(_inspectorBox);
     }
 
@@ -76,15 +92,46 @@ public partial class PassiveTreeScreen : UiScreenBase
 
     private void OnDrawTreeEdges()
     {
-        if (Session == null) return;
-        var font = ThemeDB.FallbackFont;
-        string[] branchTitles = ["BRANCH 1: ATTRIBUTES", "BRANCH 2: COMBAT & CRIT", "BRANCH 3: DOT & AILMENTS", "BRANCH 4: DEFENSE & UTILITY"];
-        float[] branchYs = [38f, 250f, 466f, 680f];
-        for (int i = 0; i < branchTitles.Length && font != null; i++)
+        var canvasRect = new Rect2(Vector2.Zero, _graphCanvas.Size);
+        _graphCanvas.DrawRect(canvasRect, UiDesignTokens.DevotionSkyBg, true);
+        UiDesignTokens.DrawCornerBrackets(_graphCanvas, canvasRect, UiDesignTokens.BorderGold, 14f, 2f);
+
+        // Celestial devotion starry nebula sky
+        foreach (var st in _stars)
         {
-            _graphCanvas.DrawString(font, new Vector2(16, branchYs[i]), branchTitles[i], HorizontalAlignment.Left, -1, 13, UiDesignTokens.TextAccentGold);
+            _graphCanvas.DrawCircle(st.Pos, st.Size, new Color(0.82f, 0.86f, 0.96f, st.Alpha));
         }
 
+        float[] bandYs = [120f, 336f, 552f, 768f];
+        Color[] bandColors =
+        [
+            new Color(0.80f, 0.65f, 0.28f, 0.06f),
+            new Color(0.75f, 0.25f, 0.22f, 0.06f),
+            new Color(0.55f, 0.28f, 0.78f, 0.06f),
+            new Color(0.22f, 0.60f, 0.56f, 0.06f)
+        ];
+        for (int b = 0; b < 4; b++)
+        {
+            _graphCanvas.DrawRect(new Rect2(10f, bandYs[b] - 96f, canvasRect.Size.X - 20f, 194f), bandColors[b], true);
+            _graphCanvas.DrawLine(new Vector2(16f, bandYs[b] + 98f), new Vector2(canvasRect.Size.X - 16f, bandYs[b] + 98f), UiDesignTokens.BorderSubtle with { A = 0.35f }, 1.0f);
+        }
+
+        if (Session == null) return;
+        var font = ThemeDB.FallbackFont;
+        string[] branchTitles =
+        [
+            "CONSTELLATION I · ASCENDANT MIGHT (ATTRIBUTES)",
+            "CONSTELLATION II · CRIMSON REAVER (COMBAT & CRIT)",
+            "CONSTELLATION III · ELDRITCH PLAGUE (DOT & AILMENTS)",
+            "CONSTELLATION IV · BASTION OF IRON (DEFENSE & UTILITY)"
+        ];
+        float[] branchYs = [36f, 248f, 464f, 680f];
+        for (int i = 0; i < branchTitles.Length && font != null; i++)
+        {
+            _graphCanvas.DrawString(font, new Vector2(18, branchYs[i]), branchTitles[i], HorizontalAlignment.Left, -1, 13, UiDesignTokens.TextAccentGold);
+        }
+
+        // Prerequisite energy beams & PoE mutual-exclusion chains
         foreach (var node in Session.Catalog.PassiveNodes.Values)
         {
             var nodeCenter = MapNodePos(node) + new Vector2(53, 21);
@@ -94,11 +141,15 @@ public partial class PassiveTreeScreen : UiScreenBase
                 var reqCenter = MapNodePos(req) + new Vector2(53, 21);
                 bool bothAllocated = Session.PassiveTree.AllocatedNodeIds.Contains(node.Id) &&
                                      Session.PassiveTree.AllocatedNodeIds.Contains(req.Id);
-                _graphCanvas.DrawLine(
-                    reqCenter,
-                    nodeCenter,
-                    bothAllocated ? UiDesignTokens.TextAccentGold : UiDesignTokens.BorderSubtle,
-                    bothAllocated ? 3.2f : 1.6f);
+                if (bothAllocated)
+                {
+                    _graphCanvas.DrawLine(reqCenter, nodeCenter, UiDesignTokens.BorderGold with { A = 0.25f }, 8.0f);
+                    _graphCanvas.DrawLine(reqCenter, nodeCenter, UiDesignTokens.TextAccentGold, 3.4f);
+                }
+                else
+                {
+                    _graphCanvas.DrawLine(reqCenter, nodeCenter, UiDesignTokens.BorderSubtle, 1.8f);
+                }
             }
 
             foreach (var altId in node.AlternativeNodes)
@@ -107,8 +158,15 @@ public partial class PassiveTreeScreen : UiScreenBase
                     Session.Catalog.PassiveNodes.TryGetValue(altId, out var altNode))
                 {
                     var altCenter = MapNodePos(altNode) + new Vector2(53, 21);
-                    _graphCanvas.DrawDashedLine(nodeCenter, altCenter, UiDesignTokens.TelegraphDanger with { A = 0.70f }, 2.0f, 6.0f);
+                    _graphCanvas.DrawDashedLine(nodeCenter, altCenter, UiDesignTokens.TelegraphDanger with { A = 0.80f }, 2.2f, 6.0f);
                 }
+            }
+
+            // Starhalo behind Keystone nodes (PoE / Devotion Crown)
+            if (node.IsKeystone)
+            {
+                bool taken = Session.PassiveTree.AllocatedNodeIds.Contains(node.Id);
+                _graphCanvas.DrawArc(nodeCenter, 34f, 0f, MathF.Tau, 8, taken ? UiDesignTokens.TextAccentGold : UiDesignTokens.BorderGold with { A = 0.55f }, taken ? 2.6f : 1.6f);
             }
         }
     }
@@ -116,7 +174,19 @@ public partial class PassiveTreeScreen : UiScreenBase
     protected override void OnSessionBound(GameSessionController session)
     {
         int avail = session.PassiveTree.GetAvailablePoints(session.Progression);
-        _pointsLabel.Text = $"Passive Points Available: {avail} | Allocated: {session.PassiveTree.AllocatedNodeIds.Count} / {session.Catalog.PassiveNodes.Count}";
+        int allocCount = session.PassiveTree.AllocatedNodeIds.Count;
+        int asc = 0, rev = 0, eld = 0, bas = 0;
+        foreach (string nid in session.PassiveTree.AllocatedNodeIds)
+        {
+            if (!session.Catalog.PassiveNodes.TryGetValue(nid, out var pn)) continue;
+            string b = pn.Branch.ToString();
+            if (b.Contains("Attr", StringComparison.OrdinalIgnoreCase)) asc++;
+            else if (b.Contains("Combat", StringComparison.OrdinalIgnoreCase)) rev++;
+            else if (b.Contains("Dot", StringComparison.OrdinalIgnoreCase)) eld++;
+            else bas++;
+        }
+
+        _pointsLabel.Text = $"Devotion ◆ Asc:{asc} Rev:{rev} Eld:{eld} Bast:{bas} | Avail:{avail} · Alloc:{allocCount}/{session.Catalog.PassiveNodes.Count}";
 
         foreach (var ch in _graphCanvas.GetChildren()) ch.QueueFree();
         foreach (var node in session.Catalog.PassiveNodes.Values.OrderBy(n => n.Id, StringComparer.Ordinal))
@@ -133,8 +203,15 @@ public partial class PassiveTreeScreen : UiScreenBase
                 ClipText = true,
                 FocusMode = FocusModeEnum.None
             };
-            if (taken) btn.Modulate = UiDesignTokens.TextAccentGold;
-            else if (lockedByAlt) btn.Modulate = UiDesignTokens.TextMuted;
+
+            Color border = taken ? UiDesignTokens.TextAccentGold
+                : node.IsKeystone ? UiDesignTokens.BorderGold
+                : lockedByAlt ? UiDesignTokens.BorderCrimson
+                : UiDesignTokens.BorderSubtle;
+            Color bgCol = taken ? UiDesignTokens.SurfaceHeader : UiDesignTokens.SurfaceCanvas;
+            Color txtCol = taken ? UiDesignTokens.TextAccentGold : lockedByAlt ? UiDesignTokens.TextMuted : UiDesignTokens.TextPrimary;
+            UiDesignTokens.ApplyBeveledButtonTheme(btn, border, bgCol, txtCol, padX: 3, padY: 2);
+
             btn.Pressed += () =>
             {
                 _selectedNodeId = node.Id;
@@ -154,15 +231,41 @@ public partial class PassiveTreeScreen : UiScreenBase
     private void RenderInspector(GameSessionController session, PassiveNodeData node)
     {
         foreach (var ch in _inspectorBox.GetChildren()) ch.QueueFree();
-        _inspectorBox.AddChild(new Label { Text = $"{node.Id} — {Rpg.Core.Common.Loc.Key(node.Name)} ({node.Branch})" });
-        _inspectorBox.AddChild(new Label { Text = Rpg.Core.Common.Loc.Key(node.Description), AutowrapMode = TextServer.AutowrapMode.Word });
-        _inspectorBox.AddChild(new Label { Text = $"Prerequisite: {node.Prerequisite} {(string.IsNullOrEmpty(node.PrerequisiteNodeId) ? "" : node.PrerequisiteNodeId)}" });
+
+        bool taken = session.PassiveTree.AllocatedNodeIds.Contains(node.Id);
+        bool lockedByAlt = !taken && node.AlternativeNodes.Any(a => session.PassiveTree.AllocatedNodeIds.Contains(a));
+
+        var hdrPanel = new PanelContainer();
+        hdrPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle(UiDesignTokens.SurfaceHeader, taken ? UiDesignTokens.TextAccentGold : UiDesignTokens.BorderGold, 3, 8));
+        var hdrLbl = new Label { Text = $"{node.Id} — {Loc.Key(node.Name)}\nConstellation: {node.Branch}{(node.IsKeystone ? " [KEYSTONE]" : "")}", AutowrapMode = TextServer.AutowrapMode.Word };
+        hdrLbl.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
+        hdrPanel.AddChild(hdrLbl);
+        _inspectorBox.AddChild(hdrPanel);
+
+        var desc = new Label { Text = Loc.Key(node.Description), AutowrapMode = TextServer.AutowrapMode.Word };
+        _inspectorBox.AddChild(desc);
+
+        string status = taken ? "STATUS: ALLOCATED IN CONSTELLATION" : lockedByAlt ? "STATUS: MUTUALLY EXCLUDED" : "STATUS: AVAILABLE TO UNLOCK";
+        var statusLbl = new Label { Text = status };
+        statusLbl.AddThemeColorOverride("font_color", taken ? UiDesignTokens.BeneficialTeal : lockedByAlt ? UiDesignTokens.TelegraphDanger : UiDesignTokens.TextPrimary);
+        _inspectorBox.AddChild(statusLbl);
+
+        _inspectorBox.AddChild(new Label { Text = $"Prerequisite: {node.Prerequisite} {(string.IsNullOrEmpty(node.PrerequisiteNodeId) ? "Root" : node.PrerequisiteNodeId)}" });
         if (node.AlternativeNodes.Count > 0)
         {
-            _inspectorBox.AddChild(new Label { Text = $"Exclusive With: {string.Join(", ", node.AlternativeNodes)}" });
+            var altLbl = new Label { Text = $"Exclusive With: {string.Join(", ", node.AlternativeNodes)}", AutowrapMode = TextServer.AutowrapMode.Word };
+            altLbl.AddThemeColorOverride("font_color", UiDesignTokens.TelegraphDanger);
+            _inspectorBox.AddChild(altLbl);
         }
 
-        var allocBtn = new Button { Text = "Allocate Point" };
+        var allocBtn = new Button
+        {
+            Text = taken ? "Already Allocated" : lockedByAlt ? "Locked by Choice" : "Allocate Devotion Point",
+            Disabled = taken || lockedByAlt,
+            CustomMinimumSize = new Vector2(420, 44),
+            FocusMode = FocusModeEnum.None
+        };
+        UiDesignTokens.ApplyBeveledButtonTheme(allocBtn, UiDesignTokens.BorderGold);
         allocBtn.Pressed += () =>
         {
             session.AllocatePassive(node.Id);

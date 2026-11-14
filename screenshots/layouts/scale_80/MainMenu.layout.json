@@ -12,26 +12,26 @@
       "Path": "/MainMenu/CenterColumn/TitleHeader",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 528,
-        "Y": 112,
-        "Width": 480,
-        "Height": 88
+        "X": 512,
+        "Y": 88,
+        "Width": 512,
+        "Height": 102.4
       },
       "Visible": true,
-      "RoleNote": "Title Banner"
+      "RoleNote": "Ornate Brass Title Banner"
     },
     {
       "Name": "ActionButtons",
       "Path": "/MainMenu/CenterColumn/ActionButtons",
       "ControlType": "VBoxContainer",
       "Rect": {
-        "X": 608,
-        "Y": 240,
-        "Width": 320,
-        "Height": 256
+        "X": 592,
+        "Y": 217.6,
+        "Width": 352,
+        "Height": 272
       },
       "Visible": true,
-      "RoleNote": "Play / Load / Settings / Gallery / Quit"
+      "RoleNote": "Play / Gallery / Inventory / Tree / Settings"
     },
     {
       "Name": "SaveSlotsPanel",
@@ -39,9 +39,9 @@
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1056,
-        "Y": 208,
-        "Width": 416,
-        "Height": 336
+        "Y": 192,
+        "Width": 432,
+        "Height": 368
       },
       "Visible": true,
       "RoleNote": "3 Manual Save Slots \u002B Autosave"
