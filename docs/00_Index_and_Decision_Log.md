@@ -48,6 +48,9 @@
 | 21 | `21_Narrative_Bible.md` | **Canon source for narrative**: cosmology, eras, open-world region registry, factions, character sheets, act beats, codex drafts, thread/DLC hook map | ✅ written |
 | 22 | `22_Environment_and_Scene_Specification.md` | Environment/scene design: 8-layer scene model, tileset/palette registry, lighting & ambience, motif placement (S1–S5), readability color standard, scene sheets AR01–AR14 | ✅ written |
 | 23 | `23_Act_and_Map_Mechanics_Specification.md` | Act model & id block (ACT##), layout-key registry, geometry/room grammar, act gates (no hard level gates), pacing rules P-1–P-5, checkpoints/death flow, ActData schema | ✅ written |
+| 24 | `24_Implementation_Handbook.md` | **How to build:** spec→module map, conventions, non-negotiable rules K-1–K-14, determinism playbook, Definition of Done, change protocol, test-id conventions, pitfall catalog (X01–X37 lessons), slice checklist | ✅ written |
+| 25 | `25_Requirements_Traceability_Matrix.md` | **Traceability:** every D-* decision → spec section → `08` task → test; `10` acceptance → spec → test; test-id registry (collision rules); coverage-gap register | ✅ written |
+| 26 | `26_Content_Authoring_Cookbook.md` | **Content recipes:** add skill/monster/boss/map/act/scene/item/affix/unique/lore/achievement/modifier/trigger/DLC drop — JSON examples, id cheat sheet, validation gates, slice count ledger | ✅ written |
 
 ### 1.3 Document rules
 
@@ -141,7 +144,7 @@
 | D-G01 | Source of truth | This file for parameters · `10` for acceptance · `06A` + `11` for combat math |
 | D-G02 | Timeline | 17 weeks + 20 % buffer ≈ **20 weeks** (reconciles `08` §11 with `09` §6.3) |
 | D-G03 | Test coverage | **90%+** overall; **100%** for combat & modifier calculations (reconciles `10` §10.1 with `08` §10.1) |
-| D-G04 | Doc numbering | Single sequence `00`–`23` + `R1` (`21` = Narrative Bible, canon for story); never two files with the same number |
+| D-G04 | Doc numbering | Single sequence `00`–`26` + `R1` (`21` = Narrative Bible, canon for story); never two files with the same number |
 | D-G05 | Content model | **Core + DLC.** Core = base game (full acts, endgame loop, lore foundation). DLC = **data-only content drops** (new areas/quests/monsters/lore via the `18` pipeline) that never modify `00` decisions, combat formulas, or schemas — ship in batches; saves stay compatible (`13` §4.3) |
 
 ---
@@ -218,6 +221,8 @@ file and verified — status column shows ✅.
 | Story/lore undefined; no batch content-drop model | `20` (D-G05) + `21` (canon) | Content roadmap (W2+, bible W1 delivered) |
 | No environment/scene design doc (scene model, palette, readability of scenes) | `22` | Art production (P3) + W2 area authoring |
 | Act mechanics undefined (data model, gates, completion, layout grammar, pacing rules) | `23` | Phase 5/6 map & act implementation |
+| No implementation guidance (module map, DoD, change protocol, determinism rules) and no decision→task→test traceability | `24` + `25` | Every phase — faster, correct implementation |
+| No content-authoring how-to (recipes per content type, id allocation, count ledger) | `26` | W2 content production + DLC drops |
 | Art/audio pipeline, CI conventions, localization | — | P3, deferred by agreement |
 
 ---
@@ -253,3 +258,4 @@ register above, not estimated:
 | 1.6 | 2026-11-14 | **Core content fleshed out** in `21`: §4.3 area narrative sheets AR04–AR08 (Hearthfall/Glass March/Cinderwatch/Drowned Ossuary/Pass of Spears), §4.4 resonance-site framework + 6 seeded sites AR09–14 (one per plane), §7.4 full Core act order (hub between acts), §7.5 boss arc seeds B02 The Answering Flame / B03 The Ossuary King + slots B04–06, drafts LRE017–022, **6 Unique flavor texts UNI001–006** (W0 deliverable complete), reeve named Odvar Stenn, item naming pattern; `16` pointer, `20` W0/W2 rows |
 | 1.7 | 2026-11-14 | **Act boss story specs `21` §14** (B01–B03): what player knows pre-fight, V5 intro lines (`introKey`), phases-as-narrative (B01×3 endgame / B02–B03×2 campaign per `06B`), death & world-state changes (endgame unlock / T5 route / T2 armed), drop affinities UNI001–003, codex drafts LRE023–024; §9 T2/T5 status updated, B4 covers §14; **defect X37 fixed** (`BossAggro` event + `introKey` in `20` §4.2) |
 | 1.8 | 2026-11-14 | **New specs `22` + `23`** (D-G04 → `00`–`23`): `22` environment/scene — 8-layer scene model, tileset/palette registry (14 keys), lighting/ambience, environmental-storytelling rules S1–S5, readability color standard, scene sheets AR01–AR14 with vignettes/motifs, weather/FX, acceptance E1–E9 + T-SCENE1–8; `23` act/map mechanics — ACT## id block (row added to `20` §2.3), layout-key registry (`linear`/`rooms`/`hub`/`arena_single`/`crossroads`), geometry & room grammar, boss-arena contract, gates T-1–T-6 (no hard level gates), pacing rules P-1–P-5, checkpoints/death, ActData schema draft, acceptance A1–A10 + T-ACT1–8; pointers in `16` §2.2 / `21` §7.4; `10` Phase 5 gains act/scene checks; 2 gap rows |
+| 1.9 | 2026-11-14 | **Implementation support set `24`–`26`** (D-G04 → `00`–`26`): `24` Implementation Handbook — reading order by role/phase, spec→module map, conventions N-1…N-17, non-negotiables K-1…K-14, determinism playbook (7 rules), content pipeline quick path, 4-part Definition of Done, change protocol, test-id conventions with collision rule, pitfall catalog (X01–X37 defect classes), slice checklist; `25` Traceability Matrix — all D-C/D-P/D-I/D-N/D-T/D-G decisions → spec → `08` task → test, `10` acceptance → spec → test, full test-id registry (T/P/S/I/A/W/U/C/B + prefixed namespaces) + coverage-gap rules R-1…R-5; `26` Content Authoring Cookbook — 15 recipes (R1–R15: skill, support, monster, boss, map, act, scene, base/affix, unique, passive, lore, achievement, map modifier, trigger/status, DLC drop) with copy-ready JSON, id allocation cheat sheet, validation-gate tables, slice content-count ledger; 2 gap rows |
