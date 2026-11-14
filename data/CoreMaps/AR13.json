@@ -1,0 +1,51 @@
+{
+  "id": "AR13",
+  "name": "loc.map.ar13.name",
+  "kind": "EndgameMap",
+  "recommendedLevel": 20,
+  "tileset": "crypt",
+  "layout": "ArenaSingle",
+  "sizePreset": "Large",
+  "spawnBudget": 85,
+  "spawnTableId": "LTT_AR03",
+  "lootTableId": "LOT_AR03",
+  "mapModifiersAllowed": true,
+  "maxMapModifiers": 5,
+  "mapModifiersApplyToBoss": true,
+  "respawnPolicy": "OnEnter",
+  "exits": [
+    {
+      "toAreaId": "AR04",
+      "gate": "BossAlive"
+    }
+  ],
+  "bossId": "SB02",
+  "achievementIds": [],
+  "endgameTierBase": 20,
+  "spawnPoints": [
+    {
+      "x": 14,
+      "y": 0
+    },
+    {
+      "x": 28,
+      "y": -4
+    },
+    {
+      "x": 48,
+      "y": 0
+    }
+  ],
+  "checkpoints": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 34,
+      "y": 0
+    }
+  ],
+  "vignetteKey": "vig.ar13",
+  "motifKey": "motif.rosters"
+}

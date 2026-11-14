@@ -117,4 +117,25 @@ public sealed partial class GameSessionController
             RecentAudioVfxEvents.RemoveAt(0);
         }
     }
+
+    public Dictionary<string, double> FlaskCooldownUntil { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public bool TryUseUtilityFlask(string flaskName, float cooldownSeconds = 8.0f)
+    {
+        if (string.IsNullOrWhiteSpace(flaskName) || !Player.IsAlive) return false;
+
+        if (FlaskCooldownUntil.TryGetValue(flaskName, out double readyAt) && Clock.ElapsedSeconds < readyAt)
+        {
+            double rem = readyAt - Clock.ElapsedSeconds;
+            LastStatusToast = $"{flaskName} Flask on cooldown ({rem:F1}s)";
+            return false;
+        }
+
+        DoTs.ClearTarget(Player.Id);
+        Player.SetStatusModifiers([]);
+        Player.RestoreFullResources();
+        FlaskCooldownUntil[flaskName] = Clock.ElapsedSeconds + cooldownSeconds;
+        LastStatusToast = $"[{flaskName} Flask Active — Cleansed & Restored ({cooldownSeconds:F0}s CD)]";
+        return true;
+    }
 }

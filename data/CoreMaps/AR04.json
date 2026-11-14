@@ -1,0 +1,46 @@
+{
+  "id": "AR04",
+  "name": "loc.map.ar04.name",
+  "kind": "Campaign",
+  "recommendedLevel": 1,
+  "tileset": "hub",
+  "layout": "Hub",
+  "sizePreset": "Small",
+  "spawnBudget": 0,
+  "spawnTableId": "LTT_AR01",
+  "lootTableId": "LOT_AR01",
+  "mapModifiersAllowed": false,
+  "maxMapModifiers": 0,
+  "mapModifiersApplyToBoss": false,
+  "respawnPolicy": "OnEnter",
+  "exits": [
+    {
+      "toAreaId": "AR02",
+      "gate": "None"
+    },
+    {
+      "toAreaId": "AR05",
+      "gate": "None"
+    },
+    {
+      "toAreaId": "AR01",
+      "gate": "None"
+    },
+    {
+      "toAreaId": "AR03",
+      "gate": "None"
+    }
+  ],
+  "bossId": null,
+  "achievementIds": [],
+  "endgameTierBase": 1,
+  "spawnPoints": [],
+  "checkpoints": [
+    {
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "vignetteKey": "vig.ar04",
+  "motifKey": "motif.lamps"
+}

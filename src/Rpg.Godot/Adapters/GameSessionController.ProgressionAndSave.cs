@@ -1,4 +1,5 @@
 using Rpg.Core.Combat;
+using Rpg.Core.Items;
 using Rpg.Core.Progression;
 using Rpg.Core.Save;
 using Rpg.Core.Stats;
@@ -83,6 +84,73 @@ public sealed partial class GameSessionController
         return load;
     }
 
+    public void PrepareRichPreviewState(string areaId = "AR03", string archetype = "ASSASSIN", int bossPhaseTarget = 2)
+    {
+        if (Progression.Level < 24)
+        {
+            long deltaXp = CharacterProgression.CumulativeXpForLevel(24) - Progression.ExperienceTotal;
+            if (deltaXp > 0) Progression.GrantExperience(deltaXp, Player, Events);
+
+            Progression.TryAllocateAttribute("dex", 20, Player);
+            Progression.TryAllocateAttribute("int", 20, Player);
+            Progression.TryAllocateAttribute("str", 10, Player);
+
+            var rareArmor = AffixAndLootGenerator.GenerateItem(Catalog.BaseItems["BASE007"], ItemRarity.Rare, 20, Catalog.Affixes.Values.ToList(), Rng);
+            Equipment.TryEquip(rareArmor, Player, Events);
+            var dagger = AffixAndLootGenerator.GenerateItem(Catalog.BaseItems["BASE004"], ItemRarity.Rare, 22, Catalog.Affixes.Values.ToList(), Rng);
+            Equipment.TryEquip(dagger, Player, Events);
+
+            string[] nodes = archetype.Equals("ARCANIST", StringComparison.OrdinalIgnoreCase)
+                ? ["PNS011", "PNS012", "PNS013", "PNS014", "PNS001", "PNS002", "PNS031", "PNS032"]
+                : ["PNS021", "PNS022", "PNS023", "PNS024", "PNS025", "PNS011", "PNS012", "PNS031"];
+            foreach (string nid in nodes)
+            {
+                PassiveTree.Allocate(nid, Progression, Player);
+            }
+        }
+
+        UnlockedWaypointIds.UnionWith(["AR01", "AR02", "AR03", "AR04", "AR05", "AR06", "AR07", "AR08", "AR09", "AR10", "AR11", "AR12", "AR13", "AR14"]);
+        WorldMap.UnlockEndgameTiers(4);
+        ApplyBuildArchetype(archetype);
+        EnterArea(areaId, tier: 2);
+
+        if (ActiveMonsters.Count > 0)
+        {
+            var focus = ActiveMonsters.FirstOrDefault(m => m.Template.Kind == CombatantKind.Boss) ?? ActiveMonsters[0];
+            Player.Position = focus.Combatant.Position + new System.Numerics.Vector2(-4.5f, 1.5f);
+            if (focus.Template.Kind == CombatantKind.Boss && bossPhaseTarget >= 3)
+            {
+                float targetHp = focus.Combatant.MaxHealth * 0.28f;
+                if (focus.Combatant.Health > targetHp)
+                {
+                    focus.Combatant.ApplyDamage(focus.Combatant.Health - targetHp);
+                }
+            }
+            else if (focus.Template.Kind == CombatantKind.Boss && bossPhaseTarget == 2)
+            {
+                float targetHp = focus.Combatant.MaxHealth * 0.58f;
+                if (focus.Combatant.Health > targetHp)
+                {
+                    focus.Combatant.ApplyDamage(focus.Combatant.Health - targetHp);
+                }
+            }
+        }
+
+        if (areaId == "AR04")
+        {
+            DoTs.ClearTarget(Player.Id);
+            Player.SetStatusModifiers([]);
+            Player.RestoreFullResources();
+            return;
+        }
+
+        CastSlotSkillAtTarget(1);
+        CastSlotSkillAtTarget(3);
+        StepSimulationTicks(20);
+        CastSlotSkillAtTarget(2);
+        StepSimulationTicks(15);
+    }
+
     private void RestoreWaypointsFromWorldState(string? savedAreaId)
     {
         UnlockedWaypointIds.Clear();
@@ -90,17 +158,25 @@ public sealed partial class GameSessionController
         if (WorldMap.ClearedAreaIds.Contains("AR01") || WorldMap.CompletedActIds.Contains("ACT01") ||
             savedAreaId == "AR04" || WorldMap.CurrentArea?.Id == "AR04")
         {
-            UnlockedWaypointIds.Add("AR04");
-            UnlockedWaypointIds.Add("AR02");
+            UnlockedWaypointIds.UnionWith(["AR04", "AR02", "AR05"]);
         }
-        if (WorldMap.ClearedAreaIds.Contains("AR02") || WorldMap.CompletedActIds.Contains("ACT02") ||
-            savedAreaId == "AR03" || WorldMap.CurrentArea?.Id == "AR03")
+        if (WorldMap.ClearedAreaIds.Contains("AR05") || savedAreaId == "AR06" || WorldMap.CurrentArea?.Id == "AR06")
         {
-            UnlockedWaypointIds.Add("AR03");
+            UnlockedWaypointIds.Add("AR06");
         }
-        if (WorldMap.CompletedActIds.Contains("ACT03"))
+        if (WorldMap.ClearedAreaIds.Contains("AR06") || savedAreaId == "AR07" || WorldMap.CurrentArea?.Id == "AR07")
         {
-            UnlockedWaypointIds.UnionWith(["AR01", "AR02", "AR03", "AR04"]);
+            UnlockedWaypointIds.Add("AR07");
+        }
+        if (WorldMap.ClearedAreaIds.Contains("AR02") || WorldMap.ClearedAreaIds.Contains("AR07") ||
+            WorldMap.CompletedActIds.Contains("ACT02") ||
+            savedAreaId is "AR03" or "AR08" || WorldMap.CurrentArea?.Id is "AR03" or "AR08")
+        {
+            UnlockedWaypointIds.UnionWith(["AR03", "AR08"]);
+        }
+        if (WorldMap.CompletedActIds.Contains("ACT03") || WorldMap.ClearedAreaIds.Contains("AR03"))
+        {
+            UnlockedWaypointIds.UnionWith(["AR01", "AR02", "AR03", "AR04", "AR05", "AR06", "AR07", "AR08", "AR09", "AR10", "AR11", "AR12", "AR13", "AR14"]);
         }
         if (!string.IsNullOrEmpty(savedAreaId))
         {

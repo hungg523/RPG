@@ -15,7 +15,7 @@ using Xunit;
 
 namespace Rpg.Tests;
 
-public sealed class SaveAndPipelineTests
+public sealed partial class SaveAndPipelineTests
 {
     [Fact]
     public void S1_S12_BinarySaveMigrationCrcRecoveryClampAndCombatDeferral()

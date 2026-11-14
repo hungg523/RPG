@@ -253,8 +253,8 @@ public partial class HudScreen : UiScreenBase
     private void UseUtilityFlask(string flaskName)
     {
         if (Session == null) return;
-        Session.Player.RestoreFullResources();
-        _flaskToast = $"[{flaskName} Flask Active]";
+        Session.TryUseUtilityFlask(flaskName);
+        _flaskToast = Session.LastStatusToast;
         RefreshLiveCombatHud(Session);
     }
 

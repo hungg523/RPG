@@ -30,6 +30,18 @@ public sealed partial class GameSessionController
         var candidates = aliveMonsters.Select(m => m.Combatant).ToList();
 
         var composed = SkillComposer.Compose(skill, sups, Player, Equipment.GetEquippedWeaponAverageDamage());
+        if (UseCastWindup && composed.EffectiveCastTime > 0f)
+        {
+            if (!SkillExecutor.BeginCast(Player, skill, sups, aimPos, Clock, out string failureReason))
+            {
+                LastStatusToast = $"{Loc.Key(skill.Name)}: {failureReason}";
+                return new SkillExecutionResult { Success = false, FailureReason = failureReason };
+            }
+
+            LastStatusToast = $"Channeling {Loc.Key(skill.Name)} ({composed.EffectiveCastTime:F2}s)...";
+            return new SkillExecutionResult { Success = true };
+        }
+
         var res = SkillExecutor.Execute(
             Player,
             skill,
@@ -50,6 +62,12 @@ public sealed partial class GameSessionController
             return res;
         }
 
+        ApplySkillExecutionFeedback(skill, composed, aimPos, res);
+        return res;
+    }
+
+    private void ApplySkillExecutionFeedback(SkillData skill, ComposedSkill composed, System.Numerics.Vector2 aimPos, SkillExecutionResult res)
+    {
         VisualPings.Add(new SkillVisualPing(
             aimPos,
             MathF.Max(1.6f, composed.EffectiveAreaOfEffect),
@@ -84,7 +102,6 @@ public sealed partial class GameSessionController
 
         HandleDefeatedMonsters();
         LastStatusToast = $"Cast {Loc.Key(skill.Name)}";
-        return res;
     }
 
     public int TickRealTime(float deltaSeconds)
@@ -123,12 +140,36 @@ public sealed partial class GameSessionController
                 float step = Player.BaseMoveSpeed * dt;
                 if (toDest.Length() <= step)
                 {
-                    Player.Position = MoveTargetWorld.Value;
+                    Player.Position = ClampArenaPosition(MoveTargetWorld.Value);
                     MoveTargetWorld = null;
                 }
                 else
                 {
-                    Player.Position += System.Numerics.Vector2.Normalize(toDest) * step;
+                    Player.Position = ClampArenaPosition(Player.Position + System.Numerics.Vector2.Normalize(toDest) * step);
+                }
+            }
+
+            var activeCast = SkillExecutor.GetActiveCast(Player.Id);
+            if (activeCast != null)
+            {
+                var aliveTargets = ActiveMonsters.Where(m => m.Combatant.IsAlive).Select(m => m.Combatant).ToList();
+                var castRes = SkillExecutor.TickCastAndExecuteIfReady(
+                    Player,
+                    aliveTargets,
+                    Clock,
+                    Rng,
+                    DoTs,
+                    Events,
+                    Catalog.StatusEffects,
+                    Equipment.GetEquippedWeaponAverageDamage());
+                if (castRes.Success)
+                {
+                    var castComposed = SkillComposer.Compose(activeCast.Skill, activeCast.Supports, Player, Equipment.GetEquippedWeaponAverageDamage());
+                    ApplySkillExecutionFeedback(activeCast.Skill, castComposed, activeCast.TargetPosition, castRes);
+                }
+                else if (castRes.Interrupted)
+                {
+                    LastStatusToast = $"{Loc.Key(activeCast.Skill.Name)}: {castRes.FailureReason}";
                 }
             }
 
@@ -257,7 +298,7 @@ public sealed partial class GameSessionController
                 {
                     WorldMap.CompletedActIds.Add("ACT03");
                     WorldMap.UnlockEndgameTiers(4);
-                    UnlockedWaypointIds.Add("AR04");
+                    UnlockedWaypointIds.UnionWith(["AR01", "AR02", "AR03", "AR04", "AR05", "AR06", "AR07", "AR08", "AR09", "AR10", "AR11", "AR12", "AR13", "AR14"]);
                 }
                 var bundle = AffixAndLootGenerator.GenerateBossDrops(
                     m.Template.Id,
@@ -289,4 +330,7 @@ public sealed partial class GameSessionController
             }
         }
     }
+
+    private static System.Numerics.Vector2 ClampArenaPosition(System.Numerics.Vector2 pos)
+        => new(Math.Clamp(pos.X, -3.5f, 64f), Math.Clamp(pos.Y, -8.2f, 8.2f));
 }

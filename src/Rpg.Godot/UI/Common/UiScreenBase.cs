@@ -19,11 +19,19 @@ public abstract partial class UiScreenBase : Control, IUiScreenLayoutProvider
     public abstract string ScreenId { get; }
     public GameSessionController? Session { get; private set; }
     public UiScreenshotHelper ScreenshotHelper { get; private set; } = null!;
+    private AudioStreamPlayer? _sfxPlayer;
+    private int _lastAudioEventIndex;
 
     public void BindSession(GameSessionController session)
     {
+        bool switchedSession = !ReferenceEquals(Session, session);
         Session = session;
+        if (switchedSession)
+        {
+            _lastAudioEventIndex = session.RecentAudioVfxEvents.Count;
+        }
         OnSessionBound(session);
+        PlayPendingSessionAudio();
     }
 
     protected virtual void OnSessionBound(GameSessionController session) { }
@@ -52,9 +60,35 @@ public abstract partial class UiScreenBase : Control, IUiScreenLayoutProvider
             AddChild(ScreenshotHelper);
         }
 
+        _sfxPlayer = new AudioStreamPlayer { Name = "ScreenSfxPlayer" };
+        AddChild(_sfxPlayer);
+        _lastAudioEventIndex = Session.RecentAudioVfxEvents.Count;
+
         ScreenshotHelper.Configure(ScreenId, Session.UiScalePercent);
         BuildScreenUi();
         OnSessionBound(Session);
+        SetProcess(true);
+    }
+
+    public override void _Process(double delta)
+    {
+        PlayPendingSessionAudio();
+    }
+
+    protected void PlayPendingSessionAudio()
+    {
+        if (Session == null || _sfxPlayer == null || !IsVisibleInTree()) return;
+        var events = Session.RecentAudioVfxEvents;
+        if (_lastAudioEventIndex > events.Count) _lastAudioEventIndex = 0;
+        while (_lastAudioEventIndex < events.Count)
+        {
+            string sfxId = events[_lastAudioEventIndex++];
+            if (AssetRegistry.TryLoadAudioStream(sfxId, out var stream) && stream != null)
+            {
+                _sfxPlayer.Stream = stream;
+                _sfxPlayer.Play();
+            }
+        }
     }
 
     protected abstract void BuildScreenUi();

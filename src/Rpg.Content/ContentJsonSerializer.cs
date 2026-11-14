@@ -185,6 +185,7 @@ public static class ContentJsonSerializer
         WriteCollection(dataDir, "MonsterMods", reg.MonsterMods, x => x.Id);
         WriteCollection(dataDir, "LootTables", reg.LootTables, x => x.Id);
         WriteCollection(dataDir, "Maps", reg.Maps, x => x.Id);
+        WriteCollection(dataDir, "CoreMaps", reg.CoreMapExtensions, x => x.Id);
         WriteCollection(dataDir, "Acts", reg.Acts, x => x.Id);
         WriteCollection(dataDir, "MapModifiers", reg.MapModifiers, x => x.Id);
         WriteCollection(dataDir, "Hazards", reg.Hazards, x => x.Id);
@@ -228,6 +229,7 @@ public static class ContentJsonSerializer
         ReadCollection<MonsterModData>(dataDir, "MonsterMods", x => reg.MonsterMods[x.Id] = x);
         ReadCollection<LootTableData>(dataDir, "LootTables", x => reg.LootTables[x.Id] = x);
         ReadCollection<MapData>(dataDir, "Maps", x => reg.Maps[x.Id] = x);
+        ReadCollection<MapData>(dataDir, "CoreMaps", x => reg.CoreMapExtensions[x.Id] = x);
         ReadCollection<ActData>(dataDir, "Acts", x => reg.Acts[x.Id] = x);
         ReadCollection<MapModifierData>(dataDir, "MapModifiers", x => reg.MapModifiers[x.Id] = x);
         ReadCollection<HazardData>(dataDir, "Hazards", x => reg.Hazards[x.Id] = x);

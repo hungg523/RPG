@@ -1,0 +1,55 @@
+{
+  "id": "AR08",
+  "name": "loc.map.ar08.name",
+  "kind": "Campaign",
+  "recommendedLevel": 16,
+  "tileset": "keep",
+  "layout": "Linear",
+  "sizePreset": "Medium",
+  "spawnBudget": 70,
+  "spawnTableId": "LTT_AR03",
+  "lootTableId": "LOT_AR03",
+  "mapModifiersAllowed": true,
+  "maxMapModifiers": 5,
+  "mapModifiersApplyToBoss": false,
+  "respawnPolicy": "OnEnter",
+  "exits": [
+    {
+      "toAreaId": "AR03",
+      "gate": "None"
+    }
+  ],
+  "bossId": null,
+  "achievementIds": [],
+  "endgameTierBase": 1,
+  "spawnPoints": [
+    {
+      "x": 14,
+      "y": 0
+    },
+    {
+      "x": 28,
+      "y": 5
+    },
+    {
+      "x": 40,
+      "y": -4
+    },
+    {
+      "x": 50,
+      "y": 0
+    }
+  ],
+  "checkpoints": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 34,
+      "y": 0
+    }
+  ],
+  "vignetteKey": "vig.ar08",
+  "motifKey": "motif.gates"
+}

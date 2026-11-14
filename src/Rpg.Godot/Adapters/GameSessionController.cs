@@ -72,6 +72,7 @@ public sealed partial class GameSessionController
     public string LastStatusToast { get; private set; } = "Ready";
     public float UiScalePercent { get; set; } = 100f;
     public bool IsRealTimeMode { get; set; } = false;
+    public bool UseCastWindup { get; set; } = false;
     public List<string> RecentAudioVfxEvents { get; } = [];
     private int _floatingStagger;
     private double _realTimeAccumulator;
@@ -119,73 +120,6 @@ public sealed partial class GameSessionController
         EnterArea("AR01", 1);
     }
 
-    public void PrepareRichPreviewState(string areaId = "AR03", string archetype = "ASSASSIN", int bossPhaseTarget = 2)
-    {
-        if (Progression.Level < 24)
-        {
-            long deltaXp = CharacterProgression.CumulativeXpForLevel(24) - Progression.ExperienceTotal;
-            if (deltaXp > 0) Progression.GrantExperience(deltaXp, Player, Events);
-
-            Progression.TryAllocateAttribute("dex", 20, Player);
-            Progression.TryAllocateAttribute("int", 20, Player);
-            Progression.TryAllocateAttribute("str", 10, Player);
-
-            var rareArmor = AffixAndLootGenerator.GenerateItem(Catalog.BaseItems["BASE007"], ItemRarity.Rare, 20, Catalog.Affixes.Values.ToList(), Rng);
-            Equipment.TryEquip(rareArmor, Player, Events);
-            var dagger = AffixAndLootGenerator.GenerateItem(Catalog.BaseItems["BASE004"], ItemRarity.Rare, 22, Catalog.Affixes.Values.ToList(), Rng);
-            Equipment.TryEquip(dagger, Player, Events);
-
-            string[] nodes = archetype.Equals("ARCANIST", StringComparison.OrdinalIgnoreCase)
-                ? ["PNS011", "PNS012", "PNS013", "PNS014", "PNS001", "PNS002", "PNS031", "PNS032"]
-                : ["PNS021", "PNS022", "PNS023", "PNS024", "PNS025", "PNS011", "PNS012", "PNS031"];
-            foreach (string nid in nodes)
-            {
-                PassiveTree.Allocate(nid, Progression, Player);
-            }
-        }
-
-        UnlockedWaypointIds.UnionWith(["AR01", "AR02", "AR03", "AR04"]);
-        WorldMap.UnlockEndgameTiers(4);
-        ApplyBuildArchetype(archetype);
-        EnterArea(areaId, tier: 2);
-
-        if (ActiveMonsters.Count > 0)
-        {
-            var focus = ActiveMonsters.FirstOrDefault(m => m.Template.Kind == CombatantKind.Boss) ?? ActiveMonsters[0];
-            Player.Position = focus.Combatant.Position + new System.Numerics.Vector2(-4.5f, 1.5f);
-            if (focus.Template.Kind == CombatantKind.Boss && bossPhaseTarget >= 3)
-            {
-                float targetHp = focus.Combatant.MaxHealth * 0.28f;
-                if (focus.Combatant.Health > targetHp)
-                {
-                    focus.Combatant.ApplyDamage(focus.Combatant.Health - targetHp);
-                }
-            }
-            else if (focus.Template.Kind == CombatantKind.Boss && bossPhaseTarget == 2)
-            {
-                float targetHp = focus.Combatant.MaxHealth * 0.58f;
-                if (focus.Combatant.Health > targetHp)
-                {
-                    focus.Combatant.ApplyDamage(focus.Combatant.Health - targetHp);
-                }
-            }
-        }
-
-        if (areaId == "AR04")
-        {
-            DoTs.ClearTarget(Player.Id);
-            Player.SetStatusModifiers([]);
-            Player.RestoreFullResources();
-            return;
-        }
-
-        CastSlotSkillAtTarget(1);
-        CastSlotSkillAtTarget(3);
-        StepSimulationTicks(20);
-        CastSlotSkillAtTarget(2);
-        StepSimulationTicks(15);
-    }
-
     public void EnterArea(string areaId, int tier = 1)
     {
         MapData? map;
@@ -196,27 +130,28 @@ public sealed partial class GameSessionController
                 : !WorldMap.ClearedAreaIds.Contains("AR03") ? "AR03"
                 : "AR01";
 
+            Catalog.CoreMapExtensions.TryGetValue("AR04", out var baseHub);
             map = new MapData
             {
                 Id = "AR04",
-                Name = "loc.map.ar04.name",
+                Name = baseHub?.Name ?? "loc.map.ar04.name",
                 Kind = MapKind.Campaign,
                 RecommendedLevel = 1,
-                Tileset = "hub",
+                Tileset = baseHub?.Tileset ?? "hub",
                 Layout = MapLayoutKey.Hub,
                 SizePreset = MapSizePreset.Small,
                 SpawnBudget = 0,
-                SpawnTableId = Catalog.LootTables.Keys.First(),
+                SpawnTableId = baseHub?.SpawnTableId ?? Catalog.LootTables.Keys.First(),
                 MapModifiersAllowed = false,
                 MaxMapModifiers = 0,
-                Exits = [new MapExitDef(nextHubTarget), new MapExitDef("AR01"), new MapExitDef("AR03")],
+                Exits = [new MapExitDef(nextHubTarget), new MapExitDef("AR05"), new MapExitDef("AR01"), new MapExitDef("AR03")],
                 Checkpoints = [new System.Numerics.Vector2(0, 0)],
-                VignetteKey = "vig.ar04",
-                MotifKey = "motif.lamps"
+                VignetteKey = baseHub?.VignetteKey ?? "vig.ar04",
+                MotifKey = baseHub?.MotifKey ?? "motif.lamps"
             };
-            Loc.Register("loc.map.ar04.name", "Hearthfall (Hub)");
         }
-        else if (!Catalog.Maps.TryGetValue(areaId, out map))
+        else if (!Catalog.Maps.TryGetValue(areaId, out map) &&
+                 !Catalog.CoreMapExtensions.TryGetValue(areaId, out map))
         {
             return;
         }
@@ -225,7 +160,7 @@ public sealed partial class GameSessionController
             map,
             Player,
             Catalog.LootTables,
-            Catalog.Monsters,
+            Catalog.GetCombinedMonsters(),
             Catalog.MapModifiers.Values.ToList(),
             Catalog.MonsterMods.Values.ToList(),
             SpawnSystem,
@@ -242,7 +177,7 @@ public sealed partial class GameSessionController
         HazardSystem.InitializeAreaHazards(areaId, Catalog.Hazards.Values.ToList(), Rng);
 
         UnlockedWaypointIds.Add(areaId);
-        if (areaId == "AR04") UnlockedWaypointIds.Add("AR02");
+        if (areaId == "AR04") UnlockedWaypointIds.UnionWith(["AR02", "AR05"]);
 
         foreach (var lore in Catalog.LoreEntries.Values)
         {
@@ -288,7 +223,8 @@ public sealed partial class GameSessionController
                 : !WorldMap.ClearedAreaIds.Contains("AR03")
                     ? "AR03"
                     : "AR01",
-            "AR02" => map.Exits[0].ToAreaId,
+            "AR02" or "AR05" or "AR06" or "AR07" or "AR08"
+                or "AR09" or "AR10" or "AR11" or "AR12" or "AR13" or "AR14" => map.Exits[0].ToAreaId,
             "AR03" => "AR04",
             _ => map.Exits[0].ToAreaId
         };
@@ -307,7 +243,9 @@ public sealed partial class GameSessionController
         var primaryExit = map.Exits[0];
         if (!WorldMap.CanUseExit(primaryExit, Catalog.Acts))
         {
-            LastStatusToast = "Exit locked — defeat The Warlord (B01) first!";
+            LastStatusToast = map.BossId == "B01"
+                ? "Exit locked — defeat The Warlord (B01) first!"
+                : $"Exit locked — defeat {map.BossId ?? "area boss"} first!";
             return false;
         }
 
@@ -317,8 +255,7 @@ public sealed partial class GameSessionController
         {
             WorldMap.ClearedAreaIds.Add("AR01");
             WorldMap.CompletedActIds.Add("ACT01");
-            UnlockedWaypointIds.Add("AR04");
-            UnlockedWaypointIds.Add("AR02");
+            UnlockedWaypointIds.UnionWith(["AR04", "AR02", "AR05"]);
         }
         else if (map.Id == "AR02")
         {
@@ -331,11 +268,13 @@ public sealed partial class GameSessionController
             WorldMap.ClearedAreaIds.Add("AR03");
             WorldMap.CompletedActIds.Add("ACT03");
             WorldMap.UnlockEndgameTiers(4);
-            UnlockedWaypointIds.UnionWith(["AR01", "AR02", "AR03", "AR04"]);
+            UnlockedWaypointIds.UnionWith(["AR01", "AR02", "AR03", "AR04", "AR05", "AR06", "AR07", "AR08", "AR09", "AR10", "AR11", "AR12", "AR13", "AR14"]);
         }
         else
         {
             WorldMap.ClearedAreaIds.Add(map.Id);
+            UnlockedWaypointIds.Add(targetArea);
+            if (map.Id == "AR06") UnlockedWaypointIds.Add("AR07");
         }
 
         EnterArea(targetArea, WorldMap.CurrentEndgameTier);

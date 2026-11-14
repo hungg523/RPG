@@ -56,6 +56,19 @@ public sealed class ContentRegistry
     /// <summary>Core expansion boss roster (B02-B06, SB01-SB02) separate from Slice-only L4 count checks.</summary>
     public Dictionary<string, MonsterData> CoreBossExtensions { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Core expansion & Endgame maps (AR04-AR14) separate from Slice-only L4 3-area count check.</summary>
+    public Dictionary<string, MapData> CoreMapExtensions { get; } = new(StringComparer.Ordinal);
+
+    public Dictionary<string, MonsterData> GetCombinedMonsters()
+    {
+        var merged = new Dictionary<string, MonsterData>(Monsters, StringComparer.Ordinal);
+        foreach (var kv in CoreBossExtensions)
+        {
+            merged[kv.Key] = kv.Value;
+        }
+        return merged;
+    }
+
     public IEnumerable<string> EnumerateAllIds()
     {
         foreach (var id in StatusEffects.Keys) yield return id;

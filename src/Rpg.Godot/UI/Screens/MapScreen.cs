@@ -82,24 +82,48 @@ public partial class MapScreen : UiScreenBase
         }
         _routeBox.AddChild(new Label { Text = $"Active Waypoint: {world.CurrentArea?.Id ?? "None"} (Lv.{world.EffectiveMonsterLevel})" });
 
-        foreach (var map in session.Catalog.Maps.Values.OrderBy(m => m.Id, StringComparer.Ordinal))
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(616, 496), SizeFlagsVertical = SizeFlags.ExpandFill };
+        _routeBox.AddChild(scroll);
+        var routeList = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        routeList.AddThemeConstantOverride("separation", 5);
+        scroll.AddChild(routeList);
+
+        (string AreaId, string StageTag)[] routeEntries =
+        [
+            ("AR04", "Safe Hub"),
+            ("AR01", "Prologue / Act I"),
+            ("AR05", "Act I March"),
+            ("AR06", "Act I Sanctuary Boss"),
+            ("AR02", "Act II Crypt"),
+            ("AR07", "Act II Ossuary Boss"),
+            ("AR08", "Act III Approach"),
+            ("AR03", "Act III Citadel Boss"),
+            ("AR09", "Resonance Site I"),
+            ("AR10", "Resonance Site II"),
+            ("AR11", "Resonance Site III"),
+            ("AR12", "Pinnacle Fen"),
+            ("AR13", "Pinnacle Cistern"),
+            ("AR14", "Pinnacle Shear")
+        ];
+
+        foreach (var (areaId, stageTag) in routeEntries)
         {
+            if (!session.Catalog.Maps.TryGetValue(areaId, out var map) &&
+                !session.Catalog.CoreMapExtensions.TryGetValue(areaId, out map))
+            {
+                continue;
+            }
+
             bool unlocked = session.UnlockedWaypointIds.Contains(map.Id);
             bool cleared = world.ClearedAreaIds.Contains(map.Id);
             bool active = world.CurrentArea?.Id == map.Id;
             string statusTag = active ? "ACTIVE" : cleared ? "CLEARED" : unlocked ? "UNLOCKED" : "LOCKED";
-            string stageTag = map.Id switch
-            {
-                "AR01" => "Intro / Act I",
-                "AR02" => "Act II",
-                "AR03" => "Act III Boss / Endgame",
-                _ => map.Kind.ToString()
-            };
+            int travelTier = map.Id == "AR04" ? 1 : _selectedTier;
             var btn = new Button
             {
                 Text = $"Riftgate -> {map.Id}: {Loc.Key(map.Name)} [{stageTag} | Boss: {map.BossId ?? "None"}] [{statusTag}]",
                 Alignment = HorizontalAlignment.Left,
-                CustomMinimumSize = new Vector2(600, 46),
+                CustomMinimumSize = new Vector2(592, 34),
                 ClipText = true,
                 Disabled = !unlocked,
                 FocusMode = FocusModeEnum.None
@@ -107,28 +131,11 @@ public partial class MapScreen : UiScreenBase
             UiDesignTokens.ApplyBeveledButtonTheme(btn, active ? UiDesignTokens.BeneficialTeal : unlocked ? UiDesignTokens.BorderGold : UiDesignTokens.BorderSubtle);
             btn.Pressed += () =>
             {
-                session.TravelToWaypoint(map.Id, _selectedTier);
+                session.TravelToWaypoint(map.Id, travelTier);
                 OnSessionBound(session);
             };
-            _routeBox.AddChild(btn);
+            routeList.AddChild(btn);
         }
-
-        // Hub shortcut (unlocked after clearing Prologue AR01)
-        bool hubUnlocked = session.UnlockedWaypointIds.Contains("AR04");
-        bool hubActive = world.CurrentArea?.Id == "AR04";
-        string hubStatus = hubActive ? "ACTIVE" : hubUnlocked ? "UNLOCKED" : "LOCKED";
-        var hubBtn = new Button
-        {
-            Text = $"Riftgate -> AR04: Hearthfall Sanctuary [Safe Hub] [{hubStatus}]",
-            Alignment = HorizontalAlignment.Left,
-            CustomMinimumSize = new Vector2(600, 44),
-            ClipText = true,
-            Disabled = !hubUnlocked,
-            FocusMode = FocusModeEnum.None
-        };
-        UiDesignTokens.ApplyBeveledButtonTheme(hubBtn, hubActive ? UiDesignTokens.BeneficialTeal : hubUnlocked ? UiDesignTokens.BorderGold : UiDesignTokens.BorderSubtle);
-        hubBtn.Pressed += () => { session.TravelToWaypoint("AR04", 1); OnSessionBound(session); };
-        _routeBox.AddChild(hubBtn);
 
         foreach (var c in _tierBox.GetChildren()) c.QueueFree();
         AddHeader(_tierBox, $"MAP DEVICE & CORRUPTION TIERS (T{world.CurrentEndgameTier} / Max T{world.HighestTierUnlocked})");

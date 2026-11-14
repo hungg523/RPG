@@ -484,50 +484,50 @@
     {
       "assetId": "SFX_HIT_PHYS",
       "category": "AudioSfx",
-      "resPath": "res://assets/audio/SFX_HIT_PHYS.ogg",
-      "notes": "Gameplay Audio Effect (.ogg/.wav)"
+      "resPath": "res://assets/audio/SFX_HIT_PHYS.wav",
+      "notes": "Gameplay Audio Effect (.wav PCM)"
     },
     {
       "assetId": "SFX_HIT_CRIT",
       "category": "AudioSfx",
-      "resPath": "res://assets/audio/SFX_HIT_CRIT.ogg",
-      "notes": "Gameplay Audio Effect (.ogg/.wav)"
+      "resPath": "res://assets/audio/SFX_HIT_CRIT.wav",
+      "notes": "Gameplay Audio Effect (.wav PCM)"
     },
     {
       "assetId": "SFX_SKILL_CAST",
       "category": "AudioSfx",
-      "resPath": "res://assets/audio/SFX_SKILL_CAST.ogg",
-      "notes": "Gameplay Audio Effect (.ogg/.wav)"
+      "resPath": "res://assets/audio/SFX_SKILL_CAST.wav",
+      "notes": "Gameplay Audio Effect (.wav PCM)"
     },
     {
       "assetId": "SFX_LOOT_DROP",
       "category": "AudioSfx",
-      "resPath": "res://assets/audio/SFX_LOOT_DROP.ogg",
-      "notes": "Gameplay Audio Effect (.ogg/.wav)"
+      "resPath": "res://assets/audio/SFX_LOOT_DROP.wav",
+      "notes": "Gameplay Audio Effect (.wav PCM)"
     },
     {
       "assetId": "SFX_LOOT_PICKUP",
       "category": "AudioSfx",
-      "resPath": "res://assets/audio/SFX_LOOT_PICKUP.ogg",
-      "notes": "Gameplay Audio Effect (.ogg/.wav)"
+      "resPath": "res://assets/audio/SFX_LOOT_PICKUP.wav",
+      "notes": "Gameplay Audio Effect (.wav PCM)"
     },
     {
       "assetId": "SFX_EQUIP",
       "category": "AudioSfx",
-      "resPath": "res://assets/audio/SFX_EQUIP.ogg",
-      "notes": "Gameplay Audio Effect (.ogg/.wav)"
+      "resPath": "res://assets/audio/SFX_EQUIP.wav",
+      "notes": "Gameplay Audio Effect (.wav PCM)"
     },
     {
       "assetId": "SFX_BOSS_PHASE",
       "category": "AudioSfx",
-      "resPath": "res://assets/audio/SFX_BOSS_PHASE.ogg",
-      "notes": "Gameplay Audio Effect (.ogg/.wav)"
+      "resPath": "res://assets/audio/SFX_BOSS_PHASE.wav",
+      "notes": "Gameplay Audio Effect (.wav PCM)"
     },
     {
       "assetId": "SFX_LEVEL_UP",
       "category": "AudioSfx",
-      "resPath": "res://assets/audio/SFX_LEVEL_UP.ogg",
-      "notes": "Gameplay Audio Effect (.ogg/.wav)"
+      "resPath": "res://assets/audio/SFX_LEVEL_UP.wav",
+      "notes": "Gameplay Audio Effect (.wav PCM)"
     }
   ]
 }

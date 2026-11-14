@@ -86,7 +86,7 @@ public static class AssetRegistry
             "SFX_LOOT_PICKUP", "SFX_EQUIP", "SFX_BOSS_PHASE", "SFX_LEVEL_UP"
         })
         {
-            entries.Add(new AssetSlotEntry(sfxId, AssetCategory.AudioSfx, $"res://assets/audio/{sfxId}.ogg", "Gameplay Audio Effect (.ogg/.wav)"));
+            entries.Add(new AssetSlotEntry(sfxId, AssetCategory.AudioSfx, $"res://assets/audio/{sfxId}.wav", "Gameplay Audio Effect (.wav PCM)"));
         }
 
         return new AssetManifest("1.0", entries);
@@ -108,7 +108,7 @@ public static class AssetRegistry
         }
         if (assetId.StartsWith("AR", StringComparison.OrdinalIgnoreCase)) return $"res://assets/tilesets/tileset_{assetId}.png";
         if (assetId.StartsWith("UI_", StringComparison.OrdinalIgnoreCase)) return $"res://assets/ui/{assetId}.png";
-        if (assetId.StartsWith("SFX_", StringComparison.OrdinalIgnoreCase)) return $"res://assets/audio/{assetId}.ogg";
+        if (assetId.StartsWith("SFX_", StringComparison.OrdinalIgnoreCase)) return $"res://assets/audio/{assetId}.wav";
         return $"res://assets/{assetId}.png";
     }
 
@@ -190,6 +190,7 @@ public static class AssetRegistry
 
         var manifest = BuildCanonicalManifest(catalog);
         File.WriteAllText(Path.Combine(assetsDir, "asset_manifest.json"), JsonSerializer.Serialize(manifest, JsonOptions));
+        ProceduralAssetExporter.ExportAllAssets(catalog, assetsDir);
         File.WriteAllText(
             Path.Combine(assetsDir, "README_ASSETS.md"),
             "# Drop-In Asset Pipeline\n\n" +
