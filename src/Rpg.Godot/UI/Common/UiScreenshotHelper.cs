@@ -49,6 +49,12 @@ public partial class UiScreenshotHelper : CanvasLayer
         }
 
         BuildOverlayUi();
+
+        if (GetParent() is Control parent)
+        {
+            Visible = parent.IsVisibleInTree();
+            parent.VisibilityChanged += () => Visible = parent.IsVisibleInTree();
+        }
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -102,10 +108,31 @@ public partial class UiScreenshotHelper : CanvasLayer
         if (GetParent() is Control rootCtrl)
         {
             float factor = _uiScalePercent / 100f;
-            rootCtrl.Scale = new Vector2(factor, factor);
+            int scaledFontSize = Math.Clamp((int)MathF.Round(15f * factor), 12, 18);
+            rootCtrl.Scale = Vector2.One;
+            var scaledTheme = rootCtrl.Theme ?? new Theme();
+            scaledTheme.DefaultFontSize = scaledFontSize;
+            rootCtrl.Theme = scaledTheme;
+            ApplyFontScaleRecursive(rootCtrl, scaledFontSize);
         }
         UpdateScaleButtonText();
         UiScaleChanged?.Invoke(_uiScalePercent);
+    }
+
+    private static void ApplyFontScaleRecursive(Node node, int fontSize)
+    {
+        if (node is CanvasLayer) return;
+        if (node is Label or Button or CheckBox or LineEdit or RichTextLabel)
+        {
+            if (node is Control ctrl)
+            {
+                ctrl.AddThemeFontSizeOverride("font_size", fontSize);
+            }
+        }
+        foreach (var child in node.GetChildren())
+        {
+            ApplyFontScaleRecursive(child, fontSize);
+        }
     }
 
     public void CycleUiScale()
@@ -121,35 +148,74 @@ public partial class UiScreenshotHelper : CanvasLayer
     }
 
     /// <summary>
-    /// Saves clean PNG capture + `.layout.json` file to both `res://screenshots/` (when writable) and `user://screenshots/`.
+    /// Saves clean PNG capture + `.layout.json` file to `res://screenshots/` (when writable) or `user://screenshots/`.
     /// </summary>
     public async void CaptureScreenAndLayoutJson(bool capturePanelCrops)
     {
         await CaptureScreenAndLayoutJsonAsync(capturePanelCrops);
     }
 
-    public async Task<string> CaptureScreenAndLayoutJsonAsync(bool capturePanelCrops)
+    public Task<string> CaptureScreenAndLayoutJsonAsync(bool capturePanelCrops)
+    {
+        string stamp = DateTime.UtcNow.ToString("yyyyMMdd_HHmmss");
+        return CaptureDeterministicNamedPngAsync(
+            $"{_screenId}_{stamp}_{_uiScalePercent:F0}pct.png",
+            showGridOverlay: false,
+            capturePanelCrops: capturePanelCrops,
+            subFolder: "",
+            layoutJsonFileName: capturePanelCrops ? $"{_screenId}_{stamp}_{_uiScalePercent:F0}pct.layout.json" : null,
+            cropTag: stamp,
+            showToast: true);
+    }
+
+    public async Task<string> CaptureDeterministicNamedPngAsync(
+        string fileName,
+        bool showGridOverlay,
+        bool capturePanelCrops,
+        string subFolder = "",
+        string? layoutJsonFileName = null,
+        string cropTag = "",
+        bool showToast = false)
     {
         bool prevToolbar = _devToolbar.Visible;
         bool prevGrid = _gridOverlay.Visible;
+        bool prevToast = _toastLabel.Visible;
         _devToolbar.Visible = false;
-        _gridOverlay.Visible = false;
+        _toastLabel.Visible = false;
+        _gridOverlay.Visible = showGridOverlay;
+        if (showGridOverlay)
+        {
+            _gridOverlay.QueueRedraw();
+        }
 
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
 
-        string stamp = DateTime.UtcNow.ToString("yyyyMMdd_HHmmss");
-        string folder = ResolveScreenshotDirectory();
-        Directory.CreateDirectory(folder);
+        string rootFolder = ResolveScreenshotDirectory();
+        string outFolder = string.IsNullOrWhiteSpace(subFolder) ? rootFolder : Path.Combine(rootFolder, subFolder);
+        Directory.CreateDirectory(outFolder);
 
         var img = GetViewport().GetTexture().GetImage();
-        string pngPath = Path.Combine(folder, $"{_screenId}_{stamp}_{_uiScalePercent:F0}pct.png");
+        if (img.GetWidth() != 1920 || img.GetHeight() != 1080)
+        {
+            img.Resize(1920, 1080, Image.Interpolation.Lanczos);
+        }
+        string pngPath = Path.Combine(outFolder, fileName);
         img.SavePng(pngPath);
 
         if (capturePanelCrops && GetParent() is Control parentControl)
         {
             var manifest = ExtractLiveLayoutManifest(parentControl, _screenId, _uiScalePercent);
-            string jsonPath = Path.Combine(folder, $"{_screenId}_{stamp}_{_uiScalePercent:F0}pct.layout.json");
-            File.WriteAllText(jsonPath, JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }));
+            string jsonDir = Path.Combine(rootFolder, "live_layouts");
+            Directory.CreateDirectory(jsonDir);
+            string jsonName = layoutJsonFileName ?? $"{_screenId}_{_uiScalePercent:F0}pct.layout.json";
+            File.WriteAllText(
+                Path.Combine(jsonDir, jsonName),
+                JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }));
+
+            string cropsDir = Path.Combine(rootFolder, "crops", _screenId);
+            Directory.CreateDirectory(cropsDir);
+            string suffix = string.IsNullOrWhiteSpace(cropTag) ? $"{_uiScalePercent:F0}pct" : cropTag;
 
             foreach (var child in parentControl.GetChildren().OfType<Control>())
             {
@@ -162,15 +228,22 @@ public partial class UiScreenshotHelper : CanvasLayer
                 if (rw < 8 || rh < 8) continue;
 
                 var crop = img.GetRegion(new Rect2I(rx, ry, rw, rh));
-                crop.SavePng(Path.Combine(folder, $"{_screenId}_{child.Name}_{stamp}.png"));
+                crop.SavePng(Path.Combine(cropsDir, $"{_screenId}_{child.Name}_{suffix}.png"));
             }
         }
 
         _devToolbar.Visible = prevToolbar;
         _gridOverlay.Visible = prevGrid;
-        ShowToast(capturePanelCrops
-            ? $"Saved PNG + panel crops + .layout.json -> {pngPath}"
-            : $"Saved screenshot -> {pngPath}");
+        if (showToast)
+        {
+            ShowToast(capturePanelCrops
+                ? $"Saved PNG + panel crops + .layout.json -> {pngPath}"
+                : $"Saved screenshot -> {pngPath}");
+        }
+        else
+        {
+            _toastLabel.Visible = prevToast;
+        }
         return pngPath;
     }
 
@@ -217,8 +290,9 @@ public partial class UiScreenshotHelper : CanvasLayer
 
     private void BuildOverlayUi()
     {
-        _gridOverlay = new GridOverlayControl { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _gridOverlay = new Control { Name = "GridOverlay", Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
         _gridOverlay.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        _gridOverlay.Draw += OnDrawGridOverlay;
         AddChild(_gridOverlay);
 
         _devToolbar = new PanelContainer { Name = "ScreenshotToolbar" };
@@ -235,10 +309,10 @@ public partial class UiScreenshotHelper : CanvasLayer
         row.AddThemeConstantOverride("separation", 6);
         _devToolbar.AddChild(row);
 
-        row.AddChild(MakeActionBtn("📷 Capture F12", () => CaptureScreenAndLayoutJson(false)));
-        row.AddChild(MakeActionBtn("🔍 Crop+JSON", () => CaptureScreenAndLayoutJson(true)));
-        row.AddChild(MakeActionBtn("📐 Grid F11", ToggleGridInspector));
-        row.AddChild(MakeActionBtn("📚 All 10", () => BatchCaptureRequested?.Invoke()));
+        row.AddChild(MakeActionBtn("Capture F12", () => CaptureScreenAndLayoutJson(false)));
+        row.AddChild(MakeActionBtn("Crop+JSON", () => CaptureScreenAndLayoutJson(true)));
+        row.AddChild(MakeActionBtn("Grid F11", ToggleGridInspector));
+        row.AddChild(MakeActionBtn("All 10", () => BatchCaptureRequested?.Invoke()));
         _scaleButton = MakeActionBtn($"Scale: {_uiScalePercent:F0}%", CycleUiScale);
         row.AddChild(_scaleButton);
 
@@ -264,6 +338,76 @@ public partial class UiScreenshotHelper : CanvasLayer
         };
         _toastLabel.AddThemeColorOverride("font_color", UiDesignTokens.BeneficialTeal);
         AddChild(_toastLabel);
+    }
+
+    private void OnDrawGridOverlay()
+    {
+        var size = _gridOverlay.GetViewportRect().Size;
+        var fineColor = new Color(0.55f, 0.65f, 0.78f, 0.10f);
+        var majorColor = new Color(0.85f, 0.72f, 0.35f, 0.24f);
+        var meterColor = new Color(0.22f, 0.65f, 0.85f, 0.30f);
+        var safeColor = new Color(0.18f, 0.67f, 0.52f, 0.65f);
+        var boundsColor = new Color(0.95f, 0.78f, 0.30f, 0.85f);
+
+        for (float x = 0; x <= size.X; x += UiDesignTokens.BaseGridPx)
+        {
+            int ix = (int)x;
+            bool isMeter = ix % UiDesignTokens.MeterPx == 0;
+            bool isMajor = ix % UiDesignTokens.MajorGridPx == 0;
+            var col = isMeter ? meterColor : isMajor ? majorColor : fineColor;
+            _gridOverlay.DrawLine(new Vector2(x, 0), new Vector2(x, size.Y), col, isMeter ? 1.4f : 1.0f);
+        }
+        for (float y = 0; y <= size.Y; y += UiDesignTokens.BaseGridPx)
+        {
+            int iy = (int)y;
+            bool isMeter = iy % UiDesignTokens.MeterPx == 0;
+            bool isMajor = iy % UiDesignTokens.MajorGridPx == 0;
+            var col = isMeter ? meterColor : isMajor ? majorColor : fineColor;
+            _gridOverlay.DrawLine(new Vector2(0, y), new Vector2(size.X, y), col, isMeter ? 1.4f : 1.0f);
+        }
+
+        float m = UiDesignTokens.SafeMarginPx;
+        _gridOverlay.DrawRect(new Rect2(m, m, size.X - 2 * m, size.Y - 2 * m), safeColor, filled: false, width: 2.0f);
+        _gridOverlay.DrawLine(new Vector2(size.X * 0.5f, 0), new Vector2(size.X * 0.5f, size.Y), safeColor, 1.5f);
+        _gridOverlay.DrawLine(new Vector2(0, size.Y * 0.5f), new Vector2(size.X, size.Y * 0.5f), safeColor, 1.5f);
+
+        if (GetParent() is Control root)
+        {
+            var font = ThemeDB.FallbackFont;
+            var panelQueue = new List<Control>();
+            CollectInspectablePanels(root, panelQueue, 0);
+            foreach (var p in panelQueue)
+            {
+                if (!p.Visible || p == root) continue;
+                var r = p.GetGlobalRect();
+                if (r.Size.X >= size.X - 2 && r.Size.Y >= size.Y - 2) continue;
+                _gridOverlay.DrawRect(r, boundsColor, filled: false, width: 1.5f);
+                if (font != null)
+                {
+                    _gridOverlay.DrawString(
+                        font,
+                        new Vector2(r.Position.X + 4, Math.Max(14f, r.Position.Y - 4)),
+                        $"{p.Name} ({r.Position.X:F0},{r.Position.Y:F0} {r.Size.X:F0}x{r.Size.Y:F0})",
+                        HorizontalAlignment.Left,
+                        -1,
+                        12,
+                        boundsColor);
+                }
+            }
+        }
+    }
+
+    private static void CollectInspectablePanels(Control node, List<Control> acc, int depth)
+    {
+        if (depth > 2) return;
+        if (node is PanelContainer || (depth == 1 && node is Container && node.Size.X > 64))
+        {
+            acc.Add(node);
+        }
+        foreach (var child in node.GetChildren().OfType<Control>())
+        {
+            CollectInspectablePanels(child, acc, depth + 1);
+        }
     }
 
     private Button MakeActionBtn(string label, Action onClick)
@@ -309,32 +453,5 @@ public partial class UiScreenshotHelper : CanvasLayer
         if (_toastLabel == null) return;
         _toastLabel.Text = msg;
         _toastLabel.Visible = true;
-    }
-
-    private sealed partial class GridOverlayControl : Control
-    {
-        public override void _Draw()
-        {
-            var size = GetViewportRect().Size;
-            var fineColor = new Color(0.55f, 0.65f, 0.78f, 0.14f);
-            var majorColor = new Color(0.85f, 0.72f, 0.35f, 0.28f);
-            var safeColor = new Color(0.18f, 0.67f, 0.52f, 0.50f);
-
-            for (float x = 0; x <= size.X; x += UiDesignTokens.BaseGridPx)
-            {
-                bool isMajor = ((int)x % UiDesignTokens.MajorGridPx) == 0;
-                DrawLine(new Vector2(x, 0), new Vector2(x, size.Y), isMajor ? majorColor : fineColor, isMajor ? 1.2f : 1.0f);
-            }
-            for (float y = 0; y <= size.Y; y += UiDesignTokens.BaseGridPx)
-            {
-                bool isMajor = ((int)y % UiDesignTokens.MajorGridPx) == 0;
-                DrawLine(new Vector2(0, y), new Vector2(size.X, y), isMajor ? majorColor : fineColor, isMajor ? 1.2f : 1.0f);
-            }
-
-            float m = UiDesignTokens.SafeMarginPx;
-            DrawRect(new Rect2(m, m, size.X - 2 * m, size.Y - 2 * m), safeColor, filled: false, width: 1.5f);
-            DrawLine(new Vector2(size.X * 0.5f, 0), new Vector2(size.X * 0.5f, size.Y), safeColor, 1.5f);
-            DrawLine(new Vector2(0, size.Y * 0.5f), new Vector2(size.X, size.Y * 0.5f), safeColor, 1.5f);
-        }
     }
 }

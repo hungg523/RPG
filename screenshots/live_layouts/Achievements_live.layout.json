@@ -1,0 +1,219 @@
+{
+  "ScreenId": "Achievements",
+  "ScreenTitle": "@Control@530",
+  "ScenePath": "",
+  "ReferenceWidth": 1920,
+  "ReferenceHeight": 1080,
+  "UiScalePercent": 100,
+  "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
+  "Panels": [
+    {
+      "Name": "@Control@530",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@530",
+      "ControlType": "AchievementScreen",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@ColorRect@539",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@530/@ColorRect@539",
+      "ControlType": "ColorRect",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "Header",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@530/Header",
+      "ControlType": "Control",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "CategoryTabs",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@530/Header/CategoryTabs",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 48,
+        "Y": 96,
+        "Width": 1280,
+        "Height": 48
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@935",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@530/Header/CategoryTabs/@Button@935",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 48,
+        "Y": 96,
+        "Width": 158,
+        "Height": 48
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@936",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@530/Header/CategoryTabs/@Button@936",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 214,
+        "Y": 96,
+        "Width": 65,
+        "Height": 48
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@937",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@530/Header/CategoryTabs/@Button@937",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 287,
+        "Y": 96,
+        "Width": 94,
+        "Height": 48
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@938",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@530/Header/CategoryTabs/@Button@938",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 389,
+        "Y": 96,
+        "Width": 41,
+        "Height": 48
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@939",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@530/Header/CategoryTabs/@Button@939",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 438,
+        "Y": 96,
+        "Width": 76,
+        "Height": 48
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@940",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@530/Header/CategoryTabs/@Button@940",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 522,
+        "Y": 96,
+        "Width": 61,
+        "Height": 48
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "Body",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@530/Body",
+      "ControlType": "Control",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "AchievementGrid",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@530/Body/AchievementGrid",
+      "ControlType": "ScrollContainer",
+      "Rect": {
+        "X": 48,
+        "Y": 164,
+        "Width": 1280,
+        "Height": 820
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@540",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@530/Body/AchievementGrid/@VBoxContainer@540",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 48,
+        "Y": 164,
+        "Width": 1240,
+        "Height": 952
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "SummarySidebar",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@530/Body/SummarySidebar",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1356,
+        "Y": 164,
+        "Width": 516,
+        "Height": 820
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@541",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@530/Body/SummarySidebar/@VBoxContainer@541",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 1368,
+        "Y": 176,
+        "Width": 492,
+        "Height": 796
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@542",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@530/@Button@542",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 48,
+        "Y": 40,
+        "Width": 160,
+        "Height": 40
+      },
+      "Visible": true,
+      "RoleNote": ""
+    }
+  ]
+}

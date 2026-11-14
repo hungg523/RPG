@@ -57,6 +57,8 @@ func _capture_png(export_json: bool) -> void:
 	var stamp := Time.get_datetime_string_from_system(true).replace(":", "").replace("-", "")
 	var png_path := out_dir.path_join("%s_%s.png" % [screen_id, stamp])
 	var img := get_viewport().get_texture().get_image()
+	if img.get_width() != 1920 or img.get_height() != 1080:
+		img.resize(1920, 1080, Image.INTERPOLATE_LANCZOS)
 	img.save_png(png_path)
 	if export_json:
 		var manifest := {"screenId": screen_id, "scalePercent": _scale_pct, "panels": _collect_rects(get_parent(), 0)}
@@ -73,7 +75,7 @@ func _collect_rects(node: Node, depth: int) -> Array:
 	var list := []
 	if depth > 3: return list
 	if node is Control:
-		var r := node.get_global_rect()
+		var r: Rect2 = (node as Control).get_global_rect()
 		list.append({"name": node.name, "rect": {"x": r.position.x, "y": r.position.y, "w": r.size.x, "h": r.size.y}})
 	for c in node.get_children():
 		list.append_array(_collect_rects(c, depth + 1))

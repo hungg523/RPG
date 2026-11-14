@@ -13,6 +13,7 @@ public partial class ScreenPreviewGallery : Control
     private readonly GameSessionController _session = new();
     private readonly Dictionary<string, UiScreenBase> _screens = new(StringComparer.Ordinal);
     private Control _stage = null!;
+    private PanelContainer _navBar = null!;
     private Label _statusBar = null!;
     private string _activeScreenId = "MainMenu";
     private bool _isBatchRunning;
@@ -45,13 +46,13 @@ public partial class ScreenPreviewGallery : Control
         WireScreenEvents();
 
         // Gallery switcher strip docked cleanly at top-left (away from top-right ScreenshotToolbar)
-        var navBar = new PanelContainer { Name = "GalleryNavBar", Position = new Vector2(16, 8), Size = new Vector2(1380, 44) };
-        navBar.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle(UiDesignTokens.SurfaceElevated, UiDesignTokens.BorderSubtle, 4, 6));
-        AddChild(navBar);
+        _navBar = new PanelContainer { Name = "GalleryNavBar", Position = new Vector2(16, 8), Size = new Vector2(1380, 44) };
+        _navBar.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle(UiDesignTokens.SurfaceElevated, UiDesignTokens.BorderSubtle, 4, 6));
+        AddChild(_navBar);
 
         var navRow = new HBoxContainer();
         navRow.AddThemeConstantOverride("separation", 6);
-        navBar.AddChild(navRow);
+        _navBar.AddChild(navRow);
 
         foreach (string id in UiLayoutCatalog.CanonicalScreenIds)
         {
@@ -69,7 +70,16 @@ public partial class ScreenPreviewGallery : Control
         _statusBar.AddThemeColorOverride("font_color", UiDesignTokens.TextMuted);
         AddChild(_statusBar);
 
-        SwitchScreen("HUD");
+        bool autoCapture = OS.GetCmdlineArgs().Contains("--auto-capture-all", StringComparer.Ordinal)
+            || OS.GetCmdlineUserArgs().Contains("--auto-capture-all", StringComparer.Ordinal);
+        if (autoCapture)
+        {
+            _ = RunAutoCaptureAllAndQuit();
+        }
+        else
+        {
+            SwitchScreen("HUD");
+        }
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -135,9 +145,14 @@ public partial class ScreenPreviewGallery : Control
         _isBatchRunning = true;
         string prev = _activeScreenId;
         float prevScale = _session.UiScalePercent;
+        bool prevNavVisible = _navBar?.Visible ?? true;
+        bool prevStatusVisible = _statusBar?.Visible ?? true;
 
         try
         {
+            if (_navBar != null) _navBar.Visible = false;
+            if (_statusBar != null) _statusBar.Visible = false;
+
             foreach (float scale in new[] { 100f, 80f, 120f })
             {
                 foreach (string id in UiLayoutCatalog.CanonicalScreenIds)
@@ -145,17 +160,129 @@ public partial class ScreenPreviewGallery : Control
                     SwitchScreen(id);
                     _screens[id].ScreenshotHelper.SetUiScalePercent(scale);
                     await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                     await _screens[id].ScreenshotHelper.CaptureScreenAndLayoutJsonAsync(capturePanelCrops: scale == 100f);
                 }
             }
-            _statusBar.Text = "Batch capture complete: all 10 screens x 3 scales (80%/100%/120%) exported to res://screenshots/";
+            if (_statusBar != null)
+            {
+                _statusBar.Text = "Batch capture complete: all 10 screens x 3 scales (80%/100%/120%) exported to res://screenshots/";
+            }
         }
         finally
         {
+            if (_navBar != null) _navBar.Visible = prevNavVisible;
+            if (_statusBar != null) _statusBar.Visible = prevStatusVisible;
             _session.UiScalePercent = prevScale;
             SwitchScreen(prev);
             _screens[prev].ScreenshotHelper.SetUiScalePercent(prevScale);
             _isBatchRunning = false;
+        }
+    }
+
+    private async Task RunAutoCaptureAllAndQuit()
+    {
+        if (_isBatchRunning) return;
+        _isBatchRunning = true;
+        int exitCode = 0;
+
+        try
+        {
+            if (_navBar != null) _navBar.Visible = false;
+            if (_statusBar != null) _statusBar.Visible = false;
+
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+            _session.PrepareRichPreviewState("AR03", "ASSASSIN", bossPhaseTarget: 2);
+
+            foreach (string id in UiLayoutCatalog.CanonicalScreenIds)
+            {
+                if (_activeScreenId == id)
+                {
+                    string alt = id == UiLayoutCatalog.CanonicalScreenIds[0]
+                        ? UiLayoutCatalog.CanonicalScreenIds[1]
+                        : UiLayoutCatalog.CanonicalScreenIds[0];
+                    SwitchScreen(alt);
+                }
+                SwitchScreen(id);
+
+                // 1. Clean 100% + live layout JSON + panel crops
+                _screens[id].ScreenshotHelper.SetUiScalePercent(100f);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                await _screens[id].ScreenshotHelper.CaptureDeterministicNamedPngAsync(
+                    fileName: $"{id}_100pct.png",
+                    showGridOverlay: false,
+                    capturePanelCrops: true,
+                    subFolder: "",
+                    layoutJsonFileName: $"{id}_live.layout.json",
+                    cropTag: "100pct");
+
+                // 2. F11 Grid Overlay at 100%
+                await _screens[id].ScreenshotHelper.CaptureDeterministicNamedPngAsync(
+                    fileName: $"{id}_grid_100pct.png",
+                    showGridOverlay: true,
+                    capturePanelCrops: false,
+                    subFolder: "grid");
+
+                // 3. 80% Scale
+                _screens[id].ScreenshotHelper.SetUiScalePercent(80f);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                await _screens[id].ScreenshotHelper.CaptureDeterministicNamedPngAsync(
+                    fileName: $"{id}_80pct.png",
+                    showGridOverlay: false,
+                    capturePanelCrops: false,
+                    subFolder: "scale_80");
+
+                // 4. 120% Scale
+                _screens[id].ScreenshotHelper.SetUiScalePercent(120f);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                await _screens[id].ScreenshotHelper.CaptureDeterministicNamedPngAsync(
+                    fileName: $"{id}_120pct.png",
+                    showGridOverlay: false,
+                    capturePanelCrops: false,
+                    subFolder: "scale_120");
+            }
+
+            // 5. World & Boss Arena snapshots at 100% on HUD
+            (string FileName, string AreaId, string Archetype, int BossPhase)[] worldSnapshots =
+            {
+                ("World_AR01_AshenFields_Combat.png", "AR01", "ARCANIST", 1),
+                ("World_AR02_SunkenCrypt_Dungeon.png", "AR02", "ASSASSIN", 1),
+                ("World_AR03_WarlordsKeep_BossPhase3.png", "AR03", "ASSASSIN", 3),
+                ("World_AR04_Hearthfall_Hub.png", "AR04", "ARCANIST", 1)
+            };
+
+            foreach (var snap in worldSnapshots)
+            {
+                SwitchScreen("MainMenu");
+                _session.PrepareRichPreviewState(snap.AreaId, snap.Archetype, snap.BossPhase);
+                SwitchScreen("HUD");
+                _screens["HUD"].ScreenshotHelper.SetUiScalePercent(100f);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                await _screens["HUD"].ScreenshotHelper.CaptureDeterministicNamedPngAsync(
+                    fileName: snap.FileName,
+                    showGridOverlay: false,
+                    capturePanelCrops: false,
+                    subFolder: "world");
+            }
+
+            GD.Print("[AutoCapture] Completed all 10 UI screens (100%/grid/80%/120%) + 4 World/Boss snapshots.");
+        }
+        catch (System.Exception ex)
+        {
+            GD.PrintErr($"[AutoCapture] Failed: {ex}");
+            exitCode = 1;
+        }
+        finally
+        {
+            _isBatchRunning = false;
+            GetTree().Quit(exitCode);
         }
     }
 }

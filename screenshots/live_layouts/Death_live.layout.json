@@ -1,0 +1,102 @@
+{
+  "ScreenId": "Death",
+  "ScreenTitle": "@Control@705",
+  "ScenePath": "",
+  "ReferenceWidth": 1920,
+  "ReferenceHeight": 1080,
+  "UiScalePercent": 100,
+  "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
+  "Panels": [
+    {
+      "Name": "@Control@705",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@705",
+      "ControlType": "DeathScreen",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@ColorRect@714",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@705/@ColorRect@714",
+      "ControlType": "ColorRect",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "CenterModal",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@705/CenterModal",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 610,
+        "Y": 300,
+        "Width": 700,
+        "Height": 420
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@715",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@705/CenterModal/@VBoxContainer@715",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 634,
+        "Y": 324,
+        "Width": 652,
+        "Height": 372
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@716",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@705/CenterModal/@VBoxContainer@715/@Label@716",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 634,
+        "Y": 324,
+        "Width": 652,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@717",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@705/CenterModal/@VBoxContainer@715/@Label@717",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 634,
+        "Y": 362,
+        "Width": 652,
+        "Height": 72
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@718",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@705/CenterModal/@VBoxContainer@715/@Button@718",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 634,
+        "Y": 450,
+        "Width": 652,
+        "Height": 52
+      },
+      "Visible": true,
+      "RoleNote": ""
+    }
+  ]
+}

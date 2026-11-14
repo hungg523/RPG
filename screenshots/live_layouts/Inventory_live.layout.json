@@ -1,0 +1,362 @@
+{
+  "ScreenId": "Inventory",
+  "ScreenTitle": "@Control@91",
+  "ScenePath": "",
+  "ReferenceWidth": 1920,
+  "ReferenceHeight": 1080,
+  "UiScalePercent": 100,
+  "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
+  "Panels": [
+    {
+      "Name": "@Control@91",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91",
+      "ControlType": "InventoryScreen",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@ColorRect@100",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/@ColorRect@100",
+      "ControlType": "ColorRect",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "EquipmentSlotsPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/EquipmentSlotsPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 80,
+        "Y": 120,
+        "Width": 620,
+        "Height": 820
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@101",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/EquipmentSlotsPanel/@VBoxContainer@101",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 92,
+        "Y": 132,
+        "Width": 596,
+        "Height": 796
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@753",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/EquipmentSlotsPanel/@VBoxContainer@101/@Label@753",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 92,
+        "Y": 132,
+        "Width": 596,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@754",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/EquipmentSlotsPanel/@VBoxContainer@101/@Button@754",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 92,
+        "Y": 158,
+        "Width": 596,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@755",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/EquipmentSlotsPanel/@VBoxContainer@101/@Button@755",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 92,
+        "Y": 192,
+        "Width": 596,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@756",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/EquipmentSlotsPanel/@VBoxContainer@101/@Button@756",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 92,
+        "Y": 226,
+        "Width": 596,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@757",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/EquipmentSlotsPanel/@VBoxContainer@101/@Button@757",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 92,
+        "Y": 260,
+        "Width": 596,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@758",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/EquipmentSlotsPanel/@VBoxContainer@101/@Button@758",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 92,
+        "Y": 294,
+        "Width": 596,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@759",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/EquipmentSlotsPanel/@VBoxContainer@101/@Button@759",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 92,
+        "Y": 328,
+        "Width": 596,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@760",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/EquipmentSlotsPanel/@VBoxContainer@101/@Button@760",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 92,
+        "Y": 362,
+        "Width": 596,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@761",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/EquipmentSlotsPanel/@VBoxContainer@101/@Button@761",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 92,
+        "Y": 396,
+        "Width": 596,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@762",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/EquipmentSlotsPanel/@VBoxContainer@101/@Button@762",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 92,
+        "Y": 430,
+        "Width": 596,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@763",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/EquipmentSlotsPanel/@VBoxContainer@101/@Button@763",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 92,
+        "Y": 464,
+        "Width": 596,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "InventoryGridPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/InventoryGridPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 740,
+        "Y": 120,
+        "Width": 740,
+        "Height": 620
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@102",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/InventoryGridPanel/@VBoxContainer@102",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 752,
+        "Y": 132,
+        "Width": 716,
+        "Height": 596
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@103",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/InventoryGridPanel/@VBoxContainer@102/@Label@103",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 752,
+        "Y": 132,
+        "Width": 716,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@GridContainer@104",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/InventoryGridPanel/@VBoxContainer@102/@GridContainer@104",
+      "ControlType": "GridContainer",
+      "Rect": {
+        "X": 752,
+        "Y": 158,
+        "Width": 716,
+        "Height": 54
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "OverflowTray",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/OverflowTray",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 740,
+        "Y": 760,
+        "Width": 740,
+        "Height": 180
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@105",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/OverflowTray/@VBoxContainer@105",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 752,
+        "Y": 772,
+        "Width": 716,
+        "Height": 156
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@767",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/OverflowTray/@VBoxContainer@105/@Label@767",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 752,
+        "Y": 772,
+        "Width": 716,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "TooltipPreviewPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/TooltipPreviewPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1500,
+        "Y": 120,
+        "Width": 380,
+        "Height": 560
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@106",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/TooltipPreviewPanel/@VBoxContainer@106",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 1512,
+        "Y": 132,
+        "Width": 356,
+        "Height": 536
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@CheckBox@107",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/TooltipPreviewPanel/@VBoxContainer@106/@CheckBox@107",
+      "ControlType": "CheckBox",
+      "Rect": {
+        "X": 1512,
+        "Y": 132,
+        "Width": 356,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@108",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/TooltipPreviewPanel/@VBoxContainer@106/@VBoxContainer@108",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 1512,
+        "Y": 166,
+        "Width": 356,
+        "Height": 282
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@109",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@91/@Button@109",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 80,
+        "Y": 64,
+        "Width": 160,
+        "Height": 40
+      },
+      "Visible": true,
+      "RoleNote": ""
+    }
+  ]
+}

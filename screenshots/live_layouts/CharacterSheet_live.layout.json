@@ -1,0 +1,141 @@
+{
+  "ScreenId": "CharacterSheet",
+  "ScreenTitle": "@Control@351",
+  "ScenePath": "",
+  "ReferenceWidth": 1920,
+  "ReferenceHeight": 1080,
+  "UiScalePercent": 100,
+  "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
+  "Panels": [
+    {
+      "Name": "@Control@351",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351",
+      "ControlType": "CharacterSheetScreen",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@ColorRect@360",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351/@ColorRect@360",
+      "ControlType": "ColorRect",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "Body",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351/Body",
+      "ControlType": "Control",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "AttributeAllocator",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351/Body/AttributeAllocator",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 64,
+        "Y": 104,
+        "Width": 460,
+        "Height": 440
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@361",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351/Body/AttributeAllocator/@VBoxContainer@361",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 76,
+        "Y": 116,
+        "Width": 436,
+        "Height": 416
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "OffenseStatsPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351/Body/OffenseStatsPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 548,
+        "Y": 104,
+        "Width": 620,
+        "Height": 860
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@362",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351/Body/OffenseStatsPanel/@VBoxContainer@362",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 560,
+        "Y": 116,
+        "Width": 596,
+        "Height": 836
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "DefenseStatsPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351/Body/DefenseStatsPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1192,
+        "Y": 104,
+        "Width": 664,
+        "Height": 860
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@363",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351/Body/DefenseStatsPanel/@VBoxContainer@363",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 1204,
+        "Y": 116,
+        "Width": 640,
+        "Height": 836
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@364",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@351/@Button@364",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 64,
+        "Y": 44,
+        "Width": 160,
+        "Height": 40
+      },
+      "Visible": true,
+      "RoleNote": ""
+    }
+  ]
+}

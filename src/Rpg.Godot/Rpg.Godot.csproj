@@ -1,4 +1,8 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project>
+  <PropertyGroup>
+    <GodotProjectDir>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..'))</GodotProjectDir>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Godot.NET.Sdk" Version="4.3.0" />
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -7,10 +11,11 @@
     <AssemblyName>Rpg.Godot</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="GodotSharp" Version="4.2.2" />
-  </ItemGroup>
-  <ItemGroup>
     <ProjectReference Include="..\Rpg.Core\Rpg.Core.csproj" />
     <ProjectReference Include="..\Rpg.Content\Rpg.Content.csproj" />
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Godot.NET.Sdk" Version="4.3.0" />
+  <ItemGroup>
+    <PackageReference Update="Godot.SourceGenerators" PrivateAssets="all" />
   </ItemGroup>
 </Project>

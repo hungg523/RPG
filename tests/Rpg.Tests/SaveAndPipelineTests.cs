@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using Rpg.Content;
 using Rpg.Core.Combat;
 using Rpg.Core.Common;
@@ -7,6 +8,7 @@ using Rpg.Core.Progression;
 using Rpg.Core.Save;
 using Rpg.Core.Stats;
 using Rpg.Core.World;
+using Rpg.Godot.Adapters;
 using Rpg.Godot.UI.Common;
 using Rpg.Simulator;
 using Xunit;
@@ -193,6 +195,108 @@ public sealed class SaveAndPipelineTests
             Assert.Contains("ui_screenshot_helper.gd", text, StringComparison.Ordinal);
             Assert.Contains("name=\"ScreenshotHelper\"", text, StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public void T_Scene1_To_8_And_GameSessionPreviewControllerMaintainDeterminismAndPaletteContracts()
+    {
+        var catalog = SliceCatalogFactory.CreateSliceCatalog();
+
+        // T-SCENE1/T-SCENE3: 1m = 64px (`D-T10`), 3 canonical campaign/endgame maps (`D-N01`) preserve vignettes & tilesets
+        Assert.Equal(64f, RuntimeConfig.PixelsPerMeter);
+        Assert.Equal(3, catalog.Maps.Count);
+        foreach (var map in catalog.Maps.Values)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(map.Tileset));
+            Assert.False(string.IsNullOrWhiteSpace(map.VignetteKey));
+            Assert.False(string.IsNullOrWhiteSpace(map.MotifKey));
+            Assert.True(map.Checkpoints.Count > 0);
+
+            var palette = UiDesignTokens.GetTilesetPalette(map.Tileset);
+            Assert.True(palette.Floor.R < 0.25f && palette.Floor.G < 0.25f && palette.Floor.B < 0.25f);
+            Assert.NotEqual(palette.Floor, palette.Accent);
+        }
+
+        // Hub palette (`22` §2/§6)
+        var hubPalette = UiDesignTokens.GetTilesetPalette("hub");
+        Assert.NotEqual(hubPalette.Floor, hubPalette.Accent);
+
+        // T-SCENE5: Hazard catalog `HZ_01..HZ_06` defined cleanly
+        Assert.True(catalog.Hazards.Count >= 6);
+        foreach (var hz in catalog.Hazards.Values)
+        {
+            Assert.True(hz.RadiusMeters > 0f);
+            Assert.True(hz.ActiveSeconds > 0f);
+            Assert.True(hz.WindupSeconds > 0f);
+        }
+
+        // Session adapter preview determinism + live combat step + AR04 Hearthfall hub isolation
+        var session = new GameSessionController(seed: 20261114UL);
+        session.PrepareRichPreviewState("AR03", "ASSASSIN", bossPhaseTarget: 2);
+        Assert.Equal("AR03", session.WorldMap.CurrentArea?.Id);
+        Assert.InRange(session.FloatingNumbers.Count, 1, 30);
+
+        double tBefore = session.Clock.ElapsedSeconds;
+        session.StepSimulationTicks(30);
+        Assert.True(session.Clock.ElapsedSeconds > tBefore);
+
+        session.EnterArea("AR04", tier: 1);
+        Assert.Equal("AR04", session.WorldMap.CurrentArea?.Id);
+        Assert.Empty(session.ActiveMonsters);
+    }
+
+    [Fact]
+    public void GodotCapturedScreenshotsExistAsValid1920x1080PngsWithLiveLayouts()
+    {
+        string repoRoot = FindRepoRoot();
+        string shotsDir = Path.Combine(repoRoot, "screenshots");
+
+        foreach (string screenId in UiLayoutCatalog.CanonicalScreenIds)
+        {
+            string[] expectedPngs =
+            [
+                Path.Combine(shotsDir, $"{screenId}_100pct.png"),
+                Path.Combine(shotsDir, "grid", $"{screenId}_grid_100pct.png"),
+                Path.Combine(shotsDir, "scale_80", $"{screenId}_80pct.png"),
+                Path.Combine(shotsDir, "scale_120", $"{screenId}_120pct.png")
+            ];
+
+            foreach (string png in expectedPngs)
+            {
+                AssertValidPng1920x1080(png);
+            }
+
+            string layoutJson = Path.Combine(shotsDir, "live_layouts", $"{screenId}_live.layout.json");
+            Assert.True(File.Exists(layoutJson), $"Missing live layout JSON: {layoutJson}");
+            Assert.True(new FileInfo(layoutJson).Length > 200);
+        }
+
+        string[] worldPngs =
+        [
+            "World_AR01_AshenFields_Combat.png",
+            "World_AR02_SunkenCrypt_Dungeon.png",
+            "World_AR03_WarlordsKeep_BossPhase3.png",
+            "World_AR04_Hearthfall_Hub.png"
+        ];
+        foreach (string wf in worldPngs)
+        {
+            AssertValidPng1920x1080(Path.Combine(shotsDir, "world", wf));
+        }
+    }
+
+    private static void AssertValidPng1920x1080(string path)
+    {
+        Assert.True(File.Exists(path), $"Missing screenshot: {path}");
+        byte[] bytes = File.ReadAllBytes(path);
+        Assert.True(bytes.Length > 10240, $"Screenshot too small/blank ({bytes.Length} B): {path}");
+
+        ReadOnlySpan<byte> sig = [0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A];
+        Assert.True(bytes.AsSpan(0, 8).SequenceEqual(sig), $"Invalid PNG signature: {path}");
+
+        int width = BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(16, 4));
+        int height = BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(20, 4));
+        Assert.Equal(1920, width);
+        Assert.Equal(1080, height);
     }
 
     private static string FindRepoRoot()

@@ -21,7 +21,7 @@ public partial class PassiveTreeScreen : UiScreenBase
         bg.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(bg);
 
-        var header = new PanelContainer { Name = "Header", Position = new Vector2(48, 24), Size = new Vector2(920, 64) };
+        var header = new PanelContainer { Name = "Header", Position = new Vector2(48, 24), Size = new Vector2(1040, 64) };
         header.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle());
         AddChild(header);
         var hRow = new HBoxContainer();
@@ -60,7 +60,8 @@ public partial class PassiveTreeScreen : UiScreenBase
         var canvasPanel = new PanelContainer { Name = "GraphCanvas", Position = new Vector2(48, 104), Size = new Vector2(1340, 880) };
         canvasPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle());
         AddChild(canvasPanel);
-        _graphCanvas = new Control();
+        _graphCanvas = new Control { Name = "EdgeAndNodeCanvas", CustomMinimumSize = new Vector2(1312, 852) };
+        _graphCanvas.Draw += OnDrawTreeEdges;
         canvasPanel.AddChild(_graphCanvas);
 
         var inspector = new PanelContainer { Name = "NodeInspector", Position = new Vector2(1412, 104), Size = new Vector2(460, 420) };
@@ -68,6 +69,48 @@ public partial class PassiveTreeScreen : UiScreenBase
         AddChild(inspector);
         _inspectorBox = new VBoxContainer();
         inspector.AddChild(_inspectorBox);
+    }
+
+    private static Vector2 MapNodePos(PassiveNodeData node)
+        => new(44f + (node.UiX - 160f) * 1.86f, 64f + (node.UiY - 120f) * 1.54f);
+
+    private void OnDrawTreeEdges()
+    {
+        if (Session == null) return;
+        var font = ThemeDB.FallbackFont;
+        string[] branchTitles = ["BRANCH 1: ATTRIBUTES", "BRANCH 2: COMBAT & CRIT", "BRANCH 3: DOT & AILMENTS", "BRANCH 4: DEFENSE & UTILITY"];
+        float[] branchYs = [38f, 250f, 466f, 680f];
+        for (int i = 0; i < branchTitles.Length && font != null; i++)
+        {
+            _graphCanvas.DrawString(font, new Vector2(16, branchYs[i]), branchTitles[i], HorizontalAlignment.Left, -1, 13, UiDesignTokens.TextAccentGold);
+        }
+
+        foreach (var node in Session.Catalog.PassiveNodes.Values)
+        {
+            var nodeCenter = MapNodePos(node) + new Vector2(53, 21);
+            if (!string.IsNullOrEmpty(node.PrerequisiteNodeId) &&
+                Session.Catalog.PassiveNodes.TryGetValue(node.PrerequisiteNodeId, out var req))
+            {
+                var reqCenter = MapNodePos(req) + new Vector2(53, 21);
+                bool bothAllocated = Session.PassiveTree.AllocatedNodeIds.Contains(node.Id) &&
+                                     Session.PassiveTree.AllocatedNodeIds.Contains(req.Id);
+                _graphCanvas.DrawLine(
+                    reqCenter,
+                    nodeCenter,
+                    bothAllocated ? UiDesignTokens.TextAccentGold : UiDesignTokens.BorderSubtle,
+                    bothAllocated ? 3.2f : 1.6f);
+            }
+
+            foreach (var altId in node.AlternativeNodes)
+            {
+                if (string.CompareOrdinal(node.Id, altId) < 0 &&
+                    Session.Catalog.PassiveNodes.TryGetValue(altId, out var altNode))
+                {
+                    var altCenter = MapNodePos(altNode) + new Vector2(53, 21);
+                    _graphCanvas.DrawDashedLine(nodeCenter, altCenter, UiDesignTokens.TelegraphDanger with { A = 0.70f }, 2.0f, 6.0f);
+                }
+            }
+        }
     }
 
     protected override void OnSessionBound(GameSessionController session)
@@ -79,14 +122,19 @@ public partial class PassiveTreeScreen : UiScreenBase
         foreach (var node in session.Catalog.PassiveNodes.Values.OrderBy(n => n.Id, StringComparer.Ordinal))
         {
             bool taken = session.PassiveTree.AllocatedNodeIds.Contains(node.Id);
-            string tag = node.IsKeystone ? " [KS]" : node.Prerequisite == PassivePrerequisiteKind.Alternative ? " [ALT]" : "";
+            bool lockedByAlt = !taken && node.AlternativeNodes.Any(a => session.PassiveTree.AllocatedNodeIds.Contains(a));
+            string tag = node.IsKeystone ? "[KS]" : lockedByAlt ? "[LOCK]" : node.Prerequisite == PassivePrerequisiteKind.Alternative ? "[ALT]" : "";
+            string nodeText = string.IsNullOrEmpty(tag) ? node.Id : $"{node.Id}\n{tag}";
             var btn = new Button
             {
-                Text = $"{node.Id}{tag}",
-                Position = new Vector2(Math.Max(8, node.UiX - 100), Math.Max(8, node.UiY - 60)),
-                Size = new Vector2(96, 36)
+                Text = nodeText,
+                Position = MapNodePos(node),
+                Size = new Vector2(106, 42),
+                ClipText = true,
+                FocusMode = FocusModeEnum.None
             };
             if (taken) btn.Modulate = UiDesignTokens.TextAccentGold;
+            else if (lockedByAlt) btn.Modulate = UiDesignTokens.TextMuted;
             btn.Pressed += () =>
             {
                 _selectedNodeId = node.Id;
@@ -94,6 +142,8 @@ public partial class PassiveTreeScreen : UiScreenBase
             };
             _graphCanvas.AddChild(btn);
         }
+
+        _graphCanvas.QueueRedraw();
 
         if (session.Catalog.PassiveNodes.TryGetValue(_selectedNodeId, out var sel))
         {

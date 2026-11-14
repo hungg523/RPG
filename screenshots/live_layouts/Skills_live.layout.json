@@ -1,0 +1,609 @@
+{
+  "ScreenId": "Skills",
+  "ScreenTitle": "@Control@266",
+  "ScenePath": "",
+  "ReferenceWidth": 1920,
+  "ReferenceHeight": 1080,
+  "UiScalePercent": 100,
+  "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
+  "Panels": [
+    {
+      "Name": "@Control@266",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266",
+      "ControlType": "SkillsScreen",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@ColorRect@275",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/@ColorRect@275",
+      "ControlType": "ColorRect",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "ActiveSkillsList",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/ActiveSkillsList",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 48,
+        "Y": 104,
+        "Width": 456,
+        "Height": 860
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@276",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/ActiveSkillsList/@VBoxContainer@276",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 60,
+        "Y": 116,
+        "Width": 432,
+        "Height": 836
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@823",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/ActiveSkillsList/@VBoxContainer@276/@Label@823",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 60,
+        "Y": 116,
+        "Width": 432,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@824",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/ActiveSkillsList/@VBoxContainer@276/@Button@824",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 60,
+        "Y": 142,
+        "Width": 432,
+        "Height": 32
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@825",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/ActiveSkillsList/@VBoxContainer@276/@Button@825",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 60,
+        "Y": 178,
+        "Width": 432,
+        "Height": 32
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@826",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/ActiveSkillsList/@VBoxContainer@276/@Button@826",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 60,
+        "Y": 214,
+        "Width": 432,
+        "Height": 32
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@827",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/ActiveSkillsList/@VBoxContainer@276/@Button@827",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 60,
+        "Y": 250,
+        "Width": 432,
+        "Height": 32
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@828",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/ActiveSkillsList/@VBoxContainer@276/@Button@828",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 60,
+        "Y": 286,
+        "Width": 432,
+        "Height": 32
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@829",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/ActiveSkillsList/@VBoxContainer@276/@Button@829",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 60,
+        "Y": 322,
+        "Width": 432,
+        "Height": 32
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@830",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/ActiveSkillsList/@VBoxContainer@276/@Button@830",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 60,
+        "Y": 358,
+        "Width": 432,
+        "Height": 32
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@831",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/ActiveSkillsList/@VBoxContainer@276/@Button@831",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 60,
+        "Y": 394,
+        "Width": 432,
+        "Height": 32
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@832",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/ActiveSkillsList/@VBoxContainer@276/@Button@832",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 60,
+        "Y": 430,
+        "Width": 432,
+        "Height": 32
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@833",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/ActiveSkillsList/@VBoxContainer@276/@Button@833",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 60,
+        "Y": 466,
+        "Width": 432,
+        "Height": 32
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "SocketComposerPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SocketComposerPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 524,
+        "Y": 104,
+        "Width": 848,
+        "Height": 440
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@277",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SocketComposerPanel/@VBoxContainer@277",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 536,
+        "Y": 116,
+        "Width": 824,
+        "Height": 416
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@834",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SocketComposerPanel/@VBoxContainer@277/@Label@834",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 536,
+        "Y": 116,
+        "Width": 824,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@835",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SocketComposerPanel/@VBoxContainer@277/@Label@835",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 536,
+        "Y": 142,
+        "Width": 824,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@836",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SocketComposerPanel/@VBoxContainer@277/@Label@836",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 536,
+        "Y": 168,
+        "Width": 824,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@837",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SocketComposerPanel/@VBoxContainer@277/@Label@837",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 536,
+        "Y": 194,
+        "Width": 824,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "SupportStashPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SupportStashPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 524,
+        "Y": 560,
+        "Width": 848,
+        "Height": 454
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@278",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SupportStashPanel/@VBoxContainer@278",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 536,
+        "Y": 572,
+        "Width": 824,
+        "Height": 430
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@838",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SupportStashPanel/@VBoxContainer@278/@Label@838",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 536,
+        "Y": 572,
+        "Width": 824,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@839",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SupportStashPanel/@VBoxContainer@278/@Button@839",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 536,
+        "Y": 598,
+        "Width": 824,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@840",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SupportStashPanel/@VBoxContainer@278/@Button@840",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 536,
+        "Y": 632,
+        "Width": 824,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@841",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SupportStashPanel/@VBoxContainer@278/@Button@841",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 536,
+        "Y": 666,
+        "Width": 824,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@842",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SupportStashPanel/@VBoxContainer@278/@Button@842",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 536,
+        "Y": 700,
+        "Width": 824,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@843",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SupportStashPanel/@VBoxContainer@278/@Button@843",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 536,
+        "Y": 734,
+        "Width": 824,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@844",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SupportStashPanel/@VBoxContainer@278/@Button@844",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 536,
+        "Y": 768,
+        "Width": 824,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@845",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SupportStashPanel/@VBoxContainer@278/@Button@845",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 536,
+        "Y": 802,
+        "Width": 824,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@846",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SupportStashPanel/@VBoxContainer@278/@Button@846",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 536,
+        "Y": 836,
+        "Width": 824,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@847",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SupportStashPanel/@VBoxContainer@278/@Button@847",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 536,
+        "Y": 870,
+        "Width": 824,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@848",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SupportStashPanel/@VBoxContainer@278/@Button@848",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 536,
+        "Y": 904,
+        "Width": 824,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@849",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SupportStashPanel/@VBoxContainer@278/@Button@849",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 536,
+        "Y": 938,
+        "Width": 824,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@850",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SupportStashPanel/@VBoxContainer@278/@Button@850",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 536,
+        "Y": 972,
+        "Width": 824,
+        "Height": 30
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "SkillPreviewInspector",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SkillPreviewInspector",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1396,
+        "Y": 104,
+        "Width": 476,
+        "Height": 860
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@279",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SkillPreviewInspector/@VBoxContainer@279",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 1408,
+        "Y": 116,
+        "Width": 452,
+        "Height": 836
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@851",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SkillPreviewInspector/@VBoxContainer@279/@Label@851",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 1408,
+        "Y": 116,
+        "Width": 452,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@852",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SkillPreviewInspector/@VBoxContainer@279/@Label@852",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 1408,
+        "Y": 142,
+        "Width": 452,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@853",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SkillPreviewInspector/@VBoxContainer@279/@Label@853",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 1408,
+        "Y": 168,
+        "Width": 452,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@854",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SkillPreviewInspector/@VBoxContainer@279/@Label@854",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 1408,
+        "Y": 194,
+        "Width": 452,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@855",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SkillPreviewInspector/@VBoxContainer@279/@Label@855",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 1408,
+        "Y": 220,
+        "Width": 452,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@856",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SkillPreviewInspector/@VBoxContainer@279/@Label@856",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 1408,
+        "Y": 246,
+        "Width": 452,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@857",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/SkillPreviewInspector/@VBoxContainer@279/@Label@857",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 1408,
+        "Y": 272,
+        "Width": 452,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@280",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@266/@Button@280",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 48,
+        "Y": 44,
+        "Width": 160,
+        "Height": 40
+      },
+      "Visible": true,
+      "RoleNote": ""
+    }
+  ]
+}

@@ -117,7 +117,8 @@ public partial class MapScreen : UiScreenBase
         }
 
         foreach (var c in _loreBox.GetChildren()) c.QueueFree();
-        AddHeader(_loreBox, $"AREA & BOSS LORE CODEX ({session.UnlockedLoreIds.Count}/{session.Catalog.LoreEntries.Count} Unlocked)");
+        int unlockedCount = session.Catalog.LoreEntries.Values.Count(l => session.UnlockedLoreIds.Contains(l.Id) || !l.Hidden);
+        AddHeader(_loreBox, $"AREA & BOSS LORE CODEX ({unlockedCount}/{session.Catalog.LoreEntries.Count} Unlocked)");
         foreach (var lore in session.Catalog.LoreEntries.Values.OrderBy(l => l.Id, StringComparer.Ordinal).Take(10))
         {
             bool unlocked = session.UnlockedLoreIds.Contains(lore.Id) || !lore.Hidden;

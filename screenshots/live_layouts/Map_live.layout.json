@@ -1,0 +1,167 @@
+{
+  "ScreenId": "Map",
+  "ScreenTitle": "@Control@455",
+  "ScenePath": "",
+  "ReferenceWidth": 1920,
+  "ReferenceHeight": 1080,
+  "UiScalePercent": 100,
+  "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
+  "Panels": [
+    {
+      "Name": "@Control@455",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455",
+      "ControlType": "MapScreen",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@ColorRect@464",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/@ColorRect@464",
+      "ControlType": "ColorRect",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "Body",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/Body",
+      "ControlType": "Control",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "AreaRoutePanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/Body/AreaRoutePanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 48,
+        "Y": 104,
+        "Width": 640,
+        "Height": 860
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@465",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/Body/AreaRoutePanel/@VBoxContainer@465",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 60,
+        "Y": 116,
+        "Width": 616,
+        "Height": 836
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "EndgameTierPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/Body/EndgameTierPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 712,
+        "Y": 104,
+        "Width": 560,
+        "Height": 420
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@466",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/Body/EndgameTierPanel/@VBoxContainer@466",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 724,
+        "Y": 116,
+        "Width": 536,
+        "Height": 396
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "MapModifiersPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/Body/MapModifiersPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 712,
+        "Y": 544,
+        "Width": 560,
+        "Height": 420
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@467",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/Body/MapModifiersPanel/@VBoxContainer@467",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 724,
+        "Y": 556,
+        "Width": 536,
+        "Height": 396
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "CodexLorePanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/Body/CodexLorePanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1296,
+        "Y": 104,
+        "Width": 576,
+        "Height": 860
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@468",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/Body/CodexLorePanel/@VBoxContainer@468",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 1308,
+        "Y": 116,
+        "Width": 552,
+        "Height": 836
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@469",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@455/@Button@469",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 48,
+        "Y": 44,
+        "Width": 160,
+        "Height": 40
+      },
+      "Visible": true,
+      "RoleNote": ""
+    }
+  ]
+}

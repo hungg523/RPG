@@ -1,0 +1,258 @@
+{
+  "ScreenId": "MainMenu",
+  "ScreenTitle": "@Control@10",
+  "ScenePath": "",
+  "ReferenceWidth": 1920,
+  "ReferenceHeight": 1080,
+  "UiScalePercent": 100,
+  "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
+  "Panels": [
+    {
+      "Name": "@Control@10",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10",
+      "ControlType": "MainMenuScreen",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@ColorRect@19",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/@ColorRect@19",
+      "ControlType": "ColorRect",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "TitleHeader",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/TitleHeader",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 660,
+        "Y": 140,
+        "Width": 600,
+        "Height": 110
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@20",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/TitleHeader/@VBoxContainer@20",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 676,
+        "Y": 156,
+        "Width": 568,
+        "Height": 78
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@21",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/TitleHeader/@VBoxContainer@20/@Label@21",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 676,
+        "Y": 156,
+        "Width": 568,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@22",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/TitleHeader/@VBoxContainer@20/@Label@22",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 676,
+        "Y": 182,
+        "Width": 568,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "ActionButtons",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/ActionButtons",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 760,
+        "Y": 300,
+        "Width": 400,
+        "Height": 320
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@23",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/ActionButtons/@Button@23",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 760,
+        "Y": 300,
+        "Width": 400,
+        "Height": 46
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@24",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/ActionButtons/@Button@24",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 760,
+        "Y": 358,
+        "Width": 400,
+        "Height": 46
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@25",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/ActionButtons/@Button@25",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 760,
+        "Y": 416,
+        "Width": 400,
+        "Height": 46
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@26",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/ActionButtons/@Button@26",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 760,
+        "Y": 474,
+        "Width": 400,
+        "Height": 46
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@27",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/ActionButtons/@Button@27",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 760,
+        "Y": 532,
+        "Width": 400,
+        "Height": 46
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "SaveSlotsPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1320,
+        "Y": 260,
+        "Width": 520,
+        "Height": 420
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@28",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 1332,
+        "Y": 272,
+        "Width": 496,
+        "Height": 396
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@740",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@Label@740",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 1332,
+        "Y": 272,
+        "Width": 496,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@741",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@Label@741",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 1332,
+        "Y": 302,
+        "Width": 496,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@742",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@Label@742",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 1332,
+        "Y": 332,
+        "Width": 496,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@743",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@Label@743",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 1332,
+        "Y": 362,
+        "Width": 496,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@744",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@Label@744",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 1332,
+        "Y": 392,
+        "Width": 496,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    }
+  ]
+}

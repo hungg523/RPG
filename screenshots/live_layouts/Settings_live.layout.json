@@ -1,0 +1,115 @@
+{
+  "ScreenId": "Settings",
+  "ScreenTitle": "@Control@657",
+  "ScenePath": "",
+  "ReferenceWidth": 1920,
+  "ReferenceHeight": 1080,
+  "UiScalePercent": 100,
+  "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
+  "Panels": [
+    {
+      "Name": "@Control@657",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@657",
+      "ControlType": "SettingsScreen",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@ColorRect@666",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@657/@ColorRect@666",
+      "ControlType": "ColorRect",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "Body",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@657/Body",
+      "ControlType": "Control",
+      "Rect": {
+        "X": 0,
+        "Y": 0,
+        "Width": 0,
+        "Height": 0
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "VideoAudioPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@657/Body/VideoAudioPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 220,
+        "Y": 120,
+        "Width": 720,
+        "Height": 780
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@667",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@657/Body/VideoAudioPanel/@VBoxContainer@667",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 232,
+        "Y": 132,
+        "Width": 696,
+        "Height": 756
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "KeybindTablePanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@657/Body/KeybindTablePanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 980,
+        "Y": 120,
+        "Width": 720,
+        "Height": 780
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@679",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@657/Body/KeybindTablePanel/@VBoxContainer@679",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 992,
+        "Y": 132,
+        "Width": 696,
+        "Height": 756
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@680",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@657/@Button@680",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 48,
+        "Y": 44,
+        "Width": 140,
+        "Height": 40
+      },
+      "Visible": true,
+      "RoleNote": ""
+    }
+  ]
+}

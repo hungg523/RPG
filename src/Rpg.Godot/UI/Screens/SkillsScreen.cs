@@ -23,19 +23,19 @@ public partial class SkillsScreen : UiScreenBase
         bg.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(bg);
 
-        var rosterPanel = new PanelContainer { Name = "ActiveSkillsList", Position = new Vector2(48, 104), Size = new Vector2(420, 860) };
+        var rosterPanel = new PanelContainer { Name = "ActiveSkillsList", Position = new Vector2(48, 104), Size = new Vector2(456, 860) };
         rosterPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle());
         AddChild(rosterPanel);
         _skillRoster = new VBoxContainer();
         rosterPanel.AddChild(_skillRoster);
 
-        var socketPanel = new PanelContainer { Name = "SocketComposerPanel", Position = new Vector2(492, 104), Size = new Vector2(880, 460) };
+        var socketPanel = new PanelContainer { Name = "SocketComposerPanel", Position = new Vector2(524, 104), Size = new Vector2(848, 440) };
         socketPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle(UiDesignTokens.SurfaceElevated, UiDesignTokens.BorderGold));
         AddChild(socketPanel);
         _socketComposer = new VBoxContainer();
         socketPanel.AddChild(_socketComposer);
 
-        var stashPanel = new PanelContainer { Name = "SupportStashPanel", Position = new Vector2(492, 584), Size = new Vector2(880, 380) };
+        var stashPanel = new PanelContainer { Name = "SupportStashPanel", Position = new Vector2(524, 560), Size = new Vector2(848, 404) };
         stashPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle());
         AddChild(stashPanel);
         _supportStash = new VBoxContainer();
@@ -58,7 +58,13 @@ public partial class SkillsScreen : UiScreenBase
         _skillRoster.AddChild(new Label { Text = "ACTIVE SKILLS (SKL001-SKL010)" });
         foreach (var sk in session.Catalog.Skills.Values.OrderBy(s => s.Id, StringComparer.Ordinal))
         {
-            var btn = new Button { Text = $"{sk.Id}: {Loc.Key(sk.Name)} [{string.Join(", ", sk.Tags)}]", Alignment = HorizontalAlignment.Left };
+            var btn = new Button
+            {
+                Text = $"{sk.Id}: {Loc.Key(sk.Name)} [{string.Join(", ", sk.Tags)}]",
+                Alignment = HorizontalAlignment.Left,
+                ClipText = true,
+                CustomMinimumSize = new Vector2(420, 32)
+            };
             btn.Pressed += () =>
             {
                 session.SkillBar[_selectedSlot] = (sk.Id, session.SkillBar.TryGetValue(_selectedSlot, out var e) ? e.SupportIds : []);
@@ -88,7 +94,14 @@ public partial class SkillsScreen : UiScreenBase
         {
             var compat = SkillComposer.CheckCompatibility(activeSkill, sup);
             string tag = compat.IsCompatible ? "[COMPATIBLE]" : $"[BLOCKED: {compat.FailingTag}]";
-            var btn = new Button { Text = $"{sup.Id} {Loc.Key(sup.Name)} — {tag}", Alignment = HorizontalAlignment.Left, Disabled = !compat.IsCompatible };
+            var btn = new Button
+            {
+                Text = $"{sup.Id} {Loc.Key(sup.Name)} — {tag}",
+                Alignment = HorizontalAlignment.Left,
+                ClipText = true,
+                CustomMinimumSize = new Vector2(800, 26),
+                Disabled = !compat.IsCompatible
+            };
             btn.Pressed += () =>
             {
                 if (!slotInfo.SupportIds.Contains(sup.Id) && slotInfo.SupportIds.Count < RuntimeConfig.MaxSkillSockets)
@@ -101,7 +114,7 @@ public partial class SkillsScreen : UiScreenBase
         }
 
         foreach (var c in _previewInspector.GetChildren()) c.QueueFree();
-        _previewInspector.AddChild(new Label { Text = $"LIVE COMPOSED PREVIEW (`07` §10 / Test U8)" });
+        _previewInspector.AddChild(new Label { Text = "LIVE COMPOSED PREVIEW (Sec 07.10)" });
         _previewInspector.AddChild(new Label { Text = $"Skill Base Damage: {composed.BaseSkill.BaseDamage:F1} ({composed.BaseSkill.DamageType})" });
         _previewInspector.AddChild(new Label { Text = $"Live Preview DPS: {composed.PreviewEstimatedDps:F1}" });
         _previewInspector.AddChild(new Label { Text = $"Effective Resource Cost: {composed.EffectiveResourceCost:F1} {activeSkill.ResourceType}" });

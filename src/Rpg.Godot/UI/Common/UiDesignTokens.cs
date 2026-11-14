@@ -31,6 +31,20 @@ public static class UiDesignTokens
     public static readonly Color ResourceEnergyShield = new(0.220f, 0.561f, 0.620f, 1.0f);
     public static readonly Color TelegraphDanger = new(0.851f, 0.306f, 0.157f, 1.0f);
     public static readonly Color BeneficialTeal = new(0.180f, 0.671f, 0.522f, 1.0f);
+    public static readonly Color InteractableGold = new(0.953f, 0.890f, 0.651f, 1.0f);
+    public static readonly Color DamageDotViolet = new(0.678f, 0.420f, 0.882f, 1.0f);
+
+    // Environment & Tileset Palettes (`22` §3 Registry)
+    public static (Color Floor, Color Wall, Color Accent, Color Mote) GetTilesetPalette(string tileset)
+        => tileset switch
+        {
+            "fields" => (new(0.145f, 0.137f, 0.129f, 1f), new(0.24f, 0.21f, 0.19f, 1f), new(0.85f, 0.36f, 0.16f, 1f), new(0.68f, 0.62f, 0.56f, 0.40f)),
+            "crypt" => (new(0.082f, 0.102f, 0.145f, 1f), new(0.15f, 0.19f, 0.25f, 1f), new(0.18f, 0.52f, 0.34f, 1f), new(0.28f, 0.62f, 0.44f, 0.38f)),
+            "keep" => (new(0.165f, 0.173f, 0.196f, 1f), new(0.28f, 0.27f, 0.29f, 1f), new(0.22f, 0.64f, 0.72f, 1f), new(0.75f, 0.24f, 0.22f, 0.45f)),
+            "hub" => (new(0.220f, 0.184f, 0.137f, 1f), new(0.34f, 0.28f, 0.20f, 1f), new(0.94f, 0.76f, 0.32f, 1f), new(0.98f, 0.82f, 0.42f, 0.42f)),
+            "caldera" => (new(0.157f, 0.114f, 0.102f, 1f), new(0.26f, 0.18f, 0.15f, 1f), new(0.96f, 0.48f, 0.18f, 1f), new(0.98f, 0.65f, 0.25f, 0.45f)),
+            _ => (new(0.145f, 0.137f, 0.129f, 1f), new(0.24f, 0.22f, 0.21f, 1f), new(0.85f, 0.36f, 0.16f, 1f), new(0.70f, 0.70f, 0.72f, 0.35f))
+        };
 
     // Rarity colors (`17` §7)
     public static readonly Color RarityCommon = new(0.902f, 0.902f, 0.902f, 1.0f);
