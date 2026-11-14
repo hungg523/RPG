@@ -393,6 +393,65 @@ public sealed class SaveAndPipelineTests
         }
     }
 
+    [Fact]
+    public void PoE_CampaignIntroToHubAndActBossGate_EnforcesSequentialFlow()
+    {
+        var session = new GameSessionController(seed: 20261114UL);
+
+        // Step 1: New Game Lv.1 begins in Intro zone AR01 with later waypoints & endgame tiers locked
+        Assert.Equal("AR01", session.WorldMap.CurrentArea?.Id);
+        Assert.Equal(1, session.WorldMap.HighestTierUnlocked);
+        Assert.Single(session.UnlockedWaypointIds);
+        Assert.Contains("AR01", session.UnlockedWaypointIds);
+        Assert.False(session.TravelToWaypoint("AR03"));
+        Assert.False(session.TravelToWaypoint("AR04"));
+        Assert.Equal("AR01", session.WorldMap.CurrentArea?.Id);
+
+        // Step 2: Clearing Intro AR01 exit transitions into Safe Hub AR04 and completes ACT01
+        var ar01Exit = session.GetExitPortalWorldPosition();
+        Assert.NotNull(ar01Exit);
+        Assert.True(session.TryUseExitPortalAt(ar01Exit.Value));
+        Assert.Equal("AR04", session.WorldMap.CurrentArea?.Id);
+        Assert.Empty(session.ActiveMonsters);
+        Assert.Contains("ACT01", session.WorldMap.CompletedActIds);
+        Assert.Contains("AR04", session.UnlockedWaypointIds);
+        Assert.Contains("AR02", session.UnlockedWaypointIds);
+
+        // Step 3: Exiting Safe Hub AR04 leads to Act II AR02
+        var ar04Exit = session.GetExitPortalWorldPosition();
+        Assert.NotNull(ar04Exit);
+        Assert.True(session.TryUseExitPortalAt(ar04Exit.Value));
+        Assert.Equal("AR02", session.WorldMap.CurrentArea?.Id);
+
+        // Step 4: Exiting Act II AR02 completes ACT02, unlocks AR03, and enters Act III AR03
+        var ar02Exit = session.GetExitPortalWorldPosition();
+        Assert.NotNull(ar02Exit);
+        Assert.True(session.TryUseExitPortalAt(ar02Exit.Value));
+        Assert.Equal("AR03", session.WorldMap.CurrentArea?.Id);
+        Assert.Contains("ACT02", session.WorldMap.CompletedActIds);
+        Assert.Contains("AR03", session.UnlockedWaypointIds);
+
+        // Step 5: Act III AR03 exit is gated while Warlord B01 is alive
+        var ar03Exit = session.GetExitPortalWorldPosition();
+        Assert.NotNull(ar03Exit);
+        Assert.False(session.TryUseExitPortalAt(ar03Exit.Value));
+        Assert.Equal("AR03", session.WorldMap.CurrentArea?.Id);
+
+        // Step 6: Slaying Warlord B01 unlocks exit, completes ACT03 + campaign, unlocks Tier 4, and returns to Hub
+        var boss = Assert.Single(session.ActiveMonsters, m => m.Template.Id == "B01");
+        boss.Combatant.ApplyDamage(boss.Combatant.Health + 100f);
+        Assert.True(session.TryUseExitPortalAt(ar03Exit.Value));
+        Assert.True(session.IsCampaignCompleted);
+        Assert.Contains("ACT03", session.WorldMap.CompletedActIds);
+        Assert.Equal(4, session.WorldMap.HighestTierUnlocked);
+        Assert.Equal("AR04", session.WorldMap.CurrentArea?.Id);
+
+        // Step 7: Endgame Tier 4 Riftgate travel to AR03 succeeds now that campaign is cleared
+        Assert.True(session.TravelToWaypoint("AR03", tier: 4));
+        Assert.Equal("AR03", session.WorldMap.CurrentArea?.Id);
+        Assert.Equal(4, session.WorldMap.CurrentEndgameTier);
+    }
+
     private static string FindRepoRoot()
     {
         string? dir = Directory.GetCurrentDirectory();

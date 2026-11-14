@@ -1,0 +1,183 @@
+using Rpg.Core.Common;
+using Rpg.Core.Progression;
+using Rpg.Core.Stats;
+using Rpg.Core.Status;
+using Rpg.Core.World;
+
+namespace Rpg.Content;
+
+public static partial class ContentValidator
+{
+    private static void ValidateL3(ContentRegistry reg, List<string> errors)
+    {
+        // Rule 1 & 5: Status stacking rules (`18` §4.2, C6)
+        CheckStacking(reg, "STE001", StatusStackingRule.HighestOnly, errors);
+        CheckStacking(reg, "STE002", StatusStackingRule.Independent, errors);
+        CheckStacking(reg, "STE003", StatusStackingRule.Independent, errors);
+        CheckStacking(reg, "STE004", StatusStackingRule.Independent, errors);
+        CheckStacking(reg, "STE005", StatusStackingRule.SingleRefresh, errors);
+        CheckStacking(reg, "STE006", StatusStackingRule.SingleRefresh, errors);
+        CheckStacking(reg, "STE007", StatusStackingRule.SingleRefresh, errors);
+        CheckStacking(reg, "STE008", StatusStackingRule.SingleRefresh, errors);
+
+        // Rule: Self-trigger guard >= 0.1s (`D-C18`)
+        foreach (var trg in reg.Triggers.Values)
+        {
+            if (trg.MinIntervalSeconds < 0.1f)
+                errors.Add($"Trigger {trg.Id} violates 0.1s self-trigger guard.");
+        }
+
+        // Rule: Monster resistance enemy envelope [-50, +75] (`D-C07`)
+        foreach (var m in reg.Monsters.Values)
+        {
+            foreach (var kv in m.BaseResistances)
+            {
+                if (kv.Value < RuntimeConfig.EnemyResistanceMin || kv.Value > RuntimeConfig.EnemyResistanceMax)
+                    errors.Add($"Monster {m.Id} resistance {kv.Key}={kv.Value} outside [{RuntimeConfig.EnemyResistanceMin}, {RuntimeConfig.EnemyResistanceMax}].");
+            }
+        }
+
+        // Rule: SpawnBudget >= cheapest monster cost in map's spawn table (`C8`)
+        foreach (var map in reg.Maps.Values)
+        {
+            if (reg.LootTables.TryGetValue(map.SpawnTableId, out var st) && st.Entries.Count > 0)
+            {
+                int cheapest = st.Entries
+                    .Select(e => reg.Monsters.TryGetValue(e.RefId, out var m) ? m.SpawnCost : int.MaxValue)
+                    .Min();
+                if (map.SpawnBudget < cheapest)
+                    errors.Add($"Map {map.Id} spawnBudget ({map.SpawnBudget}) < cheapest monster ({cheapest}).");
+            }
+            if (map.MaxMapModifiers > RuntimeConfig.MaxMapModifiers)
+                errors.Add($"Map {map.Id} maxMapModifiers > {RuntimeConfig.MaxMapModifiers}.");
+        }
+
+        // Rule: Passive tree BFS reachability from root gateways (`None`), zero orphans, >=5 Alt pairs (`12` §4.3, `C9`)
+        var roots = reg.PassiveNodes.Values.Where(n => n.Prerequisite == PassivePrerequisiteKind.None).ToList();
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        var q = new Queue<string>();
+        foreach (var r in roots)
+        {
+            visited.Add(r.Id);
+            q.Enqueue(r.Id);
+        }
+        while (q.Count > 0)
+        {
+            string curr = q.Dequeue();
+            foreach (var n in reg.PassiveNodes.Values)
+            {
+                if (!visited.Contains(n.Id) && n.Prerequisite != PassivePrerequisiteKind.None && n.PrerequisiteNodeId == curr)
+                {
+                    visited.Add(n.Id);
+                    q.Enqueue(n.Id);
+                }
+            }
+        }
+        if (visited.Count != reg.PassiveNodes.Count)
+        {
+            var orphans = reg.PassiveNodes.Keys.Except(visited);
+            errors.Add($"PassiveTree unreachable/orphan nodes detected: {string.Join(", ", orphans)} (C9).");
+        }
+
+        var altPairs = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var n in reg.PassiveNodes.Values)
+        {
+            foreach (var alt in n.AlternativeNodes)
+            {
+                string pairKey = string.CompareOrdinal(n.Id, alt) < 0 ? $"{n.Id}:{alt}" : $"{alt}:{n.Id}";
+                altPairs.Add(pairKey);
+                if (!reg.PassiveNodes.TryGetValue(alt, out var other) || !other.AlternativeNodes.Contains(n.Id))
+                    errors.Add($"Passive Alternative pair asymmetric between {n.Id} and {alt}.");
+            }
+        }
+        if (altPairs.Count < 5) errors.Add($"PassiveTree has {altPairs.Count} Alternative pairs (< 5 required).");
+
+        // Affix checks (`18` §4.2 #6)
+        foreach (var afx in reg.Affixes.Values)
+        {
+            if (string.IsNullOrWhiteSpace(afx.StatGroup))
+                errors.Add($"Affix {afx.Id} missing statGroup.");
+            foreach (var t in afx.Tiers)
+            {
+                if (t.Min > t.Max) errors.Add($"Affix {afx.Id} tier {t.TierNumber} min > max.");
+            }
+        }
+    }
+
+    private static void ValidateL4(ContentRegistry reg, List<string> errors, List<string> warnings, bool strictSliceCounts)
+    {
+        // Telegraph checklist (`15` §5.3): >=400 ms windup on non-basic monster skills
+        foreach (var m in reg.Monsters.Values)
+        {
+            int minWindup = m.Kind == CombatantKind.Boss ? 600 : 400;
+            foreach (var se in m.SkillEntries)
+            {
+                if (se.WindupMs < minWindup)
+                    errors.Add($"Monster {m.Id} skill {se.SkillId} windup {se.WindupMs}ms < {minWindup}ms telegraph minimum (15 §5.3).");
+            }
+        }
+
+        // Bestiary & Area Lore presence (`T-LORE1`) + Key-only display strings (`T-LORE6`) + word budget (`T-LORE2`)
+        foreach (var ar in reg.Maps.Keys)
+        {
+            if (!reg.LoreEntries.Values.Any(l => l.UnlockEvent == "AreaEntered" && l.UnlockRefId == ar))
+                errors.Add($"Area {ar} lacks an AreaEntered LoreEntry (T-LORE1).");
+        }
+        foreach (var mon in reg.Monsters.Values)
+        {
+            string expectedEvent = mon.Kind == CombatantKind.Boss ? "BossAggro" : "MonsterKilled";
+            if (!reg.LoreEntries.Values.Any(l => l.UnlockEvent == expectedEvent && l.UnlockRefId == mon.Id))
+                errors.Add($"Monster/Boss {mon.Id} lacks a {expectedEvent} LoreEntry (T-LORE1).");
+        }
+        foreach (var lore in reg.LoreEntries.Values)
+        {
+            if (!lore.BodyKey.StartsWith("loc.", StringComparison.Ordinal))
+                errors.Add($"Lore {lore.Id} BodyKey must use Loc.Key() format (T-LORE6).");
+            string text = Loc.Key(lore.BodyKey);
+            int words = text.Split([' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Length;
+            if (words > lore.MaxWords)
+                errors.Add($"Lore {lore.Id} word count {words} exceeds MaxWords {lore.MaxWords} (T-LORE2).");
+        }
+
+        // Act order continuity + slice ExitReached contract (`23` §8/§10, T-ACT3)
+        var orderedActs = reg.Acts.Values.OrderBy(a => a.Order).ToList();
+        for (int i = 0; i < orderedActs.Count; i++)
+        {
+            if (orderedActs[i].Order != i + 1)
+                errors.Add($"Act {orderedActs[i].Id} order {orderedActs[i].Order} breaks contiguous sequence.");
+        }
+
+        if (!strictSliceCounts) return;
+
+        // Vertical Slice counts vs D-N01 & `26` §19 ledger
+        CheckExactCount("ActiveSkills", reg.Skills.Count, 10, errors);
+        CheckExactCount("Supports", reg.Supports.Count, 12, errors);
+        CheckExactCount("PassiveNodes", reg.PassiveNodes.Count, 40, errors);
+        CheckExactCount("BaseItems", reg.BaseItems.Count, 30, errors);
+        CheckExactCount("NonBossMonsters", reg.Monsters.Values.Count(m => m.Kind != CombatantKind.Boss), 5, errors);
+        CheckExactCount("BossMonsters", reg.Monsters.Values.Count(m => m.Kind == CombatantKind.Boss), 1, errors);
+        CheckExactCount("Areas", reg.Maps.Count, 3, errors);
+        CheckExactCount("Acts", reg.Acts.Count, 3, errors);
+
+        if (reg.MapModifiers.Count < 5) errors.Add($"Slice MapModifiers count {reg.MapModifiers.Count} < 5.");
+        if (reg.Achievements.Count < 10) errors.Add($"Slice Achievements count {reg.Achievements.Count} < 10.");
+
+        foreach (var act in reg.Acts.Values)
+        {
+            if (act.CompletionType != ActCompletionType.ExitReached)
+                errors.Add($"Slice Act {act.Id} must use CompletionType=ExitReached (T-ACT3).");
+        }
+    }
+
+    private static void CheckExactCount(string label, int actual, int expected, List<string> errors)
+    {
+        if (actual != expected)
+            errors.Add($"Slice ledger mismatch for {label}: expected {expected}, found {actual} (D-N01).");
+    }
+
+    private static void CheckStacking(ContentRegistry reg, string id, StatusStackingRule expected, List<string> errors)
+    {
+        if (reg.StatusEffects.TryGetValue(id, out var ste) && ste.Stacking != expected)
+            errors.Add($"Status {id} stacking must be {expected}, got {ste.Stacking} (C6/D-C11).");
+    }
+}

@@ -1,0 +1,292 @@
+using Rpg.Content;
+using Rpg.Core.AI;
+using Rpg.Core.Combat;
+using Rpg.Core.Common;
+using Rpg.Core.Events;
+using Rpg.Core.Items;
+using Rpg.Core.Progression;
+using Rpg.Core.Save;
+using Rpg.Core.Skills;
+using Rpg.Core.Stats;
+using Rpg.Core.Status;
+using Rpg.Core.World;
+
+namespace Rpg.Godot.Adapters;
+
+public sealed partial class GameSessionController
+{
+    public SkillExecutionResult CastSlotSkillAtTarget(int slotIndex, System.Numerics.Vector2? targetWorldMeters = null)
+    {
+        if (!SkillBar.TryGetValue(slotIndex, out var entry) || !Catalog.Skills.TryGetValue(entry.SkillId, out var skill))
+            return new SkillExecutionResult { Success = false, FailureReason = "Empty skill slot." };
+
+        var sups = entry.SupportIds.Where(Catalog.Supports.ContainsKey).Select(id => Catalog.Supports[id]).ToList();
+        var aliveMonsters = ActiveMonsters.Where(m => m.Combatant.IsAlive).ToList();
+        var nearest = aliveMonsters
+            .OrderBy(m => System.Numerics.Vector2.DistanceSquared(m.Combatant.Position, targetWorldMeters ?? Player.Position))
+            .FirstOrDefault();
+
+        var aimPos = targetWorldMeters ?? nearest?.Combatant.Position ?? (Player.Position + new System.Numerics.Vector2(3f, 0f));
+        var candidates = aliveMonsters.Select(m => m.Combatant).ToList();
+
+        var composed = SkillComposer.Compose(skill, sups, Player, Equipment.GetEquippedWeaponAverageDamage());
+        var res = SkillExecutor.Execute(
+            Player,
+            skill,
+            sups,
+            candidates,
+            aimPos,
+            Clock,
+            Rng,
+            DoTs,
+            Events,
+            Catalog.StatusEffects,
+            Equipment.GetEquippedWeaponAverageDamage(),
+            skipCastWindup: true);
+
+        if (!res.Success)
+        {
+            LastStatusToast = $"{Loc.Key(skill.Name)}: {res.FailureReason}";
+            return res;
+        }
+
+        VisualPings.Add(new SkillVisualPing(
+            aimPos,
+            MathF.Max(1.6f, composed.EffectiveAreaOfEffect),
+            skill.DamageType,
+            IsBeneficial: true,
+            RemainingSeconds: 0.75f,
+            TotalSeconds: 0.75f));
+
+        for (int i = 0; i < res.AffectedTargetIds.Count; i++)
+        {
+            Guid tid = res.AffectedTargetIds[i];
+            var targetMonster = ActiveMonsters.FirstOrDefault(m => m.Combatant.Id == tid);
+            if (targetMonster == null) continue;
+
+            targetMonster.RegisterThreat(Player.Id, 25f, Clock.ElapsedSeconds);
+            if (targetMonster.Template.Kind == CombatantKind.Boss)
+            {
+                WorldMap.CurrentBossController?.OnBossAggro(targetMonster, Events);
+            }
+
+            if (i < res.Hits.Count)
+            {
+                var h = res.Hits[i];
+                AddFloatingNumber(
+                    h.Immune ? "IMMUNE" : h.IsCritical ? $"CRIT {h.FinalDamage:F0}!" : $"{h.FinalDamage:F0}",
+                    targetMonster.Combatant.Position + new System.Numerics.Vector2(Rng.NextRange(-0.4f, 0.4f), -0.8f),
+                    h.IsCritical,
+                    isDot: false,
+                    isImmune: h.Immune);
+            }
+        }
+
+        HandleDefeatedMonsters();
+        LastStatusToast = $"Cast {Loc.Key(skill.Name)}";
+        return res;
+    }
+
+    public int TickRealTime(float deltaSeconds)
+    {
+        if (!IsRealTimeMode || !Player.IsAlive || deltaSeconds <= 0f) return 0;
+
+        _realTimeAccumulator += deltaSeconds;
+        int ticks = 0;
+        double fixedDt = RuntimeConfig.FixedTickDelta;
+        while (_realTimeAccumulator + 1e-6 >= fixedDt && ticks < 5)
+        {
+            _realTimeAccumulator = Math.Max(0.0, _realTimeAccumulator - fixedDt);
+            ticks++;
+        }
+
+        if (ticks > 0)
+        {
+            StepSimulationTicks(ticks);
+        }
+        return ticks;
+    }
+
+    public void StepSimulationTicks(int tickCount = 30)
+    {
+        float dt = (float)RuntimeConfig.FixedTickDelta;
+        var combatantMap = new Dictionary<Guid, Combatant> { [Player.Id] = Player };
+        foreach (var m in ActiveMonsters) combatantMap[m.Combatant.Id] = m.Combatant;
+
+        for (int t = 0; t < tickCount; t++)
+        {
+            Clock.Advance(dt);
+
+            if (MoveTargetWorld.HasValue && Player.IsAlive && !Player.IsStunned && !Player.IsFrozen)
+            {
+                var toDest = MoveTargetWorld.Value - Player.Position;
+                float step = Player.BaseMoveSpeed * dt;
+                if (toDest.Length() <= step)
+                {
+                    Player.Position = MoveTargetWorld.Value;
+                    MoveTargetWorld = null;
+                }
+                else
+                {
+                    Player.Position += System.Numerics.Vector2.Normalize(toDest) * step;
+                }
+            }
+
+            Player.TickRegeneration(Clock.ElapsedSeconds, dt);
+            foreach (var m in ActiveMonsters)
+            {
+                if (m.Combatant.IsAlive) m.Combatant.TickRegeneration(Clock.ElapsedSeconds, dt);
+            }
+
+            DoTs.Tick(dt, combatantMap, Events);
+            HazardSystem.Tick(dt, Clock, Player, Catalog.StatusEffects, DoTs, Rng);
+
+            var intents = EnemyAi.Tick(dt, Clock, Player, ActiveMonsters, Rng, Events, bossController: WorldMap.CurrentBossController);
+            foreach (var intent in intents)
+            {
+                if (intent.Kind != AiIntentKind.CastIntent || intent.Skill == null) continue;
+                var attacker = ActiveMonsters.FirstOrDefault(m => m.Combatant.Id == intent.MonsterId);
+                if (attacker == null || !attacker.Combatant.IsAlive) continue;
+
+                float hitDmg = attacker.Template.BaseDamage * intent.Skill.DamageScale;
+                var enemyHit = DamagePipeline.CalculateHit(
+                    attacker.Combatant,
+                    Player,
+                    new HitRequest { BaseDamage = hitDmg, DamageType = intent.Skill.DamageType, IsAttack = true },
+                    Rng);
+
+                if (enemyHit.HitConfirmed && enemyHit.FinalDamage > 0f)
+                {
+                    Player.MarkDamageTaken(Clock.ElapsedSeconds);
+                    Player.ApplyDamage(enemyHit.FinalDamage);
+                    WorldMap.TookDamageInCurrentArea = true;
+                    AddFloatingNumber(
+                        $"-{enemyHit.FinalDamage:F0}",
+                        Player.Position + new System.Numerics.Vector2(0f, -0.7f),
+                        enemyHit.IsCritical,
+                        isDot: false,
+                        isImmune: false);
+                }
+            }
+
+            if ((t % 30) == 15)
+            {
+                foreach (var m in ActiveMonsters)
+                {
+                    if (!m.Combatant.IsAlive) continue;
+                    float dps = DoTs.GetTotalDoTDps(m.Combatant.Id);
+                    if (dps > 0.5f)
+                    {
+                        AddFloatingNumber(
+                            m.Combatant.IsImmuneToDamage ? "IMMUNE" : $"{dps * 0.5f:F0} DoT",
+                            m.Combatant.Position + new System.Numerics.Vector2(0.3f, -1.1f),
+                            isCritical: false,
+                            isDot: true,
+                            isImmune: m.Combatant.IsImmuneToDamage);
+                    }
+                }
+            }
+
+            HandleDefeatedMonsters();
+
+            var respawned = SpawnSystem.TickRespawns(Clock, Player, WorldMap.EffectiveMonsterLevel, WorldMap.BuildSummedMonsterModifiers());
+            if (respawned.Count > 0)
+            {
+                ActiveMonsters.AddRange(respawned);
+                foreach (var r in respawned) combatantMap[r.Combatant.Id] = r.Combatant;
+            }
+
+            AdvanceTransientVisuals(dt);
+        }
+    }
+
+    private void AdvanceTransientVisuals(float dt)
+    {
+        for (int i = FloatingNumbers.Count - 1; i >= 0; i--)
+        {
+            var fn = FloatingNumbers[i];
+            fn.RemainingSeconds -= dt;
+            fn.WorldPosition += new System.Numerics.Vector2(0f, -0.9f * dt);
+            if (fn.RemainingSeconds <= 0f) FloatingNumbers.RemoveAt(i);
+        }
+
+        for (int i = VisualPings.Count - 1; i >= 0; i--)
+        {
+            var vp = VisualPings[i];
+            float rem = vp.RemainingSeconds - dt;
+            if (rem <= 0f) VisualPings.RemoveAt(i);
+            else VisualPings[i] = vp with { RemainingSeconds = rem };
+        }
+    }
+
+    private void AddFloatingNumber(string text, System.Numerics.Vector2 worldPos, bool isCritical, bool isDot, bool isImmune)
+    {
+        while (FloatingNumbers.Count >= 30)
+        {
+            FloatingNumbers.RemoveAt(0);
+        }
+        int idx = _floatingStagger++;
+        var stagger = new System.Numerics.Vector2(((idx % 5) - 2) * 0.55f, -(idx % 4) * 0.52f);
+        FloatingNumbers.Add(new FloatingDamageTextEntry
+        {
+            Text = text,
+            WorldPosition = worldPos + stagger,
+            IsCritical = isCritical,
+            IsDot = isDot,
+            IsImmune = isImmune,
+            RemainingSeconds = 1.6f,
+            TotalSeconds = 1.6f
+        });
+    }
+
+
+    private void HandleDefeatedMonsters()
+    {
+        foreach (var m in ActiveMonsters)
+        {
+            if (m.Combatant.IsAlive || m.State == MonsterAiState.Dead) continue;
+            m.State = MonsterAiState.Dead;
+            m.DeadAtSeconds = Clock.ElapsedSeconds;
+            Progression.GrantExperience(m.Template.ExperienceReward, Player, Events);
+
+            if (m.Template.Kind == CombatantKind.Boss)
+            {
+                WorldMap.CurrentBossController?.Tick(m, 0f, Events);
+                WorldMap.OnBossKilled(m.Template.Id, Player);
+                if (m.Template.Id == "B01")
+                {
+                    WorldMap.CompletedActIds.Add("ACT03");
+                    WorldMap.UnlockEndgameTiers(4);
+                    UnlockedWaypointIds.Add("AR04");
+                }
+                var bundle = AffixAndLootGenerator.GenerateBossDrops(
+                    m.Template.Id,
+                    WorldMap.EffectiveMonsterLevel,
+                    Catalog.BaseItems.Values.ToList(),
+                    Catalog.Affixes.Values.ToList(),
+                    Catalog.UniqueItems.Values.ToList(),
+                    Progression.UnlockedSkillIds,
+                    Rng);
+                foreach (var it in bundle.Items)
+                {
+                    GroundLoot.Add(new GroundLootEntry(it, m.Combatant.Position + new System.Numerics.Vector2(Rng.NextRange(-1f, 1f), Rng.NextRange(-0.5f, 0.5f))));
+                }
+            }
+            else
+            {
+                SpawnSystem.OnMonsterKilled(m, Clock);
+                if (Rng.NextFloat() < 0.35f)
+                {
+                    var bases = Catalog.BaseItems.Values.ToList();
+                    var rolled = AffixAndLootGenerator.GenerateItem(
+                        bases[Rng.NextInt(0, bases.Count)],
+                        Rng.NextFloat() < 0.25f ? ItemRarity.Rare : ItemRarity.Magic,
+                        WorldMap.MinimumLootItemLevel,
+                        Catalog.Affixes.Values.ToList(),
+                        Rng);
+                    GroundLoot.Add(new GroundLootEntry(rolled, m.Combatant.Position));
+                }
+            }
+        }
+    }
+}

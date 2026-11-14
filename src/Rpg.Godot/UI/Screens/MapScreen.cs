@@ -84,35 +84,50 @@ public partial class MapScreen : UiScreenBase
 
         foreach (var map in session.Catalog.Maps.Values.OrderBy(m => m.Id, StringComparer.Ordinal))
         {
+            bool unlocked = session.UnlockedWaypointIds.Contains(map.Id);
+            bool cleared = world.ClearedAreaIds.Contains(map.Id);
             bool active = world.CurrentArea?.Id == map.Id;
+            string statusTag = active ? "ACTIVE" : cleared ? "CLEARED" : unlocked ? "UNLOCKED" : "LOCKED";
+            string stageTag = map.Id switch
+            {
+                "AR01" => "Intro / Act I",
+                "AR02" => "Act II",
+                "AR03" => "Act III Boss / Endgame",
+                _ => map.Kind.ToString()
+            };
             var btn = new Button
             {
-                Text = $"Riftgate -> {map.Id}: {Loc.Key(map.Name)} [{map.Kind} | Boss: {map.BossId ?? "Sanctuary"}]",
+                Text = $"Riftgate -> {map.Id}: {Loc.Key(map.Name)} [{stageTag} | Boss: {map.BossId ?? "None"}] [{statusTag}]",
                 Alignment = HorizontalAlignment.Left,
                 CustomMinimumSize = new Vector2(600, 46),
                 ClipText = true,
+                Disabled = !unlocked,
                 FocusMode = FocusModeEnum.None
             };
-            UiDesignTokens.ApplyBeveledButtonTheme(btn, active ? UiDesignTokens.BeneficialTeal : UiDesignTokens.BorderGold);
+            UiDesignTokens.ApplyBeveledButtonTheme(btn, active ? UiDesignTokens.BeneficialTeal : unlocked ? UiDesignTokens.BorderGold : UiDesignTokens.BorderSubtle);
             btn.Pressed += () =>
             {
-                session.EnterArea(map.Id, _selectedTier);
+                session.TravelToWaypoint(map.Id, _selectedTier);
                 OnSessionBound(session);
             };
             _routeBox.AddChild(btn);
         }
 
-        // Hub shortcut
+        // Hub shortcut (unlocked after clearing Prologue AR01)
+        bool hubUnlocked = session.UnlockedWaypointIds.Contains("AR04");
+        bool hubActive = world.CurrentArea?.Id == "AR04";
+        string hubStatus = hubActive ? "ACTIVE" : hubUnlocked ? "UNLOCKED" : "LOCKED";
         var hubBtn = new Button
         {
-            Text = "Riftgate -> AR04: Hearthfall Sanctuary [Safe Hub]",
+            Text = $"Riftgate -> AR04: Hearthfall Sanctuary [Safe Hub] [{hubStatus}]",
             Alignment = HorizontalAlignment.Left,
             CustomMinimumSize = new Vector2(600, 44),
             ClipText = true,
+            Disabled = !hubUnlocked,
             FocusMode = FocusModeEnum.None
         };
-        UiDesignTokens.ApplyBeveledButtonTheme(hubBtn, world.CurrentArea?.Id == "AR04" ? UiDesignTokens.BeneficialTeal : UiDesignTokens.BorderSubtle);
-        hubBtn.Pressed += () => { session.EnterArea("AR04", 1); OnSessionBound(session); };
+        UiDesignTokens.ApplyBeveledButtonTheme(hubBtn, hubActive ? UiDesignTokens.BeneficialTeal : hubUnlocked ? UiDesignTokens.BorderGold : UiDesignTokens.BorderSubtle);
+        hubBtn.Pressed += () => { session.TravelToWaypoint("AR04", 1); OnSessionBound(session); };
         _routeBox.AddChild(hubBtn);
 
         foreach (var c in _tierBox.GetChildren()) c.QueueFree();
