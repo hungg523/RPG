@@ -1,0 +1,76 @@
+{
+  "ScreenId": "Map",
+  "ScreenTitle": "World Map \u0026 Endgame Tiers",
+  "ScenePath": "res://src/Rpg.Godot/UI/Screens/MapScreen.tscn",
+  "ReferenceWidth": 1920,
+  "ReferenceHeight": 1080,
+  "UiScalePercent": 100,
+  "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
+  "Panels": [
+    {
+      "Name": "AreaRoutePanel",
+      "Path": "/Map/Body/AreaRoutePanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 48,
+        "Y": 104,
+        "Width": 640,
+        "Height": 860
+      },
+      "Visible": true,
+      "RoleNote": "ACT01-03 Route (AR01 -\u003E AR02 -\u003E AR03)"
+    },
+    {
+      "Name": "EndgameTierPanel",
+      "Path": "/Map/Body/EndgameTierPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 712,
+        "Y": 104,
+        "Width": 560,
+        "Height": 420
+      },
+      "Visible": true,
+      "RoleNote": "T1-T4 Tier Selector \u0026 Reward Scaling"
+    },
+    {
+      "Name": "MapModifiersPanel",
+      "Path": "/Map/Body/MapModifiersPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 712,
+        "Y": 544,
+        "Width": 560,
+        "Height": 420
+      },
+      "Visible": true,
+      "RoleNote": "Active Map Modifiers (Cap 5) \u002B Enter Button"
+    },
+    {
+      "Name": "CodexLorePanel",
+      "Path": "/Map/Body/CodexLorePanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1296,
+        "Y": 104,
+        "Width": 576,
+        "Height": 860
+      },
+      "Visible": true,
+      "RoleNote": "Unlocked Area \u0026 Boss Lore Entries"
+    },
+    {
+      "Name": "ScreenshotToolbar",
+      "Path": "/Map/ScreenshotHelper/Toolbar",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1420,
+        "Y": 16,
+        "Width": 484,
+        "Height": 44
+      },
+      "Visible": true,
+      "RoleNote": "Embedded Screenshot \u0026 Grid Bar"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "ScreenId": "Achievements",
+  "ScreenTitle": "Achievements \u0026 Codex",
+  "ScenePath": "res://src/Rpg.Godot/UI/Screens/AchievementScreen.tscn",
+  "ReferenceWidth": 1920,
+  "ReferenceHeight": 1080,
+  "UiScalePercent": 100,
+  "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
+  "Panels": [
+    {
+      "Name": "CategoryTabs",
+      "Path": "/Achievements/Header/CategoryTabs",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 48,
+        "Y": 96,
+        "Width": 1280,
+        "Height": 48
+      },
+      "Visible": true,
+      "RoleNote": "Combat / Progression / Loot / Endgame / Secrets"
+    },
+    {
+      "Name": "AchievementGrid",
+      "Path": "/Achievements/Body/AchievementGrid",
+      "ControlType": "ScrollContainer",
+      "Rect": {
+        "X": 48,
+        "Y": 164,
+        "Width": 1280,
+        "Height": 820
+      },
+      "Visible": true,
+      "RoleNote": "ACH001-ACH012 Cards \u0026 Progress Bars"
+    },
+    {
+      "Name": "SummarySidebar",
+      "Path": "/Achievements/Body/SummarySidebar",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1356,
+        "Y": 164,
+        "Width": 516,
+        "Height": 820
+      },
+      "Visible": true,
+      "RoleNote": "Completion Counter \u002B Unlocked Bestiary Preview"
+    },
+    {
+      "Name": "ScreenshotToolbar",
+      "Path": "/Achievements/ScreenshotHelper/Toolbar",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1420,
+        "Y": 16,
+        "Width": 484,
+        "Height": 44
+      },
+      "Visible": true,
+      "RoleNote": "Embedded Screenshot \u0026 Grid Bar"
+    }
+  ]
+}

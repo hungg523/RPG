@@ -1,0 +1,76 @@
+{
+  "ScreenId": "Skills",
+  "ScreenTitle": "Skills \u0026 Support Gems",
+  "ScenePath": "res://src/Rpg.Godot/UI/Screens/SkillsScreen.tscn",
+  "ReferenceWidth": 1920,
+  "ReferenceHeight": 1080,
+  "UiScalePercent": 120,
+  "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
+  "Panels": [
+    {
+      "Name": "ActiveSkillsList",
+      "Path": "/Skills/Body/ActiveSkillsList",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 57.6,
+        "Y": 124.8,
+        "Width": 504,
+        "Height": 1032
+      },
+      "Visible": true,
+      "RoleNote": "SKL001-SKL010 Roster"
+    },
+    {
+      "Name": "SocketComposerPanel",
+      "Path": "/Skills/Body/SocketComposerPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 590.4,
+        "Y": 124.8,
+        "Width": 1056,
+        "Height": 552
+      },
+      "Visible": true,
+      "RoleNote": "3 Support Sockets \u002B Live Preview DPS (U7/U8)"
+    },
+    {
+      "Name": "SupportStashPanel",
+      "Path": "/Skills/Body/SupportStashPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 590.4,
+        "Y": 700.8,
+        "Width": 1056,
+        "Height": 456
+      },
+      "Visible": true,
+      "RoleNote": "SUP001-SUP012 Compatibility Matrix"
+    },
+    {
+      "Name": "SkillPreviewInspector",
+      "Path": "/Skills/Body/SkillPreviewInspector",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1675.2,
+        "Y": 124.8,
+        "Width": 571.2,
+        "Height": 1032
+      },
+      "Visible": true,
+      "RoleNote": "Composed Tooltip, Cost, Cooldown, Radius"
+    },
+    {
+      "Name": "ScreenshotToolbar",
+      "Path": "/Skills/ScreenshotHelper/Toolbar",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1704,
+        "Y": 19.2,
+        "Width": 580.8,
+        "Height": 52.8
+      },
+      "Visible": true,
+      "RoleNote": "Embedded Screenshot \u0026 Grid Bar"
+    }
+  ]
+}

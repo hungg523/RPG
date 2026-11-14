@@ -1,0 +1,102 @@
+{
+  "ScreenId": "HUD",
+  "ScreenTitle": "Combat HUD",
+  "ScenePath": "res://src/Rpg.Godot/UI/Screens/HudScreen.tscn",
+  "ReferenceWidth": 1920,
+  "ReferenceHeight": 1080,
+  "UiScalePercent": 120,
+  "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
+  "Panels": [
+    {
+      "Name": "HealthManaCluster",
+      "Path": "/HUD/BottomBar/HealthManaCluster",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 28.8,
+        "Y": 1080,
+        "Width": 312,
+        "Height": 187.2
+      },
+      "Visible": true,
+      "RoleNote": "Health Orb / Mana Orb / ES"
+    },
+    {
+      "Name": "SkillBar",
+      "Path": "/HUD/BottomBar/SkillBar",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 672,
+        "Y": 1147.2,
+        "Width": 960,
+        "Height": 115.2
+      },
+      "Visible": true,
+      "RoleNote": "8-Slot Skill Bar \u002B XP Bar"
+    },
+    {
+      "Name": "MinimapPanel",
+      "Path": "/HUD/TopLeft/MinimapPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 28.8,
+        "Y": 28.8,
+        "Width": 264,
+        "Height": 264
+      },
+      "Visible": true,
+      "RoleNote": "Zone Minimap \u002B Map Mods"
+    },
+    {
+      "Name": "BossFrame",
+      "Path": "/HUD/TopCenter/BossFrame",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 792,
+        "Y": 28.8,
+        "Width": 720,
+        "Height": 100.8
+      },
+      "Visible": true,
+      "RoleNote": "Boss HP, Phase \u0026 Immunity Banner"
+    },
+    {
+      "Name": "StatusTrack",
+      "Path": "/HUD/BottomLeft/StatusTrack",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 360,
+        "Y": 1080,
+        "Width": 504,
+        "Height": 52.8
+      },
+      "Visible": true,
+      "RoleNote": "Active Buff/Debuff/DoT Icons"
+    },
+    {
+      "Name": "QuickMenuBar",
+      "Path": "/HUD/BottomRight/QuickMenuBar",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 1752,
+        "Y": 1185.6,
+        "Width": 523.2,
+        "Height": 67.2
+      },
+      "Visible": true,
+      "RoleNote": "Nav Shortcuts [I P K C M U ESC]"
+    },
+    {
+      "Name": "ScreenshotToolbar",
+      "Path": "/HUD/ScreenshotHelper/Toolbar",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1704,
+        "Y": 19.2,
+        "Width": 580.8,
+        "Height": 52.8
+      },
+      "Visible": true,
+      "RoleNote": "Embedded Screenshot \u0026 Grid Bar"
+    }
+  ]
+}

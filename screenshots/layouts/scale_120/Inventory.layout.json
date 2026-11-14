@@ -1,0 +1,76 @@
+{
+  "ScreenId": "Inventory",
+  "ScreenTitle": "Inventory \u0026 Equipment",
+  "ScenePath": "res://src/Rpg.Godot/UI/Screens/InventoryScreen.tscn",
+  "ReferenceWidth": 1920,
+  "ReferenceHeight": 1080,
+  "UiScalePercent": 120,
+  "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
+  "Panels": [
+    {
+      "Name": "EquipmentSlotsPanel",
+      "Path": "/Inventory/Body/EquipmentSlotsPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 96,
+        "Y": 144,
+        "Width": 744,
+        "Height": 984
+      },
+      "Visible": true,
+      "RoleNote": "10 Canonical Paperdoll Slots \u002B 2H Lock"
+    },
+    {
+      "Name": "InventoryGridPanel",
+      "Path": "/Inventory/Body/InventoryGridPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 888,
+        "Y": 144,
+        "Width": 888,
+        "Height": 744
+      },
+      "Visible": true,
+      "RoleNote": "12x8 Item Grid"
+    },
+    {
+      "Name": "OverflowTray",
+      "Path": "/Inventory/Body/OverflowTray",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 888,
+        "Y": 912,
+        "Width": 888,
+        "Height": 216
+      },
+      "Visible": true,
+      "RoleNote": "Overflow Safeguard Tray (U4)"
+    },
+    {
+      "Name": "TooltipPreviewPanel",
+      "Path": "/Inventory/Body/TooltipPreviewPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1800,
+        "Y": 144,
+        "Width": 456,
+        "Height": 672
+      },
+      "Visible": true,
+      "RoleNote": "Item Compare Tooltip (Alt\u002BHover)"
+    },
+    {
+      "Name": "ScreenshotToolbar",
+      "Path": "/Inventory/ScreenshotHelper/Toolbar",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1704,
+        "Y": 19.2,
+        "Width": 580.8,
+        "Height": 52.8
+      },
+      "Visible": true,
+      "RoleNote": "Embedded Screenshot \u0026 Grid Bar"
+    }
+  ]
+}

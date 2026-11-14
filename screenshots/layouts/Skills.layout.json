@@ -1,0 +1,76 @@
+{
+  "ScreenId": "Skills",
+  "ScreenTitle": "Skills \u0026 Support Gems",
+  "ScenePath": "res://src/Rpg.Godot/UI/Screens/SkillsScreen.tscn",
+  "ReferenceWidth": 1920,
+  "ReferenceHeight": 1080,
+  "UiScalePercent": 100,
+  "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
+  "Panels": [
+    {
+      "Name": "ActiveSkillsList",
+      "Path": "/Skills/Body/ActiveSkillsList",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 48,
+        "Y": 104,
+        "Width": 420,
+        "Height": 860
+      },
+      "Visible": true,
+      "RoleNote": "SKL001-SKL010 Roster"
+    },
+    {
+      "Name": "SocketComposerPanel",
+      "Path": "/Skills/Body/SocketComposerPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 492,
+        "Y": 104,
+        "Width": 880,
+        "Height": 460
+      },
+      "Visible": true,
+      "RoleNote": "3 Support Sockets \u002B Live Preview DPS (U7/U8)"
+    },
+    {
+      "Name": "SupportStashPanel",
+      "Path": "/Skills/Body/SupportStashPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 492,
+        "Y": 584,
+        "Width": 880,
+        "Height": 380
+      },
+      "Visible": true,
+      "RoleNote": "SUP001-SUP012 Compatibility Matrix"
+    },
+    {
+      "Name": "SkillPreviewInspector",
+      "Path": "/Skills/Body/SkillPreviewInspector",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1396,
+        "Y": 104,
+        "Width": 476,
+        "Height": 860
+      },
+      "Visible": true,
+      "RoleNote": "Composed Tooltip, Cost, Cooldown, Radius"
+    },
+    {
+      "Name": "ScreenshotToolbar",
+      "Path": "/Skills/ScreenshotHelper/Toolbar",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1420,
+        "Y": 16,
+        "Width": 484,
+        "Height": 44
+      },
+      "Visible": true,
+      "RoleNote": "Embedded Screenshot \u0026 Grid Bar"
+    }
+  ]
+}

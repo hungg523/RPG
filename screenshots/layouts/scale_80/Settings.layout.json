@@ -1,0 +1,50 @@
+{
+  "ScreenId": "Settings",
+  "ScreenTitle": "Settings \u0026 Keybinds",
+  "ScenePath": "res://src/Rpg.Godot/UI/Screens/SettingsScreen.tscn",
+  "ReferenceWidth": 1920,
+  "ReferenceHeight": 1080,
+  "UiScalePercent": 80,
+  "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
+  "Panels": [
+    {
+      "Name": "VideoAudioPanel",
+      "Path": "/Settings/Body/VideoAudioPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 176,
+        "Y": 96,
+        "Width": 576,
+        "Height": 624
+      },
+      "Visible": true,
+      "RoleNote": "UI Scale 80%-120%, Fullscreen, Audio Sliders"
+    },
+    {
+      "Name": "KeybindTablePanel",
+      "Path": "/Settings/Body/KeybindTablePanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 784,
+        "Y": 96,
+        "Width": 576,
+        "Height": 624
+      },
+      "Visible": true,
+      "RoleNote": "Rebindable Controls \u002B Screenshot Shortcuts"
+    },
+    {
+      "Name": "ScreenshotToolbar",
+      "Path": "/Settings/ScreenshotHelper/Toolbar",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1136,
+        "Y": 12.8,
+        "Width": 387.2,
+        "Height": 35.2
+      },
+      "Visible": true,
+      "RoleNote": "Embedded Screenshot \u0026 Grid Bar"
+    }
+  ]
+}

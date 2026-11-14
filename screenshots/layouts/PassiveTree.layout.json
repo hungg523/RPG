@@ -1,0 +1,63 @@
+{
+  "ScreenId": "PassiveTree",
+  "ScreenTitle": "Passive Skill Tree",
+  "ScenePath": "res://src/Rpg.Godot/UI/Screens/PassiveTreeScreen.tscn",
+  "ReferenceWidth": 1920,
+  "ReferenceHeight": 1080,
+  "UiScalePercent": 100,
+  "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
+  "Panels": [
+    {
+      "Name": "TreeHeader",
+      "Path": "/PassiveTree/Header",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 48,
+        "Y": 24,
+        "Width": 920,
+        "Height": 64
+      },
+      "Visible": true,
+      "RoleNote": "Points Available \u002B Respec \u002B Undo (U5/U6)"
+    },
+    {
+      "Name": "GraphCanvas",
+      "Path": "/PassiveTree/GraphCanvas",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 48,
+        "Y": 104,
+        "Width": 1340,
+        "Height": 880
+      },
+      "Visible": true,
+      "RoleNote": "40-Node 4-Branch Graph \u002B 6 Alternative Locks"
+    },
+    {
+      "Name": "NodeInspector",
+      "Path": "/PassiveTree/NodeInspector",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1412,
+        "Y": 104,
+        "Width": 460,
+        "Height": 420
+      },
+      "Visible": true,
+      "RoleNote": "Hovered/Selected Node Modifiers \u0026 Allocate Button"
+    },
+    {
+      "Name": "ScreenshotToolbar",
+      "Path": "/PassiveTree/ScreenshotHelper/Toolbar",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 1420,
+        "Y": 16,
+        "Width": 484,
+        "Height": 44
+      },
+      "Visible": true,
+      "RoleNote": "Embedded Screenshot \u0026 Grid Bar"
+    }
+  ]
+}
