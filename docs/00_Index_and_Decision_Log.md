@@ -46,6 +46,8 @@
 | 19 | `19_Balance_Targets_and_Simulator_Spec.md` | B8: numeric balance targets, simulator matrix | ✅ written |
 | 20 | `20_Story_and_Lore_Plan.md` | Story/lore production plan, Core + DLC content model (D-G05) | ✅ written |
 | 21 | `21_Narrative_Bible.md` | **Canon source for narrative**: cosmology, eras, open-world region registry, factions, character sheets, act beats, codex drafts, thread/DLC hook map | ✅ written |
+| 22 | `22_Environment_and_Scene_Specification.md` | Environment/scene design: 8-layer scene model, tileset/palette registry, lighting & ambience, motif placement (S1–S5), readability color standard, scene sheets AR01–AR14 | ✅ written |
+| 23 | `23_Act_and_Map_Mechanics_Specification.md` | Act model & id block (ACT##), layout-key registry, geometry/room grammar, act gates (no hard level gates), pacing rules P-1–P-5, checkpoints/death flow, ActData schema | ✅ written |
 
 ### 1.3 Document rules
 
@@ -139,7 +141,7 @@
 | D-G01 | Source of truth | This file for parameters · `10` for acceptance · `06A` + `11` for combat math |
 | D-G02 | Timeline | 17 weeks + 20 % buffer ≈ **20 weeks** (reconciles `08` §11 with `09` §6.3) |
 | D-G03 | Test coverage | **90%+** overall; **100%** for combat & modifier calculations (reconciles `10` §10.1 with `08` §10.1) |
-| D-G04 | Doc numbering | Single sequence `00`–`21` + `R1` (`21` = Narrative Bible, canon for story); never two files with the same number |
+| D-G04 | Doc numbering | Single sequence `00`–`23` + `R1` (`21` = Narrative Bible, canon for story); never two files with the same number |
 | D-G05 | Content model | **Core + DLC.** Core = base game (full acts, endgame loop, lore foundation). DLC = **data-only content drops** (new areas/quests/monsters/lore via the `18` pipeline) that never modify `00` decisions, combat formulas, or schemas — ship in batches; saves stay compatible (`13` §4.3) |
 
 ---
@@ -214,6 +216,8 @@ file and verified — status column shows ✅.
 | Mod SDK, hot-reload, schema addendum | `18` | Post-slice |
 | Numeric balance targets for the simulator | `19` | Every phase |
 | Story/lore undefined; no batch content-drop model | `20` (D-G05) + `21` (canon) | Content roadmap (W2+, bible W1 delivered) |
+| No environment/scene design doc (scene model, palette, readability of scenes) | `22` | Art production (P3) + W2 area authoring |
+| Act mechanics undefined (data model, gates, completion, layout grammar, pacing rules) | `23` | Phase 5/6 map & act implementation |
 | Art/audio pipeline, CI conventions, localization | — | P3, deferred by agreement |
 
 ---
@@ -248,3 +252,4 @@ register above, not estimated:
 | 1.5 | 2026-11-13 | **Narrative depth layer** in `21`: §3.3 hour-by-hour of AF 0; §3.4 four contested accounts (Hymn/Rook/Hearthfall/Ilvara — contradictions owned by T3–T5); §6.5 secrets (Warlord's daughter-voice, Ilvara's accepted radius, Corvin's silence, Rook's skipped hour); §13 depth toolkit — voice registry V0–V5, motif registry, depth rules D1–D6; 3 voice drafts LRE014–016 (W2); glossary +11 terms; acceptance B7 + T-CANON6/7; `20` §6.3 voice exception, W2 row |
 | 1.6 | 2026-11-14 | **Core content fleshed out** in `21`: §4.3 area narrative sheets AR04–AR08 (Hearthfall/Glass March/Cinderwatch/Drowned Ossuary/Pass of Spears), §4.4 resonance-site framework + 6 seeded sites AR09–14 (one per plane), §7.4 full Core act order (hub between acts), §7.5 boss arc seeds B02 The Answering Flame / B03 The Ossuary King + slots B04–06, drafts LRE017–022, **6 Unique flavor texts UNI001–006** (W0 deliverable complete), reeve named Odvar Stenn, item naming pattern; `16` pointer, `20` W0/W2 rows |
 | 1.7 | 2026-11-14 | **Act boss story specs `21` §14** (B01–B03): what player knows pre-fight, V5 intro lines (`introKey`), phases-as-narrative (B01×3 endgame / B02–B03×2 campaign per `06B`), death & world-state changes (endgame unlock / T5 route / T2 armed), drop affinities UNI001–003, codex drafts LRE023–024; §9 T2/T5 status updated, B4 covers §14; **defect X37 fixed** (`BossAggro` event + `introKey` in `20` §4.2) |
+| 1.8 | 2026-11-14 | **New specs `22` + `23`** (D-G04 → `00`–`23`): `22` environment/scene — 8-layer scene model, tileset/palette registry (14 keys), lighting/ambience, environmental-storytelling rules S1–S5, readability color standard, scene sheets AR01–AR14 with vignettes/motifs, weather/FX, acceptance E1–E9 + T-SCENE1–8; `23` act/map mechanics — ACT## id block (row added to `20` §2.3), layout-key registry (`linear`/`rooms`/`hub`/`arena_single`/`crossroads`), geometry & room grammar, boss-arena contract, gates T-1–T-6 (no hard level gates), pacing rules P-1–P-5, checkpoints/death, ActData schema draft, acceptance A1–A10 + T-ACT1–8; pointers in `16` §2.2 / `21` §7.4; `10` Phase 5 gains act/scene checks; 2 gap rows |

@@ -87,6 +87,10 @@ Everything outside these three (Acts 1–3 structure of `01` §8.1, 10+ endgame 
 - Every area has: ≥1 spawn zone, ≥1 exit trigger, ≥1 checkpoint ( respawn point),
   and — for AR03 — a sealed boss arena (doors lock on boss aggro, unlock on boss death).
 
+> **Layout keys** (`linear` / `rooms` / `hub` / `arena_single` / `crossroads`) are
+> registered in `23` §3, together with geometry rules, room grammar, gates and pacing
+> rules — this file consumes those keys and owns only the *encounter* side (§3–§7).
+
 ---
 
 ## 3. SPAWN SYSTEM

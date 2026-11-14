@@ -98,6 +98,7 @@ just the slice:
 | Uniques `UNI###` | UNI001 – UNI199 | UNI200 – UNI299 | UNI300 – UNI399 | UNI400 – UNI499 (500–999 reserve) |
 | Lore entries `LRE###` | LRE001 – LRE199 | LRE200 – LRE399 | LRE400 – LRE599 | +200 each |
 | Achievements `ACH###` | ACH001 – ACH099 | ACH100 – ACH199 | ACH200 – ACH299 | +100 each |
+| Acts `ACT##` | ACT01 – ACT09 | ACT10 – ACT14 | ACT15 – ACT19 | ACT20 – ACT24 (ACT25–99 reserve) |
 
 Remaining content types (`BASE###`, `AFX_*`, `STE###`, `TRG###`, `MPD##`) allocate
 owner blocks on first use under the same rule. Region→slot mapping lives in

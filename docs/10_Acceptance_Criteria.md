@@ -308,6 +308,8 @@ This document defines the acceptance criteria for each phase of the ARPG framewo
 - [ ] Map system
 - [ ] Combat integration
 - [ ] Skill execution in-game
+- [ ] Act flow & gates per `23` (ACT01–ACT03, `ExitReached` completion in the slice)
+- [ ] Area scenes match their `22` scene sheet (tileset, signature vignette, motif placement)
 
 ### 7.2 Technical Requirements
 
@@ -329,6 +331,7 @@ This document defines the acceptance criteria for each phase of the ARPG framewo
 - [ ] Boss has 3 phases
 - [ ] Combat is responsive
 - [ ] Skills have effects
+- [ ] Telegraph vs ambience colors readable per `22` §6.1 (T-SCENE4)
 
 ### 7.4 Test Results
 

@@ -382,6 +382,8 @@ boss intros, and contradictions between §3.4 accounts.
 
 > The slice ships one representative area per act (`16` §1); these beats are written so
 > the full Core expands each act **without re-writing anything** (beat → more areas).
+> **Mechanical** view (routes, gates, completion, save state): `23` §2.3 — acceptance
+> A8 cross-checks that the two orders match.
 
 ### Act 1 — The Beginning (AR01 Ashen Fields, lv 1–10)
 
