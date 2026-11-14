@@ -341,9 +341,9 @@ Cross-refs: only ids that exist (18 §2.2)
 
 | Wave | Deliverable | Depends on | Acceptance |
 |------|-------------|-----------|------------|
-| **W0 — Narrative proof** (inside slice, `08` Phase 5) | Lore entries for the 3 slice areas, 5 monsters, 1 boss, 3 factions, 1 lore fragment (fallglass, `21` §8.5), 6 Unique flavor texts; LoreEntry schema live in `18` | `18` pipeline | §8 N1–N4 green on slice content |
+| **W0 — Narrative proof** (inside slice, `08` Phase 5) | Lore entries for the 3 slice areas, 5 monsters, 1 boss, 3 factions, 1 lore fragment (fallglass, `21` §8.5), 6 Unique flavor texts — **all drafted** in `21` §8.1–8.5 + §8.9; LoreEntry schema live in `18` | `18` pipeline | §8 N1–N4 green on slice content |
 | **W1 — Core bible** (first post-slice wave) | ✅ delivered — `21_Narrative_Bible.md`: premise, timeline, factions, character sheets, Act 1–3 scripts | W0 | §8 N6 sign-off |
-| **W2 — Core content** | Full Core lore coverage as acts expand beyond slice areas; NPC/warden dialogue framework; depth voice fragments LRE014–016 (`21` §8.6) | W1 | §8 N1–N5 for all Core ids |
+| **W2 — Core content** | Full Core lore coverage as acts expand beyond slice areas; NPC/warden dialogue framework; depth voice fragments LRE014–016 (`21` §8.6); area drafts AR04–AR08 LRE017–021 + resonance template LRE022 (`21` §8.7–8.8); full act order + boss arc seeds (`21` §7.4–7.5) | W1 | §8 N1–N5 for all Core ids |
 | **W3+ — DLC batches** | One drop per §5.2 pipeline, in slate order (§5.3) | W2 | §8 N1–N7 per drop |
 
 - Waves are **sequential for Core, parallelizable for DLC authoring** after W2.

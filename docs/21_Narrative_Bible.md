@@ -21,7 +21,7 @@
 5. [Factions](#5-factions)
 6. [Principal Characters](#6-principal-characters)
 7. [The Three Acts — Detailed Beats](#7-the-three-acts--detailed-beats)
-8. [Codex Drafts (Wave 0 Content)](#8-codex-drafts-wave-0-content)
+8. [Codex Drafts (Wave 0 + W2 Content)](#8-codex-drafts-wave-0--w2-content)
 9. [Narrative Threads & DLC Hook Map](#9-narrative-threads--dlc-hook-map)
 10. [DLC Expansion Playbook](#10-dlc-expansion-playbook)
 11. [Lexicon & Naming Conventions](#11-lexicon--naming-conventions)
@@ -239,6 +239,44 @@ contradictions resolve only through the threads that own them (§9, rule C6).
 - **DLC:** a new region attaches as new exits from an existing hub/region — data only.
   The player's *route* grows; the *system* never changes.
 
+### 4.3 Core area narrative sheets (AR04–AR08, post-slice)
+
+Narrative-only: level bands, rosters, spawn budgets and boss stats are authored at W2
+in `16` / `15` / `19` — these sheets decide *what each area means*, not its numbers.
+Codex drafts: §8.7 (LRE017–021).
+
+| ID | Area | Kind | Act | Narrative purpose | What it reveals | Motif (§13.2) |
+|----|------|------|-----|-------------------|-----------------|---------------|
+| AR04 | **Hearthfall** | hub | between acts | The only settlement with lit windows; home of the NPC/economy layer (post-slice) and of the *Hearthfall telling* (§3.4) — ordinary survival spoken in counting songs (voice V3) | What life after the Fall actually looks like; the human cost the epic accounts skip (D4) | **Unlit windows** (lit here, by hand) |
+| AR05 | **The Glass March** | campaign | Act 1 | Deeper fused flats beyond AR01, walked flat by the blast wave; open-air Choir ember-harvest with warded wagons heading east | **T5:** where the embers go; the Choir as an organized supply line, not just raiders | **Ash that never settles** |
+| AR06 | **Cinderwatch** | campaign | Act 1 climax | Choir fortress around the largest ember vent; seat of High Cantor Corvin (§6.4); the Hymn carved into every wall | **T5:** second-baptism logistics; Corvin's doctrine made architectural | **Closed gates** — burned open, inverted |
+| AR07 | **The Drowned Ossuary** | campaign | Act 2 | Crypt depths below AR02: black water risen until it met the kings' bone-house | **T2:** the corruption drains *down* (DLC1 carrier); seeds gap G2 without answering it | **Rosters & names** (kings named on the wall, roster ends mid-name) |
+| AR08 | **The Pass of Spears** | campaign | Act 3 | The approach: an Old Kingdom army that stopped here and never unloaded — thousands of spears standing where their owners fell | **§6.5 made physical:** the pass gate bears *two closure times scratched into its iron* — the second an hour before the first (Rook's skipped hour) | **Closed gates** + **rosters** |
+
+### 4.4 Resonance sites (AR09–AR30) — endgame fiction framework
+
+Every site is a **breach** (§2.3) the Keep's shard now pulls against (§7 endgame).
+Authoring template — each site must supply all four:
+
+1. **Plane flavor** from §2.2 (decides damage flavor of mods/monsters — data only).
+2. **A specific wound**: what this place is *physically* (never a generic dungeon).
+3. **A lore entry** (`LRE`, word budget 25–50) — template example: LRE022 (§8.8).
+4. **A tier ladder** per `16` §5 (monsterLevel = base + (tier−1)×5).
+
+Six seeded sites, one per plane — the pattern every further site follows:
+
+| ID | Site | Plane / damage | The wound |
+|----|------|----------------|-----------|
+| AR09 | **Ashglass Caldera** | Emberwake / Fire | The ridge's twin — a crater still burning from inside; shadows on its rim lean toward the center |
+| AR10 | **Stillmere** | Still / Cold | A lake that froze mid-splash the night the Veil tore; everything in it is still trying to move |
+| AR11 | **Roarcliff** | Roar / Lightning | A cliff struck at the same instant worldwide — lightning that never finished grounding |
+| AR12 | **Weeping Fen** | Blight / Acid | Where the seep first found open water; the fen digests and forgets |
+| AR13 | **Deepmouth** | Deep / Chaos | A sinkhole that exhales; the ground here refuses to be mapped twice |
+| AR14 | **The Sundered Mile** | Material / Physical | The old north road folded back on itself by the blast — distance here is measured in wounds |
+
+AR15–AR30 remain unauthored slots: W2 and DLCs claim them from this template
+(`20` §2.3 id blocks), each adding its own motif row to §13.2 if it introduces one.
+
 ---
 
 ## 5. FACTIONS
@@ -321,7 +359,7 @@ core content. Hook: who (or what) taught her the binding? (§9 T3 → DLC3).
 |-----------|--------------|------|
 | High Cantor of the Choir | **Corvin** | Act 1 climax commander; DLC3 antagonist |
 | Warden captain | **Ilyen Rook** | Keeper of the shard account; quest-giver post-slice |
-| Hearthfall reeve | *TBD* | Hub anchor; introduced with the economy layer |
+| Hearthfall reeve | **Odvar Stenn** | Hub anchor; keeps the lamp schedule and the door count; introduced with the economy layer |
 
 ### 6.5 Secrets no one says aloud
 
@@ -381,9 +419,36 @@ boss intros, and contradictions between §3.4 accounts.
 place the Veil broke. It pulls at them; they pull back. Each Resonance Site is a wound
 the world still carries — and until they are closed, the Reach will never stop burning.*
 
+### 7.4 Full Core act structure (post-slice expansion)
+
+The slice ships one area per act; the full Core runs this order. Levels/rosters are
+authored at W2 (`16`, `19`) — this table fixes **narrative order and hand-offs only**.
+
+| Act | Route | What the player learns between fights | Act climax |
+|-----|-------|----------------------------------------|------------|
+| **1 — The Beginning** | AR01 Ashen Fields → **AR04 Hearthfall** (hub) → AR05 Glass March → AR06 Cinderwatch | The Fall (AR01), then ordinary survival (AR04), then the Choir as an *organization* with wagons and a schedule (AR05) | Cinderwatch: **B02** under Corvin's command (§7.5); Corvin withdraws alive — he is reserved for DLC3 |
+| **2 — The Challenge** | AR02 Sunken Crypt → **AR07 Drowned Ossuary** → back through AR04 | The dead's duty (AR02), the skipped hour and the Warden account (AR02 fragment), then the kings and the *downward* drain (AR07) | AR07 depths: **B03**; the corruption's mouth is seen but not entered (hands T2 to DLC1) |
+| **3 — The Endgame** | AR08 Pass of Spears → AR03 Warlord's Keep | The spear-field and the gate with two closure times (§6.5 truth, AR08) — the player arrives at the Keep already knowing the account is doctored | **B01 The Warlord** (§6.1); the shard breaks free → endgame unlock (§7) |
+
+Hub rule: **AR04 sits between every act** — the Hearthfall telling (§3.4) plays there
+between the acts that contradict it, which is where D4 (scale intimacy) pays off.
+
+### 7.5 Boss arc seeds (Core B02–B06)
+
+Working names (rule C5, rename-safe). **Ids are narrative reservations only** — stats,
+phases and AI are authored in `15` / `19` at W2; B01 is fully specified already.
+
+| Id | Sits at | Name (working) | Narrative role | Depth hook |
+|----|---------|----------------|----------------|------------|
+| B02 | AR06, Act 1 climax | **The Answering Flame** | The Choir's first convert who walked into the crater and came back burning — the living proof of the Hymn; Corvin commands the siege, she *is* the siege | D2: she is not lying — she walked in and the fire let her out (T5) |
+| B03 | AR07, Act 2 climax | **The Ossuary King** | Last of the Old Kingdom, seated in the drowned bone-house, still refusing to abdicate — the Warlord's mirror: duty past the end of duty | Seeds gap G2 but never answers it (the *why* stays reserved); D2: his people kept *something* by his staying |
+| B04 | AR09 (Fire site), endgame | *slot* — first breach guardian | A native of the Emberwake that got stuck in the tear and never went home | one guardian per seeded site (§4.4), names authored W2 |
+| B05 | AR10–AR13 sites, endgame | *slot* | same pattern, plane-flavored | data-only additions per `16` §5 |
+| B06 | AR14+ sites, endgame | *slot* | same pattern; `01` §9.3's "5+ bosses" is met by B01–B06 | — |
+
 ---
 
-## 8. CODEX DRAFTS (WAVE 0 CONTENT)
+## 8. CODEX DRAFTS (WAVE 0 + W2 CONTENT)
 
 Draft in-game text — **word budgets per `20` §4.3**; each becomes an `LRE` entry
 (schema `20` §4.2) with `bodyKey` through `Loc.Key()`. Ids from the Core block.
@@ -420,8 +485,10 @@ Draft in-game text — **word budgets per `20` §4.3**; each becomes an `LRE` en
 | LRE011 | Wardens | *The army that held the pass with the Warlord, scattered when the evacuation ended. What remains keeps the watch from the northern marches: rosters, maps, and the only complete account of the night the shard was bound. They will not fight you for the keep — but they will ask what you found there, and they will not like the answer.* (60 w) |
 | LRE012 | The Bound | *Not a people but a pattern: the Warlord, his garrison, and the wards that outlived them, all moving to the same broken orders. They do not eat, do not parley, do not rest. Something in the shard keeps them at their posts and calls it loyalty. When one falls, the others adjust the line — the defense of the pass continues, against nothing, forever.* (63 w) |
 
-> **Wave 0 scope:** these 13 entries (+ 6 Unique flavor texts, drafted with items in
-> `14`) prove the pipeline end-to-end inside the slice (`20` §7 W0).
+> **Wave scope:** LRE001–013 (§8.1–8.5) + the 6 Unique flavor texts (§8.9) are the
+> **W0** deliverables — drafted now, proven end-to-end in the slice (`20` §7 W0).
+> §8.6–8.8 (depth voices, AR04–08, resonance template) are drafted now but **delivered
+> with W2** — they hang on post-slice content.
 
 ### 8.5 Lore fragment — why skills exist (LRE013)
 
@@ -438,6 +505,41 @@ One entry per narrative voice of §13.1; they ship in the W2 wave (`20` §7), no
 | LRE014 | Warden record (ref: Act 2 fragment, T4) | *After-action, third day. Gate shut at the fourth bell. Columns behind the wall: counted. Columns that did not reach it: not counted — that is the whole of the method. Captain's hand does not shake; the pen skips an hour. Rook, keeper of accounts.* (43 w) |
 | LRE015 | Choir liturgy (ref: Ashen Choir, T5) | *You were not refused by the sky; you were chosen by it. When the Veil tore, it tore for you — every ash that lands on your tongue is a word you were meant to swallow. Sing, rapt. The second baptism does not begin until the last unbeliever is warm.* (49 w) |
 | LRE016 | Hearthfall oral (ref: hub, W2) | *Hearthfall counting song, taught before the doors are barred: Ash on the sill, ash on the stair, one door shut and no one there. Two doors shut and a name I knew, three doors shut — and the singing through. Four doors shut, and the ash is kind, it keeps the faces you left behind. Mothers say the last line is a blessing. The Wardens say it is a warning.* (69 w) |
+
+### 8.7 Core area drafts — AR04–AR08 (LRE017–021, delivered with W2)
+
+Bands: 25–50 words (`20` §4.3). Sheets they belong to: §4.3.
+
+| ID | Ref | Draft |
+|----|-----|-------|
+| LRE017 | AR04 Hearthfall | *Twice rebuilt from the ash of the first settlement, Hearthfall bars its doors at dusk and feeds its lamps until dawn. Its people count doors, names and days — never what they lost. Travelers call it the last lit window in the Reach. The Hearthfallers simply call it home, and say it as if daring the fire to argue.* (49 w) |
+| LRE018 | AR05 Glass March | *Beyond the Fields the blast walked on, fusing ditch and dune into one unbroken sheet. Wind across the ridges makes the march ring like struck glass — the Choir says the land is singing its hymn back. Harvest crews work it openly now, carting embers east behind warded wagons.* (44 w) |
+| LRE019 | AR06 Cinderwatch | *The Choir's fortress stands around the largest vent — a wound that has burned without diminishing since the night the sky fell. Here the Hymn is carved into every wall, the wagons are unloaded, and the High Cantor keeps a room empty for the guest he expects: fire itself.* (50 w) |
+| LRE020 | AR07 Drowned Ossuary | *Below the crypt the old kingdom kept its kings, and the water came black and patient until the two met. The Bone Guard still presents arms to a throne standing in corruption. Whatever is draining downward has not reached the bottom floor. The rosters on the wall end mid-name.* (50 w) |
+| LRE021 | AR08 Pass of Spears | *The old kingdom's last army stopped here and never unloaded. Thousands of spears stand where their owners fell — a crop that failed. Above them the keep's wards hum. The gate still bears two closure times scratched into its iron: the second an hour before the first.* (47 w) |
+
+### 8.8 Resonance-site entry template (LRE022 example, delivered with W2)
+
+Every site in §4.4 gets an entry in this shape (25–50 words):
+
+| ID | Ref | Draft |
+|----|-----|-------|
+| LRE022 | AR09 Ashglass Caldera | *The ridge's twin: a crater that has burned from inside since the night of the Fall, its floor glassed and its heat argumentative. The shard in the Keep pulls at it; it pulls back. Walk the rim and your shadows lean toward the center. Everything here is trying to be somewhere else.* (41 w) |
+
+### 8.9 Unique flavor texts (W0 — the 6 slice Uniques)
+
+`flavorText` fields on Uniques (`14` §3.4, `17` §7.2 — shown italic on hover).
+Base `baseTypeId` assigned at authoring (`05` §5); names follow §11.2. Every flavor
+uses ≥ 1 §13.2 motif.
+
+| ID | Name | Base (slot) | Flavor text | Story source | Motif |
+|----|------|-------------|-------------|--------------|-------|
+| UNI001 | **The Long Vigil** | Shield (OffHand) | *He has not set it down in nineteen years. It still holds a gate that no one is coming to — and it would rather you did.* (26 w) | The Warlord / AR03 | closed gates |
+| UNI002 | **Vestment of the Rapt** | Chest (Body) | *Stitched from the rapt's first shroud and washed in ash that will not settle. The Choir says it will be worn once more — and not by the dead.* (28 w) | Ashen Choir / M02 | ash that never settles |
+| UNI003 | **Oathbound Greathelm** | Helm (Head) | *The visor still locks. Inside, the plates have grown together where a face used to be — and the roster of the guard continues without him.* (25 w) | Bone Guard / M04 | rosters & names |
+| UNI004 | **Hound-Tooth Dirk** | Dagger (MainHand) | *Cut from a fang that kept growing after its owner died in the ash. It still wants to close on something; the wrist it lives on is the compromise.* (29 w) | Plague Hound / M03 | ash that never settles |
+| UNI005 | **Siren's Circuit** | Ring (Finger) | *Lifted from a battlement where the air never stopped shouting. It hums before storms, before blades, and once before a word you were about to say.* (26 w) | Storm Siren / M05 | humming wards |
+| UNI006 | **Signet of the Unremembered** | Ring (Finger) | *Pried from a hand that kept working after the man stopped. On the finger it fits, small tasks become the only tasks that matter — old orders, worn smooth.* (28 w) | Hollow Thrall / M01 | rosters & names |
 
 ---
 
@@ -528,13 +630,15 @@ Every open thread has a **seed location** and an **owning drop** (rule C6).
 | **the Emberbright** | God of fire; silent since the Fall — what the Choir worships in the dark (§2.4) |
 | **the Hymn of the Second Baptism** | The Choir's canonical telling of AF 0 (§3.4) |
 | **the Rook Account** | The Wardens' written account of AF 0, kept by Captain Rook (§3.4) |
+| **reeve** | The elected head of a settlement; Hearthfall's is Odvar Stenn (§6.4) |
 
 ### 11.2 Naming grammar
 
 | Kind | Pattern | Examples |
 |------|---------|----------|
 | Places | two-word evocative English, concrete noun + quality | Ashen Fields, Sunken Crypt, Warlord's Keep, Glass March |
-| People | short, hard-edged, Germanic/Norse-leaning | Draeven, Ilvara, Corvin, Ilyen Rook |
+| People | short, hard-edged, Germanic/Norse-leaning | Draeven, Ilvara, Corvin, Ilyen Rook, Odvar Stenn |
+| Uniques (items) | epithet/owner + abstract noun, or "Noun of the X" — 2–4 words, no affix grammar | The Long Vigil, Vestment of the Rapt, Signet of the Unremembered |
 | Monsters | role-descriptive (what they *do*) | Hollow Thrall, Bone Guard, Storm Siren, Plague Hound |
 | Choir vocabulary | liturgical | baptism, cantor, choir, hymn, rapt, gospel |
 | Wardens vocabulary | military-record | watch, march, roster, account, muster |

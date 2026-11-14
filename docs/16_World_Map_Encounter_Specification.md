@@ -41,6 +41,9 @@ Everything outside these three (Acts 1–3 structure of `01` §8.1, 10+ endgame 
 > defined in `21_Narrative_Bible.md` §4 (narrative view) and `20_Story_and_Lore_Plan.md`
 > §2.3 (id blocks). `16` defines the schema; `21` decides what fills it.
 
+> **Narrative sheets:** AR04–AR08 are detailed in `21` §4.3; the resonance-site
+> framework (AR09–AR30) in `21` §4.4; full act order in `21` §7.4.
+
 ---
 
 ## 2. MAP MODEL & SCHEMA
