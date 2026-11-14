@@ -14,3 +14,6 @@ Thumbs.db
 # IDE
 .vs/
 .idea/
+
+# Z-Plugin Local Project Directives
+.project-rule.md
