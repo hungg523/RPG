@@ -128,6 +128,62 @@ public sealed partial class SaveAndPipelineTests
             windupSession.StepSimulationTicks(120);
             Assert.InRange(windupSession.Player.Position.X, -3.5f, 64f);
             Assert.InRange(windupSession.Player.Position.Y, -8.2f, 8.2f);
+
+            // 7. True Lv.1 Starter Onboarding, Class Selection (Vanguard), Intro Cache, AR04 Hub NPCs, Act I Objectives & UI Chrome Locale
+            var starter = new GameSessionController();
+            starter.StartNewCampaignCharacter("Kael", "VANGUARD", trueLevel1Starter: true);
+            Assert.True(starter.IsTrueStarterMode);
+            Assert.Equal("VANGUARD", starter.ActiveBuildArchetype);
+            Assert.Equal(1, starter.Progression.Level);
+            Assert.Empty(starter.PassiveTree.AllocatedNodeIds);
+            Assert.Equal("AR01", starter.WorldMap.CurrentArea?.Id);
+            Assert.False(string.IsNullOrWhiteSpace(starter.GetActiveQuestObjectiveText()));
+
+            Assert.True(starter.TryInteractWorldObjectAt(new Vector2(6f, 2f), out string? cacheNav));
+            Assert.Null(cacheNav);
+            Assert.True(starter.IntroSupplyCacheOpened);
+            Assert.Equal(2, starter.GroundLoot.Count);
+            Assert.True(starter.Progression.ExperienceTotal >= 60);
+            Assert.False(starter.TryInteractWorldObjectAt(new Vector2(6f, 2f), out _));
+
+            starter.EnterArea("AR04", tier: 1);
+            Assert.False(string.IsNullOrWhiteSpace(starter.GetActiveQuestObjectiveText()));
+            starter.Player.ApplyDamage(12f);
+            Assert.True(starter.TryUseUtilityFlask("Life", 8f));
+            Assert.NotEmpty(starter.FlaskCooldownUntil);
+            starter.Player.ApplyDamage(8f);
+            Assert.True(starter.TryInteractWorldObjectAt(new Vector2(-4f, 2.5f), out string? wellNav));
+            Assert.Null(wellNav);
+            Assert.Equal(starter.Player.MaxHealth, starter.Player.Health);
+            Assert.Empty(starter.FlaskCooldownUntil);
+
+            Assert.True(starter.TryInteractWorldObjectAt(new Vector2(0f, -3.5f), out string? stashNav));
+            Assert.Equal("Inventory", stashNav);
+            Assert.True(starter.TryInteractWorldObjectAt(new Vector2(4.5f, 2.5f), out string? obeliskNav));
+            Assert.Equal("Map", obeliskNav);
+            Assert.Contains("AR05", starter.UnlockedWaypointIds);
+
+            starter.EnterArea("AR05", tier: 1);
+            Assert.Contains("GLASS MARCH", starter.GetActiveQuestObjectiveText());
+            starter.EnterArea("AR06", tier: 1);
+            Assert.Contains("B02", starter.GetActiveQuestObjectiveText());
+
+            string[] uiKeys =
+            [
+                "loc.ui.hud.quest_header",
+                "loc.ui.main.new_expedition",
+                "loc.ui.inv.paperdoll",
+                "loc.ui.skills.mastery",
+                "loc.ui.map.route_header"
+            ];
+            foreach (string lang in new[] { "en", "vi" })
+            {
+                Loc.SetLocale(lang);
+                foreach (string uk in uiKeys)
+                {
+                    Assert.DoesNotContain("loc.ui.", Loc.Key(uk));
+                }
+            }
         }
         finally
         {

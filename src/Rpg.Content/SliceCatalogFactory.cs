@@ -18,6 +18,7 @@ public static partial class SliceCatalogFactory
         SliceCatalogItemsAndWorld.PopulateCoreMaps(reg);
         RegisterVietnameseStrings();
         RegisterVietnameseWorldAndLoreStrings();
+        RegisterUiChromeStrings();
         return reg;
     }
 }

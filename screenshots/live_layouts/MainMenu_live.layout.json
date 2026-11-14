@@ -177,6 +177,123 @@
       "RoleNote": ""
     },
     {
+      "Name": "NewExpeditionPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 60,
+        "Y": 240,
+        "Width": 540,
+        "Height": 460
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@VBoxContainer@28",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28",
+      "ControlType": "VBoxContainer",
+      "Rect": {
+        "X": 74,
+        "Y": 254,
+        "Width": 512,
+        "Height": 432
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@1017",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@Label@1017",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 74,
+        "Y": 254,
+        "Width": 512,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@HBoxContainer@1018",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@HBoxContainer@1018",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 74,
+        "Y": 284,
+        "Width": 512,
+        "Height": 42
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@1022",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@Label@1022",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 74,
+        "Y": 334,
+        "Width": 512,
+        "Height": 47
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@1023",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@Button@1023",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 74,
+        "Y": 389,
+        "Width": 512,
+        "Height": 48
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@1024",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@Button@1024",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 74,
+        "Y": 445,
+        "Width": 512,
+        "Height": 44
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@HBoxContainer@1025",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@HBoxContainer@1025",
+      "ControlType": "HBoxContainer",
+      "Rect": {
+        "X": 74,
+        "Y": 497,
+        "Width": 512,
+        "Height": 44
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Label@1028",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@Label@1028",
+      "ControlType": "Label",
+      "Rect": {
+        "X": 74,
+        "Y": 549,
+        "Width": 512,
+        "Height": 22
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
       "Name": "SaveSlotsPanel",
       "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel",
       "ControlType": "PanelContainer",
@@ -190,8 +307,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@28",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28",
+      "Name": "@VBoxContainer@29",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@29",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 1334,
@@ -203,8 +320,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@985",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@Label@985",
+      "Name": "@Label@1029",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@29/@Label@1029",
       "ControlType": "Label",
       "Rect": {
         "X": 1334,
@@ -216,8 +333,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@992",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@992",
+      "Name": "@PanelContainer@1036",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@29/@PanelContainer@1036",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1334,
@@ -229,8 +346,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@999",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@999",
+      "Name": "@PanelContainer@1043",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@29/@PanelContainer@1043",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1334,
@@ -242,8 +359,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@1006",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@1006",
+      "Name": "@PanelContainer@1050",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@29/@PanelContainer@1050",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1334,
@@ -255,8 +372,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@1013",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@1013",
+      "Name": "@PanelContainer@1057",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@29/@PanelContainer@1057",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1334,
@@ -268,8 +385,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1014",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@Label@1014",
+      "Name": "@Label@1058",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@29/@Label@1058",
       "ControlType": "Label",
       "Rect": {
         "X": 1334,

@@ -250,15 +250,25 @@ public partial class UiScreenshotHelper : CanvasLayer
     private static void SavePngSafe(Image img, string path)
     {
         byte[] bytes = img.SavePngToBuffer();
-        try
+        for (int attempt = 1; attempt <= 6; attempt++)
         {
-            File.WriteAllBytes(path, bytes);
+            string tmp = $"{path}.{Guid.NewGuid():N}.tmp";
+            try
+            {
+                File.WriteAllBytes(tmp, bytes);
+                File.Move(tmp, path, overwrite: true);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < 6)
+            {
+                System.Threading.Thread.Sleep(60 * attempt);
+            }
+            finally
+            {
+                if (File.Exists(tmp)) try { File.Delete(tmp); } catch { }
+            }
         }
-        catch (IOException)
-        {
-            System.Threading.Thread.Sleep(25);
-            File.WriteAllBytes(path, bytes);
-        }
+        File.WriteAllBytes(path, bytes);
     }
 
     public static UiScreenLayoutManifest ExtractLiveLayoutManifest(Control root, string screenId, float uiScalePercent)

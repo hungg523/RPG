@@ -178,6 +178,7 @@ public static class AssetRegistry
 
     public static void ClearCaches()
     {
+        IsGodotRuntimeActive = false;
         TextureCache.Clear();
         AudioCache.Clear();
     }

@@ -15,6 +15,8 @@ public partial class InventoryScreen : UiScreenBase
     private PlayableWorldArena _worldBackdrop = null!;
     private VBoxContainer _leftPaperDollCol = null!;
     private VBoxContainer _rightPaperDollCol = null!;
+    private Label _eqHdr = null!;
+    private Label _bagHdr = null!;
     private Control _silhouetteCanvas = null!;
     private Label _gearSummaryLabel = null!;
     private Control _bagGridCanvas = null!;
@@ -68,9 +70,9 @@ public partial class InventoryScreen : UiScreenBase
         var eqOuter = new VBoxContainer();
         eqOuter.AddThemeConstantOverride("separation", 8);
         equipPanel.AddChild(eqOuter);
-        var eqHdr = new Label { Text = "PAPER-DOLL EQUIPMENT (10 SLOTS) — SET I / II" };
-        eqHdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
-        eqOuter.AddChild(eqHdr);
+        _eqHdr = new Label { Text = "PAPER-DOLL EQUIPMENT (10 SLOTS) — SET I / II" };
+        _eqHdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
+        eqOuter.AddChild(_eqHdr);
 
         var paperDollRow = new HBoxContainer();
         paperDollRow.AddThemeConstantOverride("separation", 10);
@@ -104,9 +106,9 @@ public partial class InventoryScreen : UiScreenBase
         var bagHdrRow = new HBoxContainer();
         bagHdrRow.AddThemeConstantOverride("separation", 12);
         gStack.AddChild(bagHdrRow);
-        var bagHdr = new Label { Text = "CARAVAN SATCHEL & STASH GRID (12 × 8)" };
-        bagHdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
-        bagHdrRow.AddChild(bagHdr);
+        _bagHdr = new Label { Text = "CARAVAN SATCHEL & STASH GRID (12 × 8)" };
+        _bagHdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
+        bagHdrRow.AddChild(_bagHdr);
 
         var gridSplit = new HBoxContainer();
         gridSplit.AddThemeConstantOverride("separation", 10);
@@ -132,6 +134,8 @@ public partial class InventoryScreen : UiScreenBase
     protected override void OnSessionBound(GameSessionController session)
     {
         _worldBackdrop.BindSession(session);
+        _eqHdr.Text = Loc.Key("loc.ui.inv.paperdoll");
+        _bagHdr.Text = Loc.Key("loc.ui.inv.satchel");
         _silhouetteCanvas.QueueRedraw();
         _bagGridCanvas.QueueRedraw();
 

@@ -253,7 +253,9 @@ public partial class ScreenPreviewGallery : Control
                 ("World_AR01_AshenFields_Combat.png", "AR01", "ARCANIST", 1),
                 ("World_AR02_SunkenCrypt_Dungeon.png", "AR02", "ASSASSIN", 1),
                 ("World_AR03_WarlordsKeep_BossPhase3.png", "AR03", "ASSASSIN", 3),
-                ("World_AR04_Hearthfall_Hub.png", "AR04", "ARCANIST", 1)
+                ("World_AR04_Hearthfall_Hub.png", "AR04", "ARCANIST", 1),
+                ("World_AR05_GlassMarch_Act1.png", "AR05", "ARCANIST", 1),
+                ("World_AR06_CinderwatchBastion_BossB02.png", "AR06", "VANGUARD", 2)
             };
 
             foreach (var snap in worldSnapshots)
@@ -272,7 +274,7 @@ public partial class ScreenPreviewGallery : Control
                     subFolder: "world");
             }
 
-            GD.Print("[AutoCapture] Completed all 10 UI screens (100%/grid/80%/120%) + 4 World/Boss snapshots.");
+            GD.Print($"[AutoCapture] Completed all 10 UI screens (100%/grid/80%/120%) + {worldSnapshots.Length} World/Boss snapshots.");
         }
         catch (System.Exception ex)
         {
@@ -282,6 +284,7 @@ public partial class ScreenPreviewGallery : Control
         finally
         {
             _isBatchRunning = false;
+            AssetRegistry.ClearCaches();
             GetTree().Quit(exitCode);
         }
     }

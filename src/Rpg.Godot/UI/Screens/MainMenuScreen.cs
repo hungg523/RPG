@@ -1,5 +1,6 @@
 using System.IO;
 using Godot;
+using Rpg.Core.Common;
 using Rpg.Godot.Adapters;
 using Rpg.Godot.UI.Common;
 using Rpg.Godot.World;
@@ -12,7 +13,9 @@ public partial class MainMenuScreen : UiScreenBase
     public event Action<string>? NavigateRequested;
 
     private PlayableWorldArena _worldBackdrop = null!;
+    private VBoxContainer _expeditionBox = null!;
     private VBoxContainer _slotsBox = null!;
+    private string _selectedArchetype = "ARCANIST";
     private string _slotStatusText = "Select any archive slot to Save or Load (ARPGSAVE V1 CRC32 + GZip).";
 
     protected override void BuildScreenUi()
@@ -50,6 +53,13 @@ public partial class MainMenuScreen : UiScreenBase
         btnCol.AddChild(MakeNavBtn("Character & Offense Split Dock [C]", "CharacterSheet", false));
         btnCol.AddChild(MakeNavBtn("Settings & Scaling Options", "Settings", false));
 
+        var expPanel = new PanelContainer { Name = "NewExpeditionPanel", Position = new Vector2(60, 240), Size = new Vector2(540, 460) };
+        expPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfacePanel, UiDesignTokens.BorderGold, 14));
+        AddChild(expPanel);
+        _expeditionBox = new VBoxContainer();
+        _expeditionBox.AddThemeConstantOverride("separation", 8);
+        expPanel.AddChild(_expeditionBox);
+
         var slotsPanel = new PanelContainer { Name = "SaveSlotsPanel", Position = new Vector2(1320, 240), Size = new Vector2(540, 460) };
         slotsPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfacePanel, UiDesignTokens.BorderGold, 14));
         AddChild(slotsPanel);
@@ -62,9 +72,10 @@ public partial class MainMenuScreen : UiScreenBase
     protected override void OnSessionBound(GameSessionController session)
     {
         _worldBackdrop.BindSession(session);
+        PopulateExpeditionPanel(session);
         foreach (var child in _slotsBox.GetChildren()) child.QueueFree();
 
-        var hdr = new Label { Text = "ASHWALKER ARCHIVES (3 MANUAL + AUTOSAVE)" };
+        var hdr = new Label { Text = Loc.Key("loc.ui.main.archives") };
         hdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
         _slotsBox.AddChild(hdr);
 
@@ -147,6 +158,86 @@ public partial class MainMenuScreen : UiScreenBase
         actions.AddChild(enterBtn);
 
         _slotsBox.AddChild(slotCard);
+    }
+
+    private void PopulateExpeditionPanel(GameSessionController session)
+    {
+        foreach (var child in _expeditionBox.GetChildren()) child.QueueFree();
+
+        var hdr = new Label { Text = Loc.Key("loc.ui.main.new_expedition") };
+        hdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
+        _expeditionBox.AddChild(hdr);
+
+        var archRow = new HBoxContainer();
+        archRow.AddThemeConstantOverride("separation", 8);
+        _expeditionBox.AddChild(archRow);
+        foreach (string arch in new[] { "ARCANIST", "ASSASSIN", "VANGUARD" })
+        {
+            string archetype = arch;
+            bool selected = string.Equals(_selectedArchetype, archetype, StringComparison.OrdinalIgnoreCase);
+            var btn = new Button { Text = archetype, CustomMinimumSize = new Vector2(160, 42), ClipText = true, FocusMode = FocusModeEnum.None };
+            UiDesignTokens.ApplyBeveledButtonTheme(btn, selected ? UiDesignTokens.TextAccentGold : UiDesignTokens.BorderSubtle, selected ? UiDesignTokens.SurfaceHeader : UiDesignTokens.SurfaceCanvas, padX: 4, padY: 2);
+            btn.Pressed += () => { _selectedArchetype = archetype; OnSessionBound(session); };
+            archRow.AddChild(btn);
+        }
+
+        var roleDesc = new Label
+        {
+            Text = "Arcanist: Fireball + Arcane Surge + ES | Assassin: Riposte + Ambush + Crit | Vanguard: Slam + Shield + Armor",
+            AutowrapMode = TextServer.AutowrapMode.Word
+        };
+        roleDesc.AddThemeColorOverride("font_color", UiDesignTokens.TextMuted);
+        _expeditionBox.AddChild(roleDesc);
+
+        var starterBtn = new Button { Text = Loc.Key("loc.ui.main.start_lv1"), CustomMinimumSize = new Vector2(496, 48), FocusMode = FocusModeEnum.None };
+        UiDesignTokens.ApplyBeveledButtonTheme(starterBtn, UiDesignTokens.BeneficialTeal, UiDesignTokens.SurfaceHeader);
+        starterBtn.Pressed += () =>
+        {
+            session.StartNewCampaignCharacter("Ashwalker", _selectedArchetype, trueLevel1Starter: true);
+            NavigateRequested?.Invoke("HUD");
+        };
+        _expeditionBox.AddChild(starterBtn);
+
+        var sandboxBtn = new Button { Text = Loc.Key("loc.ui.main.start_sandbox"), CustomMinimumSize = new Vector2(496, 44), FocusMode = FocusModeEnum.None };
+        UiDesignTokens.ApplyBeveledButtonTheme(sandboxBtn, UiDesignTokens.TextAccentGold, UiDesignTokens.SurfacePanel);
+        sandboxBtn.Pressed += () =>
+        {
+            session.PrepareRichPreviewState("AR03", _selectedArchetype, 2);
+            NavigateRequested?.Invoke("HUD");
+        };
+        _expeditionBox.AddChild(sandboxBtn);
+
+        var act1Row = new HBoxContainer();
+        act1Row.AddThemeConstantOverride("separation", 8);
+        _expeditionBox.AddChild(act1Row);
+
+        var ar05Btn = new Button { Text = "Act I: AR05 Glass March", CustomMinimumSize = new Vector2(244, 44), ClipText = true, FocusMode = FocusModeEnum.None };
+        UiDesignTokens.ApplyBeveledButtonTheme(ar05Btn, UiDesignTokens.BorderGold);
+        ar05Btn.Pressed += () =>
+        {
+            session.ApplyBuildArchetype(_selectedArchetype);
+            session.EnterArea("AR05", tier: 1);
+            NavigateRequested?.Invoke("HUD");
+        };
+        act1Row.AddChild(ar05Btn);
+
+        var ar06Btn = new Button { Text = "Act I Boss: AR06 (B02)", CustomMinimumSize = new Vector2(244, 44), ClipText = true, FocusMode = FocusModeEnum.None };
+        UiDesignTokens.ApplyBeveledButtonTheme(ar06Btn, UiDesignTokens.BorderCrimson);
+        ar06Btn.Pressed += () =>
+        {
+            session.ApplyBuildArchetype(_selectedArchetype);
+            session.EnterArea("AR06", tier: 1);
+            NavigateRequested?.Invoke("HUD");
+        };
+        act1Row.AddChild(ar06Btn);
+
+        var statusLbl = new Label
+        {
+            Text = $"Mode: {(session.IsTrueStarterMode ? "Lv.1 Starter Intro" : "Lv.24 Sandbox")} · Class: {session.ActiveBuildArchetype} · Zone: {session.WorldMap.CurrentArea?.Id ?? "AR01"}",
+            AutowrapMode = TextServer.AutowrapMode.Word
+        };
+        statusLbl.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
+        _expeditionBox.AddChild(statusLbl);
     }
 
     private Button MakeNavBtn(string label, string screenTarget, bool primary)

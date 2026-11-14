@@ -10,13 +10,25 @@ public sealed partial class GameSessionController
 {
     public void ApplyBuildArchetype(string archetypeId)
     {
-        ActiveBuildArchetype = archetypeId.Equals("ARCANIST", StringComparison.OrdinalIgnoreCase) ? "ARCANIST" : "ASSASSIN";
+        ActiveBuildArchetype = archetypeId.Trim().ToUpperInvariant() switch
+        {
+            "ARCANIST" => "ARCANIST",
+            "VANGUARD" => "VANGUARD",
+            _ => "ASSASSIN"
+        };
         if (ActiveBuildArchetype == "ASSASSIN")
         {
             SkillBar[1] = ("SKL004", ["SUP006", "SUP011"]);
             SkillBar[2] = ("SKL006", ["SUP008", "SUP012"]);
             SkillBar[3] = ("SKL008", ["SUP001", "SUP006"]);
             SkillBar[4] = ("SKL009", ["SUP006", "SUP007"]);
+        }
+        else if (ActiveBuildArchetype == "VANGUARD")
+        {
+            SkillBar[1] = ("SKL005", ["SUP001", "SUP011"]);
+            SkillBar[2] = ("SKL003", ["SUP004", "SUP008"]);
+            SkillBar[3] = ("SKL008", ["SUP001"]);
+            SkillBar[4] = ("SKL002", ["SUP011"]);
         }
         else
         {

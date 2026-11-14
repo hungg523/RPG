@@ -74,7 +74,7 @@ public partial class SkillsScreen : UiScreenBase
         foreach (var c in _skillRoster.GetChildren()) c.QueueFree();
         _skillRoster.AddThemeConstantOverride("separation", 5);
         int masteryRank = Math.Clamp(session.PassiveTree.AllocatedNodeIds.Count * 4 + session.Progression.Level, 1, 50);
-        var mastHdr = new Label { Text = $"MASTERY THERMOMETER · RANK {masteryRank} / 50" };
+        var mastHdr = new Label { Text = $"{Loc.Key("loc.ui.skills.mastery")} · RANK {masteryRank} / 50" };
         mastHdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
         _skillRoster.AddChild(mastHdr);
 
@@ -103,7 +103,7 @@ public partial class SkillsScreen : UiScreenBase
             slotGrid.AddChild(sb);
         }
 
-        var rosterTitle = new Label { Text = "ACTIVE SKILLS ROSTER (SKL001–SKL010)" };
+        var rosterTitle = new Label { Text = Loc.Key("loc.ui.skills.roster") };
         rosterTitle.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
         _skillRoster.AddChild(rosterTitle);
 
@@ -188,7 +188,7 @@ public partial class SkillsScreen : UiScreenBase
 
         // 3. Center Bottom: 2-Column Support Gem Matrix (all 12 fit with 0 overflow)
         foreach (var c in _supportStash.GetChildren()) c.QueueFree();
-        var stashHdr = new Label { Text = "SUPPORT GEMS (SUP001–SUP012 COMPATIBILITY MATRIX)" };
+        var stashHdr = new Label { Text = Loc.Key("loc.ui.skills.supports") };
         stashHdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
         _supportStash.AddChild(stashHdr);
 

@@ -10,10 +10,42 @@ namespace Rpg.Godot.UI.Screens;
 
 public partial class HudScreen : UiScreenBase
 {
+    private void BuildQuestAndCastOverlays()
+    {
+        var questPanel = new PanelContainer { Name = "QuestTrackerPanel", Position = new Vector2(1540, 336), Size = new Vector2(356, 114) };
+        questPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfacePanel, UiDesignTokens.BorderSubtle, 7));
+        AddChild(questPanel);
+        var qStack = new VBoxContainer();
+        qStack.AddThemeConstantOverride("separation", 4);
+        questPanel.AddChild(qStack);
+        var qTop = new HBoxContainer();
+        qTop.AddThemeConstantOverride("separation", 6);
+        qStack.AddChild(qTop);
+        _questHeaderLabel = new Label { Text = "CAMPAIGN OBJECTIVE", CustomMinimumSize = new Vector2(210, 22), ClipText = true };
+        _questHeaderLabel.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
+        qTop.AddChild(_questHeaderLabel);
+        _windupToggleBtn = new Button { Text = "Windup: OFF", CustomMinimumSize = new Vector2(120, 24), ClipText = true, FocusMode = FocusModeEnum.None };
+        UiDesignTokens.ApplyBeveledButtonTheme(_windupToggleBtn, UiDesignTokens.BorderSubtle, null, null, padX: 3, padY: 1);
+        _windupToggleBtn.Pressed += () => { if (Session != null) { Session.UseCastWindup = !Session.UseCastWindup; RefreshLiveCombatHud(Session); } };
+        qTop.AddChild(_windupToggleBtn);
+        _questObjectiveLabel = new Label { Text = "Loading...", AutowrapMode = TextServer.AutowrapMode.Word };
+        _questObjectiveLabel.AddThemeColorOverride("font_color", UiDesignTokens.TextPrimary);
+        qStack.AddChild(_questObjectiveLabel);
+
+        _castPanel = new PanelContainer { Name = "CastWindupPanel", Position = new Vector2(760, 822), Size = new Vector2(400, 34), Visible = false };
+        _castPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle(UiDesignTokens.SurfaceElevated, UiDesignTokens.TextAccentGold, 4, 4));
+        AddChild(_castPanel);
+        _castBar = new ProgressBar { MinValue = 0, MaxValue = 1, Value = 0, ShowPercentage = false, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        UiDesignTokens.ApplyResourceBarStyle(_castBar, UiDesignTokens.TextAccentGold, UiDesignTokens.SurfaceCanvas);
+        _castPanel.AddChild(_castBar);
+        _castLabel = new Label { Text = "Channeling...", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
+        _castLabel.AddThemeColorOverride("font_color", UiDesignTokens.TextPrimary);
+        _castPanel.AddChild(_castLabel);
+    }
+
     protected override void OnSessionBound(GameSessionController session)
     {
-        RefreshLiveCombatHud(session);
-
+        _skillButtons.Clear();
         foreach (var ch in _skillSlotsRow.GetChildren()) ch.QueueFree();
         for (int i = 1; i <= RuntimeConfig.MaxSkillBarSlots; i++)
         {
@@ -42,8 +74,11 @@ public partial class HudScreen : UiScreenBase
                 }
                 RefreshLiveCombatHud(Session);
             };
+            _skillButtons[slotIndex] = btn;
             _skillSlotsRow.AddChild(btn);
         }
+
+        RefreshLiveCombatHud(session);
     }
 
     private void RefreshLiveCombatHud(GameSessionController session)
@@ -71,18 +106,55 @@ public partial class HudScreen : UiScreenBase
         _realTimeToggleBtn.Text = session.IsRealTimeMode ? "RT: 60Hz" : "RT: OFF";
         _buildToggleBtn.Text = $"{session.ActiveBuildArchetype}";
 
+        _vitalsHeaderLabel.Text = Loc.Key("loc.ui.hud.vitals");
+        _questHeaderLabel.Text = Loc.Key("loc.ui.hud.quest_header");
+        _questObjectiveLabel.Text = session.GetActiveQuestObjectiveText();
+        _windupToggleBtn.Text = session.UseCastWindup ? "Windup: ON" : "Windup: OFF";
+
+        double now = session.Clock.ElapsedSeconds;
+        foreach (var kv in _skillButtons)
+        {
+            var composed = session.GetComposedSlotSkill(kv.Key);
+            if (composed == null) continue;
+            float cd = session.SkillExecutor.GetCooldownRemaining(p.Id, composed.BaseSkill.Id, now);
+            kv.Value.Text = cd > 0.05f
+                ? $"{kv.Key}: {cd:F1}s\n{Loc.Key(composed.BaseSkill.Name)}"
+                : $"{kv.Key}: {Loc.Key(composed.BaseSkill.Name)}\n{composed.PreviewEstimatedDps:F0} DPS";
+        }
+        foreach (var kv in _flaskButtons)
+        {
+            string key = _flaskKeys.GetValueOrDefault(kv.Key, "F");
+            bool onCd = session.FlaskCooldownUntil.TryGetValue(kv.Key, out double readyAt) && readyAt > now;
+            kv.Value.Text = onCd ? $"[{key}] {readyAt - now:F1}s" : $"[{key}] {kv.Key}";
+        }
+
+        var activeCast = session.SkillExecutor.GetActiveCast(p.Id);
+        _castPanel.Visible = activeCast != null;
+        if (activeCast != null)
+        {
+            double dur = Math.Max(0.01, activeCast.CompletesAt - activeCast.StartedAt);
+            _castBar.Value = Math.Clamp((now - activeCast.StartedAt) / dur, 0.0, 1.0);
+            _castLabel.Text = $"{Loc.Key(activeCast.Skill.Name)} ({Math.Max(0.0, activeCast.CompletesAt - now):F2}s)";
+        }
+
         string areaId = session.WorldMap.CurrentArea?.Id ?? "AR01";
         string areaName = session.WorldMap.CurrentArea != null ? Loc.Key(session.WorldMap.CurrentArea.Name) : "Ashen Fields";
         string stage = areaId switch
         {
             "AR01" => session.WorldMap.CompletedActIds.Contains("ACT01") ? "ACT I" : "PROLOGUE INTRO",
             "AR04" => "SAFE HUB",
+            "AR05" => "ACT I (1/2)",
+            "AR06" => "ACT I BOSS",
             "AR02" => "ACT II",
+            "AR07" => "ACT II BOSS",
+            "AR08" => "ACT III",
             "AR03" => "ACT III BOSS",
+            "AR09" or "AR10" or "AR11" or "AR12" or "AR13" or "AR14" => "ENDGAME",
             _ => "ZONE"
         };
         int mods = session.WorldMap.ActiveMapModifiers.Count;
-        _mapLabel.Text = $"[{stage}] {areaName} (Lv.{session.WorldMap.EffectiveMonsterLevel})\nMods: {mods} | Foes: {session.ActiveMonsters.Count(m => m.Combatant.IsAlive)}";
+        int foes = session.ActiveMonsters.Count(m => m.Combatant.IsAlive);
+        _mapLabel.Text = $"[{stage}] {areaName} (Lv.{session.WorldMap.EffectiveMonsterLevel})\nMods: {mods} | Foes: {foes}";
 
         var boss = session.ActiveMonsters.FirstOrDefault(m => m.Template.Kind == CombatantKind.Boss);
         if (boss != null)
@@ -100,14 +172,18 @@ public partial class HudScreen : UiScreenBase
         else
         {
             _bossHpBar.Visible = false;
-            _bossLabel.Text = $"{areaName} — Sanctuary / Cleared Zone (Riftgates Active)";
-            _bossResistLabel.Text = "ZONE STATUS: RIFTGATE ONLINE · PORTALS UNLOCKED";
+            _bossLabel.Text = foes > 0 ? $"{areaName} — Hostile Sector ({foes} Foes Active)" : $"{areaName} — Sanctuary / Cleared Zone (Riftgates Active)";
+            _bossResistLabel.Text = foes > 0 ? "SECTOR STATUS: CLEAR HOSTILE PACKS TO SECURE RIFTGATE" : "ZONE STATUS: RIFTGATE ONLINE · PORTALS UNLOCKED";
         }
 
         foreach (var ch in _statusRow.GetChildren()) ch.QueueFree();
-        AddStatusBadge(
-            session.ActiveBuildArchetype == "ASSASSIN" ? "Shadow Veil (+25% Crit)" : "Arcane Aegis (+ES)",
-            UiDesignTokens.BeneficialTeal);
+        string auraText = session.ActiveBuildArchetype switch
+        {
+            "ASSASSIN" => "Shadow Veil (+25% Crit)",
+            "VANGUARD" => "Vanguard Bastion (+Armor)",
+            _ => "Arcane Aegis (+ES)"
+        };
+        AddStatusBadge(auraText, UiDesignTokens.BeneficialTeal);
         if (!string.IsNullOrEmpty(_flaskToast))
         {
             AddStatusBadge(_flaskToast, UiDesignTokens.BorderGold);
@@ -159,6 +235,10 @@ public partial class HudScreen : UiScreenBase
         }
 
         // Brass cage ring & meridian rivets
+        if (AssetRegistry.TryLoadTexture2D("UI_GLOBE_MASK", out var maskTex) && maskTex != null)
+        {
+            _lifeGlobeCanvas.DrawTextureRect(maskTex, new Rect2(center - new Vector2(radius, radius), new Vector2(radius * 2f, radius * 2f)), false, new Color(1f, 1f, 1f, 0.22f));
+        }
         _lifeGlobeCanvas.DrawArc(center, radius, 0f, MathF.Tau, 40, UiDesignTokens.BorderGold, 3.0f);
         _lifeGlobeCanvas.DrawArc(center, radius - 4f, -MathF.PI * 0.85f, -MathF.PI * 0.40f, 16, new Color(1f, 0.95f, 0.90f, 0.35f), 2.5f);
         _lifeGlobeCanvas.DrawArc(center, radius * 0.72f, 0f, MathF.Tau, 24, UiDesignTokens.BorderSubtle with { A = 0.45f }, 1.0f);
@@ -173,6 +253,10 @@ public partial class HudScreen : UiScreenBase
 
         _manaGlobeCanvas.DrawCircle(center, radius, UiDesignTokens.SurfaceCanvas);
         DrawGlobeFluid(_manaGlobeCanvas, center, radius - 2f, mpPct, UiDesignTokens.ResourceMana, new Color(0.36f, 0.66f, 0.98f, 0.90f));
+        if (AssetRegistry.TryLoadTexture2D("UI_GLOBE_MASK", out var maskTex) && maskTex != null)
+        {
+            _manaGlobeCanvas.DrawTextureRect(maskTex, new Rect2(center - new Vector2(radius, radius), new Vector2(radius * 2f, radius * 2f)), false, new Color(1f, 1f, 1f, 0.22f));
+        }
         _manaGlobeCanvas.DrawArc(center, radius, 0f, MathF.Tau, 32, UiDesignTokens.BorderGold, 2.5f);
     }
 

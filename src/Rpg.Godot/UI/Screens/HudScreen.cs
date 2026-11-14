@@ -30,10 +30,20 @@ public partial class HudScreen : UiScreenBase
     private Label _bossLabel = null!;
     private Label _bossResistLabel = null!;
     private Label _xpLevelLabel = null!;
+    private Label _vitalsHeaderLabel = null!;
+    private Label _questHeaderLabel = null!;
+    private Label _questObjectiveLabel = null!;
+    private Button _windupToggleBtn = null!;
+    private PanelContainer _castPanel = null!;
+    private ProgressBar _castBar = null!;
+    private Label _castLabel = null!;
     private HBoxContainer _skillSlotsRow = null!;
     private HBoxContainer _statusRow = null!;
     private Button _realTimeToggleBtn = null!;
     private Button _buildToggleBtn = null!;
+    private readonly Dictionary<int, Button> _skillButtons = new();
+    private readonly Dictionary<string, Button> _flaskButtons = new();
+    private readonly Dictionary<string, string> _flaskKeys = new();
     private string _flaskToast = string.Empty;
 
     protected override void BuildScreenUi()
@@ -42,6 +52,7 @@ public partial class HudScreen : UiScreenBase
         _worldArena = new PlayableWorldArena { Name = "WorldArenaHost", IsStandaloneMode = false };
         _worldArena.SetAnchorsPreset(LayoutPreset.FullRect);
         _worldArena.WorldStateChanged += () => { if (Session != null) RefreshLiveCombatHud(Session); };
+        _worldArena.NavigateRequested += target => NavigateRequested?.Invoke(target);
         AddChild(_worldArena);
 
         // Top-Right Octagonal Minimap + Riftgate Switcher (`Y=72` below ScreenshotToolbar)
@@ -62,7 +73,7 @@ public partial class HudScreen : UiScreenBase
         var zoneRow = new HBoxContainer();
         zoneRow.AddThemeConstantOverride("separation", 4);
         mapStack.AddChild(zoneRow);
-        foreach (string z in new[] { "AR01", "AR02", "AR03", "AR04" })
+        foreach (string z in new[] { "AR01", "AR04", "AR05", "AR06" })
         {
             string zoneId = z;
             var zBtn = new Button { Text = zoneId, CustomMinimumSize = new Vector2(58, 30), FocusMode = FocusModeEnum.None };
@@ -70,11 +81,13 @@ public partial class HudScreen : UiScreenBase
             zBtn.Pressed += () =>
             {
                 if (Session == null) return;
-                Session.TravelToWaypoint(zoneId, tier: 2);
+                Session.TravelToWaypoint(zoneId, tier: 1);
                 OnSessionBound(Session);
             };
             zoneRow.AddChild(zBtn);
         }
+
+        BuildQuestAndCastOverlays();
 
         // Top-Center Boss Encounter Frame (Ward + Phase Ticks + Resist Strip)
         var bossPanel = new PanelContainer { Name = "BossFrame", Position = new Vector2(620, 20), Size = new Vector2(680, 96) };
@@ -126,9 +139,9 @@ public partial class HudScreen : UiScreenBase
         var vitalsText = new VBoxContainer();
         vitalsText.AddThemeConstantOverride("separation", 4);
         vitalsRow.AddChild(vitalsText);
-        var lifeHdr = new Label { Text = "VITALS", CustomMinimumSize = new Vector2(110, 20), ClipText = true };
-        lifeHdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
-        vitalsText.AddChild(lifeHdr);
+        _vitalsHeaderLabel = new Label { Text = "VITALS", CustomMinimumSize = new Vector2(110, 20), ClipText = true };
+        _vitalsHeaderLabel.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
+        vitalsText.AddChild(_vitalsHeaderLabel);
         _hpGlobeLabel = new Label { Text = "HP: 100/100", CustomMinimumSize = new Vector2(110, 24), ClipText = true };
         _hpGlobeLabel.AddThemeColorOverride("font_color", new Color(0.98f, 0.74f, 0.72f, 1f));
         vitalsText.AddChild(_hpGlobeLabel);
@@ -169,6 +182,8 @@ public partial class HudScreen : UiScreenBase
             var fb = new Button { Text = $"[{f.Key}] {f.Name}", CustomMinimumSize = new Vector2(108, 28), ClipText = true, FocusMode = FocusModeEnum.None };
             UiDesignTokens.ApplyBeveledButtonTheme(fb, f.Tint, UiDesignTokens.SurfaceCanvas, f.Tint.Lightened(0.35f), padX: 3, padY: 2);
             fb.Pressed += () => UseUtilityFlask(fName);
+            _flaskButtons[fName] = fb;
+            _flaskKeys[fName] = f.Key;
             flaskAndBarsRow.AddChild(fb);
         }
 
@@ -225,7 +240,12 @@ public partial class HudScreen : UiScreenBase
         _buildToggleBtn.Pressed += () =>
         {
             if (Session == null) return;
-            string next = Session.ActiveBuildArchetype == "ASSASSIN" ? "ARCANIST" : "ASSASSIN";
+            string next = Session.ActiveBuildArchetype switch
+            {
+                "ASSASSIN" => "ARCANIST",
+                "ARCANIST" => "VANGUARD",
+                _ => "ASSASSIN"
+            };
             Session.ApplyBuildArchetype(next);
             OnSessionBound(Session);
         };
@@ -260,6 +280,7 @@ public partial class HudScreen : UiScreenBase
 
     public override void _Process(double delta)
     {
+        base._Process(delta);
         if (!Visible || Session is not { IsRealTimeMode: true }) return;
         if (Session.TickRealTime((float)delta) > 0)
         {

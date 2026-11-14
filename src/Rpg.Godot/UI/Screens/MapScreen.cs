@@ -69,7 +69,7 @@ public partial class MapScreen : UiScreenBase
         var world = session.WorldMap;
 
         foreach (var c in _routeBox.GetChildren()) c.QueueFree();
-        AddHeader(_routeBox, "RIFTGATE & MONOLITH EXPEDITION ROUTE");
+        AddHeader(_routeBox, Loc.Key("loc.ui.map.route_header"));
 
         var riftCanvas = new Control { CustomMinimumSize = new Vector2(616, 260) };
         string currentAreaId = world.CurrentArea?.Id ?? "AR01";
@@ -138,7 +138,7 @@ public partial class MapScreen : UiScreenBase
         }
 
         foreach (var c in _tierBox.GetChildren()) c.QueueFree();
-        AddHeader(_tierBox, $"MAP DEVICE & CORRUPTION TIERS (T{world.CurrentEndgameTier} / Max T{world.HighestTierUnlocked})");
+        AddHeader(_tierBox, $"{Loc.Key("loc.ui.map.tier_header")} (T{world.CurrentEndgameTier} / Max T{world.HighestTierUnlocked})");
         var tierRow = new HBoxContainer();
         tierRow.AddThemeConstantOverride("separation", 8);
         _tierBox.AddChild(tierRow);
@@ -168,7 +168,7 @@ public partial class MapScreen : UiScreenBase
         _tierBox.AddChild(new Label { Text = $"Live Monster Packs in Sector: {session.ActiveMonsters.Count}" });
 
         foreach (var c in _modsBox.GetChildren()) c.QueueFree();
-        AddHeader(_modsBox, $"INSCRIBED MAP AFFIXES ({world.ActiveMapModifiers.Count} / {RuntimeConfig.MaxMapModifiers})");
+        AddHeader(_modsBox, $"{Loc.Key("loc.ui.map.affix_header")} ({world.ActiveMapModifiers.Count} / {RuntimeConfig.MaxMapModifiers})");
         if (world.ActiveMapModifiers.Count == 0)
         {
             _modsBox.AddChild(new Label { Text = "Zone free of Monolith/Waystone modifiers." });
@@ -188,7 +188,7 @@ public partial class MapScreen : UiScreenBase
 
         foreach (var c in _loreBox.GetChildren()) c.QueueFree();
         int unlockedCount = session.Catalog.LoreEntries.Values.Count(l => session.UnlockedLoreIds.Contains(l.Id) || !l.Hidden);
-        AddHeader(_loreBox, $"INQUISITOR'S CHRONICLE ({unlockedCount}/{session.Catalog.LoreEntries.Count} Unlocked)");
+        AddHeader(_loreBox, $"{Loc.Key("loc.ui.map.lore_header")} ({unlockedCount}/{session.Catalog.LoreEntries.Count} Unlocked)");
         foreach (var lore in session.Catalog.LoreEntries.Values.OrderBy(l => l.Id, StringComparer.Ordinal).Take(10))
         {
             bool unlocked = session.UnlockedLoreIds.Contains(lore.Id) || !lore.Hidden;
@@ -209,35 +209,52 @@ public partial class MapScreen : UiScreenBase
         canvas.DrawRect(rect, UiDesignTokens.BorderGold, false, 1.5f);
         UiDesignTokens.DrawCornerBrackets(canvas, rect, UiDesignTokens.BorderGold, 10f, 1.8f);
 
-        (string Id, string Label, Vector2 Pt)[] nodes =
+        var nodes = new Dictionary<string, (string Tag, Vector2 Pt)>
+        {
+            ["AR01"] = ("AR01", new Vector2(48, 66)),
+            ["AR04"] = ("AR04", new Vector2(124, 124)),
+            ["AR05"] = ("AR05", new Vector2(202, 66)),
+            ["AR06"] = ("AR06 [B2]", new Vector2(280, 66)),
+            ["AR02"] = ("AR02", new Vector2(356, 124)),
+            ["AR07"] = ("AR07 [B3]", new Vector2(432, 66)),
+            ["AR08"] = ("AR08", new Vector2(498, 124)),
+            ["AR03"] = ("AR03 [B1]", new Vector2(566, 66)),
+            ["AR09"] = ("AR09", new Vector2(166, 198)),
+            ["AR10"] = ("AR10", new Vector2(244, 198)),
+            ["AR11"] = ("AR11", new Vector2(322, 198)),
+            ["AR12"] = ("AR12", new Vector2(400, 198)),
+            ["AR13"] = ("AR13", new Vector2(478, 198)),
+            ["AR14"] = ("AR14", new Vector2(556, 198))
+        };
+
+        (string A, string B, bool Dashed)[] edges =
         [
-            ("AR04", "AR04\nSanctuary", new Vector2(96, 130)),
-            ("AR01", "AR01\nFields", new Vector2(246, 86)),
-            ("AR02", "AR02\nCrypt", new Vector2(396, 174)),
-            ("AR03", "AR03\nKeep [BOSS]", new Vector2(530, 114))
+            ("AR01", "AR04", false), ("AR04", "AR05", false), ("AR05", "AR06", false),
+            ("AR06", "AR02", false), ("AR02", "AR07", false), ("AR07", "AR08", false), ("AR08", "AR03", false),
+            ("AR04", "AR02", true), ("AR04", "AR03", true), ("AR04", "AR09", true),
+            ("AR09", "AR10", false), ("AR10", "AR11", false), ("AR11", "AR12", false),
+            ("AR12", "AR13", false), ("AR13", "AR14", false), ("AR03", "AR12", true)
         ];
 
-        for (int i = 0; i < nodes.Length - 1; i++)
+        foreach (var e in edges)
         {
-            canvas.DrawLine(nodes[i].Pt, nodes[i + 1].Pt, UiDesignTokens.BorderGold, 2.5f);
+            if (e.Dashed)
+                canvas.DrawDashedLine(nodes[e.A].Pt, nodes[e.B].Pt, UiDesignTokens.BeneficialTeal with { A = 0.50f }, 1.4f, 5f);
+            else
+                canvas.DrawLine(nodes[e.A].Pt, nodes[e.B].Pt, UiDesignTokens.BorderGold, 2.0f);
         }
-        canvas.DrawDashedLine(nodes[0].Pt, nodes[3].Pt, UiDesignTokens.BeneficialTeal with { A = 0.55f }, 1.6f, 6f);
 
         var font = ThemeDB.FallbackFont;
-        foreach (var n in nodes)
+        foreach (var kv in nodes)
         {
-            bool active = n.Id == currentAreaId;
-            Color ring = active ? UiDesignTokens.BeneficialTeal : n.Id == "AR03" ? UiDesignTokens.TelegraphDanger : UiDesignTokens.BorderGold;
-            canvas.DrawCircle(n.Pt, 24f, UiDesignTokens.SurfaceHeader);
-            canvas.DrawArc(n.Pt, 24f, 0f, MathF.Tau, 24, ring, active ? 4.0f : 2.2f);
-            if (active)
-            {
-                canvas.DrawArc(n.Pt, 31f, 0f, MathF.Tau, 24, ring with { A = 0.45f }, 2.0f);
-            }
+            bool active = kv.Key == currentAreaId;
+            bool isBoss = kv.Key is "AR03" or "AR06" or "AR07" or "AR12" or "AR13" or "AR14";
+            Color ring = active ? UiDesignTokens.BeneficialTeal : isBoss ? UiDesignTokens.TelegraphDanger : UiDesignTokens.BorderGold;
+            canvas.DrawCircle(kv.Value.Pt, 14f, UiDesignTokens.SurfaceHeader);
+            canvas.DrawArc(kv.Value.Pt, 14f, 0f, MathF.Tau, 20, ring, active ? 3.5f : 2.0f);
+            if (active) canvas.DrawArc(kv.Value.Pt, 20f, 0f, MathF.Tau, 20, ring with { A = 0.45f }, 1.8f);
             if (font != null)
-            {
-                canvas.DrawString(font, n.Pt + new Vector2(-36, 40), n.Id, HorizontalAlignment.Center, 72, 12, active ? UiDesignTokens.InteractableGold : UiDesignTokens.TextPrimary);
-            }
+                canvas.DrawString(font, kv.Value.Pt + new Vector2(-28, 25), kv.Value.Tag, HorizontalAlignment.Center, 56, 10, active ? UiDesignTokens.InteractableGold : UiDesignTokens.TextPrimary);
         }
     }
 
