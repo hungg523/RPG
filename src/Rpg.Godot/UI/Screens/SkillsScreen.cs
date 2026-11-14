@@ -119,6 +119,11 @@ public partial class SkillsScreen : UiScreenBase
                 CustomMinimumSize = new Vector2(420, 36),
                 FocusMode = FocusModeEnum.None
             };
+            if (AssetRegistry.TryLoadTexture2D(sk.Id, out var skTex) && skTex != null)
+            {
+                btn.Icon = skTex;
+                btn.ExpandIcon = true;
+            }
             UiDesignTokens.ApplyBeveledButtonTheme(btn, selected ? UiDesignTokens.TextAccentGold : dtColor, selected ? UiDesignTokens.SurfaceHeader : UiDesignTokens.SurfaceCanvas, selected ? UiDesignTokens.TextAccentGold : UiDesignTokens.TextPrimary);
             btn.Pressed += () =>
             {
@@ -154,6 +159,11 @@ public partial class SkillsScreen : UiScreenBase
                 Disabled = !hasSup,
                 FocusMode = FocusModeEnum.None
             };
+            if (hasSup && AssetRegistry.TryLoadTexture2D(activeSups[idx].Id, out var sTex) && sTex != null)
+            {
+                sBtn.Icon = sTex;
+                sBtn.ExpandIcon = true;
+            }
             UiDesignTokens.ApplyBeveledButtonTheme(sBtn, hasSup ? UiDesignTokens.BeneficialTeal : UiDesignTokens.BorderSubtle, padX: 5, padY: 2);
             if (hasSup)
             {
@@ -201,6 +211,11 @@ public partial class SkillsScreen : UiScreenBase
                 Disabled = !compat.IsCompatible || alreadyLinked,
                 FocusMode = FocusModeEnum.None
             };
+            if (AssetRegistry.TryLoadTexture2D(sup.Id, out var supTex) && supTex != null)
+            {
+                btn.Icon = supTex;
+                btn.ExpandIcon = true;
+            }
             Color col = alreadyLinked ? UiDesignTokens.TextAccentGold : compat.IsCompatible ? UiDesignTokens.BeneficialTeal : UiDesignTokens.BorderSubtle;
             UiDesignTokens.ApplyBeveledButtonTheme(btn, col, padX: 5, padY: 2);
             btn.Pressed += () =>
@@ -285,12 +300,16 @@ public partial class SkillsScreen : UiScreenBase
 
         // Socket 0: Main Active Skill Octagon
         canvas.DrawCircle(centers[0], 54f, UiDesignTokens.SurfaceHeader);
+        if (AssetRegistry.TryLoadTexture2D(activeSkill.Id, out var mainTex) && mainTex != null)
+        {
+            canvas.DrawTextureRect(mainTex, new Rect2(centers[0] - new Vector2(28, 34), new Vector2(56, 56)), false);
+        }
         canvas.DrawArc(centers[0], 54f, 0f, MathF.Tau, 8, activeColor, 4.0f);
         canvas.DrawArc(centers[0], 42f, 0f, MathF.Tau, 24, UiDesignTokens.BorderGold, 1.8f);
         if (font != null)
         {
-            canvas.DrawString(font, centers[0] + new Vector2(-28, -4), activeSkill.Id, HorizontalAlignment.Center, 56, 15, activeColor);
-            canvas.DrawString(font, centers[0] + new Vector2(-40, 18), Loc.Key(activeSkill.Name), HorizontalAlignment.Center, 80, 11, UiDesignTokens.TextPrimary);
+            canvas.DrawString(font, centers[0] + new Vector2(-28, 30), activeSkill.Id, HorizontalAlignment.Center, 56, 13, activeColor);
+            canvas.DrawString(font, centers[0] + new Vector2(-46, 46), Loc.Key(activeSkill.Name), HorizontalAlignment.Center, 92, 11, UiDesignTokens.TextPrimary);
         }
 
         // Support Sockets 1..3
@@ -300,11 +319,15 @@ public partial class SkillsScreen : UiScreenBase
             bool filled = i < activeSups.Count;
             Color rim = filled ? UiDesignTokens.BeneficialTeal : UiDesignTokens.BorderSubtle;
             canvas.DrawCircle(c, 42f, filled ? UiDesignTokens.SurfaceElevated : UiDesignTokens.SurfaceCanvas);
+            if (filled && AssetRegistry.TryLoadTexture2D(activeSups[i].Id, out var supSocketTex) && supSocketTex != null)
+            {
+                canvas.DrawTextureRect(supSocketTex, new Rect2(c - new Vector2(22, 26), new Vector2(44, 44)), false);
+            }
             canvas.DrawArc(c, 42f, 0f, MathF.Tau, 32, rim, filled ? 3.5f : 2.0f);
             if (font != null)
             {
                 string idTxt = filled ? activeSups[i].Id : "EMPTY";
-                canvas.DrawString(font, c + new Vector2(-28, 5), idTxt, HorizontalAlignment.Center, 56, 13, filled ? UiDesignTokens.TextAccentGold : UiDesignTokens.TextMuted);
+                canvas.DrawString(font, c + new Vector2(-28, 28), idTxt, HorizontalAlignment.Center, 56, 12, filled ? UiDesignTokens.TextAccentGold : UiDesignTokens.TextMuted);
             }
         }
     }

@@ -129,13 +129,20 @@ public static class AssetRegistry
         }
 
         string path = ResolveResPath(assetId);
-        if (!ResourceLoader.Exists(path))
+        Texture2D? loaded = ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null;
+        if (loaded == null)
         {
-            TextureCache[assetId] = null;
-            return false;
+            string globalPath = ProjectSettings.GlobalizePath(path);
+            if (File.Exists(globalPath))
+            {
+                var img = Image.LoadFromFile(globalPath);
+                if (img != null && !img.IsEmpty())
+                {
+                    loaded = ImageTexture.CreateFromImage(img);
+                }
+            }
         }
 
-        var loaded = ResourceLoader.Load<Texture2D>(path);
         TextureCache[assetId] = loaded;
         texture = loaded;
         return texture != null;

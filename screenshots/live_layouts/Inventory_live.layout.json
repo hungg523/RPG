@@ -242,8 +242,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1015",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@161/OverflowTray/@VBoxContainer@186/@Label@1015",
+      "Name": "@Label@1039",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@161/OverflowTray/@VBoxContainer@186/@Label@1039",
       "ControlType": "Label",
       "Rect": {
         "X": 1130,
@@ -255,8 +255,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1016",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@161/OverflowTray/@VBoxContainer@186/@Label@1016",
+      "Name": "@Label@1040",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@161/OverflowTray/@VBoxContainer@186/@Label@1040",
       "ControlType": "Label",
       "Rect": {
         "X": 1130,

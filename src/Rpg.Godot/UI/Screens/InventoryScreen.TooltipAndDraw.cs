@@ -93,6 +93,10 @@ public partial class InventoryScreen : UiScreenBase
     {
         var rect = new Rect2(Vector2.Zero, _silhouetteCanvas.Size);
         _silhouetteCanvas.DrawRect(rect, UiDesignTokens.SurfaceCanvas, true);
+        if (AssetRegistry.TryLoadTexture2D("UI_PAPERDOLL_BG", out var bgTex) && bgTex != null)
+        {
+            _silhouetteCanvas.DrawTextureRect(bgTex, rect, false, new Color(1f, 1f, 1f, 0.28f));
+        }
         _silhouetteCanvas.DrawRect(rect, UiDesignTokens.BorderSubtle, false, 1.5f);
         UiDesignTokens.DrawCornerBrackets(_silhouetteCanvas, rect, UiDesignTokens.BorderGold, 12f, 2f);
 
@@ -100,6 +104,11 @@ public partial class InventoryScreen : UiScreenBase
         // Vitruvian brass circles
         _silhouetteCanvas.DrawArc(c, 108f, 0f, MathF.Tau, 48, UiDesignTokens.BorderSubtle with { A = 0.55f }, 1.5f);
         _silhouetteCanvas.DrawArc(c, 78f, 0f, MathF.Tau, 40, UiDesignTokens.BorderGold with { A = 0.45f }, 1.2f);
+
+        if (AssetRegistry.TryLoadTexture2D("HERO_ASHWALKER", out var heroTex) && heroTex != null)
+        {
+            _silhouetteCanvas.DrawTextureRect(heroTex, new Rect2(c - new Vector2(44, 44), new Vector2(88, 88)), false);
+        }
 
         // Stylized Dark-Fantasy Hero Silhouette (Helm -> Shoulders/Chest -> Gauntlets -> Greaves)
         Color armorFill = new(0.24f, 0.21f, 0.18f, 0.92f);
@@ -157,6 +166,11 @@ public partial class InventoryScreen : UiScreenBase
                 placed.Item.BaseItem.Height * cellH - 4f);
             Color rarityCol = UiDesignTokens.GetRarityColor(placed.Item.Rarity);
             _bagGridCanvas.DrawRect(r, rarityCol with { A = 0.25f }, true);
+            string itemAssetId = placed.Item.UniqueId ?? placed.Item.BaseItem.Id;
+            if (AssetRegistry.TryLoadTexture2D(itemAssetId, out var cellTex) && cellTex != null)
+            {
+                _bagGridCanvas.DrawTextureRect(cellTex, r.Grow(-4f), false);
+            }
             _bagGridCanvas.DrawRect(r, rarityCol, false, 2.0f);
         }
         UiDesignTokens.DrawCornerBrackets(_bagGridCanvas, rect, UiDesignTokens.BorderGold, 8f, 1.5f);

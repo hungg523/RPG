@@ -1,6 +1,6 @@
 {
   "ScreenId": "Achievements",
-  "ScreenTitle": "@Control@732",
+  "ScreenTitle": "@Control@756",
   "ScenePath": "",
   "ReferenceWidth": 1920,
   "ReferenceHeight": 1080,
@@ -8,8 +8,8 @@
   "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
   "Panels": [
     {
-      "Name": "@Control@732",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@732",
+      "Name": "@Control@756",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@756",
       "ControlType": "AchievementScreen",
       "Rect": {
         "X": 0,
@@ -21,8 +21,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@ColorRect@741",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@732/@ColorRect@741",
+      "Name": "@ColorRect@765",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@756/@ColorRect@765",
       "ControlType": "ColorRect",
       "Rect": {
         "X": 0,
@@ -35,7 +35,7 @@
     },
     {
       "Name": "Header",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@732/Header",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@756/Header",
       "ControlType": "Control",
       "Rect": {
         "X": 0,
@@ -48,7 +48,7 @@
     },
     {
       "Name": "CategoryTabs",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@732/Header/CategoryTabs",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@756/Header/CategoryTabs",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 48,
@@ -60,8 +60,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@1250",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@732/Header/CategoryTabs/@Button@1250",
+      "Name": "@Button@1286",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@756/Header/CategoryTabs/@Button@1286",
       "ControlType": "Button",
       "Rect": {
         "X": 48,
@@ -73,8 +73,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@1251",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@732/Header/CategoryTabs/@Button@1251",
+      "Name": "@Button@1287",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@756/Header/CategoryTabs/@Button@1287",
       "ControlType": "Button",
       "Rect": {
         "X": 226,
@@ -86,8 +86,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@1252",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@732/Header/CategoryTabs/@Button@1252",
+      "Name": "@Button@1288",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@756/Header/CategoryTabs/@Button@1288",
       "ControlType": "Button",
       "Rect": {
         "X": 311,
@@ -99,8 +99,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@1253",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@732/Header/CategoryTabs/@Button@1253",
+      "Name": "@Button@1289",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@756/Header/CategoryTabs/@Button@1289",
       "ControlType": "Button",
       "Rect": {
         "X": 425,
@@ -112,8 +112,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@1254",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@732/Header/CategoryTabs/@Button@1254",
+      "Name": "@Button@1290",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@756/Header/CategoryTabs/@Button@1290",
       "ControlType": "Button",
       "Rect": {
         "X": 486,
@@ -125,8 +125,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@1255",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@732/Header/CategoryTabs/@Button@1255",
+      "Name": "@Button@1291",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@756/Header/CategoryTabs/@Button@1291",
       "ControlType": "Button",
       "Rect": {
         "X": 582,
@@ -139,7 +139,7 @@
     },
     {
       "Name": "Body",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@732/Body",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@756/Body",
       "ControlType": "Control",
       "Rect": {
         "X": 0,
@@ -152,7 +152,7 @@
     },
     {
       "Name": "AchievementGrid",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@732/Body/AchievementGrid",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@756/Body/AchievementGrid",
       "ControlType": "ScrollContainer",
       "Rect": {
         "X": 48,
@@ -164,8 +164,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@742",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@732/Body/AchievementGrid/@VBoxContainer@742",
+      "Name": "@VBoxContainer@766",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@756/Body/AchievementGrid/@VBoxContainer@766",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 48,
@@ -178,7 +178,7 @@
     },
     {
       "Name": "SummarySidebar",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@732/Body/SummarySidebar",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@756/Body/SummarySidebar",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1356,
@@ -190,8 +190,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@743",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@732/Body/SummarySidebar/@VBoxContainer@743",
+      "Name": "@VBoxContainer@767",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@756/Body/SummarySidebar/@VBoxContainer@767",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 1368,
@@ -203,8 +203,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@744",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@732/@Button@744",
+      "Name": "@Button@768",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@756/@Button@768",
       "ControlType": "Button",
       "Rect": {
         "X": 48,

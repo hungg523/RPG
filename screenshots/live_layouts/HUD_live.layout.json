@@ -177,8 +177,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@992",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@89/StatusTrack/@PanelContainer@992",
+      "Name": "@PanelContainer@1016",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@89/StatusTrack/@PanelContainer@1016",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 508,
@@ -190,8 +190,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@991",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@89/StatusTrack/@PanelContainer@992/@Label@991",
+      "Name": "@Label@1015",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@89/StatusTrack/@PanelContainer@1016/@Label@1015",
       "ControlType": "Label",
       "Rect": {
         "X": 513,

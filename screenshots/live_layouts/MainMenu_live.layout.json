@@ -203,8 +203,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@961",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@Label@961",
+      "Name": "@Label@985",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@Label@985",
       "ControlType": "Label",
       "Rect": {
         "X": 1334,
@@ -216,8 +216,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@968",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@968",
+      "Name": "@PanelContainer@992",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@992",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1334,
@@ -229,8 +229,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@975",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@975",
+      "Name": "@PanelContainer@999",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@999",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1334,
@@ -242,8 +242,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@982",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@982",
+      "Name": "@PanelContainer@1006",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@1006",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1334,
@@ -255,8 +255,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@989",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@989",
+      "Name": "@PanelContainer@1013",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@1013",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1334,
@@ -268,8 +268,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@990",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@Label@990",
+      "Name": "@Label@1014",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@Label@1014",
       "ControlType": "Label",
       "Rect": {
         "X": 1334,
