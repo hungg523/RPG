@@ -33,6 +33,7 @@ public abstract partial class UiScreenBase : Control, IUiScreenLayoutProvider
 
     public override void _Ready()
     {
+        AssetRegistry.MarkGodotRuntimeActive();
         SetAnchorsPreset(LayoutPreset.FullRect);
 
         // Ensure standalone scene launch (`F6` in Godot Editor) always has live GameSessionController data

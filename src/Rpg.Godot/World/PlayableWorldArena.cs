@@ -33,6 +33,7 @@ public partial class PlayableWorldArena : Control
 
     public override void _Ready()
     {
+        AssetRegistry.MarkGodotRuntimeActive();
         SetAnchorsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Pass;
 
@@ -60,6 +61,11 @@ public partial class PlayableWorldArena : Control
         float dt = (float)delta;
         _elapsedAnim += dt;
 
+        if (IsStandaloneMode && _session.IsRealTimeMode)
+        {
+            _session.TickRealTime(dt);
+        }
+
         // Ambient ash fall drift (visual FX only — never mutates combat sim `22` C-4)
         for (int i = 0; i < _ashMotes.Count; i++)
         {
@@ -75,13 +81,30 @@ public partial class PlayableWorldArena : Control
 
     public override void _GuiInput(InputEvent @event)
     {
-        if (_session == null) return;
-        if (@event is InputEventMouseButton mb && mb.Pressed && mb.ButtonIndex == MouseButton.Left)
+        if (_session == null || @event is not InputEventMouseButton mb || !mb.Pressed) return;
+
+        var camWorld = GetCameraCenterWorld();
+        var worldPt = ScreenToWorld(mb.Position, camWorld);
+
+        if (mb.ButtonIndex == MouseButton.Left)
         {
-            var camWorld = GetCameraCenterWorld();
-            var worldPt = ScreenToWorld(mb.Position, camWorld);
-            _session.MoveTargetWorld = worldPt;
-            _session.StepSimulationTicks(15);
+            if (!_session.TryPickupGroundLootAt(worldPt) && !_session.TryUseExitPortalAt(worldPt))
+            {
+                _session.MoveTargetWorld = worldPt;
+                if (!_session.IsRealTimeMode)
+                {
+                    _session.StepSimulationTicks(15);
+                }
+            }
+            QueueRedraw();
+        }
+        else if (mb.ButtonIndex == MouseButton.Right)
+        {
+            _session.CastSlotSkillAtTarget(1, worldPt);
+            if (!_session.IsRealTimeMode)
+            {
+                _session.StepSimulationTicks(12);
+            }
             QueueRedraw();
         }
     }
@@ -275,9 +298,14 @@ public partial class PlayableWorldArena : Control
             var box = new Rect2(pt + new Vector2(-64, -22), new Vector2(128, 20));
             DrawRect(box, UiDesignTokens.SurfaceElevated, filled: true);
             DrawRect(box, rarityCol, filled: false, width: 1.5f);
+            string lootAssetId = loot.Item.UniqueId ?? loot.Item.BaseItem.Id;
+            if (AssetRegistry.TryLoadTexture2D(lootAssetId, out var lootTex) && lootTex != null)
+            {
+                DrawTextureRect(lootTex, new Rect2(pt + new Vector2(-60, -20), new Vector2(16, 16)), false);
+            }
             if (font != null)
             {
-                DrawString(font, pt + new Vector2(-58, -7), loot.Item.DisplayName, HorizontalAlignment.Left, 118, 11, rarityCol);
+                DrawString(font, pt + new Vector2(-42, -7), loot.Item.DisplayName, HorizontalAlignment.Left, 102, 11, rarityCol);
             }
         }
     }
@@ -296,7 +324,14 @@ public partial class PlayableWorldArena : Control
             float radius = isBoss ? 26f : isElite ? 16f : 11f;
 
             Color bodyCol = isBoss ? UiDesignTokens.TelegraphDanger : isElite ? UiDesignTokens.RarityRare : UiDesignTokens.ResourceHealth;
-            DrawCircle(pos, radius, bodyCol);
+            if (AssetRegistry.TryLoadTexture2D(m.Template.Id, out var monTex) && monTex != null)
+            {
+                DrawTextureRect(monTex, new Rect2(pos - new Vector2(radius, radius), new Vector2(radius * 2f, radius * 2f)), false);
+            }
+            else
+            {
+                DrawCircle(pos, radius, bodyCol);
+            }
             DrawArc(pos, radius + 3f, 0, Mathf.Tau, 24, isBoss ? UiDesignTokens.BorderGold : UiDesignTokens.BorderSubtle, 2.0f);
 
             // Boss immunity crystal aura (`15` §7.4)
@@ -332,7 +367,14 @@ public partial class PlayableWorldArena : Control
         var pScreen = WorldToScreen(_session.Player.Position, cam);
         DrawCircle(pScreen, 20f, UiDesignTokens.BeneficialTeal with { A = 0.22f });
         DrawArc(pScreen, 20f, 0, Mathf.Tau, 28, UiDesignTokens.BeneficialTeal, 2.0f);
-        DrawCircle(pScreen, 12f, UiDesignTokens.BeneficialTeal.Lightened(0.25f));
+        if (AssetRegistry.TryLoadTexture2D("HERO_ASHWALKER", out var heroTex) && heroTex != null)
+        {
+            DrawTextureRect(heroTex, new Rect2(pScreen - new Vector2(18, 18), new Vector2(36, 36)), false);
+        }
+        else
+        {
+            DrawCircle(pScreen, 12f, UiDesignTokens.BeneficialTeal.Lightened(0.25f));
+        }
         if (font != null)
         {
             DrawString(font, pScreen + new Vector2(-36, 26), $"{_session.Player.Name} Lv.{_session.Progression.Level}", HorizontalAlignment.Center, -1, 12, UiDesignTokens.TextPrimary);

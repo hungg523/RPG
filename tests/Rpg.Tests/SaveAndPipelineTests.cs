@@ -322,6 +322,70 @@ public sealed class SaveAndPipelineTests
         Assert.Equal(1080, height);
     }
 
+    [Fact]
+    public void AssetRegistryRealTimeLootEquipAndLocalePipelineWorkDeterministically()
+    {
+        var catalog = SliceCatalogFactory.CreateSliceCatalog();
+        try
+        {
+            // 1. Asset pipeline manifest covers canonical IDs & safely guards xUnit calls outside Godot engine init
+            var manifest = AssetRegistry.BuildCanonicalManifest(catalog);
+            Assert.True(manifest.Entries.Count >= 80, $"Expected >= 80 canonical asset slots, found {manifest.Entries.Count}");
+            Assert.Contains(manifest.Entries, e => e.AssetId == "SKL001" && e.ResPath.StartsWith("res://assets/", StringComparison.Ordinal));
+            Assert.Contains(manifest.Entries, e => e.AssetId == "HERO_ASHWALKER" && e.ResPath.StartsWith("res://assets/", StringComparison.Ordinal));
+            Assert.Contains(manifest.Entries, e => e.AssetId == "SFX_HIT_CRIT" && e.ResPath.StartsWith("res://assets/", StringComparison.Ordinal));
+            Assert.False(AssetRegistry.TryLoadTexture2D("SKL001", out var tex));
+            Assert.Null(tex);
+
+            // 2. Real-time 60Hz toggle & fixed-step accumulator
+            var session = new GameSessionController(seed: 20261114UL);
+            session.IsRealTimeMode = false;
+            double t0 = session.Clock.ElapsedSeconds;
+            Assert.Equal(0, session.TickRealTime(0.10f));
+            Assert.Equal(t0, session.Clock.ElapsedSeconds);
+
+            session.IsRealTimeMode = true;
+            int ticked = session.TickRealTime(0.05f); // 3 * (1/60s)
+            Assert.Equal(3, ticked);
+            Assert.True(session.Clock.ElapsedSeconds > t0);
+
+            // 3. Interactive ground loot pickup + equip/swap + unequip back to satchel
+            session.Progression.GrantExperience(CharacterProgression.CumulativeXpForLevel(5), session.Player, session.Events);
+            session.Progression.TryAllocateAttribute("str", 5, session.Player);
+            var swordBase = catalog.BaseItems["BASE003"];
+            var sword = AffixAndLootGenerator.GenerateItem(swordBase, ItemRarity.Rare, 5, catalog.Affixes.Values.ToList(), session.Rng);
+            int invCountBefore = session.Inventory.Items.Count;
+            session.GroundLoot.Add(new GroundLootEntry(sword, session.Player.Position));
+
+            Assert.True(session.TryPickupGroundLootAt(session.Player.Position));
+            Assert.Empty(session.GroundLoot);
+            Assert.Equal(invCountBefore + 1, session.Inventory.Items.Count);
+            Assert.Contains("SFX_LOOT_PICKUP", session.RecentAudioVfxEvents);
+
+            var equipRes = session.EquipFromInventory(sword.InstanceId);
+            Assert.True(equipRes.Success, equipRes.Reason);
+            Assert.Equal(sword.InstanceId, session.Equipment.GetEquipped(swordBase.Slot)?.InstanceId);
+            Assert.Contains("SFX_EQUIP", session.RecentAudioVfxEvents);
+
+            Assert.True(session.UnequipToInventory(swordBase.Slot));
+            Assert.Null(session.Equipment.GetEquipped(swordBase.Slot));
+            Assert.Contains(session.Inventory.Items, p => p.Item.InstanceId == sword.InstanceId);
+
+            // 4. Bilingual localization switching (`en` <-> `vi`)
+            Loc.SetLocale("vi");
+            string viName = Loc.Key("loc.skill.skl001.name");
+            Assert.False(string.IsNullOrWhiteSpace(viName));
+            Assert.NotEqual("Fireball", viName);
+
+            Loc.SetLocale("en");
+            Assert.Equal("Fireball", Loc.Key("loc.skill.skl001.name"));
+        }
+        finally
+        {
+            Loc.SetLocale("en");
+        }
+    }
+
     private static string FindRepoRoot()
     {
         string? dir = Directory.GetCurrentDirectory();

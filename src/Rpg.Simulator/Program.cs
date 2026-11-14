@@ -1,4 +1,5 @@
 using Rpg.Content;
+using Rpg.Godot.Adapters;
 using Rpg.Godot.UI.Common;
 using Rpg.Simulator;
 
@@ -39,10 +40,13 @@ if (doExportData)
 {
     string schemasDir = Path.Combine(repoRoot, "schemas");
     string dataDir = Path.Combine(repoRoot, "data");
+    string assetsDir = Path.Combine(repoRoot, "assets");
     ContentJsonSerializer.ExportSchemasToDirectory(schemasDir);
     ContentJsonSerializer.ExportCatalogToDirectory(catalog, dataDir);
+    AssetRegistry.ExportManifestToDirectory(catalog, assetsDir);
     Console.WriteLine($"[ExportData] Wrote schemas -> {schemasDir}");
     Console.WriteLine($"[ExportData] Wrote slice catalog -> {dataDir}");
+    Console.WriteLine($"[ExportData] Wrote asset manifest -> {assetsDir}");
 }
 
 if (doValidate)

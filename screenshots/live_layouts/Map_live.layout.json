@@ -1,6 +1,6 @@
 {
   "ScreenId": "Map",
-  "ScreenTitle": "@Control@588",
+  "ScreenTitle": "@Control@591",
   "ScenePath": "",
   "ReferenceWidth": 1920,
   "ReferenceHeight": 1080,
@@ -8,8 +8,8 @@
   "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
   "Panels": [
     {
-      "Name": "@Control@588",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588",
+      "Name": "@Control@591",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@591",
       "ControlType": "MapScreen",
       "Rect": {
         "X": 0,
@@ -21,8 +21,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@ColorRect@597",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/@ColorRect@597",
+      "Name": "@ColorRect@600",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@591/@ColorRect@600",
       "ControlType": "ColorRect",
       "Rect": {
         "X": 0,
@@ -35,7 +35,7 @@
     },
     {
       "Name": "Body",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/Body",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@591/Body",
       "ControlType": "Control",
       "Rect": {
         "X": 0,
@@ -48,7 +48,7 @@
     },
     {
       "Name": "AreaRoutePanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/Body/AreaRoutePanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@591/Body/AreaRoutePanel",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 48,
@@ -60,8 +60,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@598",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/Body/AreaRoutePanel/@VBoxContainer@598",
+      "Name": "@VBoxContainer@601",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@591/Body/AreaRoutePanel/@VBoxContainer@601",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 58,
@@ -74,7 +74,7 @@
     },
     {
       "Name": "EndgameTierPanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/Body/EndgameTierPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@591/Body/EndgameTierPanel",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 708,
@@ -86,8 +86,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@599",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/Body/EndgameTierPanel/@VBoxContainer@599",
+      "Name": "@VBoxContainer@602",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@591/Body/EndgameTierPanel/@VBoxContainer@602",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 718,
@@ -100,7 +100,7 @@
     },
     {
       "Name": "MapModifiersPanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/Body/MapModifiersPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@591/Body/MapModifiersPanel",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 708,
@@ -112,8 +112,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@600",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/Body/MapModifiersPanel/@VBoxContainer@600",
+      "Name": "@VBoxContainer@603",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@591/Body/MapModifiersPanel/@VBoxContainer@603",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 718,
@@ -126,7 +126,7 @@
     },
     {
       "Name": "CodexLorePanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/Body/CodexLorePanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@591/Body/CodexLorePanel",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1296,
@@ -138,8 +138,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@601",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/Body/CodexLorePanel/@VBoxContainer@601",
+      "Name": "@VBoxContainer@604",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@591/Body/CodexLorePanel/@VBoxContainer@604",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 1306,
@@ -151,8 +151,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@602",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@588/@Button@602",
+      "Name": "@Button@605",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@591/@Button@605",
       "ControlType": "Button",
       "Rect": {
         "X": 48,

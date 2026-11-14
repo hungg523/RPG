@@ -32,6 +32,7 @@ public partial class HudScreen : UiScreenBase
     private Label _xpLevelLabel = null!;
     private HBoxContainer _skillSlotsRow = null!;
     private HBoxContainer _statusRow = null!;
+    private Button _realTimeToggleBtn = null!;
     private Button _buildToggleBtn = null!;
     private string _flaskToast = string.Empty;
 
@@ -192,29 +193,34 @@ public partial class HudScreen : UiScreenBase
         combatPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfacePanel, UiDesignTokens.ResourceMana, 5));
         AddChild(combatPanel);
         var simRow = new HBoxContainer();
-        simRow.AddThemeConstantOverride("separation", 6);
+        simRow.AddThemeConstantOverride("separation", 5);
         combatPanel.AddChild(simRow);
 
-        _manaGlobeCanvas = new Control { Name = "ManaGlobe", CustomMinimumSize = new Vector2(46, 48) };
+        _manaGlobeCanvas = new Control { Name = "ManaGlobe", CustomMinimumSize = new Vector2(44, 48) };
         _manaGlobeCanvas.Draw += OnDrawManaGlobe;
         simRow.AddChild(_manaGlobeCanvas);
 
-        _manaGlobeLabel = new Label { Text = "MP: 50/50", CustomMinimumSize = new Vector2(114, 44), VerticalAlignment = VerticalAlignment.Center, ClipText = true };
+        _manaGlobeLabel = new Label { Text = "MP: 50/50", CustomMinimumSize = new Vector2(106, 44), VerticalAlignment = VerticalAlignment.Center, ClipText = true };
         _manaGlobeLabel.AddThemeColorOverride("font_color", new Color(0.70f, 0.85f, 1.0f, 1f));
         simRow.AddChild(_manaGlobeLabel);
 
-        var stepBtn = new Button { Text = "Step +0.5s", CustomMinimumSize = new Vector2(128, 42), ClipText = true, FocusMode = FocusModeEnum.None };
-        UiDesignTokens.ApplyBeveledButtonTheme(stepBtn, UiDesignTokens.BorderGold);
+        var stepBtn = new Button { Text = "+0.5s", CustomMinimumSize = new Vector2(78, 42), ClipText = true, FocusMode = FocusModeEnum.None };
+        UiDesignTokens.ApplyBeveledButtonTheme(stepBtn, UiDesignTokens.BorderGold, null, null, padX: 3, padY: 2);
         stepBtn.Pressed += () =>
         {
             if (Session == null) return;
             Session.StepSimulationTicks(30);
-            OnSessionBound(Session);
+            RefreshLiveCombatHud(Session);
         };
         simRow.AddChild(stepBtn);
 
-        _buildToggleBtn = new Button { Text = "ASSASSIN", CustomMinimumSize = new Vector2(150, 42), ClipText = true, FocusMode = FocusModeEnum.None };
-        UiDesignTokens.ApplyBeveledButtonTheme(_buildToggleBtn, UiDesignTokens.BeneficialTeal);
+        _realTimeToggleBtn = new Button { Text = "RT: OFF", CustomMinimumSize = new Vector2(90, 42), ClipText = true, FocusMode = FocusModeEnum.None };
+        UiDesignTokens.ApplyBeveledButtonTheme(_realTimeToggleBtn, UiDesignTokens.BorderGold, null, null, padX: 3, padY: 2);
+        _realTimeToggleBtn.Pressed += ToggleRealTimeMode;
+        simRow.AddChild(_realTimeToggleBtn);
+
+        _buildToggleBtn = new Button { Text = "ASSASSIN", CustomMinimumSize = new Vector2(106, 42), ClipText = true, FocusMode = FocusModeEnum.None };
+        UiDesignTokens.ApplyBeveledButtonTheme(_buildToggleBtn, UiDesignTokens.BeneficialTeal, null, null, padX: 3, padY: 2);
         _buildToggleBtn.Pressed += () =>
         {
             if (Session == null) return;
@@ -236,12 +242,28 @@ public partial class HudScreen : UiScreenBase
         quickPanel.AddChild(MakeQuickBtn("ACH\n[U]", "Achievements"));
     }
 
+    private void ToggleRealTimeMode()
+    {
+        if (Session == null) return;
+        Session.IsRealTimeMode = !Session.IsRealTimeMode;
+        RefreshLiveCombatHud(Session);
+    }
+
     private void UseUtilityFlask(string flaskName)
     {
         if (Session == null) return;
         Session.Player.RestoreFullResources();
         _flaskToast = $"[{flaskName} Flask Active]";
-        OnSessionBound(Session);
+        RefreshLiveCombatHud(Session);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!Visible || Session is not { IsRealTimeMode: true }) return;
+        if (Session.TickRealTime((float)delta) > 0)
+        {
+            RefreshLiveCombatHud(Session);
+        }
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -249,24 +271,90 @@ public partial class HudScreen : UiScreenBase
         if (!Visible || Session == null) return;
         if (@event is not InputEventKey k || !k.IsPressed() || k.IsEcho()) return;
 
+        if (k.Keycode == Key.Space)
+        {
+            ToggleRealTimeMode();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        string? flask = k.Keycode switch
+        {
+            Key.F1 => "Life",
+            Key.F2 => "Mana",
+            Key.F3 => "Quick",
+            Key.F4 => "Iron",
+            Key.F5 => "Ward",
+            _ => null
+        };
+        if (flask != null)
+        {
+            UseUtilityFlask(flask);
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         int slot = k.Keycode switch
         {
             Key.Key1 => 1,
             Key.Key2 => 2,
             Key.Key3 => 3,
             Key.Key4 => 4,
+            Key.Key5 => 5,
+            Key.Key6 => 6,
+            Key.Key7 => 7,
+            Key.Key8 => 8,
             _ => 0
         };
         if (slot > 0)
         {
             Session.CastSlotSkillAtTarget(slot);
-            Session.StepSimulationTicks(12);
-            OnSessionBound(Session);
+            if (!Session.IsRealTimeMode)
+            {
+                Session.StepSimulationTicks(12);
+            }
+            RefreshLiveCombatHud(Session);
             GetViewport().SetInputAsHandled();
         }
     }
 
     protected override void OnSessionBound(GameSessionController session)
+    {
+        RefreshLiveCombatHud(session);
+
+        foreach (var ch in _skillSlotsRow.GetChildren()) ch.QueueFree();
+        for (int i = 1; i <= RuntimeConfig.MaxSkillBarSlots; i++)
+        {
+            int slotIndex = i;
+            var composed = session.GetComposedSlotSkill(slotIndex);
+            string label = composed != null
+                ? $"{slotIndex}: {Loc.Key(composed.BaseSkill.Name)}\n{composed.PreviewEstimatedDps:F0} DPS"
+                : $"[{slotIndex}]\nEmpty";
+            Color accent = composed != null
+                ? UiDesignTokens.GetDamageTypeColor(composed.BaseSkill.DamageType)
+                : UiDesignTokens.BorderSubtle;
+            var btn = new Button { Text = label, CustomMinimumSize = new Vector2(107, 56), ClipText = true, FocusMode = FocusModeEnum.None };
+            if (composed != null && AssetRegistry.TryLoadTexture2D(composed.BaseSkill.Id, out var skTex) && skTex != null)
+            {
+                btn.Icon = skTex;
+                btn.ExpandIcon = true;
+            }
+            UiDesignTokens.ApplyBeveledButtonTheme(btn, accent, UiDesignTokens.SurfacePanel, null, padX: 4, padY: 2);
+            btn.Pressed += () =>
+            {
+                if (Session == null) return;
+                Session.CastSlotSkillAtTarget(slotIndex);
+                if (!Session.IsRealTimeMode)
+                {
+                    Session.StepSimulationTicks(12);
+                }
+                RefreshLiveCombatHud(Session);
+            };
+            _skillSlotsRow.AddChild(btn);
+        }
+    }
+
+    private void RefreshLiveCombatHud(GameSessionController session)
     {
         _worldArena.BindSession(session);
         _minimapRadar.QueueRedraw();
@@ -288,6 +376,7 @@ public partial class HudScreen : UiScreenBase
         double xpNorm = session.Progression.GetNormalizedLevelProgress();
         _xpBar.Value = xpNorm;
         _xpLevelLabel.Text = $"Lv.{session.Progression.Level} ({xpNorm * 100.0:F0}%)";
+        _realTimeToggleBtn.Text = session.IsRealTimeMode ? "RT: 60Hz" : "RT: OFF";
         _buildToggleBtn.Text = $"{session.ActiveBuildArchetype}";
 
         string areaName = session.WorldMap.CurrentArea != null ? Loc.Key(session.WorldMap.CurrentArea.Name) : "Ashen Fields";
@@ -312,29 +401,6 @@ public partial class HudScreen : UiScreenBase
             _bossHpBar.Visible = false;
             _bossLabel.Text = $"{areaName} — Sanctuary / Cleared Zone (Riftgates Active)";
             _bossResistLabel.Text = "ZONE STATUS: RIFTGATE ONLINE · PORTALS UNLOCKED";
-        }
-
-        foreach (var ch in _skillSlotsRow.GetChildren()) ch.QueueFree();
-        for (int i = 1; i <= RuntimeConfig.MaxSkillBarSlots; i++)
-        {
-            int slotIndex = i;
-            var composed = session.GetComposedSlotSkill(slotIndex);
-            string label = composed != null
-                ? $"{slotIndex}: {Loc.Key(composed.BaseSkill.Name)}\n{composed.PreviewEstimatedDps:F0} DPS"
-                : $"[{slotIndex}]\nEmpty";
-            Color accent = composed != null
-                ? UiDesignTokens.GetDamageTypeColor(composed.BaseSkill.DamageType)
-                : UiDesignTokens.BorderSubtle;
-            var btn = new Button { Text = label, CustomMinimumSize = new Vector2(107, 56), ClipText = true, FocusMode = FocusModeEnum.None };
-            UiDesignTokens.ApplyBeveledButtonTheme(btn, accent, UiDesignTokens.SurfacePanel, null, padX: 4, padY: 2);
-            btn.Pressed += () =>
-            {
-                if (Session == null) return;
-                Session.CastSlotSkillAtTarget(slotIndex);
-                Session.StepSimulationTicks(12);
-                OnSessionBound(Session);
-            };
-            _skillSlotsRow.AddChild(btn);
         }
 
         foreach (var ch in _statusRow.GetChildren()) ch.QueueFree();

@@ -1,6 +1,6 @@
 {
   "ScreenId": "Settings",
-  "ScreenTitle": "@Control@808",
+  "ScreenTitle": "@Control@811",
   "ScenePath": "",
   "ReferenceWidth": 1920,
   "ReferenceHeight": 1080,
@@ -8,8 +8,8 @@
   "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
   "Panels": [
     {
-      "Name": "@Control@808",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@808",
+      "Name": "@Control@811",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@811",
       "ControlType": "SettingsScreen",
       "Rect": {
         "X": 0,
@@ -21,8 +21,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@ColorRect@817",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@808/@ColorRect@817",
+      "Name": "@ColorRect@820",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@811/@ColorRect@820",
       "ControlType": "ColorRect",
       "Rect": {
         "X": 0,
@@ -35,7 +35,7 @@
     },
     {
       "Name": "Body",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@808/Body",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@811/Body",
       "ControlType": "Control",
       "Rect": {
         "X": 0,
@@ -48,7 +48,7 @@
     },
     {
       "Name": "VideoAudioPanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@808/Body/VideoAudioPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@811/Body/VideoAudioPanel",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 220,
@@ -60,8 +60,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@818",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@808/Body/VideoAudioPanel/@VBoxContainer@818",
+      "Name": "@VBoxContainer@821",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@811/Body/VideoAudioPanel/@VBoxContainer@821",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 234,
@@ -74,7 +74,7 @@
     },
     {
       "Name": "KeybindTablePanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@808/Body/KeybindTablePanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@811/Body/KeybindTablePanel",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 980,
@@ -86,8 +86,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@830",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@808/Body/KeybindTablePanel/@VBoxContainer@830",
+      "Name": "@VBoxContainer@838",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@811/Body/KeybindTablePanel/@VBoxContainer@838",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 994,
@@ -99,8 +99,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@831",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@808/@Button@831",
+      "Name": "@Button@839",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@811/@Button@839",
       "ControlType": "Button",
       "Rect": {
         "X": 48,

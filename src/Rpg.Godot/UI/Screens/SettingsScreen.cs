@@ -1,4 +1,5 @@
 using Godot;
+using Rpg.Core.Common;
 using Rpg.Godot.Adapters;
 using Rpg.Godot.UI.Common;
 
@@ -11,6 +12,8 @@ public partial class SettingsScreen : UiScreenBase
 
     private Label _scaleLabel = null!;
     private Label _statusLabel = null!;
+    private Label _localeLabel = null!;
+    private Label _assetStatusLabel = null!;
     private HSlider _scaleSlider = null!;
     private VBoxContainer _keybindBox = null!;
 
@@ -89,6 +92,30 @@ public partial class SettingsScreen : UiScreenBase
         };
         saveRow.AddChild(loadBtn);
 
+        _localeLabel = new Label { Text = "Language / Ngôn ngữ: EN" };
+        vStack.AddChild(_localeLabel);
+
+        var locRow = new HBoxContainer();
+        locRow.AddThemeConstantOverride("separation", 8);
+        vStack.AddChild(locRow);
+        foreach (var (code, text) in new[] { ("en", "English [EN]"), ("vi", "Tiếng Việt [VI]") })
+        {
+            string locCode = code;
+            var locBtn = new Button { Text = text, CustomMinimumSize = new Vector2(150, 38), FocusMode = FocusModeEnum.None };
+            UiDesignTokens.ApplyBeveledButtonTheme(locBtn, UiDesignTokens.BorderGold);
+            locBtn.Pressed += () =>
+            {
+                Loc.SetLocale(locCode);
+                if (Session != null) OnSessionBound(Session);
+                else _localeLabel.Text = $"Language / Ngôn ngữ: {Loc.CurrentLocale.ToUpperInvariant()}";
+            };
+            locRow.AddChild(locBtn);
+        }
+
+        _assetStatusLabel = new Label { Text = "Asset Pipeline: Procedural Fallback Ready | Audio Queue: 0", AutowrapMode = TextServer.AutowrapMode.Word };
+        _assetStatusLabel.AddThemeColorOverride("font_color", UiDesignTokens.TextMuted);
+        vStack.AddChild(_assetStatusLabel);
+
         var keyPanel = new PanelContainer { Name = "KeybindTablePanel", Position = new Vector2(980, 120), Size = new Vector2(720, 780) };
         keyPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfacePanel, UiDesignTokens.BorderSubtle, 14));
         body.AddChild(keyPanel);
@@ -106,6 +133,9 @@ public partial class SettingsScreen : UiScreenBase
     {
         _scaleSlider.SetValueNoSignal(session.UiScalePercent);
         _scaleLabel.Text = $"UI Scale: {session.UiScalePercent:F0}% (Supported: 80% - 120%)";
+        _localeLabel.Text = $"Language / Ngôn ngữ: {Loc.CurrentLocale.ToUpperInvariant()}";
+        int slotCount = AssetRegistry.BuildCanonicalManifest(session.Catalog).Entries.Count;
+        _assetStatusLabel.Text = $"Asset Pipeline: {slotCount} manifest slots (res://assets/) | Recent SFX/VFX: {session.RecentAudioVfxEvents.Count}";
 
         foreach (var c in _keybindBox.GetChildren()) c.QueueFree();
         var khdr = new Label { Text = "CANONICAL KEYBINDS & UI DEV SHORTCUTS (17 §4)" };
@@ -114,6 +144,10 @@ public partial class SettingsScreen : UiScreenBase
 
         string[] binds =
         [
+            "1..8            -> Cast Skill Bar Slot 1..8",
+            "F1..F5          -> Use Utility Flask",
+            "Space           -> Toggle Real-Time 60Hz Mode",
+            "Right-Click     -> Cast Slot 1 / Quick Equip",
             "I               -> Paper-Doll Inventory & Stash",
             "P               -> Devotion Constellation Passive Tree",
             "K               -> Mastery & Linked Support Skills",

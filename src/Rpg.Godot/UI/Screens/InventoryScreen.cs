@@ -155,17 +155,33 @@ public partial class InventoryScreen : UiScreenBase
         _bagItemList.AddChild(bagLabel);
         foreach (var placed in session.Inventory.Items)
         {
-            Color rCol = UiDesignTokens.GetRarityColor(placed.Item.Rarity);
+            var capturedPlaced = placed;
+            Color rCol = UiDesignTokens.GetRarityColor(capturedPlaced.Item.Rarity);
             var btn = new Button
             {
-                Text = $"{placed.Item.DisplayName} [{placed.Item.BaseItem.Width}x{placed.Item.BaseItem.Height}]",
+                Text = $"{capturedPlaced.Item.DisplayName} [{capturedPlaced.Item.BaseItem.Width}x{capturedPlaced.Item.BaseItem.Height}]",
                 CustomMinimumSize = new Vector2(296, 46),
                 ClipText = true,
                 Alignment = HorizontalAlignment.Left,
                 FocusMode = FocusModeEnum.None
             };
+            string itemAssetId = capturedPlaced.Item.UniqueId ?? capturedPlaced.Item.BaseItem.Id;
+            if (AssetRegistry.TryLoadTexture2D(itemAssetId, out var tex) && tex != null)
+            {
+                btn.Icon = tex;
+                btn.ExpandIcon = true;
+            }
             UiDesignTokens.ApplyBeveledButtonTheme(btn, rCol, UiDesignTokens.SurfaceElevated, rCol, padX: 5, padY: 2);
-            btn.Pressed += () => RenderTooltip(session, placed.Item);
+            btn.Pressed += () => RenderTooltip(session, capturedPlaced.Item);
+            btn.GuiInput += ev =>
+            {
+                if (ev is InputEventMouseButton mb && mb.Pressed && mb.ButtonIndex == MouseButton.Right)
+                {
+                    session.EquipFromInventory(capturedPlaced.Item.InstanceId);
+                    _selectedItem = null;
+                    OnSessionBound(session);
+                }
+            };
             _bagItemList.AddChild(btn);
         }
 
@@ -185,6 +201,13 @@ public partial class InventoryScreen : UiScreenBase
             }
         }
 
+        if (_selectedItem != null &&
+            !session.Inventory.Items.Any(p => p.Item.InstanceId == _selectedItem.InstanceId) &&
+            !session.Inventory.OverflowItems.Any(o => o.InstanceId == _selectedItem.InstanceId) &&
+            !session.Equipment.EquippedItems.Values.Any(e => e.InstanceId == _selectedItem.InstanceId))
+        {
+            _selectedItem = null;
+        }
         _selectedItem ??= session.Inventory.Items.FirstOrDefault()?.Item ?? session.Equipment.EquippedItems.Values.FirstOrDefault();
         if (_selectedItem != null) RenderTooltip(session, _selectedItem);
     }
@@ -207,10 +230,26 @@ public partial class InventoryScreen : UiScreenBase
                 ClipText = true,
                 FocusMode = FocusModeEnum.None
             };
+            if (equipped != null && AssetRegistry.TryLoadTexture2D(equipped.UniqueId ?? equipped.BaseItem.Id, out var eqTex) && eqTex != null)
+            {
+                btn.Icon = eqTex;
+                btn.ExpandIcon = true;
+            }
             UiDesignTokens.ApplyBeveledButtonTheme(btn, border, UiDesignTokens.SurfaceCanvas, textCol, padX: 4, padY: 2);
             if (equipped != null)
             {
-                btn.Pressed += () => RenderTooltip(session, equipped);
+                ItemSlot capturedSlot = slot;
+                var capturedItem = equipped;
+                btn.Pressed += () => RenderTooltip(session, capturedItem);
+                btn.GuiInput += ev =>
+                {
+                    if (ev is InputEventMouseButton mb && mb.Pressed && mb.ButtonIndex == MouseButton.Right)
+                    {
+                        session.UnequipToInventory(capturedSlot);
+                        _selectedItem = null;
+                        OnSessionBound(session);
+                    }
+                };
             }
             col.AddChild(btn);
         }
@@ -230,6 +269,42 @@ public partial class InventoryScreen : UiScreenBase
         t.AddThemeColorOverride("font_color", rColor);
         titleBanner.AddChild(t);
         _tooltipBox.AddChild(titleBanner);
+
+        var equippedEntry = session.Equipment.EquippedItems.FirstOrDefault(kv => kv.Value.InstanceId == item.InstanceId);
+        bool isEquipped = equippedEntry.Value != null;
+        bool inSatchel = !isEquipped && (session.Inventory.Items.Any(p => p.Item.InstanceId == item.InstanceId)
+            || session.Inventory.OverflowItems.Any(o => o.InstanceId == item.InstanceId));
+        if (isEquipped || inSatchel)
+        {
+            var actionBtn = new Button
+            {
+                Text = isEquipped ? "Unequip to Satchel [Right-Click]" : "Equip / Swap Item [Right-Click]",
+                CustomMinimumSize = new Vector2(380, 32),
+                ClipText = true,
+                FocusMode = FocusModeEnum.None
+            };
+            UiDesignTokens.ApplyBeveledButtonTheme(
+                actionBtn,
+                isEquipped ? UiDesignTokens.BorderCrimson : UiDesignTokens.BeneficialTeal,
+                UiDesignTokens.SurfaceCanvas,
+                null,
+                padX: 6,
+                padY: 2);
+            actionBtn.Pressed += () =>
+            {
+                if (isEquipped)
+                {
+                    session.UnequipToInventory(equippedEntry.Key);
+                }
+                else
+                {
+                    session.EquipFromInventory(item.InstanceId);
+                }
+                _selectedItem = null;
+                OnSessionBound(session);
+            };
+            _tooltipBox.AddChild(actionBtn);
+        }
 
         foreach (var line in model.Lines)
         {

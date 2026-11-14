@@ -203,8 +203,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@893",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@Label@893",
+      "Name": "@Label@909",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@Label@909",
       "ControlType": "Label",
       "Rect": {
         "X": 1334,
@@ -216,8 +216,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@895",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@895",
+      "Name": "@PanelContainer@911",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@911",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1334,
@@ -229,8 +229,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@897",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@897",
+      "Name": "@PanelContainer@913",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@913",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1334,
@@ -242,8 +242,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@899",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@899",
+      "Name": "@PanelContainer@915",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@PanelContainer@915",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1334,
@@ -255,8 +255,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@900",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@Label@900",
+      "Name": "@Label@916",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@28/@Label@916",
       "ControlType": "Label",
       "Rect": {
         "X": 1334,

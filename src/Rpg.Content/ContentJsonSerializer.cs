@@ -193,17 +193,26 @@ public static class ContentJsonSerializer
 
         File.WriteAllText(
             Path.Combine(dataDir, "locale_en.json"),
-            JsonSerializer.Serialize(Loc.SnapshotAll(), JsonOptions));
+            JsonSerializer.Serialize(Loc.SnapshotLocale("en"), JsonOptions));
+        File.WriteAllText(
+            Path.Combine(dataDir, "locale_vi.json"),
+            JsonSerializer.Serialize(Loc.SnapshotLocale("vi"), JsonOptions));
     }
 
     public static ContentRegistry LoadFromDirectory(string dataDir)
     {
         var reg = new ContentRegistry();
-        string locFile = Path.Combine(dataDir, "locale_en.json");
-        if (File.Exists(locFile))
+        string locEnFile = Path.Combine(dataDir, "locale_en.json");
+        if (File.Exists(locEnFile))
         {
-            var strings = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(locFile), JsonOptions);
-            if (strings != null) Loc.RegisterRange(strings);
+            var strings = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(locEnFile), JsonOptions);
+            if (strings != null) Loc.RegisterLocaleRange("en", strings);
+        }
+        string locViFile = Path.Combine(dataDir, "locale_vi.json");
+        if (File.Exists(locViFile))
+        {
+            var stringsVi = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(locViFile), JsonOptions);
+            if (stringsVi != null) Loc.RegisterLocaleRange("vi", stringsVi);
         }
 
         ReadCollection<StatusEffectDefinition>(dataDir, "StatusEffects", x => reg.StatusEffects[x.Id] = x);

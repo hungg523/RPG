@@ -1,0 +1,533 @@
+{
+  "version": "1.0",
+  "entries": [
+    {
+      "assetId": "SKL001",
+      "category": "SkillIcon",
+      "resPath": "res://assets/icons/skills/SKL001.png",
+      "notes": "64x64 Skill Icon"
+    },
+    {
+      "assetId": "SKL002",
+      "category": "SkillIcon",
+      "resPath": "res://assets/icons/skills/SKL002.png",
+      "notes": "64x64 Skill Icon"
+    },
+    {
+      "assetId": "SKL003",
+      "category": "SkillIcon",
+      "resPath": "res://assets/icons/skills/SKL003.png",
+      "notes": "64x64 Skill Icon"
+    },
+    {
+      "assetId": "SKL004",
+      "category": "SkillIcon",
+      "resPath": "res://assets/icons/skills/SKL004.png",
+      "notes": "64x64 Skill Icon"
+    },
+    {
+      "assetId": "SKL005",
+      "category": "SkillIcon",
+      "resPath": "res://assets/icons/skills/SKL005.png",
+      "notes": "64x64 Skill Icon"
+    },
+    {
+      "assetId": "SKL006",
+      "category": "SkillIcon",
+      "resPath": "res://assets/icons/skills/SKL006.png",
+      "notes": "64x64 Skill Icon"
+    },
+    {
+      "assetId": "SKL007",
+      "category": "SkillIcon",
+      "resPath": "res://assets/icons/skills/SKL007.png",
+      "notes": "64x64 Skill Icon"
+    },
+    {
+      "assetId": "SKL008",
+      "category": "SkillIcon",
+      "resPath": "res://assets/icons/skills/SKL008.png",
+      "notes": "64x64 Skill Icon"
+    },
+    {
+      "assetId": "SKL009",
+      "category": "SkillIcon",
+      "resPath": "res://assets/icons/skills/SKL009.png",
+      "notes": "64x64 Skill Icon"
+    },
+    {
+      "assetId": "SKL010",
+      "category": "SkillIcon",
+      "resPath": "res://assets/icons/skills/SKL010.png",
+      "notes": "64x64 Skill Icon"
+    },
+    {
+      "assetId": "SUP001",
+      "category": "SupportIcon",
+      "resPath": "res://assets/icons/supports/SUP001.png",
+      "notes": "48x48 Support Gem Icon"
+    },
+    {
+      "assetId": "SUP002",
+      "category": "SupportIcon",
+      "resPath": "res://assets/icons/supports/SUP002.png",
+      "notes": "48x48 Support Gem Icon"
+    },
+    {
+      "assetId": "SUP003",
+      "category": "SupportIcon",
+      "resPath": "res://assets/icons/supports/SUP003.png",
+      "notes": "48x48 Support Gem Icon"
+    },
+    {
+      "assetId": "SUP004",
+      "category": "SupportIcon",
+      "resPath": "res://assets/icons/supports/SUP004.png",
+      "notes": "48x48 Support Gem Icon"
+    },
+    {
+      "assetId": "SUP005",
+      "category": "SupportIcon",
+      "resPath": "res://assets/icons/supports/SUP005.png",
+      "notes": "48x48 Support Gem Icon"
+    },
+    {
+      "assetId": "SUP006",
+      "category": "SupportIcon",
+      "resPath": "res://assets/icons/supports/SUP006.png",
+      "notes": "48x48 Support Gem Icon"
+    },
+    {
+      "assetId": "SUP007",
+      "category": "SupportIcon",
+      "resPath": "res://assets/icons/supports/SUP007.png",
+      "notes": "48x48 Support Gem Icon"
+    },
+    {
+      "assetId": "SUP008",
+      "category": "SupportIcon",
+      "resPath": "res://assets/icons/supports/SUP008.png",
+      "notes": "48x48 Support Gem Icon"
+    },
+    {
+      "assetId": "SUP009",
+      "category": "SupportIcon",
+      "resPath": "res://assets/icons/supports/SUP009.png",
+      "notes": "48x48 Support Gem Icon"
+    },
+    {
+      "assetId": "SUP010",
+      "category": "SupportIcon",
+      "resPath": "res://assets/icons/supports/SUP010.png",
+      "notes": "48x48 Support Gem Icon"
+    },
+    {
+      "assetId": "SUP011",
+      "category": "SupportIcon",
+      "resPath": "res://assets/icons/supports/SUP011.png",
+      "notes": "48x48 Support Gem Icon"
+    },
+    {
+      "assetId": "SUP012",
+      "category": "SupportIcon",
+      "resPath": "res://assets/icons/supports/SUP012.png",
+      "notes": "48x48 Support Gem Icon"
+    },
+    {
+      "assetId": "BASE001",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE001.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE002",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE002.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE003",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE003.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE004",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE004.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE005",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE005.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE006",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE006.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE007",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE007.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE008",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE008.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE009",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE009.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE010",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE010.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE011",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE011.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE012",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE012.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE013",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE013.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE014",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE014.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE015",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE015.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE016",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE016.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE017",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE017.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE018",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE018.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE019",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE019.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE020",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE020.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE021",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE021.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE022",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE022.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE023",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE023.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE024",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE024.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE025",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE025.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE026",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE026.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE027",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE027.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE028",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE028.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE029",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE029.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "BASE030",
+      "category": "ItemIcon",
+      "resPath": "res://assets/icons/items/BASE030.png",
+      "notes": "Grid/Paper-Doll Base Item Sprite"
+    },
+    {
+      "assetId": "UNI001",
+      "category": "UniqueIcon",
+      "resPath": "res://assets/icons/uniques/UNI001.png",
+      "notes": "Unique Item Relic Artwork"
+    },
+    {
+      "assetId": "UNI002",
+      "category": "UniqueIcon",
+      "resPath": "res://assets/icons/uniques/UNI002.png",
+      "notes": "Unique Item Relic Artwork"
+    },
+    {
+      "assetId": "UNI003",
+      "category": "UniqueIcon",
+      "resPath": "res://assets/icons/uniques/UNI003.png",
+      "notes": "Unique Item Relic Artwork"
+    },
+    {
+      "assetId": "UNI004",
+      "category": "UniqueIcon",
+      "resPath": "res://assets/icons/uniques/UNI004.png",
+      "notes": "Unique Item Relic Artwork"
+    },
+    {
+      "assetId": "UNI005",
+      "category": "UniqueIcon",
+      "resPath": "res://assets/icons/uniques/UNI005.png",
+      "notes": "Unique Item Relic Artwork"
+    },
+    {
+      "assetId": "UNI006",
+      "category": "UniqueIcon",
+      "resPath": "res://assets/icons/uniques/UNI006.png",
+      "notes": "Unique Item Relic Artwork"
+    },
+    {
+      "assetId": "HERO_ASHWALKER",
+      "category": "CombatantSprite",
+      "resPath": "res://assets/sprites/combatants/HERO_ASHWALKER.png",
+      "notes": "Player Ashwalker Sprite / Sheet"
+    },
+    {
+      "assetId": "B01",
+      "category": "CombatantSprite",
+      "resPath": "res://assets/sprites/combatants/B01.png",
+      "notes": "Monster / Boss Sprite or Sheet"
+    },
+    {
+      "assetId": "B02",
+      "category": "CombatantSprite",
+      "resPath": "res://assets/sprites/combatants/B02.png",
+      "notes": "Monster / Boss Sprite or Sheet"
+    },
+    {
+      "assetId": "B03",
+      "category": "CombatantSprite",
+      "resPath": "res://assets/sprites/combatants/B03.png",
+      "notes": "Monster / Boss Sprite or Sheet"
+    },
+    {
+      "assetId": "B04",
+      "category": "CombatantSprite",
+      "resPath": "res://assets/sprites/combatants/B04.png",
+      "notes": "Monster / Boss Sprite or Sheet"
+    },
+    {
+      "assetId": "B05",
+      "category": "CombatantSprite",
+      "resPath": "res://assets/sprites/combatants/B05.png",
+      "notes": "Monster / Boss Sprite or Sheet"
+    },
+    {
+      "assetId": "B06",
+      "category": "CombatantSprite",
+      "resPath": "res://assets/sprites/combatants/B06.png",
+      "notes": "Monster / Boss Sprite or Sheet"
+    },
+    {
+      "assetId": "MON001",
+      "category": "CombatantSprite",
+      "resPath": "res://assets/sprites/combatants/MON001.png",
+      "notes": "Monster / Boss Sprite or Sheet"
+    },
+    {
+      "assetId": "MON002",
+      "category": "CombatantSprite",
+      "resPath": "res://assets/sprites/combatants/MON002.png",
+      "notes": "Monster / Boss Sprite or Sheet"
+    },
+    {
+      "assetId": "MON003",
+      "category": "CombatantSprite",
+      "resPath": "res://assets/sprites/combatants/MON003.png",
+      "notes": "Monster / Boss Sprite or Sheet"
+    },
+    {
+      "assetId": "MON004",
+      "category": "CombatantSprite",
+      "resPath": "res://assets/sprites/combatants/MON004.png",
+      "notes": "Monster / Boss Sprite or Sheet"
+    },
+    {
+      "assetId": "MON005",
+      "category": "CombatantSprite",
+      "resPath": "res://assets/sprites/combatants/MON005.png",
+      "notes": "Monster / Boss Sprite or Sheet"
+    },
+    {
+      "assetId": "SB01",
+      "category": "CombatantSprite",
+      "resPath": "res://assets/sprites/combatants/SB01.png",
+      "notes": "Monster / Boss Sprite or Sheet"
+    },
+    {
+      "assetId": "SB02",
+      "category": "CombatantSprite",
+      "resPath": "res://assets/sprites/combatants/SB02.png",
+      "notes": "Monster / Boss Sprite or Sheet"
+    },
+    {
+      "assetId": "AR01",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR01.png",
+      "notes": "Isometric 2:1 Floor/Prop Tileset"
+    },
+    {
+      "assetId": "AR02",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR02.png",
+      "notes": "Isometric 2:1 Floor/Prop Tileset"
+    },
+    {
+      "assetId": "AR03",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR03.png",
+      "notes": "Isometric 2:1 Floor/Prop Tileset"
+    },
+    {
+      "assetId": "AR04",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR04.png",
+      "notes": "Isometric 2:1 Floor/Prop Tileset"
+    },
+    {
+      "assetId": "UI_FRAME_PANEL",
+      "category": "UiFrame",
+      "resPath": "res://assets/ui/UI_FRAME_PANEL.png",
+      "notes": "Dark-Fantasy UI 9-Slice / Frame Texture"
+    },
+    {
+      "assetId": "UI_FRAME_ORNATE",
+      "category": "UiFrame",
+      "resPath": "res://assets/ui/UI_FRAME_ORNATE.png",
+      "notes": "Dark-Fantasy UI 9-Slice / Frame Texture"
+    },
+    {
+      "assetId": "UI_GLOBE_MASK",
+      "category": "UiFrame",
+      "resPath": "res://assets/ui/UI_GLOBE_MASK.png",
+      "notes": "Dark-Fantasy UI 9-Slice / Frame Texture"
+    },
+    {
+      "assetId": "UI_PAPERDOLL_BG",
+      "category": "UiFrame",
+      "resPath": "res://assets/ui/UI_PAPERDOLL_BG.png",
+      "notes": "Dark-Fantasy UI 9-Slice / Frame Texture"
+    },
+    {
+      "assetId": "SFX_HIT_PHYS",
+      "category": "AudioSfx",
+      "resPath": "res://assets/audio/SFX_HIT_PHYS.ogg",
+      "notes": "Gameplay Audio Effect (.ogg/.wav)"
+    },
+    {
+      "assetId": "SFX_HIT_CRIT",
+      "category": "AudioSfx",
+      "resPath": "res://assets/audio/SFX_HIT_CRIT.ogg",
+      "notes": "Gameplay Audio Effect (.ogg/.wav)"
+    },
+    {
+      "assetId": "SFX_SKILL_CAST",
+      "category": "AudioSfx",
+      "resPath": "res://assets/audio/SFX_SKILL_CAST.ogg",
+      "notes": "Gameplay Audio Effect (.ogg/.wav)"
+    },
+    {
+      "assetId": "SFX_LOOT_DROP",
+      "category": "AudioSfx",
+      "resPath": "res://assets/audio/SFX_LOOT_DROP.ogg",
+      "notes": "Gameplay Audio Effect (.ogg/.wav)"
+    },
+    {
+      "assetId": "SFX_LOOT_PICKUP",
+      "category": "AudioSfx",
+      "resPath": "res://assets/audio/SFX_LOOT_PICKUP.ogg",
+      "notes": "Gameplay Audio Effect (.ogg/.wav)"
+    },
+    {
+      "assetId": "SFX_EQUIP",
+      "category": "AudioSfx",
+      "resPath": "res://assets/audio/SFX_EQUIP.ogg",
+      "notes": "Gameplay Audio Effect (.ogg/.wav)"
+    },
+    {
+      "assetId": "SFX_BOSS_PHASE",
+      "category": "AudioSfx",
+      "resPath": "res://assets/audio/SFX_BOSS_PHASE.ogg",
+      "notes": "Gameplay Audio Effect (.ogg/.wav)"
+    },
+    {
+      "assetId": "SFX_LEVEL_UP",
+      "category": "AudioSfx",
+      "resPath": "res://assets/audio/SFX_LEVEL_UP.ogg",
+      "notes": "Gameplay Audio Effect (.ogg/.wav)"
+    }
+  ]
+}

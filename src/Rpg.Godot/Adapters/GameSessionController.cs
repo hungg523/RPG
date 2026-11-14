@@ -69,7 +69,10 @@ public sealed class GameSessionController
 
     public string LastStatusToast { get; private set; } = "Ready";
     public float UiScalePercent { get; set; } = 100f;
+    public bool IsRealTimeMode { get; set; } = false;
+    public List<string> RecentAudioVfxEvents { get; } = [];
     private int _floatingStagger;
+    private double _realTimeAccumulator;
 
     public GameSessionController(ulong seed = 20261114UL)
     {
@@ -80,8 +83,30 @@ public sealed class GameSessionController
         PassiveTree = new PassiveTree(Catalog.PassiveNodes.Values);
         Achievements = new AchievementTracker(Catalog.Achievements.Values);
         Achievements.RegisterHandlers(Events, WorldMap, Player);
+        RegisterAudioVfxObservers();
 
         InitializeStarterLoadout();
+    }
+
+    private void RegisterAudioVfxObservers()
+    {
+        Events.RegisterHandler(new TriggerHandlerEntry("AUDIO_CRIT", CombatEventKind.OnCritical, 900, (_, _, _) => RecordAudioVfx("SFX_HIT_CRIT")));
+        Events.RegisterHandler(new TriggerHandlerEntry("AUDIO_HIT", CombatEventKind.OnHit, 900, (_, _, _) => RecordAudioVfx("SFX_HIT_PHYS")));
+        Events.RegisterHandler(new TriggerHandlerEntry("AUDIO_CAST", CombatEventKind.OnStart, 900, (_, _, _) => RecordAudioVfx("SFX_SKILL_CAST")));
+        Events.RegisterHandler(new TriggerHandlerEntry("AUDIO_KILL", CombatEventKind.OnKill, 900, (_, _, _) => RecordAudioVfx("SFX_LOOT_DROP")));
+        Events.RegisterHandler(new TriggerHandlerEntry("AUDIO_BOSS", CombatEventKind.BossPhaseChanged, 900, (_, _, _) => RecordAudioVfx("SFX_BOSS_PHASE")));
+        Events.RegisterHandler(new TriggerHandlerEntry("AUDIO_EQUIP", CombatEventKind.ItemEquipped, 900, (_, _, _) => RecordAudioVfx("SFX_EQUIP")));
+        Events.RegisterHandler(new TriggerHandlerEntry("AUDIO_LVL", CombatEventKind.LevelUp, 900, (_, _, _) => RecordAudioVfx("SFX_LEVEL_UP")));
+    }
+
+    private void RecordAudioVfx(string key)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return;
+        RecentAudioVfxEvents.Add(key);
+        if (RecentAudioVfxEvents.Count > 32)
+        {
+            RecentAudioVfxEvents.RemoveAt(0);
+        }
     }
 
     /// <summary>Equips canonical classless starter gear (`12` §1.3: `BASE001` Wand + `SKL001` Fireball, `SKL006` Arcane Lash).</summary>
@@ -323,6 +348,104 @@ public sealed class GameSessionController
         HandleDefeatedMonsters();
         LastStatusToast = $"Cast {Loc.Key(skill.Name)}";
         return res;
+    }
+
+    public int TickRealTime(float deltaSeconds)
+    {
+        if (!IsRealTimeMode || !Player.IsAlive || deltaSeconds <= 0f) return 0;
+
+        _realTimeAccumulator += deltaSeconds;
+        int ticks = 0;
+        double fixedDt = RuntimeConfig.FixedTickDelta;
+        while (_realTimeAccumulator + 1e-6 >= fixedDt && ticks < 5)
+        {
+            _realTimeAccumulator = Math.Max(0.0, _realTimeAccumulator - fixedDt);
+            ticks++;
+        }
+
+        if (ticks > 0)
+        {
+            StepSimulationTicks(ticks);
+        }
+        return ticks;
+    }
+
+    public bool TryPickupGroundLootAt(System.Numerics.Vector2 worldPos, float radiusMeters = 2.2f)
+    {
+        if (GroundLoot.Count == 0) return false;
+        float rSq = radiusMeters * radiusMeters;
+        int bestIdx = -1;
+        float bestDistSq = float.MaxValue;
+        for (int i = 0; i < GroundLoot.Count; i++)
+        {
+            float dSq = System.Numerics.Vector2.DistanceSquared(GroundLoot[i].WorldPosition, worldPos);
+            if (dSq <= rSq && dSq < bestDistSq)
+            {
+                bestDistSq = dSq;
+                bestIdx = i;
+            }
+        }
+
+        if (bestIdx < 0) return false;
+        var entry = GroundLoot[bestIdx];
+        GroundLoot.RemoveAt(bestIdx);
+        bool stowed = Inventory.TryAddItem(entry.Item);
+        RecordAudioVfx("SFX_LOOT_PICKUP");
+        LastStatusToast = stowed
+            ? $"Picked up {entry.Item.DisplayName}"
+            : $"Picked up {entry.Item.DisplayName} -> Overflow Tray";
+        return true;
+    }
+
+    public bool TryUseExitPortalAt(System.Numerics.Vector2 worldPos, float radiusMeters = 2.4f)
+    {
+        var map = WorldMap.CurrentArea;
+        if (map == null || map.Exits.Count == 0) return false;
+        var exitWorld = map.SpawnPoints.Count > 0
+            ? map.SpawnPoints[^1] + new System.Numerics.Vector2(5f, 0f)
+            : new System.Numerics.Vector2(10f, 0f);
+        if (System.Numerics.Vector2.DistanceSquared(worldPos, exitWorld) > radiusMeters * radiusMeters)
+            return false;
+
+        string targetArea = map.Exits[0].ToAreaId;
+        EnterArea(targetArea, WorldMap.CurrentEndgameTier);
+        return true;
+    }
+
+    public EquipValidationResult EquipFromInventory(Guid itemInstanceId)
+    {
+        var item = Inventory.Items.FirstOrDefault(p => p.Item.InstanceId == itemInstanceId)?.Item
+            ?? Inventory.OverflowItems.FirstOrDefault(i => i.InstanceId == itemInstanceId);
+        if (item == null)
+        {
+            LastStatusToast = "Item not found in satchel.";
+            return new EquipValidationResult(false, "Item not found in satchel.");
+        }
+
+        var res = Equipment.TryEquip(item, Player, Events);
+        if (!res.Success)
+        {
+            LastStatusToast = res.Reason;
+            return res;
+        }
+
+        Inventory.RemoveItem(itemInstanceId);
+        if (res.DisplacedItem != null)
+        {
+            Inventory.TryAddItem(res.DisplacedItem);
+        }
+
+        LastStatusToast = $"Equipped {item.DisplayName}";
+        return res;
+    }
+
+    public bool UnequipToInventory(ItemSlot slot)
+    {
+        var removed = Equipment.Unequip(slot, Player);
+        if (removed == null) return false;
+        Inventory.TryAddItem(removed);
+        LastStatusToast = $"Unequipped {removed.DisplayName}";
+        return true;
     }
 
     public void StepSimulationTicks(int tickCount = 30)

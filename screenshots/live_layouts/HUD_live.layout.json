@@ -177,8 +177,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@910",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/StatusTrack/@PanelContainer@910",
+      "Name": "@PanelContainer@918",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/StatusTrack/@PanelContainer@918",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 508,
@@ -190,8 +190,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@909",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/StatusTrack/@PanelContainer@910/@Label@909",
+      "Name": "@Label@917",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/StatusTrack/@PanelContainer@918/@Label@917",
       "ControlType": "Label",
       "Rect": {
         "X": 513,
@@ -352,7 +352,7 @@
       "Rect": {
         "X": 1429,
         "Y": 921,
-        "Width": 46,
+        "Width": 44,
         "Height": 54
       },
       "Visible": true,
@@ -363,9 +363,9 @@
       "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/CombatControlRow/@HBoxContainer@86/@Label@87",
       "ControlType": "Label",
       "Rect": {
-        "X": 1481,
+        "X": 1478,
         "Y": 926,
-        "Width": 114,
+        "Width": 106,
         "Height": 44
       },
       "Visible": true,
@@ -376,9 +376,9 @@
       "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/CombatControlRow/@HBoxContainer@86/@Button@88",
       "ControlType": "Button",
       "Rect": {
-        "X": 1601,
+        "X": 1589,
         "Y": 921,
-        "Width": 128,
+        "Width": 78,
         "Height": 54
       },
       "Visible": true,
@@ -389,9 +389,22 @@
       "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/CombatControlRow/@HBoxContainer@86/@Button@89",
       "ControlType": "Button",
       "Rect": {
-        "X": 1735,
+        "X": 1672,
         "Y": 921,
-        "Width": 150,
+        "Width": 90,
+        "Height": 54
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@90",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/CombatControlRow/@HBoxContainer@86/@Button@90",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 1767,
+        "Y": 921,
+        "Width": 106,
         "Height": 54
       },
       "Visible": true,
@@ -411,24 +424,11 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@90",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/QuickMenuBar/@Button@90",
-      "ControlType": "Button",
-      "Rect": {
-        "X": 1424,
-        "Y": 992,
-        "Width": 74,
-        "Height": 68
-      },
-      "Visible": true,
-      "RoleNote": ""
-    },
-    {
       "Name": "@Button@91",
       "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/QuickMenuBar/@Button@91",
       "ControlType": "Button",
       "Rect": {
-        "X": 1503,
+        "X": 1424,
         "Y": 992,
         "Width": 74,
         "Height": 68
@@ -441,7 +441,7 @@
       "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/QuickMenuBar/@Button@92",
       "ControlType": "Button",
       "Rect": {
-        "X": 1582,
+        "X": 1503,
         "Y": 992,
         "Width": 74,
         "Height": 68
@@ -454,7 +454,7 @@
       "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/QuickMenuBar/@Button@93",
       "ControlType": "Button",
       "Rect": {
-        "X": 1661,
+        "X": 1582,
         "Y": 992,
         "Width": 74,
         "Height": 68
@@ -467,7 +467,7 @@
       "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/QuickMenuBar/@Button@94",
       "ControlType": "Button",
       "Rect": {
-        "X": 1740,
+        "X": 1661,
         "Y": 992,
         "Width": 74,
         "Height": 68
@@ -478,6 +478,19 @@
     {
       "Name": "@Button@95",
       "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/QuickMenuBar/@Button@95",
+      "ControlType": "Button",
+      "Rect": {
+        "X": 1740,
+        "Y": 992,
+        "Width": 74,
+        "Height": 68
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@96",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@45/QuickMenuBar/@Button@96",
       "ControlType": "Button",
       "Rect": {
         "X": 1819,
