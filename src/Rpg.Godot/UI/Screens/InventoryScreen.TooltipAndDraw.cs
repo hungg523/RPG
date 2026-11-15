@@ -95,47 +95,43 @@ public partial class InventoryScreen : UiScreenBase
         _silhouetteCanvas.DrawRect(rect, UiDesignTokens.SurfaceCanvas, true);
         if (AssetRegistry.TryLoadTexture2D("UI_PAPERDOLL_BG", out var bgTex) && bgTex != null)
         {
-            _silhouetteCanvas.DrawTextureRect(bgTex, rect, false, new Color(1f, 1f, 1f, 0.28f));
+            _silhouetteCanvas.DrawTextureRect(bgTex, rect, false, new Color(1f, 1f, 1f, 0.38f));
         }
         _silhouetteCanvas.DrawRect(rect, UiDesignTokens.BorderSubtle, false, 1.5f);
         UiDesignTokens.DrawCornerBrackets(_silhouetteCanvas, rect, UiDesignTokens.BorderGold, 12f, 2f);
 
         var c = rect.Size * 0.5f;
-        // Vitruvian brass circles
-        _silhouetteCanvas.DrawArc(c, 108f, 0f, MathF.Tau, 48, UiDesignTokens.BorderSubtle with { A = 0.55f }, 1.5f);
-        _silhouetteCanvas.DrawArc(c, 78f, 0f, MathF.Tau, 40, UiDesignTokens.BorderGold with { A = 0.45f }, 1.2f);
+        // Runic Pedestal & Vitruvian Brass Constellation
+        _silhouetteCanvas.DrawArc(c, 112f, 0f, MathF.Tau, 48, UiDesignTokens.BorderSubtle with { A = 0.65f }, 1.6f);
+        _silhouetteCanvas.DrawArc(c, 86f, 0f, MathF.Tau, 40, UiDesignTokens.BorderGold with { A = 0.60f }, 1.4f);
+        for (int s = 0; s < 8; s++)
+        {
+            float ang = s * MathF.Tau / 8f;
+            var dir = new Vector2(MathF.Cos(ang), MathF.Sin(ang));
+            _silhouetteCanvas.DrawLine(c + dir * 86f, c + dir * 112f, UiDesignTokens.BorderGold with { A = 0.55f }, 1.5f);
+        }
+
+        Color archCol = (Session?.ActiveBuildArchetype ?? "ARCANIST") switch
+        {
+            "ASSASSIN" => UiDesignTokens.DamageDotViolet,
+            "VANGUARD" => UiDesignTokens.ResourceHealth,
+            _ => UiDesignTokens.BeneficialTeal
+        };
+        _silhouetteCanvas.DrawCircle(c, 68f, archCol with { A = 0.18f });
+        _silhouetteCanvas.DrawArc(c, 72f, 0f, MathF.Tau, 8, UiDesignTokens.BorderGold, 2.2f);
 
         if (AssetRegistry.TryLoadTexture2D("HERO_ASHWALKER", out var heroTex) && heroTex != null)
         {
-            _silhouetteCanvas.DrawTextureRect(heroTex, new Rect2(c - new Vector2(44, 44), new Vector2(88, 88)), false);
+            _silhouetteCanvas.DrawTextureRect(heroTex, new Rect2(c - new Vector2(56, 56), new Vector2(112, 112)), false);
         }
 
-        // Stylized Dark-Fantasy Hero Silhouette (Helm -> Shoulders/Chest -> Gauntlets -> Greaves)
-        Color armorFill = new(0.24f, 0.21f, 0.18f, 0.92f);
-        Color armorRim = UiDesignTokens.BorderGold;
-        _silhouetteCanvas.DrawCircle(new Vector2(c.X, c.Y - 92f), 20f, armorFill);
-        _silhouetteCanvas.DrawArc(new Vector2(c.X, c.Y - 92f), 20f, 0f, MathF.Tau, 24, armorRim, 2.0f);
-
-        Vector2[] torso =
-        [
-            new(c.X - 48f, c.Y - 64f), new(c.X + 48f, c.Y - 64f),
-            new(c.X + 34f, c.Y + 26f), new(c.X - 34f, c.Y + 26f)
-        ];
-        _silhouetteCanvas.DrawColoredPolygon(torso, armorFill);
-        for (int i = 0; i < 4; i++) _silhouetteCanvas.DrawLine(torso[i], torso[(i + 1) % 4], armorRim, 2.0f);
-
-        // Left & Right Arms / Weapons + Boots lines
-        _silhouetteCanvas.DrawLine(new Vector2(c.X - 48f, c.Y - 56f), new Vector2(c.X - 72f, c.Y + 12f), armorRim, 3.0f);
-        _silhouetteCanvas.DrawLine(new Vector2(c.X + 48f, c.Y - 56f), new Vector2(c.X + 72f, c.Y + 12f), armorRim, 3.0f);
-        _silhouetteCanvas.DrawLine(new Vector2(c.X - 18f, c.Y + 26f), new Vector2(c.X - 28f, c.Y + 114f), armorRim, 3.5f);
-        _silhouetteCanvas.DrawLine(new Vector2(c.X + 18f, c.Y + 26f), new Vector2(c.X + 28f, c.Y + 114f), armorRim, 3.5f);
-
-        // Equipped socket beacons
         var equipCount = Session?.Equipment.EquippedItems.Count ?? 0;
         var font = ThemeDB.FallbackFont;
         if (font != null)
         {
-            _silhouetteCanvas.DrawString(font, new Vector2(14, rect.Size.Y - 12), $"Equipped: {equipCount}/10 Slots", HorizontalAlignment.Left, -1, 13, UiDesignTokens.TextMuted);
+            string archLabel = $"{Session?.ActiveBuildArchetype ?? "ASHWALKER"} · Lv.{Session?.Progression.Level ?? 1}";
+            _silhouetteCanvas.DrawString(font, new Vector2(12, 24), archLabel, HorizontalAlignment.Center, (int)(rect.Size.X - 24f), 13, UiDesignTokens.TextAccentGold);
+            _silhouetteCanvas.DrawString(font, new Vector2(12, rect.Size.Y - 12), $"Equipped: {equipCount}/10 Slots", HorizontalAlignment.Center, (int)(rect.Size.X - 24f), 13, UiDesignTokens.TextMuted);
         }
     }
 
@@ -165,11 +161,14 @@ public partial class InventoryScreen : UiScreenBase
                 placed.Item.BaseItem.Width * cellW - 4f,
                 placed.Item.BaseItem.Height * cellH - 4f);
             Color rarityCol = UiDesignTokens.GetRarityColor(placed.Item.Rarity);
-            _bagGridCanvas.DrawRect(r, rarityCol with { A = 0.25f }, true);
+            _bagGridCanvas.DrawRect(r, rarityCol with { A = 0.22f }, true);
+            _bagGridCanvas.DrawLine(r.Position + new Vector2(2f, r.Size.Y - 2f), r.Position + new Vector2(r.Size.X - 2f, 2f), rarityCol with { A = 0.14f }, 2.0f);
             string itemAssetId = placed.Item.UniqueId ?? placed.Item.BaseItem.Id;
             if (AssetRegistry.TryLoadTexture2D(itemAssetId, out var cellTex) && cellTex != null)
             {
-                _bagGridCanvas.DrawTextureRect(cellTex, r.Grow(-4f), false);
+                float side = Math.Min(r.Size.X, r.Size.Y) - 6f;
+                var iconRect = new Rect2(r.Position + (r.Size - new Vector2(side, side)) * 0.5f, new Vector2(side, side));
+                _bagGridCanvas.DrawTextureRect(cellTex, iconRect, false);
             }
             _bagGridCanvas.DrawRect(r, rarityCol, false, 2.0f);
         }

@@ -108,7 +108,9 @@ public partial class PlayableWorldArena : Control
                 string tag = isBoss ? $"{Loc.Key(m.Template.Name)} (P{_session.WorldMap.CurrentBossController?.CurrentPhase ?? 1})" : isElite ? Loc.Key(m.Template.Name) : "";
                 if (!string.IsNullOrEmpty(tag))
                 {
-                    DrawString(font, pos + new Vector2(-barW * 0.7f, -radius - 22f), tag, HorizontalAlignment.Center, (int)(barW * 1.4f), 12, isBoss ? UiDesignTokens.TextAccentGold : UiDesignTokens.RarityRare);
+                    var tagBg = new Rect2(pos + new Vector2(-barW * 0.7f, -radius - 38f), new Vector2(barW * 1.4f, 17f));
+                    DrawRect(tagBg, UiDesignTokens.SurfaceCanvas with { A = 0.78f }, filled: true);
+                    DrawString(font, pos + new Vector2(-barW * 0.7f, -radius - 24f), tag, HorizontalAlignment.Center, (int)(barW * 1.4f), 12, isBoss ? UiDesignTokens.TextAccentGold : UiDesignTokens.RarityRare);
                 }
                 if (dots > 0)
                 {
@@ -131,7 +133,8 @@ public partial class PlayableWorldArena : Control
         }
         if (font != null)
         {
-            DrawString(font, pScreen + new Vector2(-36, 26), $"{_session.Player.Name} Lv.{_session.Progression.Level}", HorizontalAlignment.Center, -1, 12, UiDesignTokens.TextPrimary);
+            DrawRect(new Rect2(pScreen + new Vector2(-56, 18), new Vector2(112, 18)), UiDesignTokens.SurfaceCanvas with { A = 0.80f }, filled: true);
+            DrawString(font, pScreen + new Vector2(-56, 32), $"{_session.Player.Name} Lv.{_session.Progression.Level}", HorizontalAlignment.Center, 112, 12, UiDesignTokens.TextPrimary);
         }
     }
 
@@ -159,7 +162,7 @@ public partial class PlayableWorldArena : Control
         if (_session == null || font == null) return;
         foreach (var fn in _session.FloatingNumbers)
         {
-            var pt = WorldToScreen(fn.WorldPosition, cam);
+            var pt = WorldToScreen(fn.WorldPosition, cam) + new Vector2(0f, -32f);
             Color col = fn.IsImmune
                 ? UiDesignTokens.ResourceEnergyShield
                 : fn.IsCritical
@@ -168,6 +171,7 @@ public partial class PlayableWorldArena : Control
                         ? UiDesignTokens.DamageDotViolet
                         : UiDesignTokens.TextPrimary;
             int fontSize = fn.IsCritical ? 18 : 13;
+            DrawString(font, pt + new Vector2(1, 1), fn.Text, HorizontalAlignment.Center, -1, fontSize, Colors.Black);
             DrawString(font, pt, fn.Text, HorizontalAlignment.Center, -1, fontSize, col);
         }
     }
@@ -203,10 +207,16 @@ public partial class PlayableWorldArena : Control
 
     private void DrawIsoPillar(System.Numerics.Vector2 worldPos, Color col, System.Numerics.Vector2 cam, float heightPx)
     {
-        var basePt = WorldToScreen(worldPos, cam);
-        var rect = new Rect2(basePt - new Vector2(10, heightPx), new Vector2(20, heightPx));
-        DrawRect(rect, col, filled: true);
-        DrawRect(rect, col.Lightened(0.20f), filled: false, width: 1.0f);
+        var b = WorldToScreen(worldPos, cam);
+        Vector2 top = b - new Vector2(0, heightPx);
+        Vector2[] leftFace = [b + new Vector2(-14, -7), b, top, top + new Vector2(-14, -7)];
+        Vector2[] rightFace = [b, b + new Vector2(14, -7), top + new Vector2(14, -7), top];
+        Vector2[] roof = [top + new Vector2(0, -14), top + new Vector2(14, -7), top, top + new Vector2(-14, -7)];
+        DrawColoredPolygon(leftFace, col.Darkened(0.18f));
+        DrawColoredPolygon(rightFace, col.Darkened(0.34f));
+        DrawColoredPolygon(roof, col.Lightened(0.16f));
+        DrawPolyline([roof[0], roof[1], roof[2], roof[3], roof[0]], col.Lightened(0.32f), 1.2f);
+        DrawLine(b, top, col.Lightened(0.24f), 1.2f);
     }
 
     private void DrawWorldEllipseRing(System.Numerics.Vector2 center, float radiusMeters, System.Numerics.Vector2 cam, Color col, float width)

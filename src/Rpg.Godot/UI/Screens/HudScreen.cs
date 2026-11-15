@@ -56,7 +56,7 @@ public partial class HudScreen : UiScreenBase
         AddChild(_worldArena);
 
         // Top-Right Octagonal Minimap + Riftgate Switcher (`Y=72` below ScreenshotToolbar)
-        var minimapPanel = new PanelContainer { Name = "MinimapPanel", Position = new Vector2(1628, 72), Size = new Vector2(268, 256) };
+        var minimapPanel = new PanelContainer { Name = "MinimapPanel", Position = new Vector2(1540, 72), Size = new Vector2(356, 256) };
         minimapPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfacePanel, UiDesignTokens.BorderGold, 8));
         AddChild(minimapPanel);
         var mapStack = new VBoxContainer();
@@ -66,7 +66,7 @@ public partial class HudScreen : UiScreenBase
         _mapLabel.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
         mapStack.AddChild(_mapLabel);
 
-        _minimapRadar = new Control { Name = "MinimapRadar", CustomMinimumSize = new Vector2(248, 128) };
+        _minimapRadar = new Control { Name = "MinimapRadar", CustomMinimumSize = new Vector2(336, 128) };
         _minimapRadar.Draw += OnDrawMinimapRadar;
         mapStack.AddChild(_minimapRadar);
 
@@ -76,7 +76,7 @@ public partial class HudScreen : UiScreenBase
         foreach (string z in new[] { "AR01", "AR04", "AR05", "AR06" })
         {
             string zoneId = z;
-            var zBtn = new Button { Text = zoneId, CustomMinimumSize = new Vector2(58, 30), FocusMode = FocusModeEnum.None };
+            var zBtn = new Button { Text = zoneId, CustomMinimumSize = new Vector2(78, 30), FocusMode = FocusModeEnum.None };
             UiDesignTokens.ApplyBeveledButtonTheme(zBtn);
             zBtn.Pressed += () =>
             {

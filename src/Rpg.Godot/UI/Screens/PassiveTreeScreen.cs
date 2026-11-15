@@ -134,11 +134,11 @@ public partial class PassiveTreeScreen : UiScreenBase
         // Prerequisite energy beams & PoE mutual-exclusion chains
         foreach (var node in Session.Catalog.PassiveNodes.Values)
         {
-            var nodeCenter = MapNodePos(node) + new Vector2(53, 21);
+            var nodeCenter = MapNodePos(node) + new Vector2(56, 22);
             if (!string.IsNullOrEmpty(node.PrerequisiteNodeId) &&
                 Session.Catalog.PassiveNodes.TryGetValue(node.PrerequisiteNodeId, out var req))
             {
-                var reqCenter = MapNodePos(req) + new Vector2(53, 21);
+                var reqCenter = MapNodePos(req) + new Vector2(56, 22);
                 bool bothAllocated = Session.PassiveTree.AllocatedNodeIds.Contains(node.Id) &&
                                      Session.PassiveTree.AllocatedNodeIds.Contains(req.Id);
                 if (bothAllocated)
@@ -157,16 +157,20 @@ public partial class PassiveTreeScreen : UiScreenBase
                 if (string.CompareOrdinal(node.Id, altId) < 0 &&
                     Session.Catalog.PassiveNodes.TryGetValue(altId, out var altNode))
                 {
-                    var altCenter = MapNodePos(altNode) + new Vector2(53, 21);
+                    var altCenter = MapNodePos(altNode) + new Vector2(56, 22);
                     _graphCanvas.DrawDashedLine(nodeCenter, altCenter, UiDesignTokens.TelegraphDanger with { A = 0.80f }, 2.2f, 6.0f);
                 }
             }
 
-            // Starhalo behind Keystone nodes (PoE / Devotion Crown)
+            bool taken = Session.PassiveTree.AllocatedNodeIds.Contains(node.Id);
             if (node.IsKeystone)
             {
-                bool taken = Session.PassiveTree.AllocatedNodeIds.Contains(node.Id);
-                _graphCanvas.DrawArc(nodeCenter, 34f, 0f, MathF.Tau, 8, taken ? UiDesignTokens.TextAccentGold : UiDesignTokens.BorderGold with { A = 0.55f }, taken ? 2.6f : 1.6f);
+                _graphCanvas.DrawArc(nodeCenter, 36f, 0f, MathF.Tau, 8, taken ? UiDesignTokens.TextAccentGold : UiDesignTokens.BorderGold with { A = 0.65f }, taken ? 2.6f : 1.6f);
+                _graphCanvas.DrawArc(nodeCenter, 30f, 0f, MathF.Tau, 8, UiDesignTokens.BorderGold with { A = 0.45f }, 1.2f);
+            }
+            else if (taken)
+            {
+                _graphCanvas.DrawCircle(nodeCenter, 26f, UiDesignTokens.TextAccentGold with { A = 0.22f });
             }
         }
     }
@@ -193,13 +197,16 @@ public partial class PassiveTreeScreen : UiScreenBase
         {
             bool taken = session.PassiveTree.AllocatedNodeIds.Contains(node.Id);
             bool lockedByAlt = !taken && node.AlternativeNodes.Any(a => session.PassiveTree.AllocatedNodeIds.Contains(a));
-            string tag = node.IsKeystone ? "[KS]" : lockedByAlt ? "[LOCK]" : node.Prerequisite == PassivePrerequisiteKind.Alternative ? "[ALT]" : "";
-            string nodeText = string.IsNullOrEmpty(tag) ? node.Id : $"{node.Id}\n{tag}";
+            string glyph = node.IsKeystone ? "❖" : taken ? "★" : lockedByAlt ? "✖" : node.Prerequisite == PassivePrerequisiteKind.Alternative ? "◇" : "◆";
+            string shortTitle = Loc.Key(node.Name);
+            string statHint = Loc.Key(node.Description);
+            if (statHint.Length > 18) statHint = statHint[..18];
+            string nodeText = $"{glyph} {shortTitle}\n{statHint}";
             var btn = new Button
             {
                 Text = nodeText,
                 Position = MapNodePos(node),
-                Size = new Vector2(106, 42),
+                Size = new Vector2(112, 44),
                 ClipText = true,
                 FocusMode = FocusModeEnum.None
             };

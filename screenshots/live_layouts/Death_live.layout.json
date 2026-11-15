@@ -1,6 +1,6 @@
 {
   "ScreenId": "Death",
-  "ScreenTitle": "@Control@980",
+  "ScreenTitle": "@Control@1160",
   "ScenePath": "",
   "ReferenceWidth": 1920,
   "ReferenceHeight": 1080,
@@ -8,8 +8,8 @@
   "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
   "Panels": [
     {
-      "Name": "@Control@980",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@980",
+      "Name": "@Control@1160",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@1160",
       "ControlType": "DeathScreen",
       "Rect": {
         "X": 0,
@@ -22,7 +22,7 @@
     },
     {
       "Name": "WorldBackdrop",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@980/WorldBackdrop",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@1160/WorldBackdrop",
       "ControlType": "PlayableWorldArena",
       "Rect": {
         "X": 0,
@@ -34,8 +34,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@ColorRect@989",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@980/@ColorRect@989",
+      "Name": "@ColorRect@1169",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@1160/@ColorRect@1169",
       "ControlType": "ColorRect",
       "Rect": {
         "X": 0,
@@ -48,64 +48,77 @@
     },
     {
       "Name": "CenterModal",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@980/CenterModal",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@1160/CenterModal",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 610,
-        "Y": 300,
-        "Width": 700,
-        "Height": 420
+        "X": 580,
+        "Y": 250,
+        "Width": 760,
+        "Height": 520
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@990",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@980/CenterModal/@VBoxContainer@990",
+      "Name": "@VBoxContainer@1170",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@1160/CenterModal/@VBoxContainer@1170",
       "ControlType": "VBoxContainer",
       "Rect": {
-        "X": 634,
-        "Y": 324,
-        "Width": 652,
-        "Height": 372
+        "X": 604,
+        "Y": 274,
+        "Width": 712,
+        "Height": 472
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@Label@991",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@980/CenterModal/@VBoxContainer@990/@Label@991",
+      "Name": "@Label@1171",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@1160/CenterModal/@VBoxContainer@1170/@Label@1171",
       "ControlType": "Label",
       "Rect": {
-        "X": 634,
-        "Y": 324,
-        "Width": 652,
+        "X": 604,
+        "Y": 274,
+        "Width": 712,
         "Height": 22
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@Label@992",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@980/CenterModal/@VBoxContainer@990/@Label@992",
+      "Name": "@Label@1172",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@1160/CenterModal/@VBoxContainer@1170/@Label@1172",
       "ControlType": "Label",
       "Rect": {
-        "X": 634,
-        "Y": 364,
-        "Width": 652,
+        "X": 604,
+        "Y": 310,
+        "Width": 712,
         "Height": 97
       },
       "Visible": true,
       "RoleNote": ""
     },
     {
-      "Name": "@Button@993",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@980/CenterModal/@VBoxContainer@990/@Button@993",
+      "Name": "DeathRecapPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@1160/CenterModal/@VBoxContainer@1170/DeathRecapPanel",
+      "ControlType": "PanelContainer",
+      "Rect": {
+        "X": 604,
+        "Y": 421,
+        "Width": 712,
+        "Height": 149
+      },
+      "Visible": true,
+      "RoleNote": ""
+    },
+    {
+      "Name": "@Button@1176",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@1160/CenterModal/@VBoxContainer@1170/@Button@1176",
       "ControlType": "Button",
       "Rect": {
-        "X": 634,
-        "Y": 479,
-        "Width": 652,
+        "X": 604,
+        "Y": 584,
+        "Width": 712,
         "Height": 56
       },
       "Visible": true,

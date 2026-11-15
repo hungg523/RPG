@@ -169,10 +169,10 @@ public partial class PlayableWorldArena : Control
                 else if ((u + v) % 2 == 0) tileCol = palette.Floor.Darkened(0.08f);
 
                 DrawColoredPolygon([p0, p1, p2, p3], tileCol);
-                if (tileTex != null && (u & 3) == 0 && (v & 3) == 0)
+                if (tileTex != null && (u & 1) == 0 && (v & 1) == 0)
                 {
                     var center = (p0 + p2) * 0.5f;
-                    DrawTextureRect(tileTex, new Rect2(center - new Vector2(14, 7), new Vector2(28, 14)), false, new Color(1f, 1f, 1f, 0.16f));
+                    DrawTextureRect(tileTex, new Rect2(center - new Vector2(22, 11), new Vector2(44, 22)), false, new Color(1f, 1f, 1f, 0.24f));
                 }
                 DrawPolyline([p0, p1, p2, p3, p0], palette.Wall.Darkened(0.25f) with { A = 0.25f }, 1.0f);
 

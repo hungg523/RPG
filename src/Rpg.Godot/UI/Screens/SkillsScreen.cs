@@ -201,7 +201,7 @@ public partial class SkillsScreen : UiScreenBase
         {
             var compat = SkillComposer.CheckCompatibility(activeSkill, sup);
             bool alreadyLinked = slotInfo.SupportIds.Contains(sup.Id);
-            string tag = alreadyLinked ? "[LINK]" : compat.IsCompatible ? "[+LINK]" : $"[NO:{compat.FailingTag}]";
+            string tag = alreadyLinked ? "[LINK]" : compat.IsCompatible ? "[+LINK]" : $"[!{compat.FailingTag}]";
             var btn = new Button
             {
                 Text = $"{sup.Id}: {Loc.Key(sup.Name)} {tag}",
@@ -282,7 +282,7 @@ public partial class SkillsScreen : UiScreenBase
         canvas.DrawRect(rect, UiDesignTokens.BorderSubtle, false, 1.5f);
         UiDesignTokens.DrawCornerBrackets(canvas, rect, UiDesignTokens.BorderGold, 12f, 2f);
 
-        Vector2[] centers = [new(130, 115), new(350, 115), new(550, 115), new(730, 115)];
+        Vector2[] centers = [new(130, 96), new(350, 96), new(550, 96), new(730, 96)];
         var font = ThemeDB.FallbackFont;
         Color activeColor = UiDesignTokens.GetDamageTypeColor(activeSkill.DamageType);
 
@@ -302,14 +302,14 @@ public partial class SkillsScreen : UiScreenBase
         canvas.DrawCircle(centers[0], 54f, UiDesignTokens.SurfaceHeader);
         if (AssetRegistry.TryLoadTexture2D(activeSkill.Id, out var mainTex) && mainTex != null)
         {
-            canvas.DrawTextureRect(mainTex, new Rect2(centers[0] - new Vector2(28, 34), new Vector2(56, 56)), false);
+            canvas.DrawTextureRect(mainTex, new Rect2(centers[0] - new Vector2(26, 26), new Vector2(52, 52)), false);
         }
         canvas.DrawArc(centers[0], 54f, 0f, MathF.Tau, 8, activeColor, 4.0f);
         canvas.DrawArc(centers[0], 42f, 0f, MathF.Tau, 24, UiDesignTokens.BorderGold, 1.8f);
         if (font != null)
         {
-            canvas.DrawString(font, centers[0] + new Vector2(-28, 30), activeSkill.Id, HorizontalAlignment.Center, 56, 13, activeColor);
-            canvas.DrawString(font, centers[0] + new Vector2(-46, 46), Loc.Key(activeSkill.Name), HorizontalAlignment.Center, 92, 11, UiDesignTokens.TextPrimary);
+            canvas.DrawString(font, centers[0] + new Vector2(-46, 70), activeSkill.Id, HorizontalAlignment.Center, 92, 13, activeColor);
+            canvas.DrawString(font, centers[0] + new Vector2(-70, 86), Loc.Key(activeSkill.Name), HorizontalAlignment.Center, 140, 12, UiDesignTokens.TextPrimary);
         }
 
         // Support Sockets 1..3
@@ -321,13 +321,17 @@ public partial class SkillsScreen : UiScreenBase
             canvas.DrawCircle(c, 42f, filled ? UiDesignTokens.SurfaceElevated : UiDesignTokens.SurfaceCanvas);
             if (filled && AssetRegistry.TryLoadTexture2D(activeSups[i].Id, out var supSocketTex) && supSocketTex != null)
             {
-                canvas.DrawTextureRect(supSocketTex, new Rect2(c - new Vector2(22, 26), new Vector2(44, 44)), false);
+                canvas.DrawTextureRect(supSocketTex, new Rect2(c - new Vector2(22, 22), new Vector2(44, 44)), false);
             }
             canvas.DrawArc(c, 42f, 0f, MathF.Tau, 32, rim, filled ? 3.5f : 2.0f);
             if (font != null)
             {
                 string idTxt = filled ? activeSups[i].Id : "EMPTY";
-                canvas.DrawString(font, c + new Vector2(-28, 28), idTxt, HorizontalAlignment.Center, 56, 12, filled ? UiDesignTokens.TextAccentGold : UiDesignTokens.TextMuted);
+                canvas.DrawString(font, c + new Vector2(-40, 58), idTxt, HorizontalAlignment.Center, 80, 12, filled ? UiDesignTokens.TextAccentGold : UiDesignTokens.TextMuted);
+                if (filled)
+                {
+                    canvas.DrawString(font, c + new Vector2(-60, 74), Loc.Key(activeSups[i].Name), HorizontalAlignment.Center, 120, 11, UiDesignTokens.TextPrimary);
+                }
             }
         }
     }

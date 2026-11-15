@@ -203,8 +203,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1017",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@Label@1017",
+      "Name": "@Label@1212",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@Label@1212",
       "ControlType": "Label",
       "Rect": {
         "X": 74,
@@ -216,8 +216,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@1018",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@HBoxContainer@1018",
+      "Name": "@HBoxContainer@1213",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@HBoxContainer@1213",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 74,
@@ -229,8 +229,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1022",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@Label@1022",
+      "Name": "@Label@1217",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@Label@1217",
       "ControlType": "Label",
       "Rect": {
         "X": 74,
@@ -242,8 +242,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@1023",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@Button@1023",
+      "Name": "@Button@1218",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@Button@1218",
       "ControlType": "Button",
       "Rect": {
         "X": 74,
@@ -255,8 +255,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@1024",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@Button@1024",
+      "Name": "@Button@1219",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@Button@1219",
       "ControlType": "Button",
       "Rect": {
         "X": 74,
@@ -268,8 +268,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@1025",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@HBoxContainer@1025",
+      "Name": "@HBoxContainer@1220",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@HBoxContainer@1220",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 74,
@@ -281,8 +281,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1028",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@Label@1028",
+      "Name": "@Label@1223",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/NewExpeditionPanel/@VBoxContainer@28/@Label@1223",
       "ControlType": "Label",
       "Rect": {
         "X": 74,
@@ -320,8 +320,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1029",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@29/@Label@1029",
+      "Name": "@Label@1224",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@29/@Label@1224",
       "ControlType": "Label",
       "Rect": {
         "X": 1334,
@@ -333,8 +333,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@1036",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@29/@PanelContainer@1036",
+      "Name": "@PanelContainer@1231",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@29/@PanelContainer@1231",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1334,
@@ -346,8 +346,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@1043",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@29/@PanelContainer@1043",
+      "Name": "@PanelContainer@1238",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@29/@PanelContainer@1238",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1334,
@@ -359,8 +359,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@1050",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@29/@PanelContainer@1050",
+      "Name": "@PanelContainer@1245",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@29/@PanelContainer@1245",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1334,
@@ -372,8 +372,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@1057",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@29/@PanelContainer@1057",
+      "Name": "@PanelContainer@1252",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@29/@PanelContainer@1252",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1334,
@@ -385,8 +385,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1058",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@29/@Label@1058",
+      "Name": "@Label@1253",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@10/SaveSlotsPanel/@VBoxContainer@29/@Label@1253",
       "ControlType": "Label",
       "Rect": {
         "X": 1334,

@@ -51,19 +51,29 @@ public partial class HudScreen : UiScreenBase
         {
             int slotIndex = i;
             var composed = session.GetComposedSlotSkill(slotIndex);
-            string label = composed != null
-                ? $"{slotIndex}: {Loc.Key(composed.BaseSkill.Name)}\n{composed.PreviewEstimatedDps:F0} DPS"
-                : $"[{slotIndex}]\nEmpty";
-            Color accent = composed != null
-                ? UiDesignTokens.GetDamageTypeColor(composed.BaseSkill.DamageType)
-                : UiDesignTokens.BorderSubtle;
-            var btn = new Button { Text = label, CustomMinimumSize = new Vector2(107, 56), ClipText = true, FocusMode = FocusModeEnum.None };
-            if (composed != null && AssetRegistry.TryLoadTexture2D(composed.BaseSkill.Id, out var skTex) && skTex != null)
-            {
-                btn.Icon = skTex;
-                btn.ExpandIcon = true;
-            }
+            string shortName = Loc.Key(composed?.BaseSkill.Name ?? "Empty");
+            Color accent = composed != null ? UiDesignTokens.GetDamageTypeColor(composed.BaseSkill.DamageType) : UiDesignTokens.BorderSubtle;
+            var btn = new Button { Text = composed == null ? $"[{slotIndex}]\nEmpty" : string.Empty, CustomMinimumSize = new Vector2(107, 56), ClipText = true, FocusMode = FocusModeEnum.None };
             UiDesignTokens.ApplyBeveledButtonTheme(btn, accent, UiDesignTokens.SurfacePanel, null, padX: 4, padY: 2);
+            if (composed != null)
+            {
+                var stack = new VBoxContainer { Position = new Vector2(4, 3), Size = new Vector2(99, 50), MouseFilter = MouseFilterEnum.Ignore };
+                stack.AddThemeConstantOverride("separation", 2);
+                var topRow = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+                topRow.AddThemeConstantOverride("separation", 4);
+                if (AssetRegistry.TryLoadTexture2D(composed.BaseSkill.Id, out var skTex) && skTex != null)
+                    topRow.AddChild(new TextureRect { Texture = skTex, CustomMinimumSize = new Vector2(20, 20), SizeFlagsVertical = SizeFlags.ShrinkCenter, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = MouseFilterEnum.Ignore });
+                var topLbl = new Label { Name = "TopStat", Text = $"[{slotIndex}] {composed.PreviewEstimatedDps:F0} DPS", SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true, VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
+                topLbl.AddThemeFontSizeOverride("font_size", 11);
+                topLbl.AddThemeColorOverride("font_color", UiDesignTokens.TextMuted);
+                topRow.AddChild(topLbl);
+                var nameLbl = new Label { Name = "SkillTitle", Text = shortName, CustomMinimumSize = new Vector2(99, 22), ClipText = true, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
+                nameLbl.AddThemeFontSizeOverride("font_size", 11);
+                nameLbl.AddThemeColorOverride("font_color", UiDesignTokens.TextPrimary);
+                stack.AddChild(topRow);
+                stack.AddChild(nameLbl);
+                btn.AddChild(stack);
+            }
             btn.Pressed += () =>
             {
                 if (Session == null) return;
@@ -115,11 +125,11 @@ public partial class HudScreen : UiScreenBase
         foreach (var kv in _skillButtons)
         {
             var composed = session.GetComposedSlotSkill(kv.Key);
-            if (composed == null) continue;
+            if (composed == null || kv.Value.FindChild("TopStat", true, false) is not Label topLbl) continue;
             float cd = session.SkillExecutor.GetCooldownRemaining(p.Id, composed.BaseSkill.Id, now);
-            kv.Value.Text = cd > 0.05f
-                ? $"{kv.Key}: {cd:F1}s\n{Loc.Key(composed.BaseSkill.Name)}"
-                : $"{kv.Key}: {Loc.Key(composed.BaseSkill.Name)}\n{composed.PreviewEstimatedDps:F0} DPS";
+            bool onCd = cd > 0.05f;
+            topLbl.Text = onCd ? $"[{kv.Key}] {cd:F1}s CD" : $"[{kv.Key}] {composed.PreviewEstimatedDps:F0} DPS";
+            topLbl.AddThemeColorOverride("font_color", onCd ? UiDesignTokens.TextAccentGold : UiDesignTokens.TextMuted);
         }
         foreach (var kv in _flaskButtons)
         {
@@ -264,19 +274,6 @@ public partial class HudScreen : UiScreenBase
     {
         if (fillPct <= 0.01f) return;
         float fillTopY = center.Y + radius - (2f * radius * fillPct);
-        var pts = new List<Vector2>();
-        const int steps = 28;
-        for (int i = 0; i <= steps; i++)
-        {
-            float a = MathF.PI * (float)i / steps; // bottom semicircle 0..PI, mirrored cleanly
-            float x = center.X + MathF.Cos(a) * radius;
-            float yBottom = center.Y + MathF.Sin(a) * radius;
-            if (yBottom >= fillTopY)
-            {
-                pts.Add(new Vector2(x, yBottom));
-            }
-        }
-        // Scanline horizontal bands give rock-solid convex circle-chord fill in Godot `_Draw`
         int bandCount = 24;
         for (int b = 0; b < bandCount; b++)
         {

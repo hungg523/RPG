@@ -163,19 +163,16 @@ public partial class InventoryScreen : UiScreenBase
             Color rCol = UiDesignTokens.GetRarityColor(capturedPlaced.Item.Rarity);
             var btn = new Button
             {
-                Text = $"{capturedPlaced.Item.DisplayName} [{capturedPlaced.Item.BaseItem.Width}x{capturedPlaced.Item.BaseItem.Height}]",
+                Text = string.Empty,
                 CustomMinimumSize = new Vector2(296, 46),
                 ClipText = true,
                 Alignment = HorizontalAlignment.Left,
                 FocusMode = FocusModeEnum.None
             };
-            string itemAssetId = capturedPlaced.Item.UniqueId ?? capturedPlaced.Item.BaseItem.Id;
-            if (AssetRegistry.TryLoadTexture2D(itemAssetId, out var tex) && tex != null)
-            {
-                btn.Icon = tex;
-                btn.ExpandIcon = true;
-            }
             UiDesignTokens.ApplyBeveledButtonTheme(btn, rCol, UiDesignTokens.SurfaceElevated, rCol, padX: 5, padY: 2);
+            string itemAssetId = capturedPlaced.Item.UniqueId ?? capturedPlaced.Item.BaseItem.Id;
+            Texture2D? itemTex = AssetRegistry.TryLoadTexture2D(itemAssetId, out var tex) ? tex : null;
+            AddButtonIconAndText(btn, itemTex, $"{capturedPlaced.Item.DisplayName} [{capturedPlaced.Item.BaseItem.Width}x{capturedPlaced.Item.BaseItem.Height}]", rCol, 28, 12, wrap: true);
             btn.Pressed += () => RenderTooltip(session, capturedPlaced.Item);
             btn.GuiInput += ev =>
             {
@@ -223,23 +220,20 @@ public partial class InventoryScreen : UiScreenBase
             var equipped = session.Equipment.GetEquipped(slot);
             Color border = equipped != null ? UiDesignTokens.GetRarityColor(equipped.Rarity) : UiDesignTokens.BorderSubtle;
             Color textCol = equipped != null ? border : UiDesignTokens.TextMuted;
-            string desc = equipped != null
-                ? $"[{slot}] {equipped.Rarity} · ilvl {equipped.ItemLevel}\n{equipped.DisplayName}"
-                : $"[{slot}]\n(Empty Slot)";
             var btn = new Button
             {
-                Text = desc,
+                Text = equipped == null ? $"[{slot}]\n(Empty Slot)" : string.Empty,
                 Alignment = HorizontalAlignment.Left,
                 CustomMinimumSize = new Vector2(232, 64),
                 ClipText = true,
                 FocusMode = FocusModeEnum.None
             };
-            if (equipped != null && AssetRegistry.TryLoadTexture2D(equipped.UniqueId ?? equipped.BaseItem.Id, out var eqTex) && eqTex != null)
-            {
-                btn.Icon = eqTex;
-                btn.ExpandIcon = true;
-            }
             UiDesignTokens.ApplyBeveledButtonTheme(btn, border, UiDesignTokens.SurfaceCanvas, textCol, padX: 4, padY: 2);
+            if (equipped != null)
+            {
+                Texture2D? eqTex = AssetRegistry.TryLoadTexture2D(equipped.UniqueId ?? equipped.BaseItem.Id, out var loadedTex) ? loadedTex : null;
+                AddButtonIconAndText(btn, eqTex, $"[{slot}] {equipped.Rarity} · ilvl {equipped.ItemLevel}\n{equipped.DisplayName}", textCol, 26, 11, wrap: true);
+            }
             if (equipped != null)
             {
                 ItemSlot capturedSlot = slot;
@@ -257,5 +251,27 @@ public partial class InventoryScreen : UiScreenBase
             }
             col.AddChild(btn);
         }
+    }
+
+    private static void AddButtonIconAndText(Button btn, Texture2D? tex, string text, Color color, int iconSide, int fontSize, bool wrap)
+    {
+        var row = new HBoxContainer { Position = new Vector2(6, 4), Size = btn.CustomMinimumSize - new Vector2(12, 8), MouseFilter = MouseFilterEnum.Ignore };
+        row.AddThemeConstantOverride("separation", 6);
+        if (tex != null)
+            row.AddChild(new TextureRect { Texture = tex, CustomMinimumSize = new Vector2(iconSide, iconSide), SizeFlagsVertical = SizeFlags.ShrinkCenter, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = MouseFilterEnum.Ignore });
+        var lbl = new Label
+        {
+            Text = text,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ExpandFill,
+            VerticalAlignment = VerticalAlignment.Center,
+            AutowrapMode = wrap ? TextServer.AutowrapMode.Word : TextServer.AutowrapMode.Off,
+            ClipText = true,
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        lbl.AddThemeFontSizeOverride("font_size", fontSize);
+        lbl.AddThemeColorOverride("font_color", color);
+        row.AddChild(lbl);
+        btn.AddChild(row);
     }
 }

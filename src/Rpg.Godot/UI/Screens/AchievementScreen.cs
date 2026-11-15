@@ -1,5 +1,6 @@
 using Godot;
 using Rpg.Core.Common;
+using Rpg.Core.Stats;
 using Rpg.Core.World;
 using Rpg.Godot.Adapters;
 using Rpg.Godot.UI.Common;
@@ -98,6 +99,17 @@ public partial class AchievementScreen : UiScreenBase
             descLbl.AddThemeColorOverride("font_color", unlocked ? UiDesignTokens.TextPrimary : UiDesignTokens.TextMuted);
             stack.AddChild(descLbl);
 
+            var achBar = new ProgressBar
+            {
+                MinValue = 0,
+                MaxValue = 100,
+                Value = unlocked ? 100 : 35,
+                ShowPercentage = false,
+                CustomMinimumSize = new Vector2(1180, 8)
+            };
+            UiDesignTokens.ApplyResourceBarStyle(achBar, unlocked ? UiDesignTokens.TextAccentGold : UiDesignTokens.BeneficialTeal);
+            stack.AddChild(achBar);
+
             _cardsBox.AddChild(card);
         }
 
@@ -121,6 +133,51 @@ public partial class AchievementScreen : UiScreenBase
 
         string bosses = session.WorldMap.KilledBossIds.Count > 0 ? string.Join(", ", session.WorldMap.KilledBossIds) : "None felled yet";
         _sidebarBox.AddChild(new Label { Text = $"Felled Guardians: {bosses}", AutowrapMode = TextServer.AutowrapMode.Word });
-        _sidebarBox.AddChild(new Label { Text = "Bestiary & Boss Codex Ready (AR01-AR03)." });
+
+        var codexHdr = new Label { Text = "BESTIARY & GUARDIAN CODEX" };
+        codexHdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
+        _sidebarBox.AddChild(codexHdr);
+
+        var codexScroll = new ScrollContainer { CustomMinimumSize = new Vector2(484, 620), SizeFlagsVertical = SizeFlags.ExpandFill };
+        _sidebarBox.AddChild(codexScroll);
+        var codexList = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        codexList.AddThemeConstantOverride("separation", 6);
+        codexScroll.AddChild(codexList);
+
+        foreach (var mon in session.Catalog.GetCombinedMonsters().Values.OrderByDescending(m => m.Kind).ThenBy(m => m.Id, StringComparer.Ordinal))
+        {
+            bool felled = session.WorldMap.KilledBossIds.Contains(mon.Id);
+            bool isBoss = mon.Kind == CombatantKind.Boss;
+            var entry = new PanelContainer();
+            entry.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle(
+                UiDesignTokens.SurfaceCanvas,
+                isBoss ? UiDesignTokens.BorderGold : UiDesignTokens.BorderSubtle,
+                2,
+                6));
+            var row = new HBoxContainer();
+            row.AddThemeConstantOverride("separation", 10);
+            entry.AddChild(row);
+
+            if (AssetRegistry.TryLoadTexture2D(mon.Id, out var mTex) && mTex != null)
+            {
+                row.AddChild(new TextureRect
+                {
+                    Texture = mTex,
+                    CustomMinimumSize = new Vector2(36, 36),
+                    ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                    StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
+                });
+            }
+
+            var info = new Label
+            {
+                Text = $"{mon.Id}: {Loc.Key(mon.Name)} [{mon.Kind}]\nHP {mon.MaxHealth:F0} · XP {mon.ExperienceReward} · {(felled ? "FELLED" : "ACTIVE THREAT")}",
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                AutowrapMode = TextServer.AutowrapMode.Word
+            };
+            info.AddThemeColorOverride("font_color", isBoss ? UiDesignTokens.TextAccentGold : felled ? UiDesignTokens.BeneficialTeal : UiDesignTokens.TextPrimary);
+            row.AddChild(info);
+            codexList.AddChild(entry);
+        }
     }
 }

@@ -38,9 +38,9 @@
       "Path": "/root/ScreenPreviewGallery/Stage/@Control@114/MinimapPanel",
       "ControlType": "PanelContainer",
       "Rect": {
-        "X": 1628,
+        "X": 1540,
         "Y": 72,
-        "Width": 268,
+        "Width": 356,
         "Height": 256
       },
       "Visible": true,
@@ -51,9 +51,9 @@
       "Path": "/root/ScreenPreviewGallery/Stage/@Control@114/MinimapPanel/@VBoxContainer@123",
       "ControlType": "VBoxContainer",
       "Rect": {
-        "X": 1636,
+        "X": 1548,
         "Y": 80,
-        "Width": 252,
+        "Width": 340,
         "Height": 240
       },
       "Visible": true,
@@ -64,9 +64,9 @@
       "Path": "/root/ScreenPreviewGallery/Stage/@Control@114/MinimapPanel/@VBoxContainer@123/@Label@124",
       "ControlType": "Label",
       "Rect": {
-        "X": 1636,
+        "X": 1548,
         "Y": 80,
-        "Width": 252,
+        "Width": 340,
         "Height": 47
       },
       "Visible": true,
@@ -77,9 +77,9 @@
       "Path": "/root/ScreenPreviewGallery/Stage/@Control@114/MinimapPanel/@VBoxContainer@123/MinimapRadar",
       "ControlType": "Control",
       "Rect": {
-        "X": 1636,
+        "X": 1548,
         "Y": 132,
-        "Width": 252,
+        "Width": 340,
         "Height": 128
       },
       "Visible": true,
@@ -90,9 +90,9 @@
       "Path": "/root/ScreenPreviewGallery/Stage/@Control@114/MinimapPanel/@VBoxContainer@123/@HBoxContainer@125",
       "ControlType": "HBoxContainer",
       "Rect": {
-        "X": 1636,
+        "X": 1548,
         "Y": 265,
-        "Width": 252,
+        "Width": 340,
         "Height": 32
       },
       "Visible": true,
@@ -268,8 +268,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@1068",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@114/StatusTrack/@PanelContainer@1068",
+      "Name": "@PanelContainer@1275",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@114/StatusTrack/@PanelContainer@1275",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 508,
@@ -281,8 +281,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1067",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@114/StatusTrack/@PanelContainer@1068/@Label@1067",
+      "Name": "@Label@1274",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@114/StatusTrack/@PanelContainer@1275/@Label@1274",
       "ControlType": "Label",
       "Rect": {
         "X": 513,

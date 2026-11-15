@@ -1,6 +1,6 @@
 {
   "ScreenId": "Skills",
-  "ScreenTitle": "@Control@383",
+  "ScreenTitle": "@Control@431",
   "ScenePath": "",
   "ReferenceWidth": 1920,
   "ReferenceHeight": 1080,
@@ -8,8 +8,8 @@
   "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
   "Panels": [
     {
-      "Name": "@Control@383",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383",
+      "Name": "@Control@431",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431",
       "ControlType": "SkillsScreen",
       "Rect": {
         "X": 0,
@@ -21,8 +21,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@ColorRect@392",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/@ColorRect@392",
+      "Name": "@ColorRect@440",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/@ColorRect@440",
       "ControlType": "ColorRect",
       "Rect": {
         "X": 0,
@@ -35,7 +35,7 @@
     },
     {
       "Name": "ActiveSkillsList",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/ActiveSkillsList",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/ActiveSkillsList",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 48,
@@ -47,8 +47,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@393",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/ActiveSkillsList/@VBoxContainer@393",
+      "Name": "@VBoxContainer@441",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/ActiveSkillsList/@VBoxContainer@441",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 58,
@@ -60,8 +60,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1143",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/ActiveSkillsList/@VBoxContainer@393/@Label@1143",
+      "Name": "@Label@1365",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/ActiveSkillsList/@VBoxContainer@441/@Label@1365",
       "ControlType": "Label",
       "Rect": {
         "X": 58,
@@ -73,8 +73,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@ProgressBar@1144",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/ActiveSkillsList/@VBoxContainer@393/@ProgressBar@1144",
+      "Name": "@ProgressBar@1366",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/ActiveSkillsList/@VBoxContainer@441/@ProgressBar@1366",
       "ControlType": "ProgressBar",
       "Rect": {
         "X": 58,
@@ -86,8 +86,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1145",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/ActiveSkillsList/@VBoxContainer@393/@Label@1145",
+      "Name": "@Label@1367",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/ActiveSkillsList/@VBoxContainer@441/@Label@1367",
       "ControlType": "Label",
       "Rect": {
         "X": 58,
@@ -99,8 +99,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@GridContainer@1146",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/ActiveSkillsList/@VBoxContainer@393/@GridContainer@1146",
+      "Name": "@GridContainer@1368",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/ActiveSkillsList/@VBoxContainer@441/@GridContainer@1368",
       "ControlType": "GridContainer",
       "Rect": {
         "X": 58,
@@ -112,8 +112,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1155",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/ActiveSkillsList/@VBoxContainer@393/@Label@1155",
+      "Name": "@Label@1377",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/ActiveSkillsList/@VBoxContainer@441/@Label@1377",
       "ControlType": "Label",
       "Rect": {
         "X": 58,
@@ -125,8 +125,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@1156",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/ActiveSkillsList/@VBoxContainer@393/@Button@1156",
+      "Name": "@Button@1378",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/ActiveSkillsList/@VBoxContainer@441/@Button@1378",
       "ControlType": "Button",
       "Rect": {
         "X": 58,
@@ -138,8 +138,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@1157",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/ActiveSkillsList/@VBoxContainer@393/@Button@1157",
+      "Name": "@Button@1379",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/ActiveSkillsList/@VBoxContainer@441/@Button@1379",
       "ControlType": "Button",
       "Rect": {
         "X": 58,
@@ -151,8 +151,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@1158",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/ActiveSkillsList/@VBoxContainer@393/@Button@1158",
+      "Name": "@Button@1380",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/ActiveSkillsList/@VBoxContainer@441/@Button@1380",
       "ControlType": "Button",
       "Rect": {
         "X": 58,
@@ -164,8 +164,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@1159",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/ActiveSkillsList/@VBoxContainer@393/@Button@1159",
+      "Name": "@Button@1381",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/ActiveSkillsList/@VBoxContainer@441/@Button@1381",
       "ControlType": "Button",
       "Rect": {
         "X": 58,
@@ -177,8 +177,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@1160",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/ActiveSkillsList/@VBoxContainer@393/@Button@1160",
+      "Name": "@Button@1382",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/ActiveSkillsList/@VBoxContainer@441/@Button@1382",
       "ControlType": "Button",
       "Rect": {
         "X": 58,
@@ -190,8 +190,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@1161",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/ActiveSkillsList/@VBoxContainer@393/@Button@1161",
+      "Name": "@Button@1383",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/ActiveSkillsList/@VBoxContainer@441/@Button@1383",
       "ControlType": "Button",
       "Rect": {
         "X": 58,
@@ -203,8 +203,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@1162",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/ActiveSkillsList/@VBoxContainer@393/@Button@1162",
+      "Name": "@Button@1384",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/ActiveSkillsList/@VBoxContainer@441/@Button@1384",
       "ControlType": "Button",
       "Rect": {
         "X": 58,
@@ -216,8 +216,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@1163",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/ActiveSkillsList/@VBoxContainer@393/@Button@1163",
+      "Name": "@Button@1385",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/ActiveSkillsList/@VBoxContainer@441/@Button@1385",
       "ControlType": "Button",
       "Rect": {
         "X": 58,
@@ -229,8 +229,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@1164",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/ActiveSkillsList/@VBoxContainer@393/@Button@1164",
+      "Name": "@Button@1386",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/ActiveSkillsList/@VBoxContainer@441/@Button@1386",
       "ControlType": "Button",
       "Rect": {
         "X": 58,
@@ -242,8 +242,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@1165",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/ActiveSkillsList/@VBoxContainer@393/@Button@1165",
+      "Name": "@Button@1387",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/ActiveSkillsList/@VBoxContainer@441/@Button@1387",
       "ControlType": "Button",
       "Rect": {
         "X": 58,
@@ -256,7 +256,7 @@
     },
     {
       "Name": "SocketComposerPanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SocketComposerPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SocketComposerPanel",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 516,
@@ -268,8 +268,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@394",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SocketComposerPanel/@VBoxContainer@394",
+      "Name": "@VBoxContainer@442",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SocketComposerPanel/@VBoxContainer@442",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 526,
@@ -281,8 +281,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1166",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SocketComposerPanel/@VBoxContainer@394/@Label@1166",
+      "Name": "@Label@1388",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SocketComposerPanel/@VBoxContainer@442/@Label@1388",
       "ControlType": "Label",
       "Rect": {
         "X": 526,
@@ -294,8 +294,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Control@1167",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SocketComposerPanel/@VBoxContainer@394/@Control@1167",
+      "Name": "@Control@1389",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SocketComposerPanel/@VBoxContainer@442/@Control@1389",
       "ControlType": "Control",
       "Rect": {
         "X": 526,
@@ -307,8 +307,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@1168",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SocketComposerPanel/@VBoxContainer@394/@HBoxContainer@1168",
+      "Name": "@HBoxContainer@1390",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SocketComposerPanel/@VBoxContainer@442/@HBoxContainer@1390",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 526,
@@ -320,8 +320,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1172",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SocketComposerPanel/@VBoxContainer@394/@Label@1172",
+      "Name": "@Label@1394",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SocketComposerPanel/@VBoxContainer@442/@Label@1394",
       "ControlType": "Label",
       "Rect": {
         "X": 526,
@@ -334,7 +334,7 @@
     },
     {
       "Name": "SupportStashPanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SupportStashPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SupportStashPanel",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 516,
@@ -346,8 +346,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@395",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SupportStashPanel/@VBoxContainer@395",
+      "Name": "@VBoxContainer@443",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SupportStashPanel/@VBoxContainer@443",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 526,
@@ -359,8 +359,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1173",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SupportStashPanel/@VBoxContainer@395/@Label@1173",
+      "Name": "@Label@1395",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SupportStashPanel/@VBoxContainer@443/@Label@1395",
       "ControlType": "Label",
       "Rect": {
         "X": 526,
@@ -372,8 +372,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@GridContainer@1174",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SupportStashPanel/@VBoxContainer@395/@GridContainer@1174",
+      "Name": "@GridContainer@1396",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SupportStashPanel/@VBoxContainer@443/@GridContainer@1396",
       "ControlType": "GridContainer",
       "Rect": {
         "X": 526,
@@ -386,7 +386,7 @@
     },
     {
       "Name": "SkillPreviewInspector",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SkillPreviewInspector",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SkillPreviewInspector",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1392,
@@ -398,8 +398,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@396",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SkillPreviewInspector/@VBoxContainer@396",
+      "Name": "@VBoxContainer@444",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SkillPreviewInspector/@VBoxContainer@444",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 1402,
@@ -411,8 +411,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@PanelContainer@1188",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SkillPreviewInspector/@VBoxContainer@396/@PanelContainer@1188",
+      "Name": "@PanelContainer@1410",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SkillPreviewInspector/@VBoxContainer@444/@PanelContainer@1410",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1402,
@@ -424,8 +424,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1189",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SkillPreviewInspector/@VBoxContainer@396/@Label@1189",
+      "Name": "@Label@1411",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SkillPreviewInspector/@VBoxContainer@444/@Label@1411",
       "ControlType": "Label",
       "Rect": {
         "X": 1402,
@@ -437,8 +437,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@ProgressBar@1190",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SkillPreviewInspector/@VBoxContainer@396/@ProgressBar@1190",
+      "Name": "@ProgressBar@1412",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SkillPreviewInspector/@VBoxContainer@444/@ProgressBar@1412",
       "ControlType": "ProgressBar",
       "Rect": {
         "X": 1402,
@@ -450,8 +450,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1191",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SkillPreviewInspector/@VBoxContainer@396/@Label@1191",
+      "Name": "@Label@1413",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SkillPreviewInspector/@VBoxContainer@444/@Label@1413",
       "ControlType": "Label",
       "Rect": {
         "X": 1402,
@@ -463,8 +463,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1192",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SkillPreviewInspector/@VBoxContainer@396/@Label@1192",
+      "Name": "@Label@1414",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SkillPreviewInspector/@VBoxContainer@444/@Label@1414",
       "ControlType": "Label",
       "Rect": {
         "X": 1402,
@@ -476,8 +476,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1193",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SkillPreviewInspector/@VBoxContainer@396/@Label@1193",
+      "Name": "@Label@1415",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SkillPreviewInspector/@VBoxContainer@444/@Label@1415",
       "ControlType": "Label",
       "Rect": {
         "X": 1402,
@@ -489,8 +489,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1194",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SkillPreviewInspector/@VBoxContainer@396/@Label@1194",
+      "Name": "@Label@1416",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SkillPreviewInspector/@VBoxContainer@444/@Label@1416",
       "ControlType": "Label",
       "Rect": {
         "X": 1402,
@@ -502,8 +502,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1195",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SkillPreviewInspector/@VBoxContainer@396/@Label@1195",
+      "Name": "@Label@1417",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SkillPreviewInspector/@VBoxContainer@444/@Label@1417",
       "ControlType": "Label",
       "Rect": {
         "X": 1402,
@@ -515,8 +515,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1196",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SkillPreviewInspector/@VBoxContainer@396/@Label@1196",
+      "Name": "@Label@1418",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SkillPreviewInspector/@VBoxContainer@444/@Label@1418",
       "ControlType": "Label",
       "Rect": {
         "X": 1402,
@@ -528,8 +528,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1197",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/SkillPreviewInspector/@VBoxContainer@396/@Label@1197",
+      "Name": "@Label@1419",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/SkillPreviewInspector/@VBoxContainer@444/@Label@1419",
       "ControlType": "Label",
       "Rect": {
         "X": 1402,
@@ -541,8 +541,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@397",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@383/@Button@397",
+      "Name": "@Button@445",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@431/@Button@445",
       "ControlType": "Button",
       "Rect": {
         "X": 48,

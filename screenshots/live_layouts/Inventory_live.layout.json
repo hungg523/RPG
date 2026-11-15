@@ -1,6 +1,6 @@
 {
   "ScreenId": "Inventory",
-  "ScreenTitle": "@Control@193",
+  "ScreenTitle": "@Control@217",
   "ScenePath": "",
   "ReferenceWidth": 1920,
   "ReferenceHeight": 1080,
@@ -8,8 +8,8 @@
   "ScreenshotScriptPath": "res://src/Rpg.Godot/UI/Common/ui_screenshot_helper.gd",
   "Panels": [
     {
-      "Name": "@Control@193",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193",
+      "Name": "@Control@217",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217",
       "ControlType": "InventoryScreen",
       "Rect": {
         "X": 0,
@@ -22,7 +22,7 @@
     },
     {
       "Name": "WorldBackdrop",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193/WorldBackdrop",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217/WorldBackdrop",
       "ControlType": "PlayableWorldArena",
       "Rect": {
         "X": 0,
@@ -35,7 +35,7 @@
     },
     {
       "Name": "DockBackdropScrim",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193/DockBackdropScrim",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217/DockBackdropScrim",
       "ControlType": "ColorRect",
       "Rect": {
         "X": 656,
@@ -47,8 +47,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Button@202",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193/@Button@202",
+      "Name": "@Button@226",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217/@Button@226",
       "ControlType": "Button",
       "Rect": {
         "X": 36,
@@ -61,7 +61,7 @@
     },
     {
       "Name": "TooltipPreviewPanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193/TooltipPreviewPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217/TooltipPreviewPanel",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 680,
@@ -73,8 +73,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@203",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193/TooltipPreviewPanel/@VBoxContainer@203",
+      "Name": "@VBoxContainer@227",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217/TooltipPreviewPanel/@VBoxContainer@227",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 690,
@@ -86,8 +86,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@CheckBox@204",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193/TooltipPreviewPanel/@VBoxContainer@203/@CheckBox@204",
+      "Name": "@CheckBox@228",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217/TooltipPreviewPanel/@VBoxContainer@227/@CheckBox@228",
       "ControlType": "CheckBox",
       "Rect": {
         "X": 690,
@@ -99,8 +99,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@205",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193/TooltipPreviewPanel/@VBoxContainer@203/@VBoxContainer@205",
+      "Name": "@VBoxContainer@229",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217/TooltipPreviewPanel/@VBoxContainer@227/@VBoxContainer@229",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 690,
@@ -113,7 +113,7 @@
     },
     {
       "Name": "EquipmentSlotsPanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193/EquipmentSlotsPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217/EquipmentSlotsPanel",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1120,
@@ -125,8 +125,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@206",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193/EquipmentSlotsPanel/@VBoxContainer@206",
+      "Name": "@VBoxContainer@230",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217/EquipmentSlotsPanel/@VBoxContainer@230",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 1130,
@@ -138,8 +138,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@207",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193/EquipmentSlotsPanel/@VBoxContainer@206/@Label@207",
+      "Name": "@Label@231",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217/EquipmentSlotsPanel/@VBoxContainer@230/@Label@231",
       "ControlType": "Label",
       "Rect": {
         "X": 1130,
@@ -151,8 +151,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@208",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193/EquipmentSlotsPanel/@VBoxContainer@206/@HBoxContainer@208",
+      "Name": "@HBoxContainer@232",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217/EquipmentSlotsPanel/@VBoxContainer@230/@HBoxContainer@232",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 1130,
@@ -165,7 +165,7 @@
     },
     {
       "Name": "InventoryGridPanel",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193/InventoryGridPanel",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217/InventoryGridPanel",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1120,
@@ -177,8 +177,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@213",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193/InventoryGridPanel/@VBoxContainer@213",
+      "Name": "@VBoxContainer@237",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217/InventoryGridPanel/@VBoxContainer@237",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 1130,
@@ -190,8 +190,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@214",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193/InventoryGridPanel/@VBoxContainer@213/@HBoxContainer@214",
+      "Name": "@HBoxContainer@238",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217/InventoryGridPanel/@VBoxContainer@237/@HBoxContainer@238",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 1130,
@@ -203,8 +203,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@HBoxContainer@216",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193/InventoryGridPanel/@VBoxContainer@213/@HBoxContainer@216",
+      "Name": "@HBoxContainer@240",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217/InventoryGridPanel/@VBoxContainer@237/@HBoxContainer@240",
       "ControlType": "HBoxContainer",
       "Rect": {
         "X": 1130,
@@ -217,7 +217,7 @@
     },
     {
       "Name": "OverflowTray",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193/OverflowTray",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217/OverflowTray",
       "ControlType": "PanelContainer",
       "Rect": {
         "X": 1120,
@@ -229,8 +229,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@VBoxContainer@218",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193/OverflowTray/@VBoxContainer@218",
+      "Name": "@VBoxContainer@242",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217/OverflowTray/@VBoxContainer@242",
       "ControlType": "VBoxContainer",
       "Rect": {
         "X": 1130,
@@ -242,8 +242,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1083",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193/OverflowTray/@VBoxContainer@218/@Label@1083",
+      "Name": "@Label@1305",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217/OverflowTray/@VBoxContainer@242/@Label@1305",
       "ControlType": "Label",
       "Rect": {
         "X": 1130,
@@ -255,8 +255,8 @@
       "RoleNote": ""
     },
     {
-      "Name": "@Label@1084",
-      "Path": "/root/ScreenPreviewGallery/Stage/@Control@193/OverflowTray/@VBoxContainer@218/@Label@1084",
+      "Name": "@Label@1306",
+      "Path": "/root/ScreenPreviewGallery/Stage/@Control@217/OverflowTray/@VBoxContainer@242/@Label@1306",
       "ControlType": "Label",
       "Rect": {
         "X": 1130,
