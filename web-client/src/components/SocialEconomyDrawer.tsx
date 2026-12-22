@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { X, Trophy, Archive, Store, RefreshCw, Coins, ArrowDownToLine, ArrowUpFromLine, ShoppingBag, Ban } from "lucide-react";
+import { Archive, ArrowDownToLine, ArrowUpFromLine, Ban, Coins, RefreshCw, ShoppingBag, Store, Trophy, X } from "lucide-react";
 import { api, ApiError } from "../api/client";
 import type {
+  CatalogResponse,
   InventoryAndBuildSnapshot,
   ItemSummaryDto,
   LeaderboardEntryDto,
@@ -11,7 +12,7 @@ import type {
 } from "../api/types";
 import { getImageUrlForAsset } from "../game/assetLoader";
 import {
-  CANONICAL_CRAFTING_CURRENCIES,
+  CANONICAL_TRADE_CURRENCIES,
   MARKET_BURN_FEE_PERCENT,
   computeMarketBurnFee,
   formatCurrencyAsFc,
@@ -19,7 +20,11 @@ import {
   getCurrencyDisplayName,
   getCurrencyIconId,
 } from "../game/currencyDisplay";
+import { getArchetypeLabel, getAreaDisplayName, getRarityLabel, getSlotLabel } from "../game/displayNames";
+import { useDialogA11y } from "../hooks/useDialogA11y";
 import { t, type UiLang } from "../i18n/uiText";
+import { ConfirmModal } from "./hud/ConfirmModal";
+import { ItemTooltipCard, type ItemTooltipData } from "./hud/ItemTooltipCard";
 
 type TabKey = "leaderboard" | "stash" | "market";
 
@@ -27,11 +32,17 @@ interface Props {
   instanceId: string;
   myUserId: string;
   build: InventoryAndBuildSnapshot;
+  catalog?: CatalogResponse | null;
   initialTab?: TabKey;
   lang?: UiLang;
   onBuildUpdated: (build: InventoryAndBuildSnapshot, toast: string) => void;
   onClose: () => void;
 }
+
+type PendingConfirm =
+  | { kind: "buy"; listing: MarketListingDto }
+  | { kind: "cancel"; listing: MarketListingDto }
+  | { kind: "withdraw"; item: StashItemDto };
 
 const RARITIES = ["All", "Common", "Magic", "Rare", "Unique"] as const;
 const SLOTS = ["All", "MainHand", "OffHand", "Helm", "Chest", "Gloves", "Boots", "Amulet", "RingLeft", "RingRight", "Quiver"] as const;
@@ -40,6 +51,7 @@ export function SocialEconomyDrawer({
   instanceId,
   myUserId,
   build,
+  catalog,
   initialTab = "leaderboard",
   lang = "en",
   onBuildUpdated,
@@ -49,6 +61,8 @@ export function SocialEconomyDrawer({
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<PendingConfirm | null>(null);
+  const [inspectedPreview, setInspectedPreview] = useState<ItemTooltipData | null>(null);
 
   const [sort, setSort] = useState<"level" | "bosses" | "tier" | "playtime">("level");
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntryDto[]>([]);
@@ -61,6 +75,13 @@ export function SocialEconomyDrawer({
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [debouncedSearch, setDebouncedSearch] = useState<string>("");
   const marketAbortRef = useRef<AbortController | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
+
+  useDialogA11y(panelRef, onClose, !confirmAction);
 
   useEffect(() => {
     const id = window.setTimeout(() => setDebouncedSearch(searchTerm.trim()), 250);
@@ -68,7 +89,7 @@ export function SocialEconomyDrawer({
   }, [searchTerm]);
 
   const [listingItem, setListingItem] = useState<ItemSummaryDto | null>(null);
-  const [listingOrb, setListingOrb] = useState<string>("CUR_SUNDERING_EMBER");
+  const [listingOrb, setListingOrb] = useState<string>("CUR_FLAME_CRYSTAL");
   const [listingPrice, setListingPrice] = useState<number>(1);
 
   const loadLeaderboard = useCallback(async () => {
@@ -162,12 +183,35 @@ export function SocialEconomyDrawer({
     }
   }
 
+  function toTooltipData(item: StashItemDto | MarketListingDto): ItemTooltipData {
+    return {
+      displayName: item.displayName,
+      baseItemId: item.baseItemId,
+      uniqueId: item.uniqueId,
+      rarity: item.rarity,
+      slot: item.slot,
+      itemClass: item.itemClass,
+      itemLevel: item.itemLevel,
+      requiredLevel: item.requiredLevel,
+      attachedComponentId: item.attachedComponentId,
+      monsterInfrequentId: item.monsterInfrequentId,
+      affixLines: item.affixLines,
+    };
+  }
+
   return (
     <div className="drawer-backdrop" onClick={onClose}>
-      <div className="drawer-panel" style={{ width: "min(680px, 95vw)" }} onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={panelRef}
+        className="drawer-panel economy-drawer-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t(lang, "playerMarket")}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="drawer-header">
-          <h2>{t(lang, "leaderboard")} · {t(lang, "sharedStash")} · {t(lang, "playerMarket")}</h2>
-          <button type="button" className="btn btn-icon" onClick={onClose} aria-label="Close social economy drawer">
+          <h2>{t(lang, "leaderboard")} / {t(lang, "sharedStash")} / {t(lang, "playerMarket")}</h2>
+          <button type="button" className="btn btn-icon" onClick={onClose} aria-label={t(lang, "close")}>
             <X size={16} />
           </button>
         </div>
@@ -175,44 +219,50 @@ export function SocialEconomyDrawer({
         <div className="drawer-body">
           <div className="drawer-tabs" role="tablist">
             <button type="button" role="tab" aria-selected={tab === "leaderboard"} className={`drawer-tab ${tab === "leaderboard" ? "active" : ""}`} onClick={() => setTab("leaderboard")}>
-              <Trophy size={14} />
-              {t(lang, "leaderboard")}
+              <Trophy size={14} /> {t(lang, "leaderboard")}
             </button>
             <button type="button" role="tab" aria-selected={tab === "stash"} className={`drawer-tab ${tab === "stash" ? "active" : ""}`} onClick={() => setTab("stash")}>
-              <Archive size={14} />
-              {t(lang, "sharedStash")}
+              <Archive size={14} /> {t(lang, "sharedStash")}
             </button>
             <button type="button" role="tab" aria-selected={tab === "market"} className={`drawer-tab ${tab === "market" ? "active" : ""}`} onClick={() => setTab("market")}>
-              <Store size={14} />
-              {t(lang, "playerMarket")}
+              <Store size={14} /> {t(lang, "playerMarket")}
               {payouts.length > 0 && <span className="badge tabular">{payouts.length}</span>}
             </button>
           </div>
 
           {error && (
-            <div className="error-banner" role="alert" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <div className="error-banner drawer-section-head" role="alert">
               <span>{error}</span>
               <button
                 type="button"
-                className="btn"
+                className="btn btn-sm"
                 onClick={() => void (tab === "leaderboard" ? loadLeaderboard() : tab === "stash" ? loadStash() : loadMarket())}
               >
-                Retry
+                {t(lang, "retry")}
+              </button>
+            </div>
+          )}
+
+          {inspectedPreview && (tab === "stash" || tab === "market") && (
+            <div className="economy-preview-wrap">
+              <ItemTooltipCard item={inspectedPreview} lang={lang} playerLevel={build.level} catalog={catalog} compact />
+              <button type="button" className="btn btn-icon btn-sm" onClick={() => setInspectedPreview(null)} aria-label={t(lang, "close")}>
+                <X size={13} />
               </button>
             </div>
           )}
 
           {tab === "leaderboard" && (
-            <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <section className="satchel-section">
+              <div className="drawer-section-head">
+                <div className="filter-pills">
                   {(["level", "bosses", "tier", "playtime"] as const).map((s) => (
-                    <button key={s} type="button" className={`btn ${sort === s ? "btn-primary" : ""}`} onClick={() => setSort(s)}>
-                      {s === "level" ? "Level" : s === "bosses" ? "Boss Kills" : s === "tier" ? "Endgame Tier" : "Playtime"}
+                    <button key={s} type="button" className={`filter-pill ${sort === s ? "active" : ""}`} onClick={() => setSort(s)}>
+                      {s === "level" ? t(lang, "levelLabel") : s === "bosses" ? t(lang, "bossKills") : s === "tier" ? t(lang, "endgameTier") : t(lang, "playtime")}
                     </button>
                   ))}
                 </div>
-                <button type="button" className="btn btn-icon" onClick={() => void loadLeaderboard()} aria-label="Refresh leaderboard">
+                <button type="button" className="btn btn-icon" onClick={() => void loadLeaderboard()} aria-label={t(lang, "refresh")}>
                   <RefreshCw size={14} />
                 </button>
               </div>
@@ -220,7 +270,7 @@ export function SocialEconomyDrawer({
               {loading ? (
                 <div className="char-list"><div className="skeleton-row" /><div className="skeleton-row" /></div>
               ) : leaderboard.length === 0 ? (
-                <div className="muted" style={{ padding: 20, textAlign: "center" }}>No ranked characters yet.</div>
+                <div className="muted empty-copy">{t(lang, "noRankedYet")}</div>
               ) : (
                 <div className="node-list tabular">
                   {leaderboard.map((row) => {
@@ -228,20 +278,20 @@ export function SocialEconomyDrawer({
                     const isMe = row.characterId === build.characterId;
                     return (
                       <div key={row.characterId} className={`leaderboard-row ${isMe ? "is-me" : ""}`}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <div className="inline-icon-row">
                           <span className={`rank-pill ${rankClass}`}>#{row.rank}</span>
                           <div>
-                            <div style={{ fontWeight: 600, fontSize: 13 }}>
+                            <div className="slot-item-name">
                               {row.characterName} {isMe && <span className="badge">{t(lang, "myListing")}</span>}
                             </div>
-                            <div className="muted" style={{ fontSize: 11 }}>
-                              {row.archetype} · {row.currentAreaId} · {row.lastChannelId.toUpperCase()}
+                            <div className="muted tiny-label">
+                              {getArchetypeLabel(row.archetype, lang)} - {getAreaDisplayName(row.currentAreaId, catalog)} - {row.lastChannelId.toUpperCase()}
                             </div>
                           </div>
                         </div>
-                        <div style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12 }}>
+                        <div className="inline-icon-row small-label">
                           <span className="badge">Lv.{row.level}</span>
-                          <span className="muted">{row.bossKillsCount} bosses</span>
+                          <span className="muted">{row.bossKillsCount}</span>
                           <span className="muted">T{row.highestEndgameTier}</span>
                           <span className="muted">{formatPlaytime(row.playtimeSeconds)}</span>
                         </div>
@@ -254,68 +304,73 @@ export function SocialEconomyDrawer({
           )}
 
           {tab === "stash" && (
-            <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <section className="satchel-section">
               <div className="drawer-section-head">
-                <span className="field-label" style={{ margin: 0 }}>{t(lang, "sharedStash")}</span>
+                <span className="field-label no-margin">{t(lang, "sharedStash")} ({stash.length})</span>
                 <button type="button" className="btn btn-icon" onClick={() => void loadStash()} aria-label={t(lang, "refresh")}>
                   <RefreshCw size={14} />
                 </button>
-              </div>
-              <div className="stash-cap-bar tabular">
-                <span className="muted tabular" style={{ fontSize: 11 }}>{stash.length} item(s)</span>
               </div>
 
               {loading ? (
                 <div className="char-list"><div className="skeleton-row" /><div className="skeleton-row" /></div>
               ) : stash.length === 0 ? (
-                <div className="muted" style={{ padding: 14, textAlign: "center" }}>Shared stash is empty. Deposit items from your satchel below to share across characters.</div>
+                <div className="muted empty-copy">{t(lang, "stashEmpty")}</div>
               ) : (
                 <div className="node-list">
                   {stash.map((item) => (
-                    <div key={item.id} className="node-card">
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <div
+                      key={item.id}
+                      className="node-card clickable-card"
+                      onClick={() => setInspectedPreview(toTooltipData(item))}
+                    >
+                      <div className="inline-icon-row min-w-0">
                         <img className="item-icon" src={iconFor(item.baseItemId, item.uniqueId)} alt="" />
-                        <div>
-                          <div className={`rarity-${item.rarity}`} style={{ fontWeight: 600, fontSize: 12 }}>{item.displayName}</div>
-                          <div className="muted tabular" style={{ fontSize: 11 }}>{item.slot} · ilvl {item.itemLevel}</div>
+                        <div className="min-w-0">
+                          <div className={`rarity-${item.rarity} slot-item-name`}>{item.displayName}</div>
+                          <div className="muted tabular tiny-label">
+                            {getSlotLabel(item.slot, lang)} - ilvl {item.itemLevel}
+                            {item.affixLines && item.affixLines.length > 0 ? ` - ${item.affixLines.length} mod` : ""}
+                          </div>
                         </div>
                       </div>
                       <button
                         type="button"
-                        className="btn btn-primary"
+                        className="btn btn-primary btn-sm"
                         disabled={busy}
-                        onClick={() => void runEconomyAction(() => api.withdrawStash(instanceId, item.id), loadStash)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setConfirmAction({ kind: "withdraw", item });
+                        }}
                       >
-                        <ArrowDownToLine size={13} />
-                        {t(lang, "withdraw")}
+                        <ArrowDownToLine size={13} /> {t(lang, "withdraw")}
                       </button>
                     </div>
                   ))}
                 </div>
               )}
 
-              <div className="field-label">{t(lang, "deposit")} — {t(lang, "satchel")} ({build.bagItems.length})</div>
+              <div className="field-label">{t(lang, "deposit")} - {t(lang, "satchel")} ({build.bagItems.length})</div>
               {build.bagItems.length === 0 ? (
-                <div className="muted">{t(lang, "noItems")}</div>
+                <div className="muted small-label">{t(lang, "noItems")}</div>
               ) : (
                 <div className="node-list">
                   {build.bagItems.map((item) => (
                     <div key={item.instanceId} className="node-card">
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <div className="inline-icon-row min-w-0">
                         <img className="item-icon" src={iconFor(item.baseItemId, item.uniqueId)} alt="" />
-                        <div>
-                          <div className={`rarity-${item.rarity}`} style={{ fontWeight: 600, fontSize: 12 }}>{item.displayName}</div>
-                          <div className="muted tabular" style={{ fontSize: 11 }}>{item.slot} · ilvl {item.itemLevel}</div>
+                        <div className="min-w-0">
+                          <div className={`rarity-${item.rarity} slot-item-name`}>{item.displayName}</div>
+                          <div className="muted tabular tiny-label">{getSlotLabel(item.slot, lang)} - ilvl {item.itemLevel}</div>
                         </div>
                       </div>
                       <button
                         type="button"
-                        className="btn"
+                        className="btn btn-sm"
                         disabled={busy}
                         onClick={() => void runEconomyAction(() => api.depositStash(instanceId, item.instanceId), loadStash)}
                       >
-                        <ArrowUpFromLine size={13} />
-                        {t(lang, "deposit")}
+                        <ArrowUpFromLine size={13} /> {t(lang, "deposit")}
                       </button>
                     </div>
                   ))}
@@ -325,18 +380,18 @@ export function SocialEconomyDrawer({
           )}
 
           {tab === "market" && (
-            <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <section className="satchel-section">
               {payouts.length > 0 && (
-                <div className="panel-ornate" style={{ padding: 10, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <div className="panel-ornate payout-banner">
+                  <div className="inline-icon-row">
                     <Coins size={16} color="var(--text-gold)" />
-                    <span className="tabular">
-                      <strong>{payouts.length}</strong> pending sale payout(s) ready to claim!
+                    <span className="tabular small-label">
+                      <strong>{payouts.length}</strong> {t(lang, "pendingPayoutsReady")}
                     </span>
                   </div>
                   <button
                     type="button"
-                    className="btn btn-primary"
+                    className="btn btn-primary btn-sm"
                     disabled={busy}
                     onClick={() => void runEconomyAction(() => api.claimMarketPayouts(instanceId), loadMarket)}
                   >
@@ -345,21 +400,25 @@ export function SocialEconomyDrawer({
                 </div>
               )}
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 120px 120px auto", gap: 6 }}>
+              <div className="market-filter-grid">
                 <input
                   className="input"
-                  aria-label="Search market items or seller"
-                  placeholder="Search item or seller..."
+                  aria-label={t(lang, "searchMarket")}
+                  placeholder={t(lang, "searchMarket")}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
                 <select className="input" aria-label="Filter by rarity" value={rarityFilter} onChange={(e) => setRarityFilter(e.target.value)}>
-                  {RARITIES.map((r) => <option key={r} value={r}>{r}</option>)}
+                  {RARITIES.map((r) => (
+                    <option key={r} value={r}>{r === "All" ? t(lang, "filterAll") : getRarityLabel(r, lang)}</option>
+                  ))}
                 </select>
                 <select className="input" aria-label="Filter by slot" value={slotFilter} onChange={(e) => setSlotFilter(e.target.value)}>
-                  {SLOTS.map((s) => <option key={s} value={s}>{s}</option>)}
+                  {SLOTS.map((s) => (
+                    <option key={s} value={s}>{s === "All" ? t(lang, "allSlots") : getSlotLabel(s, lang)}</option>
+                  ))}
                 </select>
-                <button type="button" className="btn btn-icon" onClick={() => void loadMarket()} aria-label="Refresh market">
+                <button type="button" className="btn btn-icon" onClick={() => void loadMarket()} aria-label={t(lang, "refresh")}>
                   <RefreshCw size={14} />
                 </button>
               </div>
@@ -367,7 +426,7 @@ export function SocialEconomyDrawer({
               {loading ? (
                 <div className="char-list"><div className="skeleton-row" /><div className="skeleton-row" /></div>
               ) : listings.length === 0 ? (
-                <div className="muted" style={{ padding: 14, textAlign: "center" }}>No active listings match your filters.</div>
+                <div className="muted empty-copy">{t(lang, "noListings")}</div>
               ) : (
                 <div className="node-list">
                   {listings.map((l) => {
@@ -378,40 +437,51 @@ export function SocialEconomyDrawer({
                     const currencyIcon = getCurrencyIconId(l.priceOrbType);
                     const fcHint = formatCurrencyAsFc(l.priceOrbType, l.priceAmount);
                     return (
-                      <div key={l.id} className="node-card">
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <div
+                        key={l.id}
+                        className="node-card clickable-card"
+                        onClick={() => setInspectedPreview(toTooltipData(l))}
+                      >
+                        <div className="inline-icon-row min-w-0">
                           <img className="item-icon" src={iconFor(l.baseItemId, l.uniqueId)} alt="" />
-                          <div>
-                            <div className={`rarity-${l.rarity}`} style={{ fontWeight: 600, fontSize: 12 }}>
+                          <div className="min-w-0">
+                            <div className={`rarity-${l.rarity} slot-item-name`}>
                               {l.displayName} {isMine && <span className="badge">{t(lang, "myListing")}</span>}
                             </div>
-                            <div className="muted tabular" style={{ fontSize: 11 }}>
-                              {l.slot} · ilvl {l.itemLevel} · Seller: {l.sellerCharacterName}
+                            <div className="muted tabular tiny-label">
+                              {getSlotLabel(l.slot, lang)} - ilvl {l.itemLevel} - {t(lang, "sellerLabel")}: {l.sellerCharacterName}
                             </div>
                           </div>
                         </div>
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                          <span className="badge tabular" title={fcHint ? `≈ ${fcHint}` : undefined}><img src={getImageUrlForAsset("currency", currencyIcon)} alt="" style={{ width: 14, height: 14, objectFit: "contain", verticalAlign: "middle", marginRight: 4 }} />{l.priceAmount} {currencyLabel}{fcHint ? ` (${fcHint})` : ""}</span>
+                        <div className="inline-icon-row">
+                          <span className="badge tabular inline-icon-row" title={fcHint || undefined}>
+                            <img className="inline-currency-icon" src={getImageUrlForAsset("currency", currencyIcon)} alt="" />
+                            {l.priceAmount} {currencyLabel}
+                          </span>
                           {isMine ? (
                             <button
                               type="button"
-                              className="btn btn-danger"
+                              className="btn btn-danger btn-sm"
                               disabled={busy}
-                              onClick={() => void runEconomyAction(() => api.cancelMarketListing(instanceId, l.id), loadMarket)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setConfirmAction({ kind: "cancel", listing: l });
+                              }}
                             >
-                              <Ban size={13} />
-                              {t(lang, "cancel")}
+                              <Ban size={13} /> {t(lang, "cancel")}
                             </button>
                           ) : (
                             <button
                               type="button"
-                              className="btn btn-primary"
+                              className="btn btn-primary btn-sm"
                               disabled={busy || !canAfford}
                               title={!canAfford ? `${t(lang, "insufficientOrbs")} (${myBalance}/${l.priceAmount} ${currencyLabel})` : t(lang, "buy")}
-                              onClick={() => void runEconomyAction(() => api.buyMarketListing(instanceId, l.id), loadMarket)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setConfirmAction({ kind: "buy", listing: l });
+                              }}
                             >
-                              <ShoppingBag size={13} />
-                              {canAfford ? t(lang, "buy") : t(lang, "insufficientOrbs")}
+                              <ShoppingBag size={13} /> {canAfford ? t(lang, "buy") : t(lang, "insufficientOrbs")}
                             </button>
                           )}
                         </div>
@@ -421,35 +491,38 @@ export function SocialEconomyDrawer({
                 </div>
               )}
 
-              <div className="panel" style={{ padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
-                <div className="field-label" style={{ margin: 0 }}>{t(lang, "listForSale")}</div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <div className="panel market-list-box">
+                <div className="field-label no-margin">{t(lang, "listForSale")}</div>
+                <div className="market-list-controls">
                   <select
-                    className="input"
-                    aria-label="Select satchel item to list"
-                    style={{ flex: 1, minWidth: 160 }}
+                    className="input flex-1"
+                    aria-label={t(lang, "selectSatchelItem")}
                     value={listingItem?.instanceId ?? ""}
                     onChange={(e) => setListingItem(build.bagItems.find((i) => i.instanceId === e.target.value) ?? null)}
                   >
-                    <option value="">Select satchel item...</option>
+                    <option value="">{t(lang, "selectSatchelItem")}</option>
                     {build.bagItems.map((i) => (
                       <option key={i.instanceId} value={i.instanceId}>
                         {i.displayName} (ilvl {i.itemLevel})
                       </option>
                     ))}
                   </select>
-                  <select className="input" aria-label="Select currency" style={{ width: 156 }} value={listingOrb} onChange={(e) => setListingOrb(e.target.value)}>
-                    {CANONICAL_CRAFTING_CURRENCIES.map((c) => (
+                  <select
+                    className="input market-currency-select"
+                    aria-label="Currency"
+                    value={listingOrb}
+                    onChange={(e) => setListingOrb(e.target.value)}
+                  >
+                    {CANONICAL_TRADE_CURRENCIES.map((c) => (
                       <option key={c.canonicalId} value={c.canonicalId}>{c.displayName}</option>
                     ))}
                   </select>
                   <input
-                    className="input tabular"
+                    className="input tabular market-price-input"
                     aria-label="Listing price amount"
                     type="number"
                     min={1}
                     max={9999}
-                    style={{ width: 78 }}
                     value={listingPrice}
                     onChange={(e) => setListingPrice(Math.max(1, Number(e.target.value) || 1))}
                   />
@@ -472,14 +545,60 @@ export function SocialEconomyDrawer({
                     {t(lang, "listForSale")}
                   </button>
                 </div>
-                <div className="muted tabular" style={{ fontSize: 11 }}>
-                  Flame Crystal equiv: {formatCurrencyAsFc(listingOrb, listingPrice)} · {MARKET_BURN_FEE_PERCENT}% market burn fee (est. {computeMarketBurnFee(listingPrice)} {getCurrencyDisplayName(listingOrb)})
+                <div className="muted tabular tiny-label">
+                  {t(lang, "fcEquivLabel")}: {formatCurrencyAsFc(listingOrb, listingPrice)} - {MARKET_BURN_FEE_PERCENT}% {t(lang, "burnFeeLabel")} ({computeMarketBurnFee(listingPrice)} {getCurrencyDisplayName(listingOrb)})
                 </div>
               </div>
             </section>
           )}
         </div>
       </div>
+
+      {confirmAction?.kind === "buy" && (
+        <ConfirmModal
+          lang={lang}
+          title={t(lang, "confirmBuyTitle")}
+          message={`${confirmAction.listing.displayName} - ${confirmAction.listing.priceAmount} ${getCurrencyDisplayName(confirmAction.listing.priceOrbType)}`}
+          confirmLabel={t(lang, "buy")}
+          onCancel={() => setConfirmAction(null)}
+          onConfirm={() => {
+            const target = confirmAction.listing;
+            setConfirmAction(null);
+            void runEconomyAction(() => api.buyMarketListing(instanceId, target.id), loadMarket);
+          }}
+        />
+      )}
+
+      {confirmAction?.kind === "cancel" && (
+        <ConfirmModal
+          lang={lang}
+          danger
+          title={t(lang, "confirmCancelTitle")}
+          message={`${confirmAction.listing.displayName}: ${t(lang, "confirmCancelMsg")}`}
+          confirmLabel={t(lang, "cancel")}
+          onCancel={() => setConfirmAction(null)}
+          onConfirm={() => {
+            const target = confirmAction.listing;
+            setConfirmAction(null);
+            void runEconomyAction(() => api.cancelMarketListing(instanceId, target.id), loadMarket);
+          }}
+        />
+      )}
+
+      {confirmAction?.kind === "withdraw" && (
+        <ConfirmModal
+          lang={lang}
+          title={t(lang, "confirmWithdrawTitle")}
+          message={`${confirmAction.item.displayName}: ${t(lang, "confirmWithdrawMsg")}`}
+          confirmLabel={t(lang, "withdraw")}
+          onCancel={() => setConfirmAction(null)}
+          onConfirm={() => {
+            const target = confirmAction.item;
+            setConfirmAction(null);
+            void runEconomyAction(() => api.withdrawStash(instanceId, target.id), loadStash);
+          }}
+        />
+      )}
     </div>
   );
 }

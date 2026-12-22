@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { api, clearTokens, getAccessToken } from "./api/client";
+import { api, clearTokens, getAccessToken, setAuthExpiredHandler } from "./api/client";
 import type { CatalogResponse, EnterWorldResponse, UserProfileDto } from "./api/types";
 import { AuthScreen } from "./components/AuthScreen";
 import { CharacterSelectScreen } from "./components/CharacterSelectScreen";
 import { GameView } from "./components/GameView";
+import { getSavedLang, t, type UiLang } from "./i18n/uiText";
 
 const AdminConsoleScreen = lazy(() => import("./components/AdminConsoleScreen"));
 
@@ -13,6 +14,19 @@ export function App() {
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
   const [activeSession, setActiveSession] = useState<EnterWorldResponse | null>(null);
   const [showAdmin, setShowAdmin] = useState(() => window.location.pathname === "/admin");
+  const [lang, setLang] = useState<UiLang>(() => getSavedLang());
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAuthExpiredHandler(() => {
+      clearTokens();
+      setActiveSession(null);
+      setShowAdmin(false);
+      setUser(null);
+      setAuthNotice(t(lang, "sessionExpired"));
+    });
+    return () => setAuthExpiredHandler(null);
+  }, [lang]);
 
   useEffect(() => {
     let cancelled = false;
@@ -43,7 +57,7 @@ export function App() {
   if (booting) {
     return (
       <div className="screen-center">
-        <div className="muted">Loading Ashwalker Online...</div>
+        <div className="muted">Loading {t(lang, "appTitle")}...</div>
       </div>
     );
   }
@@ -51,7 +65,11 @@ export function App() {
   if (!user) {
     return (
       <AuthScreen
+        lang={lang}
+        onLangChange={setLang}
+        notice={authNotice}
         onAuthenticated={async (profile) => {
+          setAuthNotice(null);
           setUser(profile);
           if (!catalog) {
             try {
@@ -66,6 +84,27 @@ export function App() {
   }
 
   if (showAdmin) {
+    if (user.role !== "Admin") {
+      return (
+        <div className="screen-center">
+          <div className="panel-ornate auth-card">
+            <div className="error-banner" role="alert">{t(lang, "adminDenied")}</div>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setShowAdmin(false);
+                if (window.location.pathname === "/admin") {
+                  window.history.replaceState(null, "", "/");
+                }
+              }}
+            >
+              {t(lang, "returnToRoster")}
+            </button>
+          </div>
+        </div>
+      );
+    }
     return (
       <Suspense
         fallback={
@@ -101,6 +140,9 @@ export function App() {
   return (
     <CharacterSelectScreen
       user={user}
+      lang={lang}
+      catalog={catalog}
+      onLangChange={setLang}
       onEnterWorld={(session) => setActiveSession(session)}
       onOpenAdmin={() => {
         setShowAdmin(true);

@@ -1,13 +1,17 @@
 import { useState, type FormEvent } from "react";
-import { Shield, LogIn, UserPlus } from "lucide-react";
+import { Globe, LogIn, Shield, UserPlus } from "lucide-react";
 import { api, ApiError, setTokens } from "../api/client";
 import type { UserProfileDto } from "../api/types";
+import { setSavedLang, t, type UiLang } from "../i18n/uiText";
 
 interface Props {
+  lang: UiLang;
+  onLangChange: (lang: UiLang) => void;
+  notice?: string | null;
   onAuthenticated: (user: UserProfileDto) => void;
 }
 
-export function AuthScreen({ onAuthenticated }: Props) {
+export function AuthScreen({ lang, onLangChange, notice, onAuthenticated }: Props) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -33,18 +37,30 @@ export function AuthScreen({ onAuthenticated }: Props) {
     }
   }
 
+  const pickLang = (next: UiLang) => {
+    setSavedLang(next);
+    onLangChange(next);
+  };
+
   return (
     <div className="screen-center">
       <form className="panel-ornate auth-card" onSubmit={handleSubmit}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <Shield size={24} color="var(--text-gold)" />
-          <div>
-            <h1 className="auth-title">Ashwalker Online</h1>
-            <div className="muted" style={{ fontSize: 12 }}>
-              Server-Authoritative Action RPG
+        <div className="drawer-section-head">
+          <div className="inline-icon-row">
+            <Shield size={24} color="var(--text-gold)" />
+            <div>
+              <h1 className="auth-title">{t(lang, "appTitle")}</h1>
+              <div className="muted small-label">{t(lang, "appSubtitle")}</div>
             </div>
           </div>
+          <div className="filter-pills" aria-label={t(lang, "language")}>
+            <Globe size={13} color="var(--text-muted)" />
+            <button type="button" className={`filter-pill ${lang === "en" ? "active" : ""}`} onClick={() => pickLang("en")}>EN</button>
+            <button type="button" className={`filter-pill ${lang === "vi" ? "active" : ""}`} onClick={() => pickLang("vi")}>VI</button>
+          </div>
         </div>
+
+        {notice && <div className="error-banner" role="alert">{notice}</div>}
 
         <div className="tab-row" role="tablist">
           <button
@@ -57,7 +73,7 @@ export function AuthScreen({ onAuthenticated }: Props) {
               setError(null);
             }}
           >
-            Sign In
+            {t(lang, "signIn")}
           </button>
           <button
             type="button"
@@ -69,13 +85,13 @@ export function AuthScreen({ onAuthenticated }: Props) {
               setError(null);
             }}
           >
-            Register
+            {t(lang, "register")}
           </button>
         </div>
 
         <div>
           <label className="field-label" htmlFor="auth-user">
-            {mode === "login" ? "Username or Email" : "Username (3-24 chars)"}
+            {mode === "login" ? t(lang, "usernameOrEmail") : t(lang, "usernameRule")}
           </label>
           <input
             id="auth-user"
@@ -90,9 +106,7 @@ export function AuthScreen({ onAuthenticated }: Props) {
 
         {mode === "register" && (
           <div>
-            <label className="field-label" htmlFor="auth-email">
-              Email Address
-            </label>
+            <label className="field-label" htmlFor="auth-email">{t(lang, "emailAddress")}</label>
             <input
               id="auth-email"
               className="input"
@@ -107,7 +121,7 @@ export function AuthScreen({ onAuthenticated }: Props) {
 
         <div>
           <label className="field-label" htmlFor="auth-pass">
-            Password {mode === "register" ? "(min 8 chars)" : ""}
+            {t(lang, "password")} {mode === "register" ? t(lang, "minChars") : ""}
           </label>
           <input
             id="auth-pass"
@@ -121,15 +135,11 @@ export function AuthScreen({ onAuthenticated }: Props) {
           />
         </div>
 
-        {error && (
-          <div className="error-banner" role="alert">
-            {error}
-          </div>
-        )}
+        {error && <div className="error-banner" role="alert">{error}</div>}
 
         <button className="btn btn-primary" type="submit" disabled={busy}>
           {mode === "login" ? <LogIn size={16} /> : <UserPlus size={16} />}
-          {busy ? "Authenticating..." : mode === "login" ? "Enter Realm" : "Create Account"}
+          {busy ? t(lang, "authenticating") : mode === "login" ? t(lang, "enterRealm") : t(lang, "createAccount")}
         </button>
       </form>
     </div>

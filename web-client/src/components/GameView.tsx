@@ -723,6 +723,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
           instanceId={instanceId}
           myUserId={userId}
           build={build}
+          catalog={catalog}
           lang={lang}
           onBuildUpdated={(next, msg) => { setBuild(next); pushToast(msg, "info"); }}
           onClose={() => {
@@ -765,6 +766,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
           npc={activeNpc}
           instanceId={instanceId}
           build={build}
+          lang={lang}
           onBuildUpdated={(next, msg) => { setBuild(next); pushToast(msg, "info"); }}
           onClose={() => setActiveNpc(null)}
           onQuickAction={(screen) => {

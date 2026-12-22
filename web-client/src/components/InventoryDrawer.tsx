@@ -1,11 +1,15 @@
-import { useMemo, useState } from "react";
-import { LayoutGrid, List, Sparkles, Wrench, X } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { LayoutGrid, List, Sparkles, Trash2, Wrench, X } from "lucide-react";
 import { api, ApiError } from "../api/client";
 import type { CatalogResponse, InventoryAndBuildSnapshot, ItemSummaryDto } from "../api/types";
-import { getImageUrlForAsset } from "../game/assetLoader";
+import { getHeroPortraitUrl, getImageUrlForAsset } from "../game/assetLoader";
 import { getCurrencyDisplayName, getCurrencyIconId, isCraftingCurrency } from "../game/currencyDisplay";
+import { getArchetypeLabel, getComponentDisplayName, getRarityLabel, getSlotLabel } from "../game/displayNames";
+import { useDialogA11y } from "../hooks/useDialogA11y";
 import { t, type UiLang } from "../i18n/uiText";
 import { ContextMenu, type ContextMenuState } from "./ContextMenu";
+import { ConfirmModal } from "./hud/ConfirmModal";
+import { ItemTooltipCard } from "./hud/ItemTooltipCard";
 
 interface Props {
   instanceId: string;
@@ -56,10 +60,14 @@ export function InventoryDrawer({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ctxMenu, setCtxMenu] = useState<ContextMenuState | null>(null);
+  const [confirmSalvage, setConfirmSalvage] = useState<ItemSummaryDto | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(panelRef, onClose, !confirmSalvage && !ctxMenu);
 
   const equippedCount = useMemo(
     () => SLOTS.reduce((acc, slot) => (build.equipment[slot] ? acc + 1 : acc), 0),
-    [build.equipment],
+    [build.equipment]
   );
 
   const selectedItem = useMemo<ItemSummaryDto | null>(() => {
@@ -93,12 +101,12 @@ export function InventoryDrawer({
       if (rarityFilter !== "All" && item.rarity !== rarityFilter) return false;
       if (slotFilter !== "All" && item.slot !== slotFilter) return false;
       if (query) {
-        const hay = `${item.displayName} ${item.slot} ${item.itemClass}`.toLowerCase();
+        const hay = `${item.displayName} ${item.slot} ${getSlotLabel(item.slot, lang)} ${item.itemClass}`.toLowerCase();
         if (!hay.includes(query)) return false;
       }
       return true;
     });
-  }, [build.bagItems, rarityFilter, slotFilter, searchTerm]);
+  }, [build.bagItems, lang, rarityFilter, slotFilter, searchTerm]);
 
   const matchingComponents = useMemo(() => {
     if (!catalog || !selectedItem) return [];
@@ -107,7 +115,7 @@ export function InventoryDrawer({
 
   async function runAction(
     fn: () => Promise<{ message: string; build: InventoryAndBuildSnapshot }>,
-    clearSelection = false,
+    clearSelection = false
   ) {
     setBusy(true);
     setError(null);
@@ -122,10 +130,18 @@ export function InventoryDrawer({
     }
   }
 
+  function requestSalvage(item: ItemSummaryDto) {
+    if (item.rarity === "Rare" || item.rarity === "Unique") {
+      setConfirmSalvage(item);
+    } else {
+      void runAction(() => api.salvageItem(instanceId, item.instanceId), true);
+    }
+  }
+
   function openItemContextMenu(
     e: React.MouseEvent,
     item: ItemSummaryDto,
-    equippedSlot?: (typeof SLOTS)[number],
+    equippedSlot?: (typeof SLOTS)[number]
   ) {
     e.preventDefault();
     const tooHighLevel = item.requiredLevel > build.level;
@@ -153,7 +169,18 @@ export function InventoryDrawer({
         onSelect: () => setSelectedKey({ id: item.instanceId, equippedSlot }),
       },
     ];
-    const availOrbs = Object.entries(build.currencyStash).filter(([, c]) => c > 0);
+    if (!equippedSlot) {
+      entries.push({
+        kind: "action",
+        id: "salvage",
+        label: t(lang, "salvage"),
+        icon: <Trash2 size={13} />,
+        danger: item.rarity === "Rare" || item.rarity === "Unique",
+        disabled: busy,
+        onSelect: () => requestSalvage(item),
+      });
+    }
+    const availOrbs = Object.entries(build.currencyStash).filter(([orb, c]) => isCraftingCurrency(orb) && c > 0);
     if (availOrbs.length > 0 && item.rarity !== "Unique") {
       entries.push({ kind: "separator", id: "sep-orb" });
       for (const [orb, count] of availOrbs.slice(0, 3)) {
@@ -161,7 +188,7 @@ export function InventoryDrawer({
           kind: "action",
           id: `orb-${orb}`,
           label: `${t(lang, "ctxQuickCraft")}: ${getCurrencyDisplayName(orb)}`,
-          shortcut: `×${count}`,
+          shortcut: `x${count}`,
           disabled: busy,
           onSelect: () => {
             setSelectedKey({ id: item.instanceId, equippedSlot });
@@ -174,13 +201,14 @@ export function InventoryDrawer({
   }
 
   function renderPaperdollSlot(slot: (typeof SLOTS)[number]) {
+    const slotLabel = getSlotLabel(slot, lang);
     const item = build.equipment[slot];
     if (!item) {
       return (
-        <div key={slot} className="paperdoll-slot empty" title={`${slot} · ${t(lang, "emptySlot")}`}>
-          <div style={{ minWidth: 0 }}>
-            <div className="muted" style={{ fontSize: 10 }}>{slot}</div>
-            <div style={{ fontSize: 11 }}>{t(lang, "emptySlot")}</div>
+        <div key={slot} className="paperdoll-slot empty" title={`${slotLabel} - ${t(lang, "emptySlot")}`}>
+          <div className="min-w-0">
+            <div className="muted tiny-label">{slotLabel}</div>
+            <div className="small-label">{t(lang, "emptySlot")}</div>
           </div>
         </div>
       );
@@ -191,35 +219,17 @@ export function InventoryDrawer({
         key={slot}
         type="button"
         className={`paperdoll-slot rarity-border-${item.rarity} ${isSelected ? "selected" : ""}`}
-        title={`${item.displayName} (${slot} · ilvl ${item.itemLevel})`}
+        title={`${item.displayName} (${slotLabel} - ilvl ${item.itemLevel})`}
         onClick={() => setSelectedKey({ id: item.instanceId, equippedSlot: slot })}
         onContextMenu={(e) => openItemContextMenu(e, item, slot)}
         onDoubleClick={() => {
-          if (!busy) {
-            void runAction(() => api.unequipSlot(instanceId, slot), true);
-          }
+          if (!busy) void runAction(() => api.unequipSlot(instanceId, slot), true);
         }}
       >
-        <img
-          className="item-icon"
-          src={itemIcon(item)}
-          alt=""
-          style={{ width: 26, height: 26, flexShrink: 0 }}
-        />
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div className="muted" style={{ fontSize: 9 }}>{slot}</div>
-          <div
-            className={`rarity-${item.rarity}`}
-            style={{
-              fontSize: 11,
-              fontWeight: 600,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {item.displayName}
-          </div>
+        <img className="item-icon slot-icon-sm" src={itemIcon(item)} alt="" />
+        <div className="min-w-0 flex-1">
+          <div className="muted tiny-label">{slotLabel}</div>
+          <div className={`rarity-${item.rarity} slot-item-name`}>{item.displayName}</div>
         </div>
       </button>
     );
@@ -233,62 +243,53 @@ export function InventoryDrawer({
         key={item.instanceId}
         type="button"
         className={`satchel-tile rarity-border-${item.rarity} ${isSelected ? "selected" : ""}`}
-        title={`${item.displayName} (${item.slot} · ilvl ${item.itemLevel} · ${t(lang, "reqLevel")}${item.requiredLevel})`}
+        title={`${item.displayName} (${getSlotLabel(item.slot, lang)} - ilvl ${item.itemLevel} - ${t(lang, "reqLevel")}${item.requiredLevel})`}
         onClick={() => setSelectedKey({ id: item.instanceId })}
         onContextMenu={(e) => openItemContextMenu(e, item)}
         onDoubleClick={() => {
-          if (!busy && !tooHighLevel) {
-            void runAction(() => api.equipItem(instanceId, item.instanceId), true);
-          }
+          if (!busy && !tooHighLevel) void runAction(() => api.equipItem(instanceId, item.instanceId), true);
         }}
       >
-        {tooHighLevel && (
-          <span className="satchel-tile-req tabular">!{item.requiredLevel}</span>
-        )}
+        {tooHighLevel && <span className="satchel-tile-req tabular">!{item.requiredLevel}</span>}
         <span className="satchel-tile-ilvl tabular">{item.itemLevel}</span>
-        <img
-          src={itemIcon(item)}
-          alt=""
-          style={{ width: 30, height: 30, objectFit: "contain" }}
-        />
+        <img className="satchel-tile-img" src={itemIcon(item)} alt="" />
         <span className={`satchel-tile-name rarity-${item.rarity}`}>{item.displayName}</span>
       </button>
     );
   }
 
   const reqTooHigh = selectedItem ? selectedItem.requiredLevel > build.level : false;
+  const isUniqueSelected = selectedItem?.rarity === "Unique";
 
   return (
     <div className="drawer-backdrop" onClick={onClose}>
-      <div className="drawer-panel inv-drawer-panel" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={panelRef}
+        className="drawer-panel inv-drawer-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t(lang, "bag")}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="drawer-header">
-          <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-            <h2>{t(lang, "bag")} &amp; Crafting</h2>
+          <div className="drawer-title-row">
+            <h2>{t(lang, "bag")}</h2>
             <span className="badge tabular">{t(lang, "equippedGear")} {equippedCount}/10</span>
             <span className="badge tabular">{t(lang, "satchel")} {build.bagItems.length}</span>
           </div>
-          <button
-            type="button"
-            className="btn btn-icon"
-            onClick={onClose}
-            aria-label={t(lang, "close")}
-          >
+          <button type="button" className="btn btn-icon" onClick={onClose} aria-label={t(lang, "close")}>
             <X size={16} />
           </button>
         </div>
 
-        <div className="drawer-body" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div className="drawer-body inv-drawer-body">
           {error && <div className="error-banner" role="alert">{error}</div>}
 
           <div className="inv-orb-bar" aria-label={t(lang, "currencyOrbs")}>
             {Object.entries(build.currencyStash).map(([orb, count]) => (
               <div key={orb} className="inv-orb-cell" title={`${getCurrencyDisplayName(orb)}: ${count}`}>
-                <div style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0 }}>
-                  <img
-                    src={getImageUrlForAsset("currency", getCurrencyIconId(orb))}
-                    alt=""
-                    style={{ width: 16, height: 16, objectFit: "contain", flexShrink: 0 }}
-                  />
+                <div className="inline-icon-row">
+                  <img className="inline-currency-icon" src={getImageUrlForAsset("currency", getCurrencyIconId(orb))} alt="" />
                   <span>{getCurrencyDisplayName(orb)}</span>
                 </div>
                 <strong className="tabular">{count}</strong>
@@ -305,11 +306,7 @@ export function InventoryDrawer({
 
                 {renderPaperdollSlot("MainHand")}
                 <div className="paperdoll-hero-cell">
-                  <img
-                    src={getImageUrlForAsset("combatant", `HERO_${build.archetype.toUpperCase()}`)}
-                    alt={build.archetype}
-                    style={{ width: 42, height: 42, objectFit: "contain" }}
-                  />
+                  <img className="paperdoll-hero-img" src={getHeroPortraitUrl(build.archetype)} alt={getArchetypeLabel(build.archetype, lang)} />
                   <span className="badge tabular">Lv.{build.level}</span>
                 </div>
                 {renderPaperdollSlot("OffHand")}
@@ -319,12 +316,12 @@ export function InventoryDrawer({
                 {renderPaperdollSlot("Boots")}
 
                 {renderPaperdollSlot("RingLeft")}
-                <div className="stat-cell" style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 2 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10 }}>
+                <div className="stat-cell paperdoll-summary-cell">
+                  <div className="summary-kv">
                     <span className="muted">Armour</span>
                     <strong className="tabular">{build.derivedStats.armour}</strong>
                   </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10 }}>
+                  <div className="summary-kv">
                     <span className="muted">HP</span>
                     <strong className="tabular">{build.derivedStats.maxHealth.toFixed(0)}</strong>
                   </div>
@@ -335,23 +332,21 @@ export function InventoryDrawer({
               <div className="satchel-controls">
                 <input
                   type="text"
-                  className="input"
-                  style={{ flex: 1, minWidth: 130, padding: "4px 8px" }}
+                  className="input satchel-search"
                   aria-label={t(lang, "searchItems")}
                   placeholder={t(lang, "searchItems")}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
                 <select
-                  className="input"
-                  style={{ width: 120, padding: "4px 6px" }}
+                  className="input satchel-slot-select"
                   aria-label={t(lang, "allSlots")}
                   value={slotFilter}
                   onChange={(e) => setSlotFilter(e.target.value)}
                 >
                   <option value="All">{t(lang, "allSlots")}</option>
                   {SLOTS.map((slot) => (
-                    <option key={slot} value={slot}>{slot}</option>
+                    <option key={slot} value={slot}>{getSlotLabel(slot, lang)}</option>
                   ))}
                 </select>
                 <button
@@ -370,23 +365,21 @@ export function InventoryDrawer({
                       className={`filter-pill ${rarityFilter === r ? "active" : ""}`}
                       onClick={() => setRarityFilter(r)}
                     >
-                      {r === "All" ? t(lang, "filterAll") : r}
+                      {r === "All" ? t(lang, "filterAll") : getRarityLabel(r, lang)}
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <div className="field-label tabular" style={{ margin: 0 }}>
+              <div className="satchel-section">
+                <div className="field-label tabular no-margin">
                   {t(lang, "satchel")} ({visibleBagItems.length}/{build.bagItems.length})
                 </div>
 
                 {visibleBagItems.length === 0 ? (
-                  <div className="muted" style={{ fontSize: 12, padding: "8px 0" }}>{t(lang, "noItems")}</div>
+                  <div className="muted empty-copy">{t(lang, "noItems")}</div>
                 ) : viewMode === "grid" ? (
-                  <div className="satchel-grid">
-                    {visibleBagItems.map(renderGridTile)}
-                  </div>
+                  <div className="satchel-grid">{visibleBagItems.map(renderGridTile)}</div>
                 ) : (
                   <div className="satchel-list">
                     {visibleBagItems.map((item) => {
@@ -400,33 +393,15 @@ export function InventoryDrawer({
                           onClick={() => setSelectedKey({ id: item.instanceId })}
                           onContextMenu={(e) => openItemContextMenu(e, item)}
                           onDoubleClick={() => {
-                            if (!busy && !tooHighLevel) {
-                              void runAction(() => api.equipItem(instanceId, item.instanceId), true);
-                            }
+                            if (!busy && !tooHighLevel) void runAction(() => api.equipItem(instanceId, item.instanceId), true);
                           }}
                         >
-                          <img
-                            className="item-icon"
-                            src={itemIcon(item)}
-                            alt=""
-                            style={{ width: 28, height: 28, flexShrink: 0 }}
-                          />
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div
-                              className={`rarity-${item.rarity}`}
-                              style={{
-                                fontWeight: 600,
-                                fontSize: 12,
-                                overflow: "hidden",
-                                textOverflow: "ellipsis",
-                                whiteSpace: "nowrap",
-                              }}
-                            >
-                              {item.displayName}
-                            </div>
-                            <div className="muted tabular" style={{ fontSize: 10 }}>
-                              {item.slot} · ilvl {item.itemLevel} ·{" "}
-                              <span style={tooHighLevel ? { color: "var(--text-danger)", fontWeight: 700 } : undefined}>
+                          <img className="item-icon" src={itemIcon(item)} alt="" />
+                          <div className="min-w-0 flex-1">
+                            <div className={`rarity-${item.rarity} slot-item-name`}>{item.displayName}</div>
+                            <div className="muted tabular tiny-label">
+                              {getSlotLabel(item.slot, lang)} - ilvl {item.itemLevel} -{" "}
+                              <span className={tooHighLevel ? "req-too-high" : undefined}>
                                 {t(lang, "reqLevel")}{item.requiredLevel}
                               </span>
                             </div>
@@ -439,13 +414,11 @@ export function InventoryDrawer({
               </div>
 
               {build.overflowItems.length > 0 && (
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  <div className="field-label tabular" style={{ margin: 0 }}>
+                <div className="satchel-section">
+                  <div className="field-label tabular no-margin">
                     {t(lang, "overflowTray")} ({build.overflowItems.length})
                   </div>
-                  <div className="satchel-grid">
-                    {build.overflowItems.map(renderGridTile)}
-                  </div>
+                  <div className="satchel-grid">{build.overflowItems.map(renderGridTile)}</div>
                 </div>
               )}
             </div>
@@ -453,116 +426,74 @@ export function InventoryDrawer({
             <aside className="inv-inspector" aria-label={selectedItem ? selectedItem.displayName : t(lang, "selectItemHint")}>
               {selectedItem ? (
                 <>
-                  <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-                    <img
-                      className="item-icon"
-                      src={itemIcon(selectedItem)}
-                      alt=""
-                      style={{ width: 40, height: 40, flexShrink: 0 }}
-                    />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div
-                        className={`rarity-${selectedItem.rarity}`}
-                        style={{ fontWeight: 700, fontSize: 13, lineHeight: 1.25 }}
-                      >
-                        {selectedItem.displayName}
-                      </div>
-                      <div className="muted tabular" style={{ fontSize: 11, marginTop: 2 }}>
-                        {selectedItem.rarity} · {selectedItem.slot} · ilvl {selectedItem.itemLevel}
-                      </div>
-                      <div
-                        className="tabular"
-                        style={{
-                          fontSize: 11,
-                          fontWeight: reqTooHigh ? 700 : 500,
-                          color: reqTooHigh ? "var(--text-danger)" : "var(--text-muted)",
-                        }}
-                      >
-                        {t(lang, "reqLevel")}{selectedItem.requiredLevel}
-                      </div>
-                    </div>
-                  </div>
+                  <ItemTooltipCard item={selectedItem} lang={lang} playerLevel={build.level} catalog={catalog} />
 
-                  <div>
+                  <div className="inspector-action-row">
                     {resolvedEquippedSlot ? (
                       <button
                         type="button"
-                        className="btn"
-                        style={{ width: "100%" }}
+                        className="btn flex-1"
                         disabled={busy}
                         onClick={() => void runAction(() => api.unequipSlot(instanceId, resolvedEquippedSlot), true)}
                       >
                         {t(lang, "unequip")}
                       </button>
                     ) : (
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        style={{ width: "100%" }}
-                        disabled={busy || reqTooHigh}
-                        onClick={() => void runAction(() => api.equipItem(instanceId, selectedItem.instanceId), true)}
-                      >
-                        {t(lang, "equip")}
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-primary flex-1"
+                          disabled={busy || reqTooHigh}
+                          onClick={() => void runAction(() => api.equipItem(instanceId, selectedItem.instanceId), true)}
+                        >
+                          {t(lang, "equip")}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-danger"
+                          disabled={busy}
+                          onClick={() => requestSalvage(selectedItem)}
+                        >
+                          <Trash2 size={13} />
+                          {t(lang, "salvage")}
+                        </button>
+                      </>
                     )}
                   </div>
 
-                  <div className="inv-affix-box">
-                    {selectedItem.affixLines.map((line, i) => (
-                      <div key={i} style={{ color: line.colorHex || "var(--text-secondary)" }}>
-                        {line.text}
-                      </div>
-                    ))}
-                    {selectedItem.compareLines.map((line, i) => (
-                      <div
-                        key={`c${i}`}
-                        style={{ color: line.colorHex || "var(--text-secondary)", fontWeight: 600 }}
-                      >
-                        {line.text}
-                      </div>
-                    ))}
-                  </div>
-
-                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                    <div className="field-label" style={{ display: "flex", alignItems: "center", gap: 4, margin: 0 }}>
+                  <div className="satchel-section">
+                    <div className="field-label inline-icon-row no-margin">
                       <Sparkles size={13} /> {t(lang, "currencyOrbs")}
                     </div>
+                    {isUniqueSelected && <div className="muted tiny-label">{t(lang, "uniqueNoCraft")}</div>}
                     <div className="inv-craft-grid">
                       {Object.entries(build.currencyStash)
                         .filter(([orb]) => isCraftingCurrency(orb))
                         .map(([orb, count]) => (
-                        <button
-                          key={orb}
-                          type="button"
-                          className="btn btn-sm tabular"
-                          style={{ justifyContent: "space-between", padding: "4px 6px" }}
-                          disabled={busy || count <= 0}
-                          onClick={() =>
-                            void runAction(() => api.craftOrb(instanceId, selectedItem.instanceId, orb), false)
-                          }
-                        >
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, minWidth: 0 }}>
-                            <img
-                              src={getImageUrlForAsset("currency", getCurrencyIconId(orb))}
-                              alt=""
-                              style={{ width: 15, height: 15, objectFit: "contain", flexShrink: 0 }}
-                            />
-                            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                              {getCurrencyDisplayName(orb)}
+                          <button
+                            key={orb}
+                            type="button"
+                            className="btn btn-sm tabular craft-btn"
+                            disabled={busy || count <= 0 || isUniqueSelected}
+                            title={isUniqueSelected ? t(lang, "uniqueNoCraft") : getCurrencyDisplayName(orb)}
+                            onClick={() => void runAction(() => api.craftOrb(instanceId, selectedItem.instanceId, orb), false)}
+                          >
+                            <span className="inline-icon-row min-w-0">
+                              <img className="inline-currency-icon" src={getImageUrlForAsset("currency", getCurrencyIconId(orb))} alt="" />
+                              <span className="ellipsis">{getCurrencyDisplayName(orb)}</span>
                             </span>
-                          </span>
-                          <span>({count})</span>
-                        </button>
-                      ))}
+                            <span>({count})</span>
+                          </button>
+                        ))}
                     </div>
                   </div>
 
-                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                    <div className="field-label" style={{ display: "flex", alignItems: "center", gap: 4, margin: 0 }}>
+                  <div className="satchel-section">
+                    <div className="field-label inline-icon-row no-margin">
                       <Wrench size={13} /> {t(lang, "attachComponent")}
                     </div>
                     {matchingComponents.length === 0 ? (
-                      <div className="muted" style={{ fontSize: 11 }}>{t(lang, "noComponentsForSlot")}</div>
+                      <div className="muted small-label">{t(lang, "noComponentsForSlot")}</div>
                     ) : (
                       <div className="inv-craft-grid">
                         {matchingComponents.map((c) => {
@@ -571,22 +502,15 @@ export function InventoryDrawer({
                             <button
                               key={c.id}
                               type="button"
-                              className="btn btn-sm tabular"
-                              style={{ justifyContent: "space-between", padding: "4px 6px" }}
+                              className="btn btn-sm tabular craft-btn"
                               disabled={busy || count <= 0}
                               onClick={() =>
                                 void runAction(() => api.attachComponent(instanceId, selectedItem.instanceId, c.id), false)
                               }
                             >
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: 4, minWidth: 0 }}>
-                                <img
-                                  src={getImageUrlForAsset("component", c.id)}
-                                  alt=""
-                                  style={{ width: 15, height: 15, objectFit: "contain", flexShrink: 0 }}
-                                />
-                                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                  {c.name}
-                                </span>
+                              <span className="inline-icon-row min-w-0">
+                                <img className="inline-currency-icon" src={getImageUrlForAsset("component", c.id)} alt="" />
+                                <span className="ellipsis">{getComponentDisplayName(c.id, catalog)}</span>
                               </span>
                               <span>({count})</span>
                             </button>
@@ -599,13 +523,30 @@ export function InventoryDrawer({
               ) : (
                 <div className="inv-empty-inspector">
                   <Sparkles size={20} color="var(--text-gold)" />
-                  <div style={{ fontSize: 12 }}>{t(lang, "selectItemHint")}</div>
+                  <div className="small-label">{t(lang, "selectItemHint")}</div>
                 </div>
               )}
             </aside>
           </div>
         </div>
       </div>
+
+      {confirmSalvage && (
+        <ConfirmModal
+          lang={lang}
+          danger
+          title={t(lang, "salvageConfirmTitle")}
+          message={`${confirmSalvage.displayName}: ${t(lang, "salvageConfirmMsg")}`}
+          confirmLabel={t(lang, "salvage")}
+          onCancel={() => setConfirmSalvage(null)}
+          onConfirm={() => {
+            const target = confirmSalvage;
+            setConfirmSalvage(null);
+            void runAction(() => api.salvageItem(instanceId, target.instanceId), true);
+          }}
+        />
+      )}
+
       <ContextMenu menu={ctxMenu} onClose={() => setCtxMenu(null)} />
     </div>
   );

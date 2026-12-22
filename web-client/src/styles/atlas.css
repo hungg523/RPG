@@ -174,3 +174,25 @@
 .level-easy { color: var(--text-success); }
 .level-match { color: var(--text-gold); }
 .level-danger { color: var(--text-danger); }
+
+.atlas-search { max-width: 190px; padding: 4px 8px; }
+.quieter-channel-bar { padding: 7px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.atlas-inspector-title { font-weight: 700; font-size: 13px; color: var(--text-primary); }
+.boss-cleared-copy { color: var(--text-success); }
+.boss-active-copy { color: var(--text-danger); }
+.tier-select { width: 104px; padding: 4px 8px; }
+
+.atlas-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1px solid var(--border-subtle);
+}
+
+.atlas-legend-dot.legend-current { background: var(--beneficial-teal); border-color: var(--beneficial-teal); }
+.atlas-legend-dot.legend-party { background: var(--text-gold); border-color: var(--text-gold); }
+.atlas-legend-dot.legend-boss-active { background: var(--text-danger); border-color: var(--text-danger); }
+.atlas-legend-dot.legend-boss-cleared { background: var(--text-success); border-color: var(--text-success); }
+.atlas-legend-dot.legend-pinnacle { background: var(--bg-elevated); border-color: var(--border-crimson); }
+.atlas-legend-dot.legend-locked { background: var(--bg-header); border-color: var(--text-muted); }

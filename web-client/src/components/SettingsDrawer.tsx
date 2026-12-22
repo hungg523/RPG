@@ -1,16 +1,5 @@
-import { useEffect, useState } from "react";
-import {
-  Camera,
-  Gamepad2,
-  Globe,
-  Monitor,
-  Play,
-  RotateCcw,
-  Sliders,
-  Volume2,
-  VolumeX,
-  X,
-} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Camera, Gamepad2, Globe, Monitor, Play, RotateCcw, Sliders, Volume2, VolumeX, X } from "lucide-react";
 import {
   applyQualityPreset,
   formatKeybindLabel,
@@ -33,13 +22,10 @@ import {
   type SkillRangeRingMode,
   type VfxLevel,
 } from "../game/gameSettings";
-import {
-  getSoundSettings,
-  playSfx,
-  setSoundMuted,
-  setSoundVolume,
-} from "../game/soundEngine";
-import { setSavedLang, t, type UiLang } from "../i18n/uiText";
+import { getSoundSettings, playSfx, setSoundMuted, setSoundVolume } from "../game/soundEngine";
+import { useDialogA11y } from "../hooks/useDialogA11y";
+import { setSavedLang, t, type UiLang, type UiTextKey } from "../i18n/uiText";
+import { ConfirmModal } from "./hud/ConfirmModal";
 
 type SettingsTab = "graphics" | "camera" | "interface" | "controls" | "audio";
 
@@ -49,20 +35,28 @@ interface Props {
   onClose: () => void;
 }
 
-const KEYBIND_ROWS: Array<{ key: keyof GameKeybindings; label: string }> = [
-  { key: "skill1", label: "Skill 1" },
-  { key: "skill2", label: "Skill 2" },
-  { key: "skill3", label: "Skill 3" },
-  { key: "skill4", label: "Skill 4" },
-  { key: "flaskLife", label: "Life Flask" },
-  { key: "flaskMana", label: "Mana Flask" },
-  { key: "quickLoot", label: "Quick Loot / Interact" },
-  { key: "forceMove", label: "Force Move" },
-  { key: "toggleMap", label: "Toggle Map" },
-  { key: "bag", label: "Bag" },
-  { key: "hero", label: "Hero" },
-  { key: "map", label: "Atlas" },
-  { key: "market", label: "Market" },
+const KEYBIND_ROWS: Array<{ key: keyof GameKeybindings; labelKey: UiTextKey; suffix?: string }> = [
+  { key: "skill1", labelKey: "keySkill", suffix: "1" },
+  { key: "skill2", labelKey: "keySkill", suffix: "2" },
+  { key: "skill3", labelKey: "keySkill", suffix: "3" },
+  { key: "skill4", labelKey: "keySkill", suffix: "4" },
+  { key: "skill5", labelKey: "keySkill", suffix: "5" },
+  { key: "skill6", labelKey: "keySkill", suffix: "6" },
+  { key: "skill7", labelKey: "keySkill", suffix: "7" },
+  { key: "skill8", labelKey: "keySkill", suffix: "8" },
+  { key: "flaskLife", labelKey: "keyLifeFlask" },
+  { key: "flaskMana", labelKey: "keyManaFlask" },
+  { key: "townPortal", labelKey: "keyTownPortal" },
+  { key: "quickLoot", labelKey: "keyQuickLoot" },
+  { key: "forceMove", labelKey: "keyForceMove" },
+  { key: "toggleMap", labelKey: "keyToggleMinimap" },
+  { key: "bag", labelKey: "keyBag" },
+  { key: "hero", labelKey: "keyHero" },
+  { key: "passives", labelKey: "keyPassives" },
+  { key: "skills", labelKey: "keySkills" },
+  { key: "quests", labelKey: "keyQuests" },
+  { key: "map", labelKey: "keyAtlas" },
+  { key: "market", labelKey: "keyMarket" },
 ];
 
 export function SettingsDrawer({ lang, onLangChange, onClose }: Props) {
@@ -72,6 +66,10 @@ export function SettingsDrawer({ lang, onLangChange, onClose }: Props) {
   const [muted, setMuted] = useState(() => getSoundSettings().muted);
   const [listeningKey, setListeningKey] = useState<keyof GameKeybindings | null>(null);
   const [bindNotice, setBindNotice] = useState<string | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(panelRef, onClose, !listeningKey && !confirmReset);
 
   const percent = Math.round(volume * 100);
 
@@ -89,7 +87,7 @@ export function SettingsDrawer({ lang, onLangChange, onClose }: Props) {
       const conflict = (Object.entries(settings.keybindings) as Array<[keyof GameKeybindings, string]>)
         .find(([k, v]) => k !== listeningKey && v === raw);
       if (conflict) {
-        setBindNotice(`Key "${formatKeybindLabel(raw)}" already bound to ${conflict[0]}.`);
+        setBindNotice(`${formatKeybindLabel(raw)} -> ${conflict[0]}`);
         setListeningKey(null);
         return;
       }
@@ -121,34 +119,39 @@ export function SettingsDrawer({ lang, onLangChange, onClose }: Props) {
     onLangChange(next);
   }
 
-  function handleReset() {
+  function doReset() {
+    setConfirmReset(false);
     setBindNotice(null);
     setListeningKey(null);
     setSettings(resetGameSettings());
   }
 
+  const presetLabel = (p: QualityPreset) =>
+    p === "low" ? t(lang, "optLow") : p === "medium" ? t(lang, "optMedium") : t(lang, "optHigh");
+
   return (
     <div className="drawer-backdrop" onClick={onClose}>
-      <div className="drawer-panel settings-drawer-panel" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={panelRef}
+        className="drawer-panel settings-drawer-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t(lang, "settings")}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="drawer-header">
           <h2>{t(lang, "settings")}</h2>
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <button type="button" className="btn btn-sm" onClick={handleReset}>
-              <RotateCcw size={13} />
-              {t(lang, "resetDefaults")}
+          <div className="inline-icon-row">
+            <button type="button" className="btn btn-sm" onClick={() => setConfirmReset(true)}>
+              <RotateCcw size={13} /> {t(lang, "resetDefaults")}
             </button>
-            <button
-              type="button"
-              className="btn btn-icon"
-              onClick={onClose}
-              aria-label={t(lang, "close")}
-            >
+            <button type="button" className="btn btn-icon" onClick={onClose} aria-label={t(lang, "close")}>
               <X size={16} />
             </button>
           </div>
         </div>
 
-        <div className="drawer-body" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div className="drawer-body settings-body">
           <div className="drawer-tabs" role="tablist" aria-label={t(lang, "settings")}>
             <button type="button" role="tab" aria-selected={tab === "graphics"} className={`drawer-tab ${tab === "graphics" ? "active" : ""}`} onClick={() => setTab("graphics")}>
               <Monitor size={13} /> {t(lang, "graphics")}
@@ -170,7 +173,7 @@ export function SettingsDrawer({ lang, onLangChange, onClose }: Props) {
           {tab === "graphics" && (
             <div className="settings-card">
               <div className="settings-row">
-                <span className="field-label" style={{ margin: 0 }}>{t(lang, "qualityPreset")}</span>
+                <span className="field-label no-margin">{t(lang, "qualityPreset")}</span>
                 <div className="filter-pills">
                   {(["low", "medium", "high"] as QualityPreset[]).map((preset) => (
                     <button
@@ -179,48 +182,48 @@ export function SettingsDrawer({ lang, onLangChange, onClose }: Props) {
                       className={`filter-pill ${settings.qualityPreset === preset ? "active" : ""}`}
                       onClick={() => setSettings(applyQualityPreset(preset))}
                     >
-                      {preset.charAt(0).toUpperCase() + preset.slice(1)}
+                      {presetLabel(preset)}
                     </button>
                   ))}
                 </div>
               </div>
               <div className="settings-grid">
-                <label className="settings-card" style={{ padding: 8, gap: 4 }}>
-                  <span className="muted" style={{ fontSize: 11 }}>{t(lang, "resolutionScale")}</span>
+                <label className="settings-card settings-cell">
+                  <span className="muted tiny-label">{t(lang, "resolutionScale")}</span>
                   <select className="input" aria-label={t(lang, "resolutionScale")} value={settings.dprScale} onChange={(e) => patch({ dprScale: e.target.value as DprScale })}>
                     <option value="0.75">0.75x</option>
                     <option value="1.0">1.0x</option>
-                    <option value="auto">Auto</option>
+                    <option value="auto">{t(lang, "optAuto")}</option>
                   </select>
                 </label>
-                <label className="settings-card" style={{ padding: 8, gap: 4 }}>
-                  <span className="muted" style={{ fontSize: 11 }}>{t(lang, "fpsCap")}</span>
+                <label className="settings-card settings-cell">
+                  <span className="muted tiny-label">{t(lang, "fpsCap")}</span>
                   <select className="input" aria-label={t(lang, "fpsCap")} value={String(settings.fpsCap)} onChange={(e) => patch({ fpsCap: Number(e.target.value) as FpsCap })}>
                     <option value="30">30 FPS</option>
                     <option value="60">60 FPS</option>
-                    <option value="0">Uncapped</option>
+                    <option value="0">{t(lang, "optUncapped")}</option>
                   </select>
                 </label>
-                <label className="settings-card" style={{ padding: 8, gap: 4 }}>
-                  <span className="muted" style={{ fontSize: 11 }}>{t(lang, "vfxDensity")}</span>
+                <label className="settings-card settings-cell">
+                  <span className="muted tiny-label">{t(lang, "vfxDensity")}</span>
                   <select className="input" aria-label={t(lang, "vfxDensity")} value={settings.vfxLevel} onChange={(e) => patch({ vfxLevel: e.target.value as VfxLevel })}>
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
+                    <option value="low">{t(lang, "optLow")}</option>
+                    <option value="medium">{t(lang, "optMedium")}</option>
+                    <option value="high">{t(lang, "optHigh")}</option>
                   </select>
                 </label>
-                <label className="settings-card" style={{ padding: 8, gap: 4 }}>
-                  <span className="muted" style={{ fontSize: 11 }}>{t(lang, "damageNumbers")}</span>
+                <label className="settings-card settings-cell">
+                  <span className="muted tiny-label">{t(lang, "damageNumbers")}</span>
                   <select className="input" aria-label={t(lang, "damageNumbers")} value={settings.damageNumbers} onChange={(e) => patch({ damageNumbers: e.target.value as DamageNumbersMode })}>
-                    <option value="all">All</option>
-                    <option value="crits">Crits Only</option>
-                    <option value="off">Off</option>
+                    <option value="all">{t(lang, "optAll")}</option>
+                    <option value="crits">{t(lang, "optCrits")}</option>
+                    <option value="off">{t(lang, "optOff")}</option>
                   </select>
                 </label>
               </div>
-              <label className="settings-row" style={{ cursor: "pointer", fontSize: 12 }}>
+              <label className="settings-row checkbox-row">
                 <span>{t(lang, "showShadows")}</span>
-                <input type="checkbox" checked={settings.showShadows} onChange={(e) => patch({ showShadows: e.target.checked })} style={{ accentColor: "var(--border-gold)" }} />
+                <input type="checkbox" checked={settings.showShadows} onChange={(e) => patch({ showShadows: e.target.checked })} className="accent-check" />
               </label>
             </div>
           )}
@@ -228,71 +231,35 @@ export function SettingsDrawer({ lang, onLangChange, onClose }: Props) {
           {tab === "camera" && (
             <div className="settings-card">
               <div className="settings-row">
-                <span className="muted" style={{ fontSize: 12 }}>{t(lang, "cameraHeight")}</span>
-                <span className="tabular" style={{ color: "var(--text-gold)", fontWeight: 600 }}>{settings.cameraZoom.toFixed(2)}x</span>
+                <span className="muted small-label">{t(lang, "cameraHeight")}</span>
+                <span className="tabular settings-val">{settings.cameraZoom.toFixed(2)}x</span>
               </div>
-              <input
-                type="range"
-                min={0.7}
-                max={1.45}
-                step={0.05}
-                value={settings.cameraZoom}
-                aria-label={t(lang, "cameraHeight")}
-                onChange={(e) => patch({ cameraZoom: Number(e.target.value) })}
-                style={{ width: "100%", accentColor: "var(--border-gold)" }}
-              />
-              <label className="settings-row" style={{ cursor: "pointer", fontSize: 12 }}>
+              <input type="range" min={0.7} max={1.45} step={0.05} value={settings.cameraZoom} aria-label={t(lang, "cameraHeight")} onChange={(e) => patch({ cameraZoom: Number(e.target.value) })} className="settings-range" />
+              <label className="settings-row checkbox-row">
                 <span>{t(lang, "lockZoom")}</span>
-                <input type="checkbox" checked={settings.lockCameraZoom} onChange={(e) => patch({ lockCameraZoom: e.target.checked })} style={{ accentColor: "var(--border-gold)" }} />
+                <input type="checkbox" checked={settings.lockCameraZoom} onChange={(e) => patch({ lockCameraZoom: e.target.checked })} className="accent-check" />
               </label>
               <div className="settings-row">
-                <span className="muted" style={{ fontSize: 12 }}>{t(lang, "isoPitch")}</span>
-                <span className="tabular" style={{ color: "var(--text-gold)", fontWeight: 600 }}>{settings.isoPitch.toFixed(2)}</span>
+                <span className="muted small-label">{t(lang, "isoPitch")}</span>
+                <span className="tabular settings-val">{settings.isoPitch.toFixed(2)}</span>
               </div>
-              <input
-                type="range"
-                min={0.45}
-                max={0.62}
-                step={0.01}
-                value={settings.isoPitch}
-                aria-label={t(lang, "isoPitch")}
-                onChange={(e) => patch({ isoPitch: Number(e.target.value) })}
-                style={{ width: "100%", accentColor: "var(--border-gold)" }}
-              />
+              <input type="range" min={0.45} max={0.62} step={0.01} value={settings.isoPitch} aria-label={t(lang, "isoPitch")} onChange={(e) => patch({ isoPitch: Number(e.target.value) })} className="settings-range" />
               <div className="settings-row">
-                <span className="muted" style={{ fontSize: 12 }}>{t(lang, "lookAhead")}</span>
-                <span className="tabular" style={{ color: "var(--text-gold)", fontWeight: 600 }}>{Math.round(settings.cursorLookAhead * 100)}%</span>
+                <span className="muted small-label">{t(lang, "lookAhead")}</span>
+                <span className="tabular settings-val">{Math.round(settings.cursorLookAhead * 100)}%</span>
               </div>
-              <input
-                type="range"
-                min={0}
-                max={0.25}
-                step={0.01}
-                value={settings.cursorLookAhead}
-                aria-label={t(lang, "lookAhead")}
-                onChange={(e) => patch({ cursorLookAhead: Number(e.target.value) })}
-                style={{ width: "100%", accentColor: "var(--border-gold)" }}
-              />
+              <input type="range" min={0} max={0.25} step={0.01} value={settings.cursorLookAhead} aria-label={t(lang, "lookAhead")} onChange={(e) => patch({ cursorLookAhead: Number(e.target.value) })} className="settings-range" />
               <div className="settings-row">
-                <span className="muted" style={{ fontSize: 12 }}>{t(lang, "screenShake")}</span>
-                <span className="tabular" style={{ color: "var(--text-gold)", fontWeight: 600 }}>{Math.round(settings.screenShake * 100)}%</span>
+                <span className="muted small-label">{t(lang, "screenShake")}</span>
+                <span className="tabular settings-val">{Math.round(settings.screenShake * 100)}%</span>
               </div>
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.1}
-                value={settings.screenShake}
-                aria-label={t(lang, "screenShake")}
-                onChange={(e) => patch({ screenShake: Number(e.target.value) })}
-                style={{ width: "100%", accentColor: "var(--border-gold)" }}
-              />
-              <label className="settings-row" style={{ fontSize: 12 }}>
+              <input type="range" min={0} max={1} step={0.1} value={settings.screenShake} aria-label={t(lang, "screenShake")} onChange={(e) => patch({ screenShake: Number(e.target.value) })} className="settings-range" />
+              <label className="settings-row small-label">
                 <span className="muted">{t(lang, "cameraSmoothing")}</span>
-                <select className="input" style={{ width: 140 }} aria-label={t(lang, "cameraSmoothing")} value={settings.cameraSmoothing} onChange={(e) => patch({ cameraSmoothing: e.target.value as CameraSmoothing })}>
-                  <option value="instant">Instant</option>
-                  <option value="balanced">Balanced</option>
-                  <option value="cinematic">Cinematic</option>
+                <select className="input settings-select-sm" aria-label={t(lang, "cameraSmoothing")} value={settings.cameraSmoothing} onChange={(e) => patch({ cameraSmoothing: e.target.value as CameraSmoothing })}>
+                  <option value="instant">{t(lang, "optInstant")}</option>
+                  <option value="balanced">{t(lang, "optBalanced")}</option>
+                  <option value="cinematic">{t(lang, "optCinematic")}</option>
                 </select>
               </label>
             </div>
@@ -301,63 +268,51 @@ export function SettingsDrawer({ lang, onLangChange, onClose }: Props) {
           {tab === "interface" && (
             <div className="settings-card">
               <div className="settings-grid">
-                <label className="settings-card" style={{ padding: 8, gap: 4 }}>
-                  <span className="muted" style={{ fontSize: 11 }}>{t(lang, "hudScale")}</span>
+                <label className="settings-card settings-cell">
+                  <span className="muted tiny-label">{t(lang, "hudScale")}</span>
                   <select className="input" aria-label={t(lang, "hudScale")} value={String(settings.hudScale)} onChange={(e) => patch({ hudScale: Number(e.target.value) as HudScale })}>
                     <option value="0.85">85%</option>
                     <option value="1">100%</option>
                     <option value="1.15">115%</option>
                   </select>
                 </label>
-                <label className="settings-card" style={{ padding: 8, gap: 4 }}>
-                  <span className="muted" style={{ fontSize: 11 }}>{t(lang, "lootFilter")}</span>
+                <label className="settings-card settings-cell">
+                  <span className="muted tiny-label">{t(lang, "lootFilter")}</span>
                   <select className="input" aria-label={t(lang, "lootFilter")} value={settings.lootFilter} onChange={(e) => patch({ lootFilter: e.target.value as LootFilterMode })}>
-                    <option value="starter">Starter (All)</option>
-                    <option value="standard">Standard (Magic+ / Relics)</option>
-                    <option value="strict">Strict (Rare+ / FC / Relics)</option>
-                    <option value="all">All (Legacy)</option>
-                    <option value="magic">Magic+ (Legacy)</option>
-                    <option value="rare">Rare+ (Legacy)</option>
-                    <option value="unique">Unique Only</option>
+                    <option value="starter">{t(lang, "optStarter")}</option>
+                    <option value="standard">{t(lang, "optStandard")}</option>
+                    <option value="strict">{t(lang, "optStrict")}</option>
+                    <option value="unique">{t(lang, "optUniqueOnly")}</option>
                   </select>
                 </label>
-                <label className="settings-card" style={{ padding: 8, gap: 4 }}>
-                  <span className="muted" style={{ fontSize: 11 }}>{t(lang, "healthBars")}</span>
+                <label className="settings-card settings-cell">
+                  <span className="muted tiny-label">{t(lang, "healthBars")}</span>
                   <select className="input" aria-label={t(lang, "healthBars")} value={settings.healthBars} onChange={(e) => patch({ healthBars: e.target.value as HealthBarsMode })}>
-                    <option value="always">Always</option>
-                    <option value="damaged">Damaged Only</option>
-                    <option value="boss">Boss Only</option>
+                    <option value="always">{t(lang, "optAlways")}</option>
+                    <option value="damaged">{t(lang, "optDamaged")}</option>
+                    <option value="boss">{t(lang, "optBossOnly")}</option>
                   </select>
                 </label>
-                <label className="settings-card" style={{ padding: 8, gap: 4 }}>
-                  <span className="muted" style={{ fontSize: 11 }}>{t(lang, "minimapSize")}</span>
+                <label className="settings-card settings-cell">
+                  <span className="muted tiny-label">{t(lang, "minimapSize")}</span>
                   <select className="input" aria-label={t(lang, "minimapSize")} value={settings.minimapSize} onChange={(e) => patch({ minimapSize: e.target.value as MinimapSize })}>
-                    <option value="compact">Compact</option>
-                    <option value="medium">Medium</option>
-                    <option value="large">Large</option>
+                    <option value="compact">{t(lang, "optCompact")}</option>
+                    <option value="medium">{t(lang, "optMedium")}</option>
+                    <option value="large">{t(lang, "optLarge")}</option>
                   </select>
                 </label>
               </div>
               <div className="settings-row">
-                <span className="muted" style={{ fontSize: 12 }}>{t(lang, "minimapOpacity")}</span>
-                <span className="tabular" style={{ color: "var(--text-gold)", fontWeight: 600 }}>{Math.round(settings.minimapOpacity * 100)}%</span>
+                <span className="muted small-label">{t(lang, "minimapOpacity")}</span>
+                <span className="tabular settings-val">{Math.round(settings.minimapOpacity * 100)}%</span>
               </div>
-              <input
-                type="range"
-                min={0.4}
-                max={1}
-                step={0.05}
-                value={settings.minimapOpacity}
-                aria-label={t(lang, "minimapOpacity")}
-                onChange={(e) => patch({ minimapOpacity: Number(e.target.value) })}
-                style={{ width: "100%", accentColor: "var(--border-gold)" }}
-              />
-              <label className="settings-row" style={{ cursor: "pointer", fontSize: 12 }}>
+              <input type="range" min={0.4} max={1} step={0.05} value={settings.minimapOpacity} aria-label={t(lang, "minimapOpacity")} onChange={(e) => patch({ minimapOpacity: Number(e.target.value) })} className="settings-range" />
+              <label className="settings-row checkbox-row">
                 <span>{t(lang, "perfOverlay")}</span>
-                <input type="checkbox" checked={settings.showPerfOverlay} onChange={(e) => patch({ showPerfOverlay: e.target.checked })} style={{ accentColor: "var(--border-gold)" }} />
+                <input type="checkbox" checked={settings.showPerfOverlay} onChange={(e) => patch({ showPerfOverlay: e.target.checked })} className="accent-check" />
               </label>
               <div className="settings-row">
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}>
+                <span className="inline-icon-row small-label">
                   <Globe size={14} /> {t(lang, "language")}
                 </span>
                 <div className="filter-pills">
@@ -370,50 +325,50 @@ export function SettingsDrawer({ lang, onLangChange, onClose }: Props) {
 
           {tab === "controls" && (
             <div className="settings-card">
-              <label className="settings-row" style={{ cursor: "pointer", fontSize: 12 }}>
+              <label className="settings-row checkbox-row">
                 <span>{t(lang, "holdLmbMove")}</span>
-                <input type="checkbox" checked={settings.holdLmbMove} onChange={(e) => patch({ holdLmbMove: e.target.checked })} style={{ accentColor: "var(--border-gold)" }} />
+                <input type="checkbox" checked={settings.holdLmbMove} onChange={(e) => patch({ holdLmbMove: e.target.checked })} className="accent-check" />
               </label>
               <div className="settings-grid">
-                <label className="settings-card" style={{ padding: 8, gap: 4 }}>
-                  <span className="muted" style={{ fontSize: 11 }}>{t(lang, "skillRangeRing")}</span>
+                <label className="settings-card settings-cell">
+                  <span className="muted tiny-label">{t(lang, "skillRangeRing")}</span>
                   <select className="input" aria-label={t(lang, "skillRangeRing")} value={settings.showSkillRangeRing} onChange={(e) => patch({ showSkillRangeRing: e.target.value as SkillRangeRingMode })}>
-                    <option value="hover">On Hover</option>
-                    <option value="always">Always</option>
-                    <option value="off">Off</option>
+                    <option value="hover">{t(lang, "optHover")}</option>
+                    <option value="always">{t(lang, "optAlways")}</option>
+                    <option value="off">{t(lang, "optOff")}</option>
                   </select>
                 </label>
-                <label className="settings-card" style={{ padding: 8, gap: 4 }}>
-                  <span className="muted" style={{ fontSize: 11 }}>{t(lang, "autoPickup")}</span>
+                <label className="settings-card settings-cell">
+                  <span className="muted tiny-label">{t(lang, "autoPickup")}</span>
                   <select className="input" aria-label={t(lang, "autoPickup")} value={settings.autoPickupFilter} onChange={(e) => patch({ autoPickupFilter: e.target.value as AutoPickupFilter })}>
-                    <option value="off">Off</option>
-                    <option value="currency">Flame Crystal / Currency</option>
-                    <option value="rare">Rare+ & Relics</option>
-                    <option value="all">All</option>
+                    <option value="off">{t(lang, "optOff")}</option>
+                    <option value="currency">{t(lang, "optCurrencyPickup")}</option>
+                    <option value="rare">{t(lang, "optRarePickup")}</option>
+                    <option value="all">{t(lang, "optAll")}</option>
                   </select>
                 </label>
-                <label className="settings-card" style={{ padding: 8, gap: 4 }}>
-                  <span className="muted" style={{ fontSize: 11 }}>{t(lang, "rmbSkill")}</span>
+                <label className="settings-card settings-cell">
+                  <span className="muted tiny-label">{t(lang, "rmbSkill")}</span>
                   <select className="input" aria-label={t(lang, "rmbSkill")} value={String(settings.rmbSkillSlot)} onChange={(e) => patch({ rmbSkillSlot: Number(e.target.value) as RmbSkillSlot })}>
-                    <option value="1">Slot 1</option>
-                    <option value="2">Slot 2</option>
-                    <option value="3">Slot 3</option>
-                    <option value="4">Slot 4</option>
+                    {[1, 2, 3, 4, 5, 6, 7, 8].map((slotNum) => (
+                      <option key={slotNum} value={String(slotNum)}>Slot {slotNum}</option>
+                    ))}
                   </select>
                 </label>
               </div>
-              <div className="field-label" style={{ margin: "4px 0 0" }}>{t(lang, "keybindings")}</div>
+              <div className="field-label no-margin">{t(lang, "keybindings")}</div>
               {bindNotice && <div className="error-banner" role="alert">{bindNotice}</div>}
               <div className="settings-grid">
                 {KEYBIND_ROWS.map((row) => {
                   const isListening = listeningKey === row.key;
+                  const label = row.suffix ? `${t(lang, row.labelKey)} ${row.suffix}` : t(lang, row.labelKey);
                   return (
-                    <div key={row.key} className="settings-row" style={{ padding: "4px 6px", background: "var(--bg-header)", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)" }}>
-                      <span style={{ fontSize: 11 }}>{row.label}</span>
+                    <div key={row.key} className="settings-row keybind-row">
+                      <span className="tiny-label">{label}</span>
                       <button
                         type="button"
                         className={`keybind-btn ${isListening ? "listening" : ""}`}
-                        aria-label={`Bind ${row.label}`}
+                        aria-label={`Bind ${label}`}
                         onClick={() => {
                           setBindNotice(null);
                           setListeningKey(isListening ? null : row.key);
@@ -431,37 +386,38 @@ export function SettingsDrawer({ lang, onLangChange, onClose }: Props) {
           {tab === "audio" && (
             <div className="settings-card">
               <div className="settings-row">
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600 }}>
+                <span className="inline-icon-row small-label">
                   {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                  {t(lang, "soundVolume")}
+                  <strong>{t(lang, "soundVolume")}</strong>
                 </span>
-                <span className="tabular" style={{ color: "var(--text-gold)", fontWeight: 600 }}>{percent}%</span>
+                <span className="tabular settings-val">{percent}%</span>
               </div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={1}
-                value={percent}
-                disabled={muted}
-                aria-label={t(lang, "soundVolume")}
-                onChange={(e) => handleVolumeChange(Number(e.target.value))}
-                style={{ width: "100%", accentColor: "var(--border-gold)" }}
-              />
+              <input type="range" min={0} max={100} step={1} value={percent} disabled={muted} aria-label={t(lang, "soundVolume")} onChange={(e) => handleVolumeChange(Number(e.target.value))} className="settings-range" />
               <div className="settings-row">
-                <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: 12 }}>
-                  <input type="checkbox" checked={muted} onChange={(e) => handleMuteChange(e.target.checked)} style={{ accentColor: "var(--border-gold)" }} />
-                  {t(lang, "muteSfx")}
+                <label className="inline-icon-row checkbox-row">
+                  <input type="checkbox" checked={muted} onChange={(e) => handleMuteChange(e.target.checked)} className="accent-check" />
+                  <span>{t(lang, "muteSfx")}</span>
                 </label>
                 <button type="button" className="btn btn-sm" onClick={() => playSfx("SFX_LEVEL_UP")}>
-                  <Play size={13} />
-                  {t(lang, "testSound")}
+                  <Play size={13} /> {t(lang, "testSound")}
                 </button>
               </div>
             </div>
           )}
         </div>
       </div>
+
+      {confirmReset && (
+        <ConfirmModal
+          lang={lang}
+          danger
+          title={t(lang, "resetConfirmTitle")}
+          message={t(lang, "resetConfirmMsg")}
+          confirmLabel={t(lang, "resetDefaults")}
+          onCancel={() => setConfirmReset(false)}
+          onConfirm={doReset}
+        />
+      )}
     </div>
   );
 }

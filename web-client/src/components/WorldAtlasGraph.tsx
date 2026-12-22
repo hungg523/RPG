@@ -22,31 +22,30 @@ export interface WorldAtlasGraphProps {
   onNodeContextMenu?: (areaId: string, clientX: number, clientY: number) => void;
 }
 
-const NODE_W = 76;
-const NODE_H = 40;
-const VIEW_W = 560;
+const NODE_W = 86;
+const NODE_H = 42;
+const VIEW_W = 580;
 const GRID_COLS = 5;
-const GRID_ORIGIN_X = 62;
+const GRID_ORIGIN_X = 68;
 const GRID_ORIGIN_Y = 408;
-const GRID_STEP_X = 112;
+const GRID_STEP_X = 114;
 const GRID_STEP_Y = 46;
-const NAME_MAX = 11;
 
 const FIXED_CENTERS: Record<string, { x: number; y: number }> = {
-  AR01: { x: 62, y: 100 },
-  AR02: { x: 156, y: 100 },
-  AR03: { x: 282, y: 118 },
-  AR04: { x: 195, y: 215 },
-  AR05: { x: 68, y: 290 },
-  AR06: { x: 162, y: 350 },
-  AR07: { x: 248, y: 326 },
-  AR08: { x: 310, y: 236 },
-  AR09: { x: 392, y: 88 },
-  AR10: { x: 434, y: 174 },
-  AR11: { x: 434, y: 266 },
-  AR12: { x: 512, y: 134 },
-  AR13: { x: 512, y: 304 },
-  AR14: { x: 392, y: 352 },
+  AR01: { x: 64, y: 100 },
+  AR02: { x: 168, y: 100 },
+  AR03: { x: 292, y: 118 },
+  AR04: { x: 198, y: 215 },
+  AR05: { x: 70, y: 292 },
+  AR06: { x: 168, y: 352 },
+  AR07: { x: 264, y: 326 },
+  AR08: { x: 318, y: 236 },
+  AR09: { x: 404, y: 88 },
+  AR10: { x: 440, y: 174 },
+  AR11: { x: 440, y: 266 },
+  AR12: { x: 526, y: 134 },
+  AR13: { x: 526, y: 304 },
+  AR14: { x: 404, y: 354 },
 };
 
 const FALLBACK_LINKS: Array<readonly [string, string]> = [
@@ -65,13 +64,6 @@ const FALLBACK_LINKS: Array<readonly [string, string]> = [
   ["AR04", "AR12"],
   ["AR04", "AR13"],
   ["AR04", "AR14"],
-];
-
-const REGION_LABELS = [
-  { x: 195, y: 178, label: "TOWN HUB" },
-  { x: 145, y: 58, label: "CAMPAIGN & DUNGEONS" },
-  { x: 400, y: 46, label: "ENDGAME ATLAS" },
-  { x: 512, y: 92, label: "PINNACLE" },
 ];
 
 function isPinnacle(m: AtlasMap): boolean {
@@ -132,9 +124,20 @@ function levelClass(recommendedLevel: number, playerLevel: number): string {
   return "level-match";
 }
 
-function truncateName(name: string): string {
+function splitNameLines(name: string): [string, string | null] {
   const trimmed = name.trim();
-  return trimmed.length <= NAME_MAX ? trimmed : `${trimmed.slice(0, NAME_MAX - 1).trimEnd()}…`;
+  if (trimmed.length <= 14) return [trimmed, null];
+  const words = trimmed.split(/\s+/);
+  let line1 = "";
+  let line2 = "";
+  for (const w of words) {
+    if (!line2 && (line1.length === 0 || `${line1} ${w}`.length <= 14)) {
+      line1 = line1 ? `${line1} ${w}` : w;
+    } else {
+      line2 = line2 ? `${line2} ${w}` : w;
+    }
+  }
+  return [line1, line2 || null];
 }
 
 function matchesAtlas(m: AtlasMap, filter: AtlasFilter, searchTerm: string): boolean {
@@ -173,18 +176,25 @@ export function WorldAtlasGraph(props: WorldAtlasGraphProps) {
   const clearedIds = useMemo(() => new Set(clearedAreaIds), [clearedAreaIds]);
   const partyAreas = useMemo(() => new Set(partyMembers.map((pm) => pm.areaId)), [partyMembers]);
 
+  const regionLabels = [
+    { x: 198, y: 178, label: t(lang, "regionHub") },
+    { x: 152, y: 58, label: t(lang, "regionCampaign") },
+    { x: 408, y: 46, label: t(lang, "regionEndgame") },
+    { x: 526, y: 92, label: t(lang, "regionPinnacle") },
+  ];
+
   const legend = [
-    { label: t(lang, "current"), fill: "var(--beneficial-teal)", ring: "var(--beneficial-teal)" },
-    { label: t(lang, "party"), fill: "var(--text-gold)", ring: "var(--text-gold)" },
-    { label: t(lang, "bossActive"), fill: "var(--text-danger)", ring: "var(--text-danger)" },
-    { label: t(lang, "bossCleared"), fill: "var(--text-success)", ring: "var(--text-success)" },
-    { label: t(lang, "pinnacle"), fill: "var(--border-gold)", ring: "var(--border-gold)" },
-    { label: t(lang, "locked"), fill: "var(--bg-header)", ring: "var(--text-muted)" },
+    { label: t(lang, "current"), cls: "legend-current" },
+    { label: t(lang, "party"), cls: "legend-party" },
+    { label: t(lang, "bossActive"), cls: "legend-boss-active" },
+    { label: t(lang, "bossCleared"), cls: "legend-boss-cleared" },
+    { label: t(lang, "pinnacle"), cls: "legend-pinnacle" },
+    { label: t(lang, "locked"), cls: "legend-locked" },
   ];
 
   return (
     <div className="atlas-canvas-wrap">
-      <svg className="atlas-svg" viewBox="0 0 560 430" role="img" aria-label="World Atlas map">
+      <svg className="atlas-svg" viewBox={`0 0 ${VIEW_W} 430`} role="img" aria-label={t(lang, "worldAtlas")}>
         <defs>
           <radialGradient id="atlasVignette" cx="50%" cy="50%" r="65%">
             <stop offset="0%" stopColor="var(--bg-canvas)" stopOpacity="0.28" />
@@ -197,26 +207,13 @@ export function WorldAtlasGraph(props: WorldAtlasGraphProps) {
           href="/assets/ui/UI_WORLD_ATLAS_MAP.png"
           x="0"
           y="0"
-          width="560"
+          width={VIEW_W}
           height="430"
           preserveAspectRatio="xMidYMid slice"
         />
-        <rect
-          x="0"
-          y="0"
-          width="560"
-          height="430"
-          fill="url(#atlasVignette)"
-          pointerEvents="none"
-        />
-        {REGION_LABELS.map((region) => (
-          <text
-            key={region.label}
-            className="atlas-region-label"
-            x={region.x}
-            y={region.y}
-            textAnchor="middle"
-          >
+        <rect x="0" y="0" width={VIEW_W} height="430" fill="url(#atlasVignette)" pointerEvents="none" />
+        {regionLabels.map((region) => (
+          <text key={region.label} className="atlas-region-label" x={region.x} y={region.y} textAnchor="middle">
             {region.label}
           </text>
         ))}
@@ -227,14 +224,7 @@ export function WorldAtlasGraph(props: WorldAtlasGraphProps) {
           if (!a || !b) return null;
           const open = unlockedIds.has(from) && unlockedIds.has(to);
           return (
-            <line
-              key={`${from}|${to}`}
-              className={`atlas-edge${open ? " unlocked" : ""}`}
-              x1={a.x}
-              y1={a.y}
-              x2={b.x}
-              y2={b.y}
-            />
+            <line key={`${from}|${to}`} className={`atlas-edge${open ? " unlocked" : ""}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
           );
         })}
 
@@ -248,20 +238,19 @@ export function WorldAtlasGraph(props: WorldAtlasGraphProps) {
           const cleared = clearedIds.has(m.id);
           const online = areaPopulation[m.id] ?? 0;
           const dimmed = !matchesAtlas(m, filter, searchTerm);
-          const state: string[] = [];
-          if (isCurrent) state.push(t(lang, "here"));
-          if (!unlocked) state.push(t(lang, "locked"));
-          if (partyHere) state.push(t(lang, "partyHere"));
-          if (m.bossId) state.push(cleared ? t(lang, "bossCleared") : t(lang, "bossActive"));
-          if (online > 0) state.push(`${online} ${t(lang, "onlineHere")}`);
+          const [line1, line2] = splitNameLines(m.name);
+
           const ariaLabel = [
-            `${m.name} (${m.id})`,
+            m.name,
             `${t(lang, "area")} Lv.${m.recommendedLevel}`,
-            isPinnacle(m) && m.bossId ? `${t(lang, "pinnacle")} ${m.bossId}` : "",
-            state.join(", "),
+            isPinnacle(m) && m.bossId ? t(lang, "pinnacle") : "",
+            isCurrent ? t(lang, "here") : "",
+            !unlocked ? t(lang, "locked") : "",
+            partyHere ? t(lang, "partyHere") : "",
+            m.bossId ? (cleared ? t(lang, "bossCleared") : t(lang, "bossActive")) : "",
           ]
             .filter(Boolean)
-            .join(" — ");
+            .join(" - ");
 
           return (
             <g
@@ -282,6 +271,7 @@ export function WorldAtlasGraph(props: WorldAtlasGraphProps) {
                 onSelectArea(m.id);
               }}
             >
+              <title>{`${m.name} (Lv.${m.recommendedLevel})`}</title>
               <rect
                 className={[
                   "atlas-node-box",
@@ -298,54 +288,28 @@ export function WorldAtlasGraph(props: WorldAtlasGraphProps) {
                 height={NODE_H}
                 rx="6"
               />
-              {partyHere && (
-                <circle
-                  cx={c.x - NODE_W / 2 + 8}
-                  cy={c.y - NODE_H / 2 + 8}
-                  r="3.4"
-                  fill="var(--text-gold)"
-                />
-              )}
+              {partyHere && <circle cx={c.x - NODE_W / 2 + 7} cy={c.y - NODE_H / 2 + 7} r="3.2" fill="var(--text-gold)" />}
               {m.bossId && (
                 <circle
-                  cx={c.x + NODE_W / 2 - 8}
-                  cy={c.y - NODE_H / 2 + 8}
-                  r="3.4"
-                  fill={cleared ? "var(--beneficial-teal)" : "var(--text-danger)"}
+                  cx={c.x + NODE_W / 2 - 7}
+                  cy={c.y - NODE_H / 2 + 7}
+                  r="3.2"
+                  fill={cleared ? "var(--text-success)" : "var(--text-danger)"}
                 />
               )}
-              <text
-                className={levelClass(m.recommendedLevel, playerLevel)}
-                fill="currentColor"
-                x={c.x}
-                y={c.y - 4}
-                textAnchor="middle"
-                fontSize="10"
-                fontWeight="700"
-              >
-                {m.id}
-                <tspan fontSize="8.5" fontWeight="400">
-                  {" "}
-                  Lv.{m.recommendedLevel}
-                </tspan>
+              <text x={c.x} y={c.y - (line2 ? 7 : 3)} textAnchor="middle" fontSize="8.5" fontWeight="600" fill="var(--text-primary)">
+                {line1}
               </text>
-              <text
-                x={c.x}
-                y={c.y + 8}
-                textAnchor="middle"
-                fontSize="9"
-                fill="var(--text-muted)"
-              >
-                {truncateName(m.name)}
+              {line2 && (
+                <text x={c.x} y={c.y + 3} textAnchor="middle" fontSize="8" fill="var(--text-secondary)">
+                  {line2}
+                </text>
+              )}
+              <text className={levelClass(m.recommendedLevel, playerLevel)} fill="currentColor" x={c.x} y={c.y + 15} textAnchor="middle" fontSize="8.5" fontWeight="700">
+                Lv.{m.recommendedLevel}
               </text>
               {online > 0 && (
-                <text
-                  x={c.x + NODE_W / 2 - 5}
-                  y={c.y + NODE_H / 2 - 4}
-                  textAnchor="end"
-                  fontSize="8"
-                  fill="var(--text-primary)"
-                >
+                <text x={c.x + NODE_W / 2 - 5} y={c.y + NODE_H / 2 - 4} textAnchor="end" fontSize="8" fill="var(--text-primary)">
                   {online}
                 </text>
               )}
@@ -356,18 +320,8 @@ export function WorldAtlasGraph(props: WorldAtlasGraphProps) {
 
       <div className="atlas-legend">
         {legend.map((item) => (
-          <span key={item.label} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-            <span
-              aria-hidden="true"
-              style={{
-                width: 8,
-                height: 8,
-                borderRadius: 999,
-                background: item.fill,
-                border: `1px solid ${item.ring}`,
-                display: "inline-block",
-              }}
-            />
+          <span key={item.label} className="inline-icon-row">
+            <span aria-hidden="true" className={`atlas-legend-dot ${item.cls}`} />
             {item.label}
           </span>
         ))}

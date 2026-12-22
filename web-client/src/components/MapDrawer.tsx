@@ -1,14 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Compass,
-  Home,
-  Lock,
-  RefreshCw,
-  Shield,
-  Skull,
-  Users,
-  X,
-} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Compass, Home, Lock, RefreshCw, Shield, Skull, Users, X } from "lucide-react";
 import { api, ApiError } from "../api/client";
 import type {
   ActionWorldResponse,
@@ -19,6 +10,8 @@ import type {
   SwitchChannelResponse,
 } from "../api/types";
 import { getImageUrlForAsset } from "../game/assetLoader";
+import { getAreaDisplayName } from "../game/displayNames";
+import { useDialogA11y } from "../hooks/useDialogA11y";
 import { t, type UiLang } from "../i18n/uiText";
 import { ContextMenu, type ContextMenuState } from "./ContextMenu";
 import { WorldAtlasGraph, type AtlasFilter } from "./WorldAtlasGraph";
@@ -62,6 +55,13 @@ export function MapDrawer({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ctxMenu, setCtxMenu] = useState<ContextMenuState | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
+
+  useDialogA11y(panelRef, onClose, !ctxMenu);
 
   const loadChannels = useCallback(async () => {
     try {
@@ -91,9 +91,7 @@ export function MapDrawer({
 
   const quieterChannel = useMemo(() => {
     if (!currentChannel) return null;
-    if (currentChannel.loadStatus !== "Crowded" && currentChannel.loadStatus !== "Full") {
-      return null;
-    }
+    if (currentChannel.loadStatus !== "Crowded" && currentChannel.loadStatus !== "Full") return null;
     const candidates = channels
       .filter((c) => c.id !== currentChannel.id && c.loadStatus !== "Full")
       .sort((a, b) => a.onlinePlayers - b.onlinePlayers);
@@ -147,6 +145,21 @@ export function MapDrawer({
     }
   }
 
+  async function quickTownPortal() {
+    setBusy(true);
+    setError(null);
+    try {
+      const returnBack = build.currentAreaId === "AR04" && Boolean(build.townReturnAreaId);
+      const res = await api.townPortal(instanceId, returnBack);
+      onWorldUpdated(res);
+      onClose();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Town portal unavailable.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function warpToLeader() {
     setBusy(true);
     setError(null);
@@ -177,14 +190,10 @@ export function MapDrawer({
 
   function filterLabel(f: AtlasFilter): string {
     switch (f) {
-      case "campaign":
-        return t(lang, "filterCampaign");
-      case "endgame":
-        return t(lang, "filterEndgame");
-      case "bosses":
-        return t(lang, "filterBosses");
-      default:
-        return t(lang, "filterAll");
+      case "campaign": return t(lang, "filterCampaign");
+      case "endgame": return t(lang, "filterEndgame");
+      case "bosses": return t(lang, "filterBosses");
+      default: return t(lang, "filterAll");
     }
   }
 
@@ -195,9 +204,7 @@ export function MapDrawer({
   const selectedIsCurrent = selectedMap ? build.currentAreaId === selectedMap.id : false;
   const selectedCleared = selectedMap ? build.clearedAreaIds.includes(selectedMap.id) : false;
   const selectedOnline = selectedMap ? currentChannel?.areaPopulation[selectedMap.id] ?? 0 : 0;
-  const selectedPartyMembers = selectedMap
-    ? partyMembers.filter((pm) => pm.areaId === selectedMap.id)
-    : [];
+  const selectedPartyMembers = selectedMap ? partyMembers.filter((pm) => pm.areaId === selectedMap.id) : [];
   const canWarpToLeaderHere = Boolean(
     selectedMap &&
       selectedMap.id !== build.currentAreaId &&
@@ -206,9 +213,16 @@ export function MapDrawer({
 
   return (
     <div className="drawer-backdrop" onClick={onClose}>
-      <div className="drawer-panel atlas-drawer-panel" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={panelRef}
+        className="drawer-panel atlas-drawer-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t(lang, "worldAtlas")}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="drawer-header">
-          <h2>Waypoints &amp; World Map</h2>
+          <h2>{t(lang, "worldAtlas")}</h2>
           <button type="button" className="btn btn-icon" onClick={onClose} aria-label={t(lang, "close")}>
             <X size={16} />
           </button>
@@ -223,8 +237,7 @@ export function MapDrawer({
               className={`drawer-tab ${tab === "atlas" ? "active" : ""}`}
               onClick={() => setTab("atlas")}
             >
-              <Compass size={14} />
-              {t(lang, "worldAtlas")}
+              <Compass size={14} /> {t(lang, "worldAtlas")}
             </button>
             <button
               type="button"
@@ -233,8 +246,7 @@ export function MapDrawer({
               className={`drawer-tab ${tab === "channels" ? "active" : ""}`}
               onClick={() => setTab("channels")}
             >
-              <Users size={14} />
-              {t(lang, "channels")}
+              <Users size={14} /> {t(lang, "channels")}
             </button>
           </div>
 
@@ -247,12 +259,12 @@ export function MapDrawer({
               </button>
               {channels.map((c) => {
                 const isCurrent = c.id === currentChannelId;
-                const pct = Math.max(0, Math.min(100, (c.onlinePlayers / Math.max(1, c.maxPlayers)) * 100));
+                const ratio = Math.max(0, Math.min(1, c.onlinePlayers / Math.max(1, c.maxPlayers)));
                 return (
                   <div className={`channel-card ${isCurrent ? "current" : ""}`} key={c.id}>
                     <div className="drawer-section-head">
                       <div>
-                        <strong>{c.code} · {c.name}</strong>{" "}
+                        <strong>{c.code} - {c.name}</strong>{" "}
                         {isCurrent && <span className="badge">{t(lang, "current")}</span>}
                       </div>
                       <span className={`badge tabular load-${c.loadStatus.toLowerCase()}`}>
@@ -260,14 +272,17 @@ export function MapDrawer({
                       </span>
                     </div>
                     <div className="channel-load-track">
-                      <div className={`channel-load-fill load-${c.loadStatus.toLowerCase()}`} style={{ width: `${pct}%` }} />
+                      <div
+                        className={`channel-load-fill load-${c.loadStatus.toLowerCase()}`}
+                        style={{ transform: `scaleX(${ratio})` }}
+                      />
                     </div>
-                    <div className="muted tabular" style={{ fontSize: 11 }}>
-                      {c.region} · {c.onlinePlayers}/{c.maxPlayers} · {c.loadStatus}
+                    <div className="muted tabular tiny-label">
+                      {c.region} - {c.onlinePlayers}/{c.maxPlayers} - {c.loadStatus}
                     </div>
                     <div className="area-pop-tags">
                       {Object.entries(c.areaPopulation).map(([id, n]) => (
-                        <span className="badge tabular" key={id}>{id}: {n}</span>
+                        <span className="badge tabular" key={id}>{getAreaDisplayName(id, catalog)}: {n}</span>
                       ))}
                     </div>
                     <button
@@ -297,10 +312,9 @@ export function MapDrawer({
                     </button>
                   ))}
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                <div className="inline-icon-row wrap">
                   <input
-                    className="input"
-                    style={{ maxWidth: 190, padding: "4px 8px" }}
+                    className="input atlas-search"
                     aria-label={t(lang, "searchMaps")}
                     placeholder={t(lang, "searchMaps")}
                     value={searchTerm}
@@ -309,19 +323,21 @@ export function MapDrawer({
                   <button
                     type="button"
                     className="btn btn-sm"
-                    disabled={busy || build.currentAreaId === hubAreaId || !hubUnlocked}
-                    onClick={() => void travel(hubAreaId)}
+                    disabled={busy || (!hubUnlocked && build.currentAreaId !== hubAreaId)}
+                    onClick={() => void quickTownPortal()}
                   >
                     <Home size={13} />
-                    {t(lang, "returnToHub")}
+                    {build.currentAreaId === hubAreaId && build.townReturnAreaId
+                      ? t(lang, "returnPortal")
+                      : t(lang, "returnToHub")}
                   </button>
                 </div>
               </div>
 
               {quieterChannel && currentChannel && (
-                <div className="panel" style={{ padding: "7px 10px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                  <span className="muted tabular" style={{ fontSize: 12 }}>
-                    {currentChannel.code} ({currentChannel.loadStatus}: {currentChannel.onlinePlayers}/{currentChannel.maxPlayers}) →{" "}
+                <div className="panel quieter-channel-bar">
+                  <span className="muted tabular small-label">
+                    {currentChannel.code} ({currentChannel.onlinePlayers}/{currentChannel.maxPlayers}) -&gt;{" "}
                     <strong>{quieterChannel.code}</strong> ({quieterChannel.onlinePlayers}/{quieterChannel.maxPlayers})
                   </span>
                   <button
@@ -356,7 +372,7 @@ export function MapDrawer({
                     setCtxMenu({
                       x: clientX,
                       y: clientY,
-                      title: nodeMap ? `${nodeMap.id} · ${nodeMap.name}` : areaId,
+                      title: nodeMap ? nodeMap.name : getAreaDisplayName(areaId, catalog),
                       entries: [
                         {
                           kind: "action",
@@ -383,12 +399,6 @@ export function MapDrawer({
                           disabled: busy || build.currentAreaId === hubAreaId || !hubUnlocked,
                           onSelect: () => void travel(hubAreaId),
                         },
-                        {
-                          kind: "action",
-                          id: "inspect",
-                          label: t(lang, "mapDetails"),
-                          onSelect: () => setSelectedAreaId(areaId),
-                        },
                       ],
                     });
                   }}
@@ -407,10 +417,8 @@ export function MapDrawer({
                           />
                         )}
                         <div className="atlas-preview-overlay">
-                          <div style={{ minWidth: 0 }}>
-                            <div style={{ fontWeight: 700, fontSize: 13 }}>
-                              {selectedMap.id} · {selectedMap.name}
-                            </div>
+                          <div className="min-w-0">
+                            <div className="atlas-inspector-title">{selectedMap.name}</div>
                           </div>
                           <span className="badge">{kindLabel(selectedMap)}</span>
                         </div>
@@ -418,7 +426,7 @@ export function MapDrawer({
 
                       <div className="atlas-meta-grid tabular">
                         <div className="stat-cell">
-                          <div className="label">Lv</div>
+                          <div className="label">{t(lang, "levelLabel")}</div>
                           <div className={`value ${levelToneClass(selectedMap.recommendedLevel)}`}>
                             Lv.{selectedMap.recommendedLevel}
                           </div>
@@ -428,38 +436,35 @@ export function MapDrawer({
                           <div className="value">{selectedOnline}</div>
                         </div>
                         <div className="stat-cell">
-                          <div className="label">Tileset</div>
-                          <div className="value" style={{ fontSize: 12 }}>
-                            {selectedMap.tileset}
-                            {selectedMap.layout ? ` · ${selectedMap.layout}` : ""}
-                          </div>
+                          <div className="label">Biome</div>
+                          <div className="value small-label">{selectedMap.tileset}</div>
                         </div>
                         <div className="stat-cell">
                           <div className="label">Boss</div>
-                          <div className="value" style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 4 }}>
+                          <div className="value small-label inline-icon-row">
                             {selectedMap.bossId ? (
                               selectedCleared ? (
                                 <>
-                                  <Shield size={13} color="var(--beneficial-teal)" />
-                                  <span style={{ color: "var(--beneficial-teal)" }}>{t(lang, "bossCleared")}</span>
+                                  <Shield size={13} color="var(--text-success)" />
+                                  <span className="boss-cleared-copy">{t(lang, "bossCleared")}</span>
                                 </>
                               ) : (
                                 <>
                                   <Skull size={13} color="var(--text-danger)" />
-                                  <span style={{ color: "var(--text-danger)" }}>{t(lang, "bossActive")} ({selectedMap.bossId})</span>
+                                  <span className="boss-active-copy">{t(lang, "bossActive")}</span>
                                 </>
                               )
                             ) : (
-                              <span className="muted">—</span>
+                              <span className="muted">-</span>
                             )}
                           </div>
                         </div>
                       </div>
 
                       {selectedPartyMembers.length > 0 && (
-                        <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                          <div className="field-label" style={{ margin: 0 }}>{t(lang, "partyHere")}</div>
-                          <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                        <div className="satchel-section">
+                          <div className="field-label no-margin">{t(lang, "partyHere")}</div>
+                          <div className="filter-pills">
                             {selectedPartyMembers.map((pm) => (
                               <span key={pm.characterId} className="badge">
                                 {pm.name} (Lv.{pm.level})
@@ -467,12 +472,7 @@ export function MapDrawer({
                             ))}
                           </div>
                           {canWarpToLeaderHere && (
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-primary"
-                              disabled={busy}
-                              onClick={() => void warpToLeader()}
-                            >
+                            <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => void warpToLeader()}>
                               {t(lang, "warpToLeader")}
                             </button>
                           )}
@@ -480,8 +480,8 @@ export function MapDrawer({
                       )}
 
                       {(selectedMap.exits?.length ?? 0) > 0 && (
-                        <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                          <div className="field-label" style={{ margin: 0 }}>{t(lang, "connections")}</div>
+                        <div className="satchel-section">
+                          <div className="field-label no-margin">{t(lang, "connections")}</div>
                           <div className="filter-pills">
                             {selectedMap.exits?.map((exitId) => (
                               <button
@@ -490,7 +490,7 @@ export function MapDrawer({
                                 className={`filter-pill ${exitId === selectedAreaId ? "active" : ""}`}
                                 onClick={() => setSelectedAreaId(exitId)}
                               >
-                                {exitId}
+                                {getAreaDisplayName(exitId, catalog)}
                               </button>
                             ))}
                           </div>
@@ -498,17 +498,16 @@ export function MapDrawer({
                       )}
 
                       {(selectedMap.kind === "EndgameMap" || build.highestTierUnlocked > 1) && (
-                        <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                          <span className="field-label" style={{ margin: 0 }}>{t(lang, "endgameTier")}</span>
+                        <label className="drawer-section-head">
+                          <span className="field-label no-margin">{t(lang, "endgameTier")}</span>
                           <select
-                            className="input"
+                            className="input tier-select"
                             aria-label={t(lang, "endgameTier")}
-                            style={{ width: 96, padding: "4px 8px" }}
                             value={tier}
                             onChange={(e) => setTier(Number(e.target.value))}
                           >
                             {Array.from({ length: Math.max(1, build.highestTierUnlocked) }, (_, i) => i + 1).map((n) => (
-                              <option key={n} value={n}>Tier {n}</option>
+                              <option key={n} value={n}>{t(lang, "tierLabel")} {n}</option>
                             ))}
                           </select>
                         </label>
@@ -525,7 +524,7 @@ export function MapDrawer({
                           {!selectedUnlocked
                             ? t(lang, "locked")
                             : selectedIsCurrent
-                              ? `${t(lang, "here")} · ${t(lang, "travelShared")}`
+                              ? `${t(lang, "here")} - ${t(lang, "travelShared")}`
                               : t(lang, "travelShared")}
                         </button>
                         <button

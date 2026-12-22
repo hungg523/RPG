@@ -1,9 +1,11 @@
-import { useState } from "react";
-import { X, Plus, Activity, GitBranch, Network, Swords, ScrollText } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Activity, GitBranch, Network, Plus, ScrollText, Swords, X } from "lucide-react";
 import { api, ApiError } from "../api/client";
 import type { CatalogResponse, InventoryAndBuildSnapshot } from "../api/types";
-import { FishboneTreeGraph, PassiveTreeGraph, SkillBarCustomizer } from "./SkillTreeGraph";
+import { formatReadableId, getArchetypeLabel, getDamageTypeLabel, getQuestStatusLabel } from "../game/displayNames";
+import { useDialogA11y } from "../hooks/useDialogA11y";
 import { t, type UiLang } from "../i18n/uiText";
+import { FishboneTreeGraph, PassiveTreeGraph, SkillBarCustomizer } from "./SkillTreeGraph";
 
 interface Props {
   instanceId: string;
@@ -15,10 +17,27 @@ interface Props {
   initialTab?: "stats" | "passives" | "fishbone" | "skills" | "quests";
 }
 
-export function CharacterDrawer({ instanceId, build, catalog, onBuildUpdated, onClose, lang = "en", initialTab = "stats" }: Props) {
+const PLAYER_RESISTANCE_CAP = 50;
+
+export function CharacterDrawer({
+  instanceId,
+  build,
+  catalog,
+  onBuildUpdated,
+  onClose,
+  lang = "en",
+  initialTab = "stats",
+}: Props) {
   const [tab, setTab] = useState<"stats" | "passives" | "fishbone" | "skills" | "quests">(initialTab);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
+
+  useDialogA11y(panelRef, onClose);
 
   async function run(fn: () => Promise<{ message: string; build: InventoryAndBuildSnapshot }>) {
     setBusy(true);
@@ -39,12 +58,22 @@ export function CharacterDrawer({ instanceId, build, catalog, onBuildUpdated, on
     { id: "passives" as const, icon: GitBranch, label: t(lang, "passives") },
     { id: "fishbone" as const, icon: Network, label: t(lang, "fishbone") },
     { id: "skills" as const, icon: Swords, label: t(lang, "skills") },
-    { id: "quests" as const, icon: ScrollText, label: "Quests" },
+    { id: "quests" as const, icon: ScrollText, label: t(lang, "questsTab") },
   ];
+
+  const loreList = build.unlockedLoreIds ?? [];
+  const achList = build.unlockedAchievementIds ?? [];
 
   return (
     <div className="drawer-backdrop" onClick={onClose}>
-      <div className="drawer-panel" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={panelRef}
+        className="drawer-panel char-drawer-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label={build.characterName}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="drawer-header">
           <h2>{build.characterName}</h2>
           <button type="button" className="btn btn-icon" onClick={onClose} aria-label={t(lang, "close")}>
@@ -55,19 +84,15 @@ export function CharacterDrawer({ instanceId, build, catalog, onBuildUpdated, on
         <div className="drawer-body">
           <div className="hero-summary-banner">
             <div>
-              <div style={{ fontWeight: 700, color: "var(--text-gold)" }}>
-                Lv.{build.level} {build.archetype}
+              <div className="hero-banner-title">
+                Lv.{build.level} {getArchetypeLabel(build.archetype, lang)}
               </div>
-              <div className="drawer-section-head" style={{ marginTop: 4 }}>
-                <span className="badge">
-                  {t(lang, "unspent")} ATTR {build.unspentAttributePoints}
-                </span>
-                <span className="badge">
-                  {t(lang, "unspent")} PASSIVE {build.unspentPassivePoints}
-                </span>
+              <div className="drawer-section-head hero-banner-badges">
+                <span className="badge">{t(lang, "unspent")} ATTR {build.unspentAttributePoints}</span>
+                <span className="badge">{t(lang, "unspent")} PASSIVE {build.unspentPassivePoints}</span>
               </div>
             </div>
-            <div className="tabular" style={{ display: "flex", gap: 12, fontSize: 11, color: "var(--text-secondary)" }}>
+            <div className="hero-banner-vitals tabular">
               <span>HP {d.maxHealth.toFixed(0)}</span>
               <span>AR {d.armour}</span>
               <span>CRIT {d.critChance.toFixed(1)}%</span>
@@ -95,14 +120,14 @@ export function CharacterDrawer({ instanceId, build, catalog, onBuildUpdated, on
           {tab === "stats" && (
             <>
               <div className="field-label">
-                Attributes ({t(lang, "unspent")}: {build.unspentAttributePoints})
+                {t(lang, "attributesLabel")} ({t(lang, "unspent")}: {build.unspentAttributePoints})
               </div>
               <div className="stat-grid tabular">
                 {(["str", "dex", "int"] as const).map((attr) => {
                   const label = attr === "str" ? "Strength" : attr === "dex" ? "Dexterity" : "Intelligence";
                   const val = attr === "str" ? d.strength : attr === "dex" ? d.dexterity : d.intelligence;
                   return (
-                    <div key={attr} className="stat-cell" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div key={attr} className="stat-cell attr-cell">
                       <div>
                         <div className="label">{label}</div>
                         <div className="value">{val}</div>
@@ -134,66 +159,127 @@ export function CharacterDrawer({ instanceId, build, catalog, onBuildUpdated, on
                 <div className="stat-cell"><div className="label">Block</div><div className="value">{d.blockChance.toFixed(1)}%</div></div>
               </div>
 
-              <div className="field-label">{t(lang, "resistances")}</div>
+              <div className="field-label">
+                {t(lang, "resistances")} (Cap {PLAYER_RESISTANCE_CAP}%)
+              </div>
               <div className="stat-grid tabular">
-                {Object.entries(d.resistances).map(([k, v]) => (
-                  <div className="res-bar-cell" key={k}>
-                    <div className="drawer-section-head">
-                      <span className="label">{k}</span>
-                      <span className="value">{v.toFixed(0)}%</span>
+                {Object.entries(d.resistances).map(([k, v]) => {
+                  const isNeg = v < 0;
+                  const fillRatio = Math.max(0, Math.min(1, Math.abs(v) / PLAYER_RESISTANCE_CAP));
+                  return (
+                    <div className="res-bar-cell" key={k}>
+                      <div className="drawer-section-head">
+                        <span className="label">{getDamageTypeLabel(k, lang)}</span>
+                        <span className={`value ${isNeg ? "res-negative" : v >= PLAYER_RESISTANCE_CAP ? "res-capped" : ""}`}>
+                          {v.toFixed(0)}%
+                        </span>
+                      </div>
+                      <div className="res-bar-track">
+                        <div
+                          className={`res-bar-fill ${isNeg ? "negative" : ""}`}
+                          style={{ transform: `scaleX(${fillRatio})` }}
+                        />
+                      </div>
                     </div>
-                    <div className="res-bar-track">
-                      <div
-                        className="res-bar-fill"
-                        style={{ width: `${Math.max(0, Math.min(100, (v / 75) * 100))}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </>
           )}
 
-          {tab === "passives" && (
-            catalog && <PassiveTreeGraph nodes={catalog.passiveNodes} allocatedIds={build.allocatedPassiveIds} unspentPoints={build.unspentPassivePoints} busy={busy} onAllocate={(id) => void run(() => api.allocatePassive(instanceId, id))} />
+          {tab === "passives" && catalog && (
+            <PassiveTreeGraph
+              lang={lang}
+              nodes={catalog.passiveNodes}
+              allocatedIds={build.allocatedPassiveIds}
+              unspentPoints={build.unspentPassivePoints}
+              busy={busy}
+              onAllocate={(id) => void run(() => api.allocatePassive(instanceId, id))}
+            />
           )}
 
-          {tab === "fishbone" && (
-            catalog && <FishboneTreeGraph nodes={catalog.fishboneNodes} ranks={build.fishboneNodeRanks} busy={busy} onRankUp={(id) => void run(() => api.allocateFishbone(instanceId, id))} onRefund={(id) => void run(() => api.refundFishbone(instanceId, id))} />
+          {tab === "fishbone" && catalog && (
+            <FishboneTreeGraph
+              lang={lang}
+              catalog={catalog}
+              nodes={catalog.fishboneNodes}
+              ranks={build.fishboneNodeRanks}
+              busy={busy}
+              onRankUp={(id) => void run(() => api.allocateFishbone(instanceId, id))}
+              onRefund={(id) => void run(() => api.refundFishbone(instanceId, id))}
+            />
           )}
-          {tab === "skills" && catalog && <SkillBarCustomizer instanceId={instanceId} build={build} catalog={catalog} busy={busy} onBuildUpdated={(updated, toast) => onBuildUpdated(updated, toast)} onError={setError} />}
+
+          {tab === "skills" && catalog && (
+            <SkillBarCustomizer
+              lang={lang}
+              instanceId={instanceId}
+              build={build}
+              catalog={catalog}
+              busy={busy}
+              onBuildUpdated={onBuildUpdated}
+              onError={setError}
+            />
+          )}
+
           {tab === "quests" && (
-            <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <div className="field-label" style={{ margin: 0 }}>Quest Journal</div>
+            <section className="satchel-section">
+              <div className="field-label no-margin">{t(lang, "questJournal")}</div>
               {(!build.quests || build.quests.length === 0) ? (
-                <div className="muted">No quests available yet.</div>
+                <div className="muted empty-copy">{t(lang, "noQuestsYet")}</div>
               ) : (
                 <div className="node-list">
                   {build.quests.map((q) => (
-                    <div key={q.id} className="node-card" style={{ flexDirection: "column", alignItems: "stretch", gap: 6 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                        <strong style={{ fontSize: 12, color: q.status === "Completed" ? "var(--text-secondary)" : "var(--text-gold)" }}>
+                    <div key={q.id} className="node-card quest-card">
+                      <div className="drawer-section-head">
+                        <strong className={`quest-title ${q.status === "Completed" ? "completed" : ""}`}>
                           {q.title}
                         </strong>
-                        <span className="badge">{q.status}</span>
+                        <span className="badge">{getQuestStatusLabel(q.status, lang)}</span>
                       </div>
-                      <div className="muted" style={{ fontSize: 11 }}>{q.summary}</div>
+                      <div className="muted small-label">{q.summary}</div>
                       {q.objectives.map((obj) => (
-                        <div key={obj.id} className="tabular" style={{ display: "flex", justifyContent: "space-between", fontSize: 11 }}>
-                          <span>{obj.optional ? "[Optional] " : ""}{obj.description}</span>
-                          <span style={{ color: obj.completed ? "var(--text-gold)" : "var(--text-secondary)" }}>
+                        <div key={obj.id} className="quest-obj-row tabular">
+                          <span>{obj.optional ? `[${t(lang, "optionalTag")}] ` : ""}{obj.description}</span>
+                          <span className={obj.completed ? "quest-obj-done" : "muted"}>
                             {obj.currentCount}/{obj.requiredCount}
                           </span>
                         </div>
                       ))}
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 10 }}>
-                        <span className="muted tabular">Reward: +{q.rewardXp} XP{q.rewardFlameDust > 0 ? ` · ${q.rewardFlameDust} Dust` : ""}</span>
+                      <div className="drawer-section-head tiny-label">
+                        <span className="muted tabular">
+                          {t(lang, "rewardLabel")}: +{q.rewardXp} XP{q.rewardFlameDust > 0 ? ` - ${q.rewardFlameDust} Dust` : ""}
+                        </span>
                         {q.status === "Available" && !q.giverNpcId && (
-                          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void run(() => api.acceptQuest(instanceId, q.id))}>Accept</button>
+                          <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => void run(() => api.acceptQuest(instanceId, q.id))}>
+                            {t(lang, "accept")}
+                          </button>
                         )}
                       </div>
                     </div>
                   ))}
+                </div>
+              )}
+
+              {loreList.length > 0 && (
+                <div className="satchel-section">
+                  <div className="field-label no-margin">{t(lang, "loreLabel")} ({loreList.length})</div>
+                  <div className="filter-pills">
+                    {loreList.map((id) => (
+                      <span key={id} className="badge">{formatReadableId(id)}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {achList.length > 0 && (
+                <div className="satchel-section">
+                  <div className="field-label no-margin">{t(lang, "achievementsLabel")} ({achList.length})</div>
+                  <div className="filter-pills">
+                    {achList.map((id) => (
+                      <span key={id} className="badge">{formatReadableId(id)}</span>
+                    ))}
+                  </div>
                 </div>
               )}
             </section>

@@ -38,6 +38,9 @@ const DEFAULT_CURRENCIES: readonly CanonicalCurrencyMeta[] = [
 ];
 
 export const CANONICAL_CRAFTING_CURRENCIES: CanonicalCurrencyMeta[] = DEFAULT_CURRENCIES.filter((c) => c.isCraftingOrb);
+export const CANONICAL_TRADE_CURRENCIES: CanonicalCurrencyMeta[] = DEFAULT_CURRENCIES.filter(
+  (c) => c.isCraftingOrb || c.canonicalId === "CUR_FLAME_CRYSTAL" || c.canonicalId === "CUR_SOVEREIGN_CORE"
+);
 
 const LOOKUP = new Map<string, CanonicalCurrencyMeta>();
 
@@ -49,8 +52,12 @@ function rebuildLookup(entries: readonly CanonicalCurrencyMeta[]): void {
     LOOKUP.set(entry.displayName.toLowerCase(), entry);
   }
   CANONICAL_CRAFTING_CURRENCIES.length = 0;
+  CANONICAL_TRADE_CURRENCIES.length = 0;
   for (const entry of entries) {
     if (entry.isCraftingOrb) CANONICAL_CRAFTING_CURRENCIES.push(entry);
+    if (entry.isCraftingOrb || entry.canonicalId === "CUR_FLAME_CRYSTAL" || entry.canonicalId === "CUR_SOVEREIGN_CORE") {
+      CANONICAL_TRADE_CURRENCIES.push(entry);
+    }
   }
 }
 
