@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/DropTableV2.json",
+  "title": "DropTableV2",
+  "type": "object",
+  "required": [
+    "id",
+    "pools"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(MOD_[A-Z0-9]\u002B_)?DRP_[A-Z0-9_]\u002B$"
+    },
+    "commonWeight": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "magicWeight": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "rareWeight": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "uniqueWeight": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

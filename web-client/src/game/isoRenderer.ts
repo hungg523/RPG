@@ -496,7 +496,7 @@ export function renderArena(
       ? "PROP_WELLSPRING"
       : obj.kind === "DevotionShrine" || obj.isCorruptedShrine
         ? "PROP_SHRINE"
-        : /riftgate|obelisk|waypoint/i.test(`${obj.kind} ${obj.displayName}`)
+        : /waygate|obelisk|waypoint/i.test(`${obj.kind} ${obj.displayName}`)
           ? "PROP_WAYPOINT"
           : "PROP_TREASURE";
     const objImg = getPropImage(propId);

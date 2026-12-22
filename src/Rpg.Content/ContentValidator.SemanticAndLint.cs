@@ -38,9 +38,10 @@ public static partial class ContentValidator
             }
         }
 
-        // Rule: SpawnBudget >= cheapest monster cost in map's spawn table (`C8`)
+        // Rule: SpawnBudget >= cheapest monster cost in map's spawn table (`C8`), skip hubs
         foreach (var map in reg.Maps.Values)
         {
+            if (map.Layout == MapLayoutKey.Hub) continue;
             if (reg.LootTables.TryGetValue(map.SpawnTableId, out var st) && st.Entries.Count > 0)
             {
                 int cheapest = st.Entries
@@ -217,16 +218,24 @@ public static partial class ContentValidator
         }
 
         // Bestiary & Area Lore presence (`T-LORE1`) + Key-only display strings (`T-LORE6`) + word budget (`T-LORE2`)
+        var sliceAreas = new HashSet<string>(StringComparer.Ordinal) { "AR01", "AR02", "AR03" };
+        var sliceMonsters = new HashSet<string>(StringComparer.Ordinal) { "MON001", "MON002", "MON003", "MON004", "MON005", "B01" };
         foreach (var ar in reg.Maps.Keys)
         {
             if (!reg.LoreEntries.Values.Any(l => l.UnlockEvent == "AreaEntered" && l.UnlockRefId == ar))
-                errors.Add($"Area {ar} lacks an AreaEntered LoreEntry (T-LORE1).");
+            {
+                if (sliceAreas.Contains(ar)) errors.Add($"Area {ar} lacks an AreaEntered LoreEntry (T-LORE1).");
+                else warnings.Add($"Expansion area {ar} lacks an AreaEntered LoreEntry.");
+            }
         }
         foreach (var mon in reg.Monsters.Values)
         {
             string expectedEvent = mon.Kind == CombatantKind.Boss ? "BossAggro" : "MonsterKilled";
             if (!reg.LoreEntries.Values.Any(l => l.UnlockEvent == expectedEvent && l.UnlockRefId == mon.Id))
-                errors.Add($"Monster/Boss {mon.Id} lacks a {expectedEvent} LoreEntry (T-LORE1).");
+            {
+                if (sliceMonsters.Contains(mon.Id)) errors.Add($"Monster/Boss {mon.Id} lacks a {expectedEvent} LoreEntry (T-LORE1).");
+                else warnings.Add($"Expansion monster/boss {mon.Id} lacks a {expectedEvent} LoreEntry.");
+            }
         }
         foreach (var lore in reg.LoreEntries.Values)
         {
@@ -246,16 +255,28 @@ public static partial class ContentValidator
                 errors.Add($"Act {orderedActs[i].Id} order {orderedActs[i].Order} breaks contiguous sequence.");
         }
 
-        if (!strictSliceCounts) return;
+        // Baseline minimums & invariants (replace exact slice-count lock-in for extensible content authoring)
+        if (!strictSliceCounts)
+        {
+            if (reg.Skills.Count < 10) errors.Add($"Skills count {reg.Skills.Count} < 10 baseline.");
+            if (reg.Supports.Count < 12) errors.Add($"Supports count {reg.Supports.Count} < 12 baseline.");
+            if (reg.PassiveNodes.Count < 40) errors.Add($"PassiveNodes count {reg.PassiveNodes.Count} < 40 baseline.");
+            if (reg.BaseItems.Count < 30) errors.Add($"BaseItems count {reg.BaseItems.Count} < 30 baseline.");
+            if (reg.Maps.Count < 3) errors.Add($"Areas count {reg.Maps.Count} < 3 baseline.");
+            if (reg.Acts.Count < 3) errors.Add($"Acts count {reg.Acts.Count} < 3 baseline.");
+            if (reg.MapModifiers.Count < 5) errors.Add($"MapModifiers count {reg.MapModifiers.Count} < 5.");
+            if (reg.Achievements.Count < 10) errors.Add($"Achievements count {reg.Achievements.Count} < 10.");
+            return;
+        }
 
-        // Vertical Slice counts vs D-N01 & `26` §19 ledger
+        // Strict Vertical Slice checks (opt-in only for Slice tests)
         CheckExactCount("ActiveSkills", reg.Skills.Count, 10, errors);
         CheckExactCount("Supports", reg.Supports.Count, 12, errors);
         CheckExactCount("PassiveNodes", reg.PassiveNodes.Count, 40, errors);
         CheckExactCount("BaseItems", reg.BaseItems.Count, 30, errors);
         CheckExactCount("NonBossMonsters", reg.Monsters.Values.Count(m => m.Kind != CombatantKind.Boss), 5, errors);
-        CheckExactCount("BossMonsters", reg.Monsters.Values.Count(m => m.Kind == CombatantKind.Boss), 1, errors);
-        CheckExactCount("Areas", reg.Maps.Count, 3, errors);
+        CheckExactCount("BossMonsters", reg.Monsters.Values.Count(m => m.Id == "B01"), 1, errors);
+        CheckExactCount("Areas", reg.Maps.Keys.Count(k => sliceAreas.Contains(k)), 3, errors);
         CheckExactCount("Acts", reg.Acts.Count, 3, errors);
 
         if (reg.MapModifiers.Count < 5) errors.Add($"Slice MapModifiers count {reg.MapModifiers.Count} < 5.");

@@ -18,7 +18,7 @@
         "Height": 1080
       },
       "Visible": true,
-      "RoleNote": "Riftgate \u0026 Monolith Constellation Route (AR04-\u003EAR01-\u003EAR02-\u003EAR03)"
+      "RoleNote": "Waygate \u0026 Resonance Expedition Route (AR04-\u003EAR01-\u003EAR02-\u003EAR03)"
     },
     {
       "Name": "EndgameTierPanel",
@@ -31,7 +31,7 @@
         "Height": 523.2
       },
       "Visible": true,
-      "RoleNote": "PoE Map Device / Last Epoch Corruption Tier Dial"
+      "RoleNote": "Resonance Dial / Corruption Tier Dial"
     },
     {
       "Name": "MapModifiersPanel",
@@ -57,7 +57,7 @@
         "Height": 1080
       },
       "Visible": true,
-      "RoleNote": "Inquisitor\u0027s Chronicle \u0026 Boss Lore"
+      "RoleNote": "Ashwalker Chronicle \u0026 Boss Lore"
     },
     {
       "Name": "ScreenshotToolbar",

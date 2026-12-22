@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/NpcDefinition.json",
+  "title": "NpcDefinition",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "areaId",
+    "lines"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(MOD_[A-Z0-9]\u002B_)?NPC_[A-Z0-9_]\u002B$"
+    }
+  }
+}

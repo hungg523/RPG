@@ -41,14 +41,14 @@ internal static partial class SliceCatalogItemsAndWorld
             new Dictionary<DamageType, float> { [DamageType.Physical] = 20f, [DamageType.Fire] = 30f, [DamageType.Cold] = 30f, [DamageType.Lightning] = 30f },
             phaseThresholds: [0.66f, 0.33f]);
 
-        // Core Extension Bosses (`B02-B06`, `SB01-SB02`) registered in `CoreBossExtensions`
-        RegisterCoreBoss(reg, "B02", "The High Cantor", 3200f, 75f, [0.50f]);
-        RegisterCoreBoss(reg, "B03", "The Castellan", 4100f, 88f, [0.50f]);
-        RegisterCoreBoss(reg, "B04", "Stillmere Watcher", 5600f, 110f, [0.66f, 0.33f]);
-        RegisterCoreBoss(reg, "B05", "Fen Leviathan", 6200f, 120f, [0.66f, 0.33f]);
-        RegisterCoreBoss(reg, "B06", "Caldera Remnant", 6800f, 130f, [0.66f, 0.33f]);
-        RegisterCoreBoss(reg, "SB01", "Unlit Gatekeeper", 8500f, 150f, [0.66f, 0.33f]);
-        RegisterCoreBoss(reg, "SB02", "Shard Echo Ilvara", 9200f, 165f, [0.66f, 0.33f]);
+        // Core Extension Bosses (`B02-B06`, `SB01-SB02`) aligned with docs/27 canon in unified `Monsters`
+        RegisterCoreBoss(reg, "B02", "The Answering Flame", 3200f, 75f, [0.50f]);
+        RegisterCoreBoss(reg, "B03", "The Ossuary King", 4100f, 88f, [0.50f]);
+        RegisterCoreBoss(reg, "B04", "The Cinder-Stuck", 5600f, 110f, [0.66f, 0.33f]);
+        RegisterCoreBoss(reg, "B05", "The Plane-Bound Chorus", 6200f, 120f, [0.66f, 0.33f]);
+        RegisterCoreBoss(reg, "B06", "The Mile-Warden", 6800f, 130f, [0.66f, 0.33f]);
+        RegisterCoreBoss(reg, "SB01", "Furnace-Speaker Vael", 8500f, 150f, [0.66f, 0.33f]);
+        RegisterCoreBoss(reg, "SB02", "Kennel-Master Vorn", 9200f, 165f, [0.66f, 0.33f]);
 
         // 10 Monster Mods (`MM01–MM10`, `15` §6.2) with mutual-exclusion and reward bonus metadata
         AddMonsterMod(reg, "MM01", "Armored", MonsterModScope.Defensive, 100, [Mod("MM01", ModifierType.AllElementalResistance, ModifierMode.Added, "All", 20f)], excludedModIds: [], rewardBonus: 0.05f);
@@ -100,8 +100,8 @@ internal static partial class SliceCatalogItemsAndWorld
         reg.Hazards["HZ_02"] = new HazardData { Id = "HZ_02", Name = "Black-Water Miasma", AreaIds = ["AR02", "AR07", "AR13"], WindupSeconds = 0.60f, RadiusMeters = 4.0f, DamageType = DamageType.Chaos, BaseDamage = 0f, TickDpsMaxEhpFraction = 0.03f, StatusId = "STE008", StatusDurationSeconds = 3.0f };
         reg.Hazards["HZ_03"] = new HazardData { Id = "HZ_03", Name = "Ward-Laser Pylon", AreaIds = ["AR03", "AR11"], WindupSeconds = 0.65f, RadiusMeters = 3.5f, DamageType = DamageType.Lightning, BaseDamage = 45f, StatusId = "STE006", StatusDurationSeconds = 2.0f };
         reg.Hazards["HZ_04"] = new HazardData { Id = "HZ_04", Name = "Still-Frost Patch", AreaIds = ["AR10"], WindupSeconds = 0.75f, RadiusMeters = 4.0f, DamageType = DamageType.Cold, BaseDamage = 30f, StatusId = "STE005", StatusDurationSeconds = 2.0f };
-        reg.Hazards["HZ_05"] = new HazardData { Id = "HZ_05", Name = "Digesting Fen Pool", AreaIds = ["AR12"], WindupSeconds = 0.65f, RadiusMeters = 3.5f, DamageType = DamageType.Acid, BaseDamage = 25f, StatusId = "STE002", StatusDurationSeconds = 5.0f };
-        reg.Hazards["HZ_06"] = new HazardData { Id = "HZ_06", Name = "Sundered Shear-Line", AreaIds = ["AR08", "AR14"], WindupSeconds = 0.70f, RadiusMeters = 2.0f, LineWidthMeters = 1.5f, DamageType = DamageType.Physical, BaseDamage = 50f, StatusId = "STE004", StatusDurationSeconds = 8.0f };
+        reg.Hazards["HZ_05"] = new HazardData { Id = "HZ_05", Name = "Weeping Fen Pool", AreaIds = ["AR12"], WindupSeconds = 0.65f, RadiusMeters = 3.5f, DamageType = DamageType.Acid, BaseDamage = 25f, StatusId = "STE002", StatusDurationSeconds = 5.0f };
+        reg.Hazards["HZ_06"] = new HazardData { Id = "HZ_06", Name = "Sundered Mile Fault", AreaIds = ["AR08", "AR14"], WindupSeconds = 0.70f, RadiusMeters = 2.0f, LineWidthMeters = 1.5f, DamageType = DamageType.Physical, BaseDamage = 50f, StatusId = "STE004", StatusDurationSeconds = 8.0f };
 
         // 3 Slice Areas (`16` §2 & `23` §11: AR01-AR03)
         reg.Maps["AR01"] = new MapData
@@ -237,7 +237,7 @@ internal static partial class SliceCatalogItemsAndWorld
     {
         string key = $"loc.mon.{id.ToLowerInvariant()}.name";
         Loc.Register(key, enName);
-        reg.CoreBossExtensions[id] = new MonsterData
+        reg.Monsters[id] = new MonsterData
         {
             Id = id, Name = key, Kind = CombatantKind.Boss, MaxHealth = hp, BaseDamage = dmg, AttackSpeed = 1.15f,
             MoveSpeedMeters = 3.5f, AggroRadiusMeters = 20f, LeashRadiusMeters = 30f, ExperienceReward = 2000, SpawnCost = 20,

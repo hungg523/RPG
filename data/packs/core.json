@@ -3,6 +3,10 @@
   "contentVersion": "1.11.0",
   "kind": "core",
   "dependencies": [],
-  "idPrefixes": ["SKL", "SUP", "STE", "TRG", "PNS", "BASE", "AFX", "UNI", "MON", "B", "SB", "MM", "LT", "AR", "ACT", "MOD", "HZ", "ACH", "LRE"],
-  "localeDomains": ["core", "items", "world", "ui"]
+  "idPrefixes": [
+    "SKL", "SUP", "STE", "TRG", "PNS", "BASE", "AFX", "UNI", "MON", "B", "SB", "MM",
+    "LT", "LOT", "LTT", "AR", "ACT", "MPD", "HZ", "ACH", "LRE",
+    "DRP", "CUR", "CMP", "ORB", "MI", "AMR", "ENC", "QST", "NPC", "FB"
+  ],
+  "localeDomains": ["core", "items", "world", "ui", "quests"]
 }

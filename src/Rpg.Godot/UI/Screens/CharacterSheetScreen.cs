@@ -65,7 +65,7 @@ public partial class CharacterSheetScreen : UiScreenBase
         _offenseBox.AddThemeConstantOverride("separation", 5);
         offensePanel.AddChild(_offenseBox);
 
-        // Right Dock: Tab III Defense, 6 Resistance Progress Bars [-50..+50] & Last Epoch EHP Matrix (`X=1248..1884, Y=84..980`)
+        // Right Dock: Tab III Defense, 6 Resistance Progress Bars [-50..+50] & EHP Matrix (`X=1248..1884, Y=84..980`)
         var defensePanel = new PanelContainer { Name = "DefenseStatsPanel", Position = new Vector2(1248, 84), Size = new Vector2(636, 896) };
         defensePanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfacePanel, UiDesignTokens.BorderGold, 10));
         AddChild(defensePanel);
@@ -124,7 +124,7 @@ public partial class CharacterSheetScreen : UiScreenBase
 
         // Right Dock: Defense & 6 Resistances + Equipped Gear Link
         foreach (var c in _defenseBox.GetChildren()) c.QueueFree();
-        AddSectionHeader(_defenseBox, "TAB III — DEFENSE, WARD & LAST EPOCH EHP");
+        AddSectionHeader(_defenseBox, "TAB III — DEFENSE, WARD & EHP");
         _defenseBox.AddChild(new Label { Text = $"Health: {p.Health:F0} / {d.MaxHealth:F0}   |   Energy Shield: {p.EnergyShield:F0} / {d.MaxEnergyShield:F0}", ClipText = true });
         _defenseBox.AddChild(new Label { Text = $"Mana Pool: {p.Mana:F0} / {d.MaxMana:F0}   |   Untyped EHP: {d.EffectiveHealthPool:F0}", ClipText = true });
         _defenseBox.AddChild(new Label { Text = $"Evasion: {d.Evasion:F1}   |   Block: {d.BlockChance * 100f:F1}% (Eff {d.BlockEffectiveness * 100f:F0}%)", ClipText = true });

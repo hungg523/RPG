@@ -18,9 +18,6 @@ public static class CatalogEndpoints
             response.Headers.CacheControl = "public, max-age=300";
 
             var maps = catalog.Maps.Values
-                .Concat(catalog.CoreMapExtensions.Values)
-                .GroupBy(m => m.Id, StringComparer.Ordinal)
-                .Select(g => g.First())
                 .OrderBy(m => m.Id, StringComparer.Ordinal)
                 .Select(m => new
                 {

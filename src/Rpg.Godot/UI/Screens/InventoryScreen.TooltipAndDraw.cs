@@ -96,7 +96,7 @@ public partial class InventoryScreen : UiScreenBase
 
     private void RenderHybridCraftingBench(GameSessionController session, ItemInstance item)
     {
-        var benchHdr = new Label { Text = "─── POE CURRENCY & GD COMPONENT BENCH ───" };
+        var benchHdr = new Label { Text = "─── ASH CURRENCY & COMPONENT BENCH ───" };
         benchHdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
         _tooltipBox.AddChild(benchHdr);
 

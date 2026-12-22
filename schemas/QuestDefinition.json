@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/QuestDefinition.json",
+  "title": "QuestDefinition",
+  "type": "object",
+  "required": [
+    "id",
+    "actId",
+    "category",
+    "titleKey",
+    "steps",
+    "rewards"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^QST_[A-Z0-9_]\u002B$"
+    },
+    "category": {
+      "enum": [
+        "Main",
+        "Side",
+        "Bounty",
+        "Event"
+      ]
+    }
+  }
+}

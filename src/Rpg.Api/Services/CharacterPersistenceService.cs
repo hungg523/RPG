@@ -1,8 +1,8 @@
 using System.Text.Json;
-using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
 using Rpg.Api.Data;
 using Rpg.Application.Session;
+using Rpg.Content;
 using Rpg.Core.Save;
 
 namespace Rpg.Api.Services;
@@ -42,13 +42,16 @@ public sealed class CharacterPersistenceService
 
     private readonly IDbContextFactory<RpgDbContext> _dbFactory;
     private readonly CharacterWriteCoordinator _writeCoordinator;
+    private readonly ContentRegistry? _catalog;
 
     public CharacterPersistenceService(
         IDbContextFactory<RpgDbContext> dbFactory,
-        CharacterWriteCoordinator? writeCoordinator = null)
+        CharacterWriteCoordinator? writeCoordinator = null,
+        Rpg.Content.ContentRegistry? catalog = null)
     {
         _dbFactory = dbFactory;
         _writeCoordinator = writeCoordinator ?? new CharacterWriteCoordinator();
+        _catalog = catalog;
     }
 
     public async Task<IReadOnlyList<CharacterSummaryDto>> ListCharactersAsync(Guid userId, CancellationToken ct = default)
@@ -90,7 +93,7 @@ public sealed class CharacterPersistenceService
             return new(false, null, 409, $"You already have a character named '{name}'.");
 
         ulong seed = (ulong)Random.Shared.NextInt64(1, long.MaxValue);
-        var tempSession = new GameSessionController(seed, initializeStarterLoadout: false);
+        var tempSession = new GameSessionController(seed, initializeStarterLoadout: false, catalog: _catalog);
         tempSession.StartNewCampaignCharacter(name, archetype, trueLevel1Starter: !req.SandboxLevel24);
         var saveModel = tempSession.CaptureSaveModel();
         string json = JsonSerializer.Serialize(saveModel, JsonOptions);

@@ -46,6 +46,7 @@ public sealed class GameInstanceManager : IHostedService
     private readonly IHubContext<GameHub> _hubContext;
     private readonly ILogger<GameInstanceManager> _logger;
     private readonly ILiveEventModifierProvider? _liveEvents;
+    private readonly Rpg.Content.ContentRegistry? _catalog;
     private readonly CancellationTokenSource _cts = new();
     private Task? _sweepTask;
 
@@ -69,7 +70,8 @@ public sealed class GameInstanceManager : IHostedService
         IHubContext<GameHub> hubContext,
         ILogger<GameInstanceManager> logger,
         ILiveEventModifierProvider? liveEvents = null,
-        CharacterWriteCoordinator? writeCoordinator = null)
+        CharacterWriteCoordinator? writeCoordinator = null,
+        Rpg.Content.ContentRegistry? catalog = null)
     {
         _persistence = persistence;
         _channels = channels;
@@ -77,6 +79,7 @@ public sealed class GameInstanceManager : IHostedService
         _logger = logger;
         _liveEvents = liveEvents;
         _writeCoordinator = writeCoordinator ?? new CharacterWriteCoordinator();
+        _catalog = catalog;
     }
 
     public Task StartAsync(CancellationToken cancellationToken)
@@ -173,7 +176,7 @@ public sealed class GameInstanceManager : IHostedService
             return new(false, null, joinErr.StartsWith("CHANNEL_FULL", StringComparison.Ordinal) ? 409 : 400, joinErr);
         }
 
-        var session = new GameSessionController(rec.SaveModel.RngState.Seed, initializeStarterLoadout: false)
+        var session = new GameSessionController(rec.SaveModel.RngState.Seed, initializeStarterLoadout: false, catalog: _catalog)
         {
             ChannelAreaSeedResolver = areaId => ChannelDirectory.GetSharedAreaSeed(joinedDef!.Id, areaId),
             XpEventMultiplierResolver = _liveEvents is null ? null : _liveEvents.GetXpMultiplier,

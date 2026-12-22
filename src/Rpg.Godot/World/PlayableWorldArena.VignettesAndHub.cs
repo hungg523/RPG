@@ -98,7 +98,7 @@ public partial class PlayableWorldArena : Control
         }
         else if (areaId == "AR02")
         {
-            // Act II Crypt: Sealed stair & carved roster monolith above black-water line
+            // Act II Crypt: Sealed stair & carved roster stele above black-water line
             var stair = WorldToScreen(new System.Numerics.Vector2(6, -3), cam);
             DrawRect(new Rect2(stair - new Vector2(22, 18), new Vector2(44, 36)), palette.Wall, filled: true);
             for (int step = 0; step < 4; step++)
@@ -118,7 +118,7 @@ public partial class PlayableWorldArena : Control
 
             DrawHubStation(new(-4f, 2.5f), cam, font, UiDesignTokens.BeneficialTeal, "Sanctuary Healer [Click]", isChest: false);
             DrawHubStation(new(0f, -3.5f), cam, font, UiDesignTokens.BorderGold, "Caravan Stash [Click / I]", isChest: true);
-            DrawHubStation(new(4.5f, 2.5f), cam, font, UiDesignTokens.ResourceEnergyShield, "Riftgate Obelisk [Click / M]", isChest: false);
+            DrawHubStation(new(4.5f, 2.5f), cam, font, UiDesignTokens.ResourceEnergyShield, "Waygate Obelisk [Click / M]", isChest: false);
         }
         else if (areaId == "AR05")
         {

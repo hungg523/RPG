@@ -183,8 +183,8 @@ public partial class HudScreen : UiScreenBase
         else
         {
             _bossHpBar.Visible = false;
-            _bossLabel.Text = foes > 0 ? $"{areaName} — Hostile Sector ({foes} Foes Active)" : $"{areaName} — Sanctuary / Cleared Zone (Riftgates Active)";
-            _bossResistLabel.Text = foes > 0 ? "SECTOR STATUS: CLEAR HOSTILE PACKS TO SECURE RIFTGATE" : "ZONE STATUS: RIFTGATE ONLINE · PORTALS UNLOCKED";
+            _bossLabel.Text = foes > 0 ? $"{areaName} — Hostile Sector ({foes} Foes Active)" : $"{areaName} — Sanctuary / Cleared Zone (Waygates Active)";
+            _bossResistLabel.Text = foes > 0 ? "SECTOR STATUS: CLEAR HOSTILE PACKS TO SECURE WAYGATE" : "ZONE STATUS: WAYGATE ONLINE · PORTALS UNLOCKED";
         }
 
         foreach (var ch in _statusRow.GetChildren()) ch.QueueFree();
@@ -239,7 +239,7 @@ public partial class HudScreen : UiScreenBase
         // Filled crimson life fluid (clipped polygon rows)
         DrawGlobeFluid(_lifeGlobeCanvas, center, radius - 3f, hpPct, UiDesignTokens.ResourceHealth, new Color(0.95f, 0.34f, 0.30f, 0.90f));
 
-        // PoE / Last Epoch outer cyan Energy Shield crescent
+        // Outer cyan Energy Shield crescent
         if (esPct > 0.01f)
         {
             _lifeGlobeCanvas.DrawArc(center, radius + 3.5f, -MathF.PI * 0.5f, -MathF.PI * 0.5f + MathF.Tau * esPct, 32, UiDesignTokens.ResourceEnergyShield.Lightened(0.25f), 4.0f);

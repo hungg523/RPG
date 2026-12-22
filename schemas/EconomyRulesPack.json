@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/EconomyRulesPack.json",
+  "title": "EconomyRulesPack",
+  "type": "object",
+  "required": [
+    "primaryCurrencyId",
+    "subunitLadder",
+    "marketBurnFeePercent"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string"
+    },
+    "primaryCurrencyId": {
+      "type": "string"
+    },
+    "subunitLadder": {
+      "type": "object"
+    },
+    "marketBurnFeePercent": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50
+    },
+    "salvageYieldRatioCap": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "mythicComponentMinAreaLevel": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

@@ -99,7 +99,7 @@ internal static partial class SliceCatalogItemsAndWorld
     {
         string key = $"loc.map.{id.ToLowerInvariant()}.name";
         Loc.Register(key, enName);
-        reg.CoreMapExtensions[id] = new MapData
+        reg.Maps[id] = new MapData
         {
             Id = id,
             Name = key,

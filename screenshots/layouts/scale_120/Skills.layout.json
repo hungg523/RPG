@@ -31,7 +31,7 @@
         "Height": 547.2
       },
       "Visible": true,
-      "RoleNote": "PoE Linked 4-Socket Gem Chain (U7/U8)"
+      "RoleNote": "Linked 4-Socket Gem Chain (U7/U8)"
     },
     {
       "Name": "SupportStashPanel",
@@ -57,7 +57,7 @@
         "Height": 1080
       },
       "Visible": true,
-      "RoleNote": "Last Epoch Hit/DoT/DPS Telemetry Inspector"
+      "RoleNote": "Hit/DoT/DPS Telemetry Inspector"
     },
     {
       "Name": "ScreenshotToolbar",

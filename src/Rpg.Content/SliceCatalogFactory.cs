@@ -25,9 +25,8 @@ public static partial class SliceCatalogFactory
         DropTableCatalogFactory.PopulateDropTablesAndCurrencies(reg);
         BossEncounterCatalogFactory.PopulateBossEncounters(reg);
         QuestCatalogFactory.PopulateNpcsAndQuests(reg);
-        RegisterVietnameseStrings();
-        RegisterVietnameseWorldAndLoreStrings();
         RegisterUiChromeStrings();
+        ContentCatalogLoader.TryLoadLocalesFromDataDirectory();
         return reg;
     }
 }

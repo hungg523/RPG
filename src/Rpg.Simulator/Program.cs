@@ -7,8 +7,9 @@ static int PrintHelp()
 {
     Console.WriteLine("Rpg.Simulator CLI — Deterministic Content Exporter, L1-L4 Validator, Balance Sim & UI Layout Exporter");
     Console.WriteLine("Flags:");
-    Console.WriteLine("  --export-data         Export JSON schemas (`schemas/`) and canonical Slice data (`data/`)");
-    Console.WriteLine("  --validate            Run L1 Schema, L2 CrossRef, L3 Semantic & L4 Lint validation");
+    Console.WriteLine("  --export-data         Export JSON schemas (`schemas/`) and loaded data (`data/`)");
+    Console.WriteLine("  --seed-data           Force-seed `data/` from C# SliceCatalogFactory (overwrites JSON)");
+    Console.WriteLine("  --validate            Run L1 Schema, L2 CrossRef, L3 Semantic, L4 Lint & Pack/Locale validation");
     Console.WriteLine("  --sim                 Run 60Hz deterministic balance benchmarks (`report.json`)");
     Console.WriteLine("  --perf-probe          Run deterministic SHA-256 logic fingerprint & tick latency probe");
     Console.WriteLine("  --record              Save perf-probe baseline (`tests/perf-baseline.json`)");
@@ -20,7 +21,8 @@ static int PrintHelp()
 if (args.Contains("--help") || args.Contains("-h")) return PrintHelp();
 
 bool runAll = args.Length == 0;
-bool doExportData = runAll || args.Contains("--export-data");
+bool doSeedData = args.Contains("--seed-data");
+bool doExportData = runAll || args.Contains("--export-data") || doSeedData;
 bool doValidate = runAll || args.Contains("--validate");
 bool doSim = runAll || args.Contains("--sim");
 bool doPerfProbe = args.Contains("--perf-probe");
@@ -39,28 +41,57 @@ if (!File.Exists(Path.Combine(repoRoot, "Rpg.sln")))
     if (!string.IsNullOrEmpty(dir)) repoRoot = dir;
 }
 
-var catalog = SliceCatalogFactory.CreateSliceCatalog();
+string dataDirRoot = Path.Combine(repoRoot, "data");
+var catalog = doSeedData
+    ? SliceCatalogFactory.CreateSliceCatalog()
+    : ContentCatalogLoader.LoadRuntimeCatalog(dataDirRoot, validate: false, freeze: false);
 int exitCode = 0;
 
 if (doExportData)
 {
     string schemasDir = Path.Combine(repoRoot, "schemas");
-    string dataDir = Path.Combine(repoRoot, "data");
+    string dataDir = dataDirRoot;
     string assetsDir = Path.Combine(repoRoot, "assets");
     ContentJsonSerializer.ExportSchemasToDirectory(schemasDir);
-    ContentJsonSerializer.ExportCatalogToDirectory(catalog, dataDir);
+    if (doSeedData)
+    {
+        ContentJsonSerializer.ExportCatalogToDirectory(catalog, dataDir);
+        Console.WriteLine($"[SeedData] Wrote seeded catalog -> {dataDir}");
+    }
     AssetRegistry.ExportManifestToDirectory(catalog, assetsDir);
     Console.WriteLine($"[ExportData] Wrote schemas -> {schemasDir}");
-    Console.WriteLine($"[ExportData] Wrote slice catalog -> {dataDir}");
     Console.WriteLine($"[ExportData] Wrote asset manifest -> {assetsDir}");
 }
 
 if (doValidate)
 {
-    string dataDir = Path.Combine(repoRoot, "data");
+    string dataDir = dataDirRoot;
     var toValidate = Directory.Exists(dataDir) ? ContentJsonSerializer.LoadFromDirectory(dataDir) : catalog;
-    var report = ContentValidator.Validate(toValidate, strictSliceCounts: true);
+    var report = ContentValidator.Validate(toValidate, strictSliceCounts: false);
     Console.WriteLine($"[Validate] L1={report.L1SchemaPassed} L2={report.L2CrossRefPassed} L3={report.L3SemanticPassed} L4={report.L4LintPassed} Passed={report.Passed}");
+    var packsDir = Path.Combine(dataDir, "packs");
+    if (Directory.Exists(packsDir))
+    {
+        var packRes = ContentPackValidator.ValidatePacks(ContentPackLoader.LoadFromDirectory(packsDir), packsDir);
+        if (!packRes.Passed)
+        {
+            foreach (var e in packRes.Errors) Console.WriteLine($"  PACK ERR: {e}");
+            exitCode = 1;
+        }
+    }
+    var enPath = Path.Combine(dataDir, "locales", "en.json");
+    var viPath = Path.Combine(dataDir, "locales", "vi.json");
+    if (File.Exists(enPath) && File.Exists(viPath))
+    {
+        var enDict = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(enPath)) ?? new();
+        var viDict = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(viPath)) ?? new();
+        var locRes = ContentPackValidator.ValidateLocaleParity(enDict, viDict);
+        if (!locRes.Passed)
+        {
+            foreach (var e in locRes.Errors) Console.WriteLine($"  LOCALE ERR: {e}");
+            exitCode = 1;
+        }
+    }
     foreach (var w in report.Warnings) Console.WriteLine($"  WARN: {w}");
     foreach (var e in report.Errors) Console.WriteLine($"  ERR : {e}");
     if (!report.Passed) exitCode = 1;

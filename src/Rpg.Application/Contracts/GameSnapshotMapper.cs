@@ -374,7 +374,7 @@ public static class GameSnapshotMapper
         {
             list.Add(new MapInteractiveDto("AR04_WELL", "Wellspring", new Vec2Dto(-4f, 2.5f), "Sanctuary Wellspring", false, false, false));
             list.Add(new MapInteractiveDto("AR04_STASH", "Stash", new Vec2Dto(0f, -3.5f), "Caravan Stash", false, false, false));
-            list.Add(new MapInteractiveDto("AR04_OBELISK", "Obelisk", new Vec2Dto(4.5f, 2.5f), "Riftgate Obelisk", false, false, false));
+            list.Add(new MapInteractiveDto("AR04_OBELISK", "Obelisk", new Vec2Dto(4.5f, 2.5f), "Waygate Obelisk", false, false, false));
         }
 
         if (session.WorldMap.CurrentMapInstance is { } inst)

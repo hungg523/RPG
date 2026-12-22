@@ -7,7 +7,7 @@ public sealed record CraftingActionResult(bool Success, string Message);
 
 /// <summary>
 /// Crafting &amp; socket system:
-/// - 6 PoE Currency Orbs (Transmutation, Alteration, Regal, Alchemy, Chaos, Exalted) preserving GD Monster Infrequent implicits &amp; attached components.
+/// - 6 Crafting Currency Orbs (Transmutation, Alteration, Regal, Alchemy, Chaos, Exalted) preserving Ashmarked Relic implicits &amp; attached components.
 /// - Component socketing onto matching item slots.
 /// - Monster Infrequent (MI) drop assembly combining iconic MI implicits with Rare affixes.
 /// </summary>

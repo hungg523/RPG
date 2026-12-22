@@ -32,7 +32,7 @@
     "modifiers": {
       "type": "array",
       "items": {
-        "ref": "Modifier.json"
+        "$ref": "Modifier.json"
       }
     }
   }

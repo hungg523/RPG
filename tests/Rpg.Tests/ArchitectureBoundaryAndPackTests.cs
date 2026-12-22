@@ -71,9 +71,9 @@ public sealed class ArchitectureBoundaryAndPackTests
     [Fact]
     public void LocaleParity_CoreJsonFiles_HaveMatchingEnAndViKeys()
     {
-        var data = Path.Combine(FindRepoRoot(), "data");
-        var en = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(data, "locale_en.json")))!;
-        var vi = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(data, "locale_vi.json")))!;
+        var data = Path.Combine(FindRepoRoot(), "data", "locales");
+        var en = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(data, "en.json")))!;
+        var vi = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(data, "vi.json")))!;
         Assert.True(ContentPackValidator.ValidateLocaleParity(en, vi).Passed);
     }
 

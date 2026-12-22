@@ -18,7 +18,7 @@
         "Height": 640
       },
       "Visible": true,
-      "RoleNote": "PoE/Last Epoch Item Compare Tooltip"
+      "RoleNote": "Item Compare Tooltip"
     },
     {
       "Name": "EquipmentSlotsPanel",

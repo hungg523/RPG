@@ -42,7 +42,7 @@ public static partial class ContentValidator
     private static readonly Regex QuestIdRx = GeneratedQuestRegex();
     private static readonly Regex NpcIdRx = GeneratedNpcRegex();
 
-    public static ContentValidationReport Validate(ContentRegistry reg, bool strictSliceCounts = true)
+    public static ContentValidationReport Validate(ContentRegistry reg, bool strictSliceCounts = false)
     {
         var l1Errors = new List<string>();
         var l2Errors = new List<string>();
@@ -140,7 +140,8 @@ public static partial class ContentValidator
         foreach (var map in reg.Maps.Values)
         {
             if (!MapIdRx.IsMatch(map.Id)) errors.Add($"Invalid Map ID: {map.Id}");
-            if (map.SpawnBudget < 1 || map.RecommendedLevel is < 1 or > 80) errors.Add($"Map {map.Id} invalid budget/level.");
+            int minBudget = map.Layout == Rpg.Core.World.MapLayoutKey.Hub ? 0 : 1;
+            if (map.SpawnBudget < minBudget || map.RecommendedLevel is < 1 or > 80) errors.Add($"Map {map.Id} invalid budget/level.");
         }
         foreach (var act in reg.Acts.Values)
         {
@@ -200,6 +201,19 @@ public static partial class ContentValidator
             if (!QuestIdRx.IsMatch(q.Id)) errors.Add($"Invalid Quest ID: {q.Id}");
             if (q.Steps.Count == 0 || q.Steps.Any(s => s.Objectives.Count == 0))
                 errors.Add($"Quest {q.Id} must have >= 1 step with >= 1 objective.");
+        }
+        foreach (var cmp in reg.Components.Values)
+        {
+            if (!GeneratedComponentRegex().IsMatch(cmp.Id)) errors.Add($"Invalid Component ID: {cmp.Id}");
+        }
+        foreach (var mi in reg.MonsterInfrequents.Values)
+        {
+            if (!GeneratedAshmarkedRelicRegex().IsMatch(mi.Id)) errors.Add($"Invalid AshmarkedRelic ID: {mi.Id}");
+        }
+        foreach (var fb in reg.FishboneNodes.Values)
+        {
+            if (!GeneratedFishboneRegex().IsMatch(fb.Id)) errors.Add($"Invalid FishboneNode ID: {fb.Id}");
+            if (fb.MaxRank < 1) errors.Add($"FishboneNode {fb.Id} maxRank must be >= 1.");
         }
     }
 
@@ -284,6 +298,11 @@ public static partial class ContentValidator
         {
             if (!string.IsNullOrEmpty(hz.StatusId) && !reg.StatusEffects.ContainsKey(hz.StatusId))
                 errors.Add($"Hazard {hz.Id} status {hz.StatusId} missing.");
+            foreach (string arId in hz.AreaIds)
+            {
+                if (!reg.Maps.ContainsKey(arId))
+                    errors.Add($"Hazard {hz.Id} references unknown area {arId}.");
+            }
         }
 
         foreach (var lore in reg.LoreEntries.Values)
@@ -313,7 +332,7 @@ public static partial class ContentValidator
                         case DropEntryKind.TableRef when !reg.DropTables.ContainsKey(entry.RefId):
                             errors.Add($"DropTable {dt.Id} references unknown TableRef {entry.RefId}.");
                             break;
-                        case DropEntryKind.Currency when !CurrencyAliasResolver.TryResolveCanonicalId(entry.RefId, out _):
+                        case DropEntryKind.Currency when !reg.Currencies.ContainsKey(entry.RefId) && !CurrencyAliasResolver.TryResolveCanonicalId(entry.RefId, out _):
                             errors.Add($"DropTable {dt.Id} references unknown Currency {entry.RefId}.");
                             break;
                         case DropEntryKind.Component when reg.Components.Count > 0 && !reg.Components.ContainsKey(entry.RefId):
@@ -334,24 +353,58 @@ public static partial class ContentValidator
         {
             if (!reg.BaseItems.ContainsKey(mi.BaseItemId))
                 errors.Add($"AshmarkedRelic {mi.Id} base item {mi.BaseItemId} missing.");
+            foreach (string monId in mi.DropSourceMonsterIds)
+            {
+                if (!reg.Monsters.ContainsKey(monId))
+                    errors.Add($"AshmarkedRelic {mi.Id} drop source monster {monId} missing.");
+            }
         }
 
-        var combinedMonsters = reg.GetCombinedMonsters();
+        foreach (var fb in reg.FishboneNodes.Values)
+        {
+            if (!reg.Skills.ContainsKey(fb.CoreSkillId))
+                errors.Add($"FishboneNode {fb.Id} core skill {fb.CoreSkillId} missing.");
+            if (!string.IsNullOrEmpty(fb.ParentNodeId) && !reg.FishboneNodes.ContainsKey(fb.ParentNodeId))
+                errors.Add($"FishboneNode {fb.Id} parent node {fb.ParentNodeId} missing.");
+            if (!string.IsNullOrEmpty(fb.ExclusiveWithNodeId) && !reg.FishboneNodes.ContainsKey(fb.ExclusiveWithNodeId))
+                errors.Add($"FishboneNode {fb.Id} exclusive node {fb.ExclusiveWithNodeId} missing.");
+        }
+
         foreach (var enc in reg.BossEncounters.Values)
         {
-            if (!combinedMonsters.ContainsKey(enc.BossMonsterId))
+            if (!reg.Monsters.ContainsKey(enc.BossMonsterId))
                 errors.Add($"BossEncounter {enc.Id} boss monster {enc.BossMonsterId} missing.");
+            if (!string.IsNullOrEmpty(enc.AreaId) && !reg.Maps.ContainsKey(enc.AreaId))
+                errors.Add($"BossEncounter {enc.Id} area {enc.AreaId} missing.");
             foreach (var phase in enc.PhaseScripts)
             {
                 if (!string.IsNullOrEmpty(phase.HazardId) && !reg.Hazards.ContainsKey(phase.HazardId))
                     errors.Add($"BossEncounter {enc.Id} phase {phase.Phase} hazard {phase.HazardId} missing.");
-                if (!string.IsNullOrEmpty(phase.AddMonsterId) && !combinedMonsters.ContainsKey(phase.AddMonsterId))
+                if (!string.IsNullOrEmpty(phase.AddMonsterId) && !reg.Monsters.ContainsKey(phase.AddMonsterId))
                     errors.Add($"BossEncounter {enc.Id} phase {phase.Phase} add monster {phase.AddMonsterId} missing.");
             }
         }
 
+        foreach (var npc in reg.Npcs.Values)
+        {
+            if (!string.IsNullOrEmpty(npc.AreaId) && !reg.Maps.ContainsKey(npc.AreaId))
+                errors.Add($"NPC {npc.Id} area {npc.AreaId} missing.");
+        }
+
         foreach (var q in reg.Quests.Values)
         {
+            if (!string.IsNullOrEmpty(q.ActId) && !reg.Acts.ContainsKey(q.ActId))
+                errors.Add($"Quest {q.Id} act {q.ActId} missing.");
+            if (!string.IsNullOrEmpty(q.Rewards.UnlockActId) && !reg.Acts.ContainsKey(q.Rewards.UnlockActId))
+                errors.Add($"Quest {q.Id} reward unlock act {q.Rewards.UnlockActId} missing.");
+            if (q.Rewards.UnlockWaypointIds != null)
+            {
+                foreach (string wp in q.Rewards.UnlockWaypointIds)
+                {
+                    if (!reg.Maps.ContainsKey(wp))
+                        errors.Add($"Quest {q.Id} reward waypoint {wp} missing.");
+                }
+            }
             if (!string.IsNullOrEmpty(q.GiverNpcId) && !reg.Npcs.ContainsKey(q.GiverNpcId))
                 errors.Add($"Quest {q.Id} giver NPC {q.GiverNpcId} missing.");
             if (!string.IsNullOrEmpty(q.TurnInNpcId) && !reg.Npcs.ContainsKey(q.TurnInNpcId))
@@ -366,40 +419,42 @@ public static partial class ContentValidator
             foreach (var step in q.Steps)
             {
                 if (!string.IsNullOrEmpty(step.TargetAreaId) &&
-                    !reg.Maps.ContainsKey(step.TargetAreaId) &&
-                    !reg.CoreMapExtensions.ContainsKey(step.TargetAreaId))
+                    !reg.Maps.ContainsKey(step.TargetAreaId))
                     errors.Add($"Quest {q.Id} step {step.Id} area {step.TargetAreaId} missing.");
                 foreach (var obj in step.Objectives)
                 {
                     if (obj.Kind is Rpg.Core.World.QuestObjectiveKind.KillBoss or Rpg.Core.World.QuestObjectiveKind.KillMonster &&
                         !obj.RefId.Equals("ANY", StringComparison.OrdinalIgnoreCase) &&
-                        !combinedMonsters.ContainsKey(obj.RefId))
+                        !reg.Monsters.ContainsKey(obj.RefId))
                         errors.Add($"Quest {q.Id} objective {obj.Id} monster {obj.RefId} missing.");
                 }
             }
         }
     }
 
-    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?SKL[0-9]{3}$")] private static partial Regex GeneratedSkillRegex();
-    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?SUP[0-9]{3}$")] private static partial Regex GeneratedSupportRegex();
-    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?STE[0-9]{3}$")] private static partial Regex GeneratedStatusRegex();
-    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?TRG[0-9]{3}$")] private static partial Regex GeneratedTriggerRegex();
-    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?PNS[0-9]{3}$")] private static partial Regex GeneratedPassiveRegex();
-    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?BASE[0-9]{3}$")] private static partial Regex GeneratedBaseItemRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?SKL[0-9]{3,4}$")] private static partial Regex GeneratedSkillRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?SUP[0-9]{3,4}$")] private static partial Regex GeneratedSupportRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?STE[0-9]{3,4}$")] private static partial Regex GeneratedStatusRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?TRG[0-9]{3,4}$")] private static partial Regex GeneratedTriggerRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?PNS[0-9]{3,4}$")] private static partial Regex GeneratedPassiveRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?BASE[0-9]{3,4}$")] private static partial Regex GeneratedBaseItemRegex();
     [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?AFX_[A-Z0-9_]+$")] private static partial Regex GeneratedAffixRegex();
-    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?UNI[0-9]{3}$")] private static partial Regex GeneratedUniqueRegex();
-    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?(MON[0-9]{3}|(B|SB)[0-9]{2})$")] private static partial Regex GeneratedMonsterRegex();
-    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?MM[0-9]{2}$")] private static partial Regex GeneratedMonsterModRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?UNI[0-9]{3,4}$")] private static partial Regex GeneratedUniqueRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?(MON[0-9]{3,4}|(B|SB)[0-9]{2,4})$")] private static partial Regex GeneratedMonsterRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?MM[0-9]{2,4}$")] private static partial Regex GeneratedMonsterModRegex();
     [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?(LOT|LTT)_[A-Z0-9_]+$")] private static partial Regex GeneratedLootTableRegex();
-    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?AR[0-9]{2}$")] private static partial Regex GeneratedMapRegex();
-    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?ACT[0-9]{2}$")] private static partial Regex GeneratedActRegex();
-    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?MPD[0-9]{2}$")] private static partial Regex GeneratedMapModRegex();
-    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?HZ_[0-9]{2}$")] private static partial Regex GeneratedHazardRegex();
-    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?ACH[0-9]{3}$")] private static partial Regex GeneratedAchRegex();
-    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?LRE[0-9]{3}$")] private static partial Regex GeneratedLoreRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?AR[0-9]{2,4}$")] private static partial Regex GeneratedMapRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?ACT[0-9]{2,4}$")] private static partial Regex GeneratedActRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?MPD[0-9]{2,4}$")] private static partial Regex GeneratedMapModRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?HZ_[0-9]{2,4}$")] private static partial Regex GeneratedHazardRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?ACH[0-9]{3,4}$")] private static partial Regex GeneratedAchRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?LRE[0-9]{3,4}$")] private static partial Regex GeneratedLoreRegex();
     [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?DRP_[A-Z0-9_]+$")] private static partial Regex GeneratedDropTableRegex();
-    [GeneratedRegex(@"^CUR_[A-Z0-9_]+$")] private static partial Regex GeneratedCurrencyRegex();
-    [GeneratedRegex(@"^ENC_[A-Z0-9_]+$")] private static partial Regex GeneratedBossEncounterRegex();
-    [GeneratedRegex(@"^QST_[A-Z0-9_]+$")] private static partial Regex GeneratedQuestRegex();
-    [GeneratedRegex(@"^NPC_[A-Z0-9_]+$")] private static partial Regex GeneratedNpcRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?CUR_[A-Z0-9_]+$")] private static partial Regex GeneratedCurrencyRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?ENC_[A-Z0-9_]+$")] private static partial Regex GeneratedBossEncounterRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?QST_[A-Z0-9_]+$")] private static partial Regex GeneratedQuestRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?NPC_[A-Z0-9_]+$")] private static partial Regex GeneratedNpcRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?CMP[0-9]{3,4}$")] private static partial Regex GeneratedComponentRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?(MI|AMR)[0-9]{3,4}$")] private static partial Regex GeneratedAshmarkedRelicRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?FB_[A-Z0-9_]+$")] private static partial Regex GeneratedFishboneRegex();
 }

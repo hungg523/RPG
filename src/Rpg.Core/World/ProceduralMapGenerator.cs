@@ -39,7 +39,7 @@ public sealed record MapRoomNode(
     string RoomTag);
 
 /// <summary>
-/// Runtime PoE-style procedural map instance built deterministically from area seed (`~8 KB` RAM vs static GB-scale maps).
+/// Runtime deterministic procedural map instance built from area seed (`~8 KB` RAM vs static GB-scale maps).
 /// Supports 5 layout algorithms, walkability collision with wall-sliding, Boss Arena locks, Devotion Shrines, and secret rooms.
 /// </summary>
 public sealed class GeneratedMapInstance

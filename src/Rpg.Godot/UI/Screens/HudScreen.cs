@@ -55,7 +55,7 @@ public partial class HudScreen : UiScreenBase
         _worldArena.NavigateRequested += target => NavigateRequested?.Invoke(target);
         AddChild(_worldArena);
 
-        // Top-Right Octagonal Minimap + Riftgate Switcher (`Y=72` below ScreenshotToolbar)
+        // Top-Right Octagonal Minimap + Waygate Switcher (`Y=72` below ScreenshotToolbar)
         var minimapPanel = new PanelContainer { Name = "MinimapPanel", Position = new Vector2(1540, 72), Size = new Vector2(356, 256) };
         minimapPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfacePanel, UiDesignTokens.BorderGold, 8));
         AddChild(minimapPanel);
@@ -119,12 +119,12 @@ public partial class HudScreen : UiScreenBase
         _bossResistLabel.AddThemeColorOverride("font_color", UiDesignTokens.TextMuted);
         bossStack.AddChild(_bossResistLabel);
 
-        // Last Epoch Buff & Ailment Pill Track (cleanly centered above bottom dock)
+        // Buff & Ailment Pill Track (cleanly centered above bottom dock)
         _statusRow = new HBoxContainer { Name = "StatusTrack", Position = new Vector2(508, 864), Size = new Vector2(904, 44) };
         _statusRow.AddThemeConstantOverride("separation", 6);
         AddChild(_statusRow);
 
-        // Left PoE Crimson Life + Cyan Energy Shield Globe Cluster
+        // Left Crimson Life + Cyan Energy Shield Globe Cluster
         var vitalsPanel = new PanelContainer { Name = "HealthManaCluster", Position = new Vector2(256, 916), Size = new Vector2(240, 144) };
         vitalsPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfacePanel, UiDesignTokens.BorderCrimson, 6));
         AddChild(vitalsPanel);
@@ -204,7 +204,7 @@ public partial class HudScreen : UiScreenBase
         _xpSegmentOverlay.Draw += OnDrawXpSegments;
         xpHost.AddChild(_xpSegmentOverlay);
 
-        // Bottom-Right PoE Mana Globe + Simulation Controls
+        // Bottom-Right Mana Globe + Simulation Controls
         var combatPanel = new PanelContainer { Name = "CombatControlRow", Position = new Vector2(1424, 916), Size = new Vector2(472, 64) };
         combatPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfacePanel, UiDesignTokens.ResourceMana, 5));
         AddChild(combatPanel);

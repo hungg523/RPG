@@ -28,12 +28,17 @@ public sealed record TriggerData
 }
 
 /// <summary>
-/// Immutable-style central content registry holding every authored game definition (`18` §2.2, `26` §19).
+/// Central content registry holding every authored game definition (`18` §2.2, `26` §19).
+/// Call `Freeze()` after bootstrap validation before sharing across concurrent sessions.
 /// </summary>
 public sealed class ContentRegistry
 {
+    private ItemRulesPack _itemRules = ItemRulesCatalog.CreateDefault();
+    private EconomyRulesPack _economyRules = EconomyRulesPack.CreateDefault();
+
     public string SchemaVersion { get; init; } = "1.0.0";
     public string ContentVersion { get; init; } = "1.11.0";
+    public bool IsFrozen { get; private set; }
 
     public Dictionary<string, StatusEffectDefinition> StatusEffects { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, TriggerData> Triggers { get; } = new(StringComparer.Ordinal);
@@ -53,19 +58,13 @@ public sealed class ContentRegistry
     public Dictionary<string, AchievementData> Achievements { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, LoreEntryData> LoreEntries { get; } = new(StringComparer.Ordinal);
 
-    /// <summary>Core expansion boss roster (B02-B06, SB01-SB02) separate from Slice-only L4 count checks.</summary>
-    public Dictionary<string, MonsterData> CoreBossExtensions { get; } = new(StringComparer.Ordinal);
-
-    /// <summary>Core expansion & Endgame maps (AR04-AR14) separate from Slice-only L4 3-area count check.</summary>
-    public Dictionary<string, MapData> CoreMapExtensions { get; } = new(StringComparer.Ordinal);
-
     /// <summary>Socketable item components authored in the original catalog.</summary>
     public Dictionary<string, ItemComponentData> Components { get; } = new(StringComparer.Ordinal);
 
-    /// <summary>Hybrid PoE-style Currency Crafting Orbs.</summary>
+    /// <summary>Currency crafting orb metadata loaded from data/CraftingOrbs.</summary>
     public Dictionary<string, CurrencyOrbData> CraftingOrbs { get; } = new(StringComparer.Ordinal);
 
-    /// <summary>Monster Infrequents (MI) target-farmable from specific elites &amp; bosses.</summary>
+    /// <summary>Ashmarked Relics target-farmable from specific elites &amp; bosses.</summary>
     public Dictionary<string, MonsterInfrequentData> MonsterInfrequents { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Deep Fishbone Skill Tree nodes for Core Class Skills (SKL001, SKL004, SKL006).</summary>
@@ -78,7 +77,26 @@ public sealed class ContentRegistry
     public Dictionary<string, CanonicalCurrencyDef> Currencies { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Data-driven rarity affix rules and currency crafting rules loaded from data/Rules/item_rules.json.</summary>
-    public ItemRulesPack ItemRules { get; set; } = ItemRulesCatalog.CreateDefault();
+    public ItemRulesPack ItemRules
+    {
+        get => _itemRules;
+        set
+        {
+            AssertNotFrozen();
+            _itemRules = value;
+        }
+    }
+
+    /// <summary>Data-driven Flame Crystal economy rules loaded from data/Rules/economy.json.</summary>
+    public EconomyRulesPack EconomyRules
+    {
+        get => _economyRules;
+        set
+        {
+            AssertNotFrozen();
+            _economyRules = value;
+        }
+    }
 
     /// <summary>Boss encounter phase scripts and on-kill progression effects (ENC_*).</summary>
     public Dictionary<string, BossEncounterData> BossEncounters { get; } = new(StringComparer.Ordinal);
@@ -89,15 +107,15 @@ public sealed class ContentRegistry
     /// <summary>Canonical data-driven NPCs (NPC_*).</summary>
     public Dictionary<string, NpcDefinition> Npcs { get; } = new(StringComparer.Ordinal);
 
-    public Dictionary<string, MonsterData> GetCombinedMonsters()
+    public void Freeze() => IsFrozen = true;
+
+    private void AssertNotFrozen()
     {
-        var merged = new Dictionary<string, MonsterData>(Monsters, StringComparer.Ordinal);
-        foreach (var kv in CoreBossExtensions)
-        {
-            merged[kv.Key] = kv.Value;
-        }
-        return merged;
+        if (IsFrozen) throw new InvalidOperationException("ContentRegistry is frozen and cannot be mutated at runtime.");
     }
+
+    public Dictionary<string, MonsterData> GetCombinedMonsters()
+        => new(Monsters, StringComparer.Ordinal);
 
     public IEnumerable<string> EnumerateAllIds()
     {
@@ -118,7 +136,12 @@ public sealed class ContentRegistry
         foreach (var id in Hazards.Keys) yield return id;
         foreach (var id in Achievements.Keys) yield return id;
         foreach (var id in LoreEntries.Keys) yield return id;
+        foreach (var id in Components.Keys) yield return id;
+        foreach (var id in CraftingOrbs.Keys) yield return id;
+        foreach (var id in MonsterInfrequents.Keys) yield return id;
+        foreach (var id in FishboneNodes.Keys) yield return id;
         foreach (var id in DropTables.Keys) yield return id;
+        foreach (var id in Currencies.Keys) yield return id;
         foreach (var id in BossEncounters.Keys) yield return id;
         foreach (var id in Quests.Keys) yield return id;
         foreach (var id in Npcs.Keys) yield return id;

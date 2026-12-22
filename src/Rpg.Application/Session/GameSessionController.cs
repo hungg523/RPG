@@ -102,9 +102,9 @@ public sealed partial class GameSessionController
         Player.IsImmuneToDamage = false;
     }
 
-    public GameSessionController(ulong seed = 20261114UL, bool initializeStarterLoadout = true)
+    public GameSessionController(ulong seed = 20261114UL, bool initializeStarterLoadout = true, ContentRegistry? catalog = null)
     {
-        Catalog = SliceCatalogFactory.CreateSliceCatalog();
+        Catalog = catalog ?? ContentCatalogLoader.GetOrLoadDefaultRuntimeCatalog();
         Rng = new SeededRng(seed);
         Events = new EventBus(Clock);
         Player = new Combatant("Ashwalker", CombatantKind.Player, 1);
@@ -122,7 +122,7 @@ public sealed partial class GameSessionController
         }
     }
 
-    /// <summary>Equips canonical classless starter gear (`12` §1.3) and starts PoE-style Intro in `AR01`.</summary>
+    /// <summary>Equips canonical classless starter gear (`12` §1.3) and starts Campaign Intro in `AR01`.</summary>
     public void InitializeStarterLoadout()
     {
         Progression.UnlockedSkillIds.Clear();
@@ -162,7 +162,7 @@ public sealed partial class GameSessionController
                 : !WorldMap.ClearedAreaIds.Contains("AR03") ? "AR03"
                 : "AR01";
 
-            Catalog.CoreMapExtensions.TryGetValue("AR04", out var baseHub);
+            Catalog.Maps.TryGetValue("AR04", out var baseHub);
             map = new MapData
             {
                 Id = "AR04",
@@ -182,17 +182,15 @@ public sealed partial class GameSessionController
                 MotifKey = baseHub?.MotifKey ?? "motif.lamps"
             };
         }
-        else if (!Catalog.Maps.TryGetValue(areaId, out map) &&
-                 !Catalog.CoreMapExtensions.TryGetValue(areaId, out map))
+        else if (!Catalog.Maps.TryGetValue(areaId, out map))
         {
             return;
         }
 
-        // Canonical Ashwalker lore places SB02 (Kennel-Master Vorn) in AR02 when CoreBossExtensions are loaded,
-        // without violating the strict Slice-only ContentValidator invariant (AR01..AR03 + B01).
+        // Canonical Ashwalker lore places SB02 (Kennel-Master Vorn) in AR02 when SB02 is present in the catalog.
         if (string.Equals(map.Id, "AR02", StringComparison.OrdinalIgnoreCase) &&
             string.IsNullOrEmpty(map.BossId) &&
-            Catalog.CoreBossExtensions.ContainsKey("SB02"))
+            Catalog.Monsters.ContainsKey("SB02"))
         {
             map = map with { BossId = "SB02" };
         }
@@ -247,13 +245,12 @@ public sealed partial class GameSessionController
         return true;
     }
 
-    /// <summary>Opens a fresh PoE-style procedural Map Instance (new RNG seed, terrain, shrines, and modifiers).</summary>
+    /// <summary>Opens a fresh procedural Map Instance (new RNG seed, terrain, shrines, and modifiers).</summary>
     public bool OpenNewMapInstance(string? areaId = null, int? tier = null)
     {
         string targetId = string.IsNullOrWhiteSpace(areaId) ? (WorldMap.CurrentArea?.Id ?? "AR01") : areaId;
         if (!UnlockedWaypointIds.Contains(targetId) &&
-            !Catalog.Maps.ContainsKey(targetId) &&
-            !Catalog.CoreMapExtensions.ContainsKey(targetId))
+            !Catalog.Maps.ContainsKey(targetId))
         {
             return false;
         }

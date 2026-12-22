@@ -50,7 +50,7 @@ public partial class InventoryScreen : UiScreenBase
         closeBtn.Pressed += () => CloseRequested?.Invoke();
         AddChild(closeBtn);
 
-        // PoE / Last Epoch Floating Item Compare Tooltip (`X=680..1100`)
+        // Floating Item Compare Tooltip (`X=680..1100`)
         var tipPanel = new PanelContainer { Name = "TooltipPreviewPanel", Position = new Vector2(680, 84), Size = new Vector2(420, 640) };
         tipPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfaceElevated, UiDesignTokens.BorderGold, 10));
         AddChild(tipPanel);

@@ -94,7 +94,7 @@ public partial class MainMenuScreen : UiScreenBase
 
         AddArchiveCard(
             session,
-            title: "Autosave: save_auto.dat (Riftgate Safe-Point)",
+            title: "Autosave: save_auto.dat (Waygate Safe-Point)",
             filePath: Path.Combine(saveDir, "save_auto.dat"),
             saveLabel: "Save Auto",
             loadLabel: "Load Auto",

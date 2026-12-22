@@ -60,7 +60,7 @@ public partial class DeathScreen : UiScreenBase
         _recapLabel.AddThemeColorOverride("font_color", UiDesignTokens.TextPrimary);
         recapStack.AddChild(_recapLabel);
 
-        var respawnBtn = new Button { Text = "Resurrect at Last Riftgate Checkpoint", CustomMinimumSize = new Vector2(400, 56), FocusMode = FocusModeEnum.None };
+        var respawnBtn = new Button { Text = "Resurrect at Last Waygate Checkpoint", CustomMinimumSize = new Vector2(400, 56), FocusMode = FocusModeEnum.None };
         UiDesignTokens.ApplyBeveledButtonTheme(respawnBtn, UiDesignTokens.BorderGold, UiDesignTokens.SurfaceHeader, UiDesignTokens.TextAccentGold);
         respawnBtn.Pressed += () =>
         {
@@ -76,7 +76,7 @@ public partial class DeathScreen : UiScreenBase
         _detailsLabel.Text =
             $"Fallen Ashwalker: {session.Player.Name} (Lv.{session.Progression.Level} {session.ActiveBuildArchetype})\n" +
             $"Sector: {session.WorldMap.CurrentArea?.Id ?? "AR01"} (Monster Lv.{session.WorldMap.EffectiveMonsterLevel})\n" +
-            "Riftgate resurrection restores full Life, Mana & Energy Shield and resets active Guardian encounters per contract.";
+            "Waygate resurrection restores full Life, Mana & Energy Shield and resets active Guardian encounters per contract.";
 
         var threat = session.ActiveMonsters.FirstOrDefault(m => m.Combatant.IsAlive && m.Template.Kind == CombatantKind.Boss)
             ?? session.ActiveMonsters.FirstOrDefault(m => m.Combatant.IsAlive);

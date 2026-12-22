@@ -224,11 +224,14 @@ public static class AffixAndLootGenerator
                 a.Slot == slot &&
                 !usedStatGroups.Contains(a.StatGroup) &&
                 (a.Tags.Count == 0 || a.Tags.Any(t => baseItem.AffixTags.Contains(t, StringComparer.OrdinalIgnoreCase))))
+                .OrderBy(a => a.Id, StringComparer.Ordinal)
                 .ToList();
 
             if (candidates.Count == 0)
             {
-                candidates = pool.Where(a => a.Slot == slot && !usedStatGroups.Contains(a.StatGroup)).ToList();
+                candidates = pool.Where(a => a.Slot == slot && !usedStatGroups.Contains(a.StatGroup))
+                    .OrderBy(a => a.Id, StringComparer.Ordinal)
+                    .ToList();
             }
             if (candidates.Count == 0) break;
 

@@ -71,7 +71,7 @@ public static class ContentJsonSerializer
             name = new { type = "string" },
             requiredTags = new { type = "array", items = new { type = "string" } },
             excludedTags = new { type = "array", items = new { type = "string" } },
-            modifiers = new { type = "array", items = new { @ref = "Modifier.json" } }
+            modifiers = new { type = "array", items = new Dictionary<string, object> { ["$ref"] = "Modifier.json" } }
         });
 
         WriteSchema(schemasDir, "StatusEffectData.json", "StatusEffectData", ["id", "name", "category", "durationSeconds", "stacking"], new
@@ -199,7 +199,59 @@ public static class ContentJsonSerializer
 
         WriteSchema(schemasDir, "NpcDefinition.json", "NpcDefinition", ["id", "name", "areaId", "lines"], new
         {
-            id = new { type = "string", pattern = "^NPC_[A-Z0-9_]+$" }
+            id = new { type = "string", pattern = "^(MOD_[A-Z0-9]+_)?NPC_[A-Z0-9_]+$" }
+        });
+
+        WriteSchema(schemasDir, "ItemComponentData.json", "ItemComponentData", ["id", "name", "allowedSlots", "modifiers"], new
+        {
+            id = new { type = "string", pattern = "^(MOD_[A-Z0-9]+_)?CMP[0-9]{3,4}$" },
+            name = new { type = "string" }
+        });
+
+        WriteSchema(schemasDir, "CurrencyOrbData.json", "CurrencyOrbData", ["id", "name", "orbType"], new
+        {
+            id = new { type = "string", pattern = "^(MOD_[A-Z0-9]+_)?ORB_[A-Z0-9_]+$" },
+            name = new { type = "string" }
+        });
+
+        WriteSchema(schemasDir, "MonsterInfrequentData.json", "MonsterInfrequentData", ["id", "name", "baseItemId", "dropSourceMonsterIds"], new
+        {
+            id = new { type = "string", pattern = "^(MOD_[A-Z0-9]+_)?(MI|AMR)[0-9]{3,4}$" },
+            baseItemId = new { type = "string" }
+        });
+
+        WriteSchema(schemasDir, "FishboneNodeData.json", "FishboneNodeData", ["id", "coreSkillId", "name", "maxRank"], new
+        {
+            id = new { type = "string", pattern = "^(MOD_[A-Z0-9]+_)?FB_[A-Z0-9_]+$" },
+            coreSkillId = new { type = "string" },
+            maxRank = new { type = "integer", minimum = 1 }
+        });
+
+        WriteSchema(schemasDir, "ItemRulesPack.json", "ItemRulesPack", ["rarityRules", "craftingRules"], new
+        {
+            schemaVersion = new { type = "string" },
+            rarityRules = new { type = "array" },
+            craftingRules = new { type = "array" }
+        });
+
+        WriteSchema(schemasDir, "EconomyRulesPack.json", "EconomyRulesPack", ["primaryCurrencyId", "subunitLadder", "marketBurnFeePercent"], new
+        {
+            schemaVersion = new { type = "string" },
+            primaryCurrencyId = new { type = "string" },
+            subunitLadder = new { type = "object" },
+            marketBurnFeePercent = new { type = "integer", minimum = 0, maximum = 50 },
+            salvageYieldRatioCap = new { type = "number", minimum = 0, maximum = 1 },
+            mythicComponentMinAreaLevel = new { type = "integer", minimum = 1 }
+        });
+
+        WriteSchema(schemasDir, "ContentPackManifest.json", "ContentPackManifest", ["packId", "contentVersion", "kind"], new
+        {
+            packId = new { type = "string" },
+            contentVersion = new { type = "string" },
+            kind = new { type = "string" },
+            dependencies = new { type = "array", items = new { type = "string" } },
+            idPrefixes = new { type = "array", items = new { type = "string" } },
+            localeDomains = new { type = "array", items = new { type = "string" } }
         });
     }
 
@@ -214,11 +266,9 @@ public static class ContentJsonSerializer
         WriteCollection(dataDir, "Affixes", reg.Affixes, x => x.Id);
         WriteCollection(dataDir, "Uniques", reg.UniqueItems, x => x.Id);
         WriteCollection(dataDir, "Monsters", reg.Monsters, x => x.Id);
-        WriteCollection(dataDir, "CoreBosses", reg.CoreBossExtensions, x => x.Id);
         WriteCollection(dataDir, "MonsterMods", reg.MonsterMods, x => x.Id);
         WriteCollection(dataDir, "LootTables", reg.LootTables, x => x.Id);
         WriteCollection(dataDir, "Maps", reg.Maps, x => x.Id);
-        WriteCollection(dataDir, "CoreMaps", reg.CoreMapExtensions, x => x.Id);
         WriteCollection(dataDir, "Acts", reg.Acts, x => x.Id);
         WriteCollection(dataDir, "MapModifiers", reg.MapModifiers, x => x.Id);
         WriteCollection(dataDir, "Hazards", reg.Hazards, x => x.Id);
@@ -227,33 +277,40 @@ public static class ContentJsonSerializer
         WriteCollection(dataDir, "DropTables", reg.DropTables, x => x.Id);
         WriteCollection(dataDir, "Currencies", reg.Currencies, x => x.Id);
         WriteCollection(dataDir, "Components", reg.Components, x => x.Id);
+        WriteCollection(dataDir, "CraftingOrbs", reg.CraftingOrbs, x => x.Id);
         WriteCollection(dataDir, "AshmarkedRelics", reg.MonsterInfrequents, x => x.Id);
         WriteCollection(dataDir, "BossEncounters", reg.BossEncounters, x => x.Id);
         WriteCollection(dataDir, "Quests", reg.Quests, x => x.Id);
         WriteCollection(dataDir, "Npcs", reg.Npcs, x => x.Id);
         WriteCollection(dataDir, "FishboneNodes", reg.FishboneNodes, x => x.Id);
+
         string rulesDir = Path.Combine(dataDir, "Rules");
         Directory.CreateDirectory(rulesDir);
         File.WriteAllText(Path.Combine(rulesDir, "item_rules.json"), JsonSerializer.Serialize(reg.ItemRules, JsonOptions));
+        File.WriteAllText(Path.Combine(rulesDir, "economy.json"), JsonSerializer.Serialize(reg.EconomyRules, JsonOptions));
 
-        File.WriteAllText(
-            Path.Combine(dataDir, "locale_en.json"),
-            JsonSerializer.Serialize(Loc.SnapshotLocale("en"), JsonOptions));
-        File.WriteAllText(
-            Path.Combine(dataDir, "locale_vi.json"),
-            JsonSerializer.Serialize(Loc.SnapshotLocale("vi"), JsonOptions));
+        string localesDir = Path.Combine(dataDir, "locales");
+        Directory.CreateDirectory(localesDir);
+        var enJson = JsonSerializer.Serialize(Loc.SnapshotLocale("en"), JsonOptions);
+        var viJson = JsonSerializer.Serialize(Loc.SnapshotLocale("vi"), JsonOptions);
+        File.WriteAllText(Path.Combine(localesDir, "en.json"), enJson);
+        File.WriteAllText(Path.Combine(localesDir, "vi.json"), viJson);
+        File.WriteAllText(Path.Combine(dataDir, "locale_en.json"), enJson);
+        File.WriteAllText(Path.Combine(dataDir, "locale_vi.json"), viJson);
     }
 
     public static ContentRegistry LoadFromDirectory(string dataDir)
     {
         var reg = new ContentRegistry();
-        string locEnFile = Path.Combine(dataDir, "locale_en.json");
+        string locEnNew = Path.Combine(dataDir, "locales", "en.json");
+        string locViNew = Path.Combine(dataDir, "locales", "vi.json");
+        string locEnFile = File.Exists(locEnNew) ? locEnNew : Path.Combine(dataDir, "locale_en.json");
+        string locViFile = File.Exists(locViNew) ? locViNew : Path.Combine(dataDir, "locale_vi.json");
         if (File.Exists(locEnFile))
         {
             var strings = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(locEnFile), JsonOptions);
             if (strings != null) Loc.RegisterLocaleRange("en", strings);
         }
-        string locViFile = Path.Combine(dataDir, "locale_vi.json");
         if (File.Exists(locViFile))
         {
             var stringsVi = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(locViFile), JsonOptions);
@@ -269,11 +326,11 @@ public static class ContentJsonSerializer
         ReadCollection<AffixData>(dataDir, "Affixes", x => reg.Affixes[x.Id] = x);
         ReadCollection<UniqueItemData>(dataDir, "Uniques", x => reg.UniqueItems[x.Id] = x);
         ReadCollection<MonsterData>(dataDir, "Monsters", x => reg.Monsters[x.Id] = x);
-        ReadCollection<MonsterData>(dataDir, "CoreBosses", x => reg.CoreBossExtensions[x.Id] = x);
+        ReadCollection<MonsterData>(dataDir, "CoreBosses", x => reg.Monsters.TryAdd(x.Id, x));
         ReadCollection<MonsterModData>(dataDir, "MonsterMods", x => reg.MonsterMods[x.Id] = x);
         ReadCollection<LootTableData>(dataDir, "LootTables", x => reg.LootTables[x.Id] = x);
         ReadCollection<MapData>(dataDir, "Maps", x => reg.Maps[x.Id] = x);
-        ReadCollection<MapData>(dataDir, "CoreMaps", x => reg.CoreMapExtensions[x.Id] = x);
+        ReadCollection<MapData>(dataDir, "CoreMaps", x => reg.Maps.TryAdd(x.Id, x));
         ReadCollection<ActData>(dataDir, "Acts", x => reg.Acts[x.Id] = x);
         ReadCollection<MapModifierData>(dataDir, "MapModifiers", x => reg.MapModifiers[x.Id] = x);
         ReadCollection<HazardData>(dataDir, "Hazards", x => reg.Hazards[x.Id] = x);
@@ -282,17 +339,26 @@ public static class ContentJsonSerializer
         ReadCollection<DropTableV2>(dataDir, "DropTables", x => reg.DropTables[x.Id] = x);
         ReadCollection<CanonicalCurrencyDef>(dataDir, "Currencies", x => reg.Currencies[x.Id] = x);
         ReadCollection<ItemComponentData>(dataDir, "Components", x => reg.Components[x.Id] = x);
+        ReadCollection<CurrencyOrbData>(dataDir, "CraftingOrbs", x => reg.CraftingOrbs[x.Id] = x);
         ReadCollection<MonsterInfrequentData>(dataDir, "AshmarkedRelics", x => reg.MonsterInfrequents[x.Id] = x);
         ReadCollection<BossEncounterData>(dataDir, "BossEncounters", x => reg.BossEncounters[x.Id] = x);
         ReadCollection<QuestDefinition>(dataDir, "Quests", x => reg.Quests[x.Id] = x);
         ReadCollection<NpcDefinition>(dataDir, "Npcs", x => reg.Npcs[x.Id] = x);
         ReadCollection<FishboneNodeData>(dataDir, "FishboneNodes", x => reg.FishboneNodes[x.Id] = x);
+
         string itemRulesFile = Path.Combine(dataDir, "Rules", "item_rules.json");
         if (File.Exists(itemRulesFile))
         {
             var parsedRules = JsonSerializer.Deserialize<ItemRulesPack>(File.ReadAllText(itemRulesFile), JsonOptions);
             if (parsedRules != null) reg.ItemRules = parsedRules;
         }
+        string economyRulesFile = Path.Combine(dataDir, "Rules", "economy.json");
+        if (File.Exists(economyRulesFile))
+        {
+            var parsedEcon = JsonSerializer.Deserialize<EconomyRulesPack>(File.ReadAllText(economyRulesFile), JsonOptions);
+            if (parsedEcon != null) reg.EconomyRules = parsedEcon;
+        }
+
         CatalogExtensionFactory.PopulateCatalogExtensions(reg);
         DropTableCatalogFactory.PopulateDropTablesAndCurrencies(reg);
         BossEncounterCatalogFactory.PopulateBossEncounters(reg);

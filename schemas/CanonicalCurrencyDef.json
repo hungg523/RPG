@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/CanonicalCurrencyDef.json",
+  "title": "CanonicalCurrencyDef",
+  "type": "object",
+  "required": [
+    "id",
+    "displayName",
+    "subunitValue"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^CUR_[A-Z0-9_]\u002B$"
+    },
+    "subunitValue": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "isPrimaryTradeUnit": {
+      "type": "boolean"
+    }
+  }
+}

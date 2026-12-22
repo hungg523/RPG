@@ -132,8 +132,7 @@ public sealed partial class SaveAndPipelineTests
             Assert.Equal(30, reloaded.BaseItems.Count);
             Assert.Equal(20, reloaded.Affixes.Count);
             Assert.Equal(6, reloaded.UniqueItems.Count);
-            Assert.Equal(6, reloaded.Monsters.Count); // 5 Slice + B01
-            Assert.Equal(7, reloaded.CoreBossExtensions.Count); // B02-B06 + SB01-SB02
+            Assert.Equal(13, reloaded.Monsters.Count); // 5 Slice + B01 + B02-B06 + SB01-SB02
             Assert.Equal(12, reloaded.Achievements.Count);
         }
         finally
@@ -225,9 +224,9 @@ public sealed partial class SaveAndPipelineTests
     {
         var catalog = SliceCatalogFactory.CreateSliceCatalog();
 
-        // T-SCENE1/T-SCENE3: 1m = 64px (`D-T10`), 3 canonical campaign/endgame maps (`D-N01`) preserve vignettes & tilesets
+        // T-SCENE1/T-SCENE3: 1m = 64px (`D-T10`), 14 canonical campaign/endgame maps preserve vignettes & tilesets
         Assert.Equal(64f, RuntimeConfig.PixelsPerMeter);
-        Assert.Equal(3, catalog.Maps.Count);
+        Assert.Equal(14, catalog.Maps.Count);
         foreach (var map in catalog.Maps.Values)
         {
             Assert.False(string.IsNullOrWhiteSpace(map.Tileset));
@@ -446,7 +445,7 @@ public sealed partial class SaveAndPipelineTests
         Assert.Equal(4, session.WorldMap.HighestTierUnlocked);
         Assert.Equal("AR04", session.WorldMap.CurrentArea?.Id);
 
-        // Step 7: Endgame Tier 4 Riftgate travel to AR03 succeeds now that campaign is cleared
+        // Step 7: Endgame Tier 4 Waygate travel to AR03 succeeds now that campaign is cleared
         Assert.True(session.TravelToWaypoint("AR03", tier: 4));
         Assert.Equal("AR03", session.WorldMap.CurrentArea?.Id);
         Assert.Equal(4, session.WorldMap.CurrentEndgameTier);

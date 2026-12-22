@@ -131,7 +131,7 @@ public partial class PassiveTreeScreen : UiScreenBase
             _graphCanvas.DrawString(font, new Vector2(18, branchYs[i]), branchTitles[i], HorizontalAlignment.Left, -1, 13, UiDesignTokens.TextAccentGold);
         }
 
-        // Prerequisite energy beams & PoE mutual-exclusion chains
+        // Prerequisite energy beams & mutual-exclusion chains
         foreach (var node in Session.Catalog.PassiveNodes.Values)
         {
             var nodeCenter = MapNodePos(node) + new Vector2(56, 22);

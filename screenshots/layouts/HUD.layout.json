@@ -18,7 +18,7 @@
         "Height": 256
       },
       "Visible": true,
-      "RoleNote": "Octagonal Minimap \u002B Riftgate Switcher"
+      "RoleNote": "Octagonal Minimap \u002B Waygate Switcher"
     },
     {
       "Name": "BossFrame",
@@ -44,7 +44,7 @@
         "Height": 44
       },
       "Visible": true,
-      "RoleNote": "Last Epoch Active Buff/Ailment Pill Track"
+      "RoleNote": "Active Buff/Ailment Pill Track"
     },
     {
       "Name": "HealthManaCluster",
@@ -57,7 +57,7 @@
         "Height": 144
       },
       "Visible": true,
-      "RoleNote": "PoE Crimson Life \u002B Energy Shield Globe"
+      "RoleNote": "Crimson Life \u002B Energy Shield Globe"
     },
     {
       "Name": "SkillBar",
@@ -83,7 +83,7 @@
         "Height": 64
       },
       "Visible": true,
-      "RoleNote": "PoE Cobalt Mana Globe \u002B Sim/Archetype Controls"
+      "RoleNote": "Cobalt Mana Globe \u002B Sim/Archetype Controls"
     },
     {
       "Name": "QuickMenuBar",

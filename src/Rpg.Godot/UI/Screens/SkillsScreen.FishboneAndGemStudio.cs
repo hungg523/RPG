@@ -22,7 +22,7 @@ public partial class SkillsScreen
         {
             Text = nodes.Count > 0
                 ? $"{Loc.Key("loc.ui.skills.fishbone")} · {Loc.Key(activeSkill.Name)} · PTS: {availablePts}"
-                : $"POE LINKED SKILL CHAIN — SLOT {_selectedSlot}: {Loc.Key(activeSkill.Name)}"
+                : $"LINKED SKILL CHAIN — SLOT {_selectedSlot}: {Loc.Key(activeSkill.Name)}"
         };
         titleLbl.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
         topRow.AddChild(titleLbl);
@@ -79,7 +79,7 @@ public partial class SkillsScreen
             return;
         }
 
-        // Standard PoE 4-Socket Linked Skill Chain
+        // Standard 4-Socket Linked Skill Chain
         var chainCanvas = new Control { CustomMinimumSize = new Vector2(820, 230) };
         chainCanvas.Draw += () => DrawLinkedGemChain(chainCanvas, activeSkill, activeSups);
         _socketComposer.AddChild(chainCanvas);

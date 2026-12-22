@@ -31,9 +31,8 @@ public sealed partial class SaveAndPipelineTests
             Assert.True(viValidation.Passed, string.Join(" | ", viValidation.Errors.Concat(viValidation.Warnings)));
             Loc.SetLocale("en");
 
-            // 2. Core expansion maps AR04..AR14 (preserving Maps.Count == 3 strict Slice contract)
-            Assert.Equal(3, catalog.Maps.Count);
-            Assert.Equal(11, catalog.CoreMapExtensions.Count);
+            // 2. Unified maps AR01..AR14 (3 Slice + 11 Core expansion maps)
+            Assert.Equal(14, catalog.Maps.Count);
 
             string tempRoot = Path.Combine(Path.GetTempPath(), $"rpg_gap_test_{Guid.NewGuid():N}");
             string tempData = Path.Combine(tempRoot, "data");
@@ -42,8 +41,7 @@ public sealed partial class SaveAndPipelineTests
             {
                 ContentJsonSerializer.ExportCatalogToDirectory(catalog, tempData);
                 var reloaded = ContentJsonSerializer.LoadFromDirectory(tempData);
-                Assert.Equal(3, reloaded.Maps.Count);
-                Assert.Equal(11, reloaded.CoreMapExtensions.Count);
+                Assert.Equal(14, reloaded.Maps.Count);
 
                 // 3. Procedural 88-entry asset pack generation (80 RGBA PNG + 8 PCM WAV)
                 AssetRegistry.ExportManifestToDirectory(catalog, tempAssets);
@@ -357,7 +355,7 @@ public sealed partial class SaveAndPipelineTests
         var session = new GameSessionController(seed: 778899UL);
         var affixes = session.Catalog.Affixes.Values.ToList();
 
-        // 1. PoE Currency Orb progression path 1: Common -> Transmute -> Alteration -> Regal -> Exalted
+        // 1. Crafting Currency Orb progression path 1: Common -> Transmute -> Alteration -> Regal -> Exalted
         var commonArmor = AffixAndLootGenerator.GenerateItem(session.Catalog.BaseItems["BASE010"], ItemRarity.Common, 25, affixes, session.Rng);
         session.Inventory.TryAddItem(commonArmor);
 

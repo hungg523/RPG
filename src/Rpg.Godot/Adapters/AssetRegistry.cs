@@ -67,7 +67,7 @@ public static class AssetRegistry
         }
 
         entries.Add(new AssetSlotEntry("HERO_ASHWALKER", AssetCategory.CombatantSprite, "res://assets/sprites/combatants/HERO_ASHWALKER.png", "Player Ashwalker Sprite / Sheet"));
-        foreach (string id in catalog.Monsters.Keys.Concat(catalog.CoreBossExtensions.Keys).Distinct(StringComparer.Ordinal).OrderBy(k => k, StringComparer.Ordinal))
+        foreach (string id in catalog.Monsters.Keys.Distinct(StringComparer.Ordinal).OrderBy(k => k, StringComparer.Ordinal))
         {
             entries.Add(new AssetSlotEntry(id, AssetCategory.CombatantSprite, $"res://assets/sprites/combatants/{id}.png", "Monster / Boss Sprite or Sheet"));
         }

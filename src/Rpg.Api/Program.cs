@@ -56,8 +56,8 @@ builder.Services.AddDbContextFactory<RpgDbContext>((sp, options) =>
 });
 builder.Services.AddScoped(sp => sp.GetRequiredService<IDbContextFactory<RpgDbContext>>().CreateDbContext());
 
-// Game Content Registry (singleton, read-only after bootstrap)
-builder.Services.AddSingleton(_ => SliceCatalogFactory.CreateSliceCatalog());
+// Game Content Registry (singleton loaded from authoritative `data/` JSON, validated & frozen immutable)
+builder.Services.AddSingleton(_ => ContentCatalogLoader.LoadRuntimeCatalog(builder.Configuration["Content:DataPath"], validate: true, freeze: true));
 
 // Universe Architecture (UA) Kernel EventBus & Module Registry
 string[] disabledModules = builder.Configuration.GetSection("Modules:Disabled").Get<string[]>() ?? [];

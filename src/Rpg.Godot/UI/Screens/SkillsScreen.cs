@@ -32,7 +32,7 @@ public partial class SkillsScreen : UiScreenBase
         _skillRoster.AddThemeConstantOverride("separation", 6);
         rosterPanel.AddChild(_skillRoster);
 
-        // Center Top: Fishbone Tree / PoE 4-Socket Linked Skill Chain (`X=516..1372, Y=96..552`)
+        // Center Top: Fishbone Tree / 4-Socket Linked Skill Chain (`X=516..1372, Y=96..552`)
         var socketPanel = new PanelContainer { Name = "SocketComposerPanel", Position = new Vector2(516, 96), Size = new Vector2(856, 456) };
         socketPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfaceElevated, UiDesignTokens.BorderGold, 10));
         AddChild(socketPanel);
@@ -48,7 +48,7 @@ public partial class SkillsScreen : UiScreenBase
         _supportStash.AddThemeConstantOverride("separation", 6);
         stashPanel.AddChild(_supportStash);
 
-        // Right Column: Last Epoch / PoB Live DPS + Gem Sockets Telemetry (`X=1392..1872`)
+        // Right Column: Live DPS + Gem Sockets Telemetry (`X=1392..1872`)
         var prevPanel = new PanelContainer { Name = "SkillPreviewInspector", Position = new Vector2(1392, 96), Size = new Vector2(480, 900) };
         prevPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfacePanel, UiDesignTokens.BorderGold, 10));
         AddChild(prevPanel);

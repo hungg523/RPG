@@ -26,7 +26,7 @@ public partial class MapScreen : UiScreenBase
         body.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(body);
 
-        // Riftgate & Monolith Route (`X=48..688`)
+        // Waygate & Resonance Route (`X=48..688`)
         var routePanel = new PanelContainer { Name = "AreaRoutePanel", Position = new Vector2(48, 96), Size = new Vector2(640, 900) };
         routePanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfacePanel, UiDesignTokens.BorderGold, 10));
         body.AddChild(routePanel);
@@ -34,7 +34,7 @@ public partial class MapScreen : UiScreenBase
         _routeBox.AddThemeConstantOverride("separation", 8);
         routePanel.AddChild(_routeBox);
 
-        // Last Epoch Monolith / PoE Map Device Tier Dial (`X=708..1276, Y=96..532`)
+        // Resonance Dial Tier Controls (`X=708..1276, Y=96..532`)
         var tierPanel = new PanelContainer { Name = "EndgameTierPanel", Position = new Vector2(708, 96), Size = new Vector2(568, 436) };
         tierPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfaceElevated, UiDesignTokens.BorderGold, 10));
         body.AddChild(tierPanel);
@@ -73,7 +73,7 @@ public partial class MapScreen : UiScreenBase
 
         var riftCanvas = new Control { CustomMinimumSize = new Vector2(616, 260) };
         string currentAreaId = world.CurrentArea?.Id ?? "AR01";
-        riftCanvas.Draw += () => DrawRiftgateWeb(riftCanvas, currentAreaId);
+        riftCanvas.Draw += () => DrawWaygateWeb(riftCanvas, currentAreaId);
         _routeBox.AddChild(riftCanvas);
 
         foreach (var act in session.Catalog.Acts.Values.OrderBy(a => a.Order))
@@ -108,8 +108,7 @@ public partial class MapScreen : UiScreenBase
 
         foreach (var (areaId, stageTag) in routeEntries)
         {
-            if (!session.Catalog.Maps.TryGetValue(areaId, out var map) &&
-                !session.Catalog.CoreMapExtensions.TryGetValue(areaId, out map))
+            if (!session.Catalog.Maps.TryGetValue(areaId, out var map))
             {
                 continue;
             }
@@ -121,7 +120,7 @@ public partial class MapScreen : UiScreenBase
             int travelTier = map.Id == "AR04" ? 1 : _selectedTier;
             var btn = new Button
             {
-                Text = $"Riftgate -> {map.Id}: {Loc.Key(map.Name)} [{stageTag} | Boss: {map.BossId ?? "None"}] [{statusTag}]",
+                Text = $"Waygate -> {map.Id}: {Loc.Key(map.Name)} [{stageTag} | Boss: {map.BossId ?? "None"}] [{statusTag}]",
                 Alignment = HorizontalAlignment.Left,
                 CustomMinimumSize = new Vector2(592, 34),
                 ClipText = true,
@@ -181,7 +180,7 @@ public partial class MapScreen : UiScreenBase
 
             var rerollBtn = new Button
             {
-                Text = $"Open New Procedural Instance ({currentAreaId}) [PoE Map Device]",
+                Text = $"Open New Procedural Instance ({currentAreaId}) [Resonance Dial]",
                 CustomMinimumSize = new Vector2(540, 38),
                 FocusMode = FocusModeEnum.None
             };
@@ -198,7 +197,7 @@ public partial class MapScreen : UiScreenBase
         AddHeader(_modsBox, $"{Loc.Key("loc.ui.map.affix_header")} ({world.ActiveMapModifiers.Count} / {RuntimeConfig.MaxMapModifiers})");
         if (world.ActiveMapModifiers.Count == 0)
         {
-            _modsBox.AddChild(new Label { Text = "Zone free of Monolith/Waystone modifiers." });
+            _modsBox.AddChild(new Label { Text = "Zone free of Resonance modifiers." });
         }
         else
         {
@@ -229,7 +228,7 @@ public partial class MapScreen : UiScreenBase
         }
     }
 
-    private static void DrawRiftgateWeb(Control canvas, string currentAreaId)
+    private static void DrawWaygateWeb(Control canvas, string currentAreaId)
     {
         var rect = new Rect2(Vector2.Zero, canvas.Size);
         canvas.DrawRect(rect, UiDesignTokens.DevotionSkyBg, true);

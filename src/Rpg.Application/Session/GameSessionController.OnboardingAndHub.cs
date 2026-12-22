@@ -162,7 +162,7 @@ public sealed partial class GameSessionController
             {
                 UnlockedWaypointIds.UnionWith(["AR04", "AR05", "AR02"]);
                 navigateScreen = "Map";
-                LastStatusToast = "Activated Hearthfall Riftgate Obelisk.";
+                LastStatusToast = "Activated Hearthfall Waygate Obelisk.";
                 return true;
             }
         }

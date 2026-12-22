@@ -61,18 +61,18 @@ public static class UiLayoutCatalog
             ]),
             "HUD" => CreateManifest("HUD", "Combat HUD", "res://src/Rpg.Godot/UI/Screens/HudScreen.tscn",
             [
-                W("MinimapPanel", "/HUD/TopRight/MinimapPanel", "PanelContainer", 1628, 72, 268, 256, "Octagonal Minimap + Riftgate Switcher"),
+                W("MinimapPanel", "/HUD/TopRight/MinimapPanel", "PanelContainer", 1628, 72, 268, 256, "Octagonal Minimap + Waygate Switcher"),
                 W("BossFrame", "/HUD/TopCenter/BossFrame", "PanelContainer", 620, 20, 680, 96, "Boss HP, Phase Pips, Ward & Resist Strip"),
-                W("StatusTrack", "/HUD/BottomBar/StatusTrack", "HBoxContainer", 508, 864, 904, 44, "Last Epoch Active Buff/Ailment Pill Track"),
-                W("HealthManaCluster", "/HUD/BottomBar/HealthManaCluster", "PanelContainer", 256, 916, 240, 144, "PoE Crimson Life + Energy Shield Globe"),
+                W("StatusTrack", "/HUD/BottomBar/StatusTrack", "HBoxContainer", 508, 864, 904, 44, "Active Buff/Ailment Pill Track"),
+                W("HealthManaCluster", "/HUD/BottomBar/HealthManaCluster", "PanelContainer", 256, 916, 240, 144, "Crimson Life + Energy Shield Globe"),
                 W("SkillBar", "/HUD/BottomBar/SkillBar", "PanelContainer", 508, 916, 904, 144, "5-Flask Belt + 8-Slot Skill Console + 10-Segment XP"),
-                W("CombatControlRow", "/HUD/BottomRight/CombatControlRow", "PanelContainer", 1424, 916, 472, 64, "PoE Cobalt Mana Globe + Sim/Archetype Controls"),
+                W("CombatControlRow", "/HUD/BottomRight/CombatControlRow", "PanelContainer", 1424, 916, 472, 64, "Cobalt Mana Globe + Sim/Archetype Controls"),
                 W("QuickMenuBar", "/HUD/BottomRight/QuickMenuBar", "HBoxContainer", 1424, 992, 472, 68, "Brass Nav Strip [I P K C M U]"),
                 W("ScreenshotToolbar", "/HUD/ScreenshotHelper/Toolbar", "PanelContainer", 1420, 16, 484, 44, "Embedded Screenshot & Grid Bar")
             ]),
             "Inventory" => CreateManifest("Inventory", "Inventory & Equipment", "res://src/Rpg.Godot/UI/Screens/InventoryScreen.tscn",
             [
-                W("TooltipPreviewPanel", "/Inventory/Body/TooltipPreviewPanel", "PanelContainer", 680, 84, 420, 640, "PoE/Last Epoch Item Compare Tooltip"),
+                W("TooltipPreviewPanel", "/Inventory/Body/TooltipPreviewPanel", "PanelContainer", 680, 84, 420, 640, "Item Compare Tooltip"),
                 W("EquipmentSlotsPanel", "/Inventory/Body/EquipmentSlotsPanel", "PanelContainer", 1120, 84, 768, 436, "Right-Docked Paper-Doll Silhouette (10 Slots)"),
                 W("InventoryGridPanel", "/Inventory/Body/InventoryGridPanel", "PanelContainer", 1120, 532, 768, 320, "12x8 Caravan Stash & Bag Grid"),
                 W("OverflowTray", "/Inventory/Body/OverflowTray", "PanelContainer", 1120, 864, 768, 116, "Overflow Safeguard Tray (U4)"),
@@ -88,9 +88,9 @@ public static class UiLayoutCatalog
             "Skills" => CreateManifest("Skills", "Skills & Support Gems", "res://src/Rpg.Godot/UI/Screens/SkillsScreen.tscn",
             [
                 W("ActiveSkillsList", "/Skills/Body/ActiveSkillsList", "PanelContainer", 48, 96, 448, 900, "Mastery Thermometer + SKL001-SKL010"),
-                W("SocketComposerPanel", "/Skills/Body/SocketComposerPanel", "PanelContainer", 516, 96, 856, 456, "PoE Linked 4-Socket Gem Chain (U7/U8)"),
+                W("SocketComposerPanel", "/Skills/Body/SocketComposerPanel", "PanelContainer", 516, 96, 856, 456, "Linked 4-Socket Gem Chain (U7/U8)"),
                 W("SupportStashPanel", "/Skills/Body/SupportStashPanel", "PanelContainer", 516, 568, 856, 428, "SUP001-SUP012 Compatibility Matrix"),
-                W("SkillPreviewInspector", "/Skills/Body/SkillPreviewInspector", "PanelContainer", 1392, 96, 480, 900, "Last Epoch Hit/DoT/DPS Telemetry Inspector"),
+                W("SkillPreviewInspector", "/Skills/Body/SkillPreviewInspector", "PanelContainer", 1392, 96, 480, 900, "Hit/DoT/DPS Telemetry Inspector"),
                 W("ScreenshotToolbar", "/Skills/ScreenshotHelper/Toolbar", "PanelContainer", 1420, 16, 484, 44, "Embedded Screenshot & Grid Bar")
             ]),
             "CharacterSheet" => CreateManifest("CharacterSheet", "Character Sheet", "res://src/Rpg.Godot/UI/Screens/CharacterSheetScreen.tscn",
@@ -102,10 +102,10 @@ public static class UiLayoutCatalog
             ]),
             "Map" => CreateManifest("Map", "World Map & Endgame Tiers", "res://src/Rpg.Godot/UI/Screens/MapScreen.tscn",
             [
-                W("AreaRoutePanel", "/Map/Body/AreaRoutePanel", "PanelContainer", 48, 96, 640, 900, "Riftgate & Monolith Constellation Route (AR04->AR01->AR02->AR03)"),
-                W("EndgameTierPanel", "/Map/Body/EndgameTierPanel", "PanelContainer", 708, 96, 568, 436, "PoE Map Device / Last Epoch Corruption Tier Dial"),
+                W("AreaRoutePanel", "/Map/Body/AreaRoutePanel", "PanelContainer", 48, 96, 640, 900, "Waygate & Resonance Expedition Route (AR04->AR01->AR02->AR03)"),
+                W("EndgameTierPanel", "/Map/Body/EndgameTierPanel", "PanelContainer", 708, 96, 568, 436, "Resonance Dial / Corruption Tier Dial"),
                 W("MapModifiersPanel", "/Map/Body/MapModifiersPanel", "PanelContainer", 708, 548, 568, 448, "Inscribed Map Affixes (Cap 5)"),
-                W("CodexLorePanel", "/Map/Body/CodexLorePanel", "PanelContainer", 1296, 96, 576, 900, "Inquisitor's Chronicle & Boss Lore"),
+                W("CodexLorePanel", "/Map/Body/CodexLorePanel", "PanelContainer", 1296, 96, 576, 900, "Ashwalker Chronicle & Boss Lore"),
                 W("ScreenshotToolbar", "/Map/ScreenshotHelper/Toolbar", "PanelContainer", 1420, 16, 484, 44, "Embedded Screenshot & Grid Bar")
             ]),
             "Achievements" => CreateManifest("Achievements", "Achievements & Codex", "res://src/Rpg.Godot/UI/Screens/AchievementScreen.tscn",

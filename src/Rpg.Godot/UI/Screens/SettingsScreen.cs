@@ -152,7 +152,7 @@ public partial class SettingsScreen : UiScreenBase
             "P               -> Devotion Constellation Passive Tree",
             "K               -> Mastery & Linked Support Skills",
             "C               -> Split Character Sheet & EHP Matrix",
-            "M               -> Riftgate World Map & Monolith Tiers",
+            "M               -> Waygate World Map & Resonance Tiers",
             "U               -> Tome of Deeds & Bestiary",
             "ESC             -> Close Top Modal / Settings",
             "F11             -> Toggle 8/32/64px Grid & Rect Inspector",

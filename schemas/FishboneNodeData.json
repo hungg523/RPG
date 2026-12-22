@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rpg-framework.local/schemas/FishboneNodeData.json",
+  "title": "FishboneNodeData",
+  "type": "object",
+  "required": [
+    "id",
+    "coreSkillId",
+    "name",
+    "maxRank"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(MOD_[A-Z0-9]\u002B_)?FB_[A-Z0-9_]\u002B$"
+    },
+    "coreSkillId": {
+      "type": "string"
+    },
+    "maxRank": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

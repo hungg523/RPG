@@ -139,30 +139,6 @@ public static class QuestCatalogFactory
                 ])
             ],
             rewards: new QuestRewardDef(Xp: 150, FlameDust: 50, DropTableId: DropTableCatalogFactory.IdComponentPool));
-
-        LoadVietnameseQuestLocale();
-    }
-
-    private static void LoadVietnameseQuestLocale()
-    {
-        string[] candidates =
-        [
-            Path.Combine(Directory.GetCurrentDirectory(), "data", "locales", "quests_vi.json"),
-            Path.Combine(AppContext.BaseDirectory, "data", "locales", "quests_vi.json")
-        ];
-        string? file = candidates.FirstOrDefault(File.Exists);
-        if (file == null)
-        {
-            var dir = new DirectoryInfo(AppContext.BaseDirectory);
-            for (int i = 0; i < 6 && dir != null; i++, dir = dir.Parent)
-            {
-                string probe = Path.Combine(dir.FullName, "data", "locales", "quests_vi.json");
-                if (File.Exists(probe)) { file = probe; break; }
-            }
-        }
-        if (file == null) return;
-        var entries = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(file));
-        if (entries != null) Loc.RegisterLocaleRange("vi", entries);
     }
 
     private static QuestObjectiveDef RegObj(

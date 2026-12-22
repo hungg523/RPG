@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 <#
 .SYNOPSIS
     Zero-dependency architecture guard for the RPG solution (W1-A3).
@@ -144,8 +144,8 @@ function Measure-HardcodedViStrings {
 
 $hardZeroFindings = @(
     Find-CorePattern -RuleName 'godot-in-core'           -Regex '\bGodot\b'
-    Find-CorePattern -RuleName 'unseeded-random-in-core' -Regex 'new\s+Random\s*\('
-    Find-CorePattern -RuleName 'wallclock-in-core'       -Regex '\bDateTime\.(Utc)?Now\b'
+    Find-CorePattern -RuleName 'unseeded-random-in-core' -Regex '(new\s+Random\s*\(|Random\.Shared)'
+    Find-CorePattern -RuleName 'wallclock-in-core'       -Regex '\bDateTime(Offset)?\.(Utc)?Now\b'
     Find-AsyncInCombatCore
 )
 
