@@ -1,0 +1,80 @@
+{
+  "id": "DRP_CURRENCY_POOL",
+  "description": "Weighted crafting currency pool scaling high-tier embers by endgame tier.",
+  "commonWeight": 0,
+  "magicWeight": 0,
+  "rareWeight": 0,
+  "uniqueWeight": 0,
+  "pools": [
+    {
+      "id": "POOL_CURRENCY_WEIGHTED",
+      "mode": "WeightedPickOne",
+      "chance": 1,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "Currency",
+          "refId": "CUR_KINDLING_MARK",
+          "weight": 36,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        },
+        {
+          "kind": "Currency",
+          "refId": "CUR_CINDERWAKE_SPARK",
+          "weight": 28,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        },
+        {
+          "kind": "Currency",
+          "refId": "CUR_FURNACE_BLOOM",
+          "weight": 16,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        },
+        {
+          "kind": "Currency",
+          "refId": "CUR_ASHEN_SEAL",
+          "weight": 10,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        },
+        {
+          "kind": "Currency",
+          "refId": "CUR_SUNDERING_EMBER",
+          "weight": 8,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 2,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        },
+        {
+          "kind": "Currency",
+          "refId": "CUR_SOVEREIGN_BRAND",
+          "weight": 2,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 1,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    }
+  ]
+}

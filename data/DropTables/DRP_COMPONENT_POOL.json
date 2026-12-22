@@ -1,0 +1,100 @@
+{
+  "id": "DRP_COMPONENT_POOL",
+  "description": "Weighted socketable component pool with mythic gate at areaLevel \u003E= 12.",
+  "commonWeight": 0,
+  "magicWeight": 0,
+  "rareWeight": 0,
+  "uniqueWeight": 0,
+  "pools": [
+    {
+      "id": "POOL_COMPONENT_WEIGHTED",
+      "mode": "WeightedPickOne",
+      "chance": 1,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "Component",
+          "refId": "CMP001",
+          "weight": 75,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        },
+        {
+          "kind": "Component",
+          "refId": "CMP002",
+          "weight": 75,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        },
+        {
+          "kind": "Component",
+          "refId": "CMP003",
+          "weight": 75,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        },
+        {
+          "kind": "Component",
+          "refId": "CMP004",
+          "weight": 75,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        },
+        {
+          "kind": "Component",
+          "refId": "CMP005",
+          "weight": 20,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        },
+        {
+          "kind": "Component",
+          "refId": "CMP006",
+          "weight": 20,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        },
+        {
+          "kind": "Component",
+          "refId": "CMP007",
+          "weight": 5,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 12,
+          "requiresMythicAccess": true
+        },
+        {
+          "kind": "Component",
+          "refId": "CMP008",
+          "weight": 5,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 12,
+          "requiresMythicAccess": true
+        }
+      ]
+    }
+  ]
+}

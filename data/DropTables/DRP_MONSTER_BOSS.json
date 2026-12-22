@@ -1,0 +1,157 @@
+{
+  "id": "DRP_MONSTER_BOSS",
+  "description": "Canonical boss drop table (1 Unique, 3 Rare, 1 Gem, 2 Currency, 1 Component, First-kill/45% Relic).",
+  "commonWeight": 0,
+  "magicWeight": 0,
+  "rareWeight": 0,
+  "uniqueWeight": 1000,
+  "pools": [
+    {
+      "id": "POOL_BOSS_UNIQUE",
+      "mode": "GuaranteedAll",
+      "chance": 1,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "Unique",
+          "refId": "BOSS_RESTRICTED",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    },
+    {
+      "id": "POOL_BOSS_RARE",
+      "mode": "GuaranteedAll",
+      "chance": 1,
+      "minRolls": 3,
+      "maxRolls": 3,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "BaseItem",
+          "refId": "RARE_BOSS",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    },
+    {
+      "id": "POOL_BOSS_GEM",
+      "mode": "GuaranteedAll",
+      "chance": 1,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "Gem",
+          "refId": "RANDOM_GEM",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    },
+    {
+      "id": "POOL_BOSS_RELIC_FIRST",
+      "mode": "GuaranteedAll",
+      "chance": 1,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "condition": {
+        "minAreaLevel": 0,
+        "maxAreaLevel": 0,
+        "minEndgameTier": 0,
+        "firstKillOnly": true,
+        "requiredMonsterTags": null,
+        "requiredMonsterIds": null
+      },
+      "entries": [
+        {
+          "kind": "AshmarkedRelic",
+          "refId": "MATCH_MONSTER",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    },
+    {
+      "id": "POOL_BOSS_RELIC_REPEAT",
+      "mode": "GuaranteedAll",
+      "chance": 0.45,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "AshmarkedRelic",
+          "refId": "MATCH_MONSTER",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    },
+    {
+      "id": "POOL_BOSS_CURRENCY",
+      "mode": "GuaranteedAll",
+      "chance": 1,
+      "minRolls": 2,
+      "maxRolls": 2,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "TableRef",
+          "refId": "DRP_CURRENCY_POOL",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    },
+    {
+      "id": "POOL_BOSS_COMPONENT",
+      "mode": "GuaranteedAll",
+      "chance": 1,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "TableRef",
+          "refId": "DRP_COMPONENT_POOL",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    }
+  ]
+}

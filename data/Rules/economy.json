@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "1.0.0",
+  "primaryCurrencyId": "CUR_FLAME_CRYSTAL",
+  "subunitLadder": {
+    "CUR_FLAME_DUST": 1,
+    "CUR_FLAME_SAND": 10,
+    "CUR_FLAME_CRYSTAL": 100,
+    "CUR_SOVEREIGN_CORE": 10000
+  },
+  "marketBurnFeePercent": 3,
+  "salvageYieldRatioCap": 0.65,
+  "mythicComponentMinAreaLevel": 12
+}

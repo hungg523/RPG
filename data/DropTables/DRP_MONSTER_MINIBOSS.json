@@ -1,0 +1,110 @@
+{
+  "id": "DRP_MONSTER_MINIBOSS",
+  "description": "Drop table for side bosses / mini-bosses (SB*).",
+  "commonWeight": 0,
+  "magicWeight": 0,
+  "rareWeight": 880,
+  "uniqueWeight": 120,
+  "pools": [
+    {
+      "id": "POOL_SB_RARE",
+      "mode": "GuaranteedAll",
+      "chance": 1,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "BaseItem",
+          "refId": "RARE_LEVEL_APPROPRIATE",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    },
+    {
+      "id": "POOL_SB_UNIQUE",
+      "mode": "GuaranteedAll",
+      "chance": 0.12,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "Unique",
+          "refId": "RANDOM_UNIQUE",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    },
+    {
+      "id": "POOL_SB_RELIC",
+      "mode": "GuaranteedAll",
+      "chance": 0.3,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "AshmarkedRelic",
+          "refId": "MATCH_MONSTER",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    },
+    {
+      "id": "POOL_SB_CURRENCY",
+      "mode": "GuaranteedAll",
+      "chance": 1,
+      "minRolls": 1,
+      "maxRolls": 2,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "TableRef",
+          "refId": "DRP_CURRENCY_POOL",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    },
+    {
+      "id": "POOL_SB_COMPONENT",
+      "mode": "GuaranteedAll",
+      "chance": 0.35,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "TableRef",
+          "refId": "DRP_COMPONENT_POOL",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    }
+  ]
+}

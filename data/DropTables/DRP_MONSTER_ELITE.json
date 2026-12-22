@@ -1,0 +1,90 @@
+{
+  "id": "DRP_MONSTER_ELITE",
+  "description": "Drop table for elite monsters with boosted rare/unique and component rates.",
+  "commonWeight": 150,
+  "magicWeight": 450,
+  "rareWeight": 370,
+  "uniqueWeight": 30,
+  "pools": [
+    {
+      "id": "POOL_ELITE_RELIC",
+      "mode": "GuaranteedAll",
+      "chance": 0.14,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "AshmarkedRelic",
+          "refId": "MATCH_MONSTER",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    },
+    {
+      "id": "POOL_ELITE_ITEM",
+      "mode": "GuaranteedAll",
+      "chance": 0.45,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "BaseItem",
+          "refId": "LEVEL_APPROPRIATE",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    },
+    {
+      "id": "POOL_ELITE_CURRENCY",
+      "mode": "GuaranteedAll",
+      "chance": 0.25,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "TableRef",
+          "refId": "DRP_CURRENCY_POOL",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    },
+    {
+      "id": "POOL_ELITE_COMPONENT",
+      "mode": "GuaranteedAll",
+      "chance": 0.1,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "TableRef",
+          "refId": "DRP_COMPONENT_POOL",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    }
+  ]
+}

@@ -168,6 +168,22 @@ public static class ContentJsonSerializer
             id = new { type = "string", pattern = "^(MOD_[A-Z0-9]+_)?LRE[0-9]{3}$" },
             kind = new { @enum = new[] { "Area", "Monster", "Boss", "Item", "Faction", "LoreFragment", "Tip" } }
         });
+
+        WriteSchema(schemasDir, "DropTableV2.json", "DropTableV2", ["id", "pools"], new
+        {
+            id = new { type = "string", pattern = "^(MOD_[A-Z0-9]+_)?DRP_[A-Z0-9_]+$" },
+            commonWeight = new { type = "integer", minimum = 0 },
+            magicWeight = new { type = "integer", minimum = 0 },
+            rareWeight = new { type = "integer", minimum = 0 },
+            uniqueWeight = new { type = "integer", minimum = 0 }
+        });
+
+        WriteSchema(schemasDir, "CanonicalCurrencyDef.json", "CanonicalCurrencyDef", ["id", "displayName", "subunitValue"], new
+        {
+            id = new { type = "string", pattern = "^CUR_[A-Z0-9_]+$" },
+            subunitValue = new { type = "integer", minimum = 1 },
+            isPrimaryTradeUnit = new { type = "boolean" }
+        });
     }
 
     public static void ExportCatalogToDirectory(ContentRegistry reg, string dataDir)
@@ -191,6 +207,8 @@ public static class ContentJsonSerializer
         WriteCollection(dataDir, "Hazards", reg.Hazards, x => x.Id);
         WriteCollection(dataDir, "Achievements", reg.Achievements, x => x.Id);
         WriteCollection(dataDir, "Lore", reg.LoreEntries, x => x.Id);
+        WriteCollection(dataDir, "DropTables", reg.DropTables, x => x.Id);
+        WriteCollection(dataDir, "Currencies", reg.Currencies, x => x.Id);
 
         File.WriteAllText(
             Path.Combine(dataDir, "locale_en.json"),
@@ -235,7 +253,10 @@ public static class ContentJsonSerializer
         ReadCollection<HazardData>(dataDir, "Hazards", x => reg.Hazards[x.Id] = x);
         ReadCollection<AchievementData>(dataDir, "Achievements", x => reg.Achievements[x.Id] = x);
         ReadCollection<LoreEntryData>(dataDir, "Lore", x => reg.LoreEntries[x.Id] = x);
+        ReadCollection<DropTableV2>(dataDir, "DropTables", x => reg.DropTables[x.Id] = x);
+        ReadCollection<CanonicalCurrencyDef>(dataDir, "Currencies", x => reg.Currencies[x.Id] = x);
         CatalogExtensionFactory.PopulateCatalogExtensions(reg);
+        DropTableCatalogFactory.PopulateDropTablesAndCurrencies(reg);
         foreach (var fb in FishboneSkillTree.CreateCanonicalCatalog())
         {
             reg.FishboneNodes[fb.Id] = fb;

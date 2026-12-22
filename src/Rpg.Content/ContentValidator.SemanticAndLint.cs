@@ -1,4 +1,5 @@
 using Rpg.Core.Common;
+using Rpg.Core.Items;
 using Rpg.Core.Progression;
 using Rpg.Core.Stats;
 using Rpg.Core.Status;
@@ -102,6 +103,51 @@ public static partial class ContentValidator
                 if (t.Min > t.Max) errors.Add($"Affix {afx.Id} tier {t.TierNumber} min > max.");
             }
         }
+
+        // DropTables TableRef DAG cycle detection (DFS with active recursion stack)
+        var visitState = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var dtId in reg.DropTables.Keys.OrderBy(k => k, StringComparer.Ordinal))
+        {
+            if (visitState.GetValueOrDefault(dtId) == 0)
+            {
+                DetectDropTableCycle(dtId, reg.DropTables, visitState, [], errors);
+            }
+        }
+    }
+
+    private static void DetectDropTableCycle(
+        string nodeId,
+        IReadOnlyDictionary<string, DropTableV2> tables,
+        Dictionary<string, int> visitState,
+        List<string> stack,
+        List<string> errors)
+    {
+        visitState[nodeId] = 1;
+        stack.Add(nodeId);
+        if (tables.TryGetValue(nodeId, out var table) && table.Pools != null)
+        {
+            foreach (var pool in table.Pools)
+            {
+                if (pool.Entries == null) continue;
+                foreach (var entry in pool.Entries)
+                {
+                    if (entry.Kind != DropEntryKind.TableRef || !tables.ContainsKey(entry.RefId)) continue;
+                    int st = visitState.GetValueOrDefault(entry.RefId);
+                    if (st == 1)
+                    {
+                        int startIdx = stack.IndexOf(entry.RefId);
+                        string cycle = string.Join(" -> ", stack.Skip(Math.Max(0, startIdx)).Append(entry.RefId));
+                        errors.Add($"DropTable cycle detected: {cycle}.");
+                    }
+                    else if (st == 0)
+                    {
+                        DetectDropTableCycle(entry.RefId, tables, visitState, stack, errors);
+                    }
+                }
+            }
+        }
+        stack.RemoveAt(stack.Count - 1);
+        visitState[nodeId] = 2;
     }
 
     private static void ValidateL4(ContentRegistry reg, List<string> errors, List<string> warnings, bool strictSliceCounts)

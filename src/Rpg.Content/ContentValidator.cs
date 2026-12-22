@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Rpg.Core.Items;
 using Rpg.Core.Progression;
 
 namespace Rpg.Content;
@@ -35,6 +36,8 @@ public static partial class ContentValidator
     private static readonly Regex HazardIdRx = GeneratedHazardRegex();
     private static readonly Regex AchIdRx = GeneratedAchRegex();
     private static readonly Regex LoreIdRx = GeneratedLoreRegex();
+    private static readonly Regex DropTableIdRx = GeneratedDropTableRegex();
+    private static readonly Regex CurrencyIdRx = GeneratedCurrencyRegex();
 
     public static ContentValidationReport Validate(ContentRegistry reg, bool strictSliceCounts = true)
     {
@@ -156,6 +159,26 @@ public static partial class ContentValidator
         {
             if (!LoreIdRx.IsMatch(lre.Id)) errors.Add($"Invalid Lore ID: {lre.Id}");
         }
+        foreach (var dt in reg.DropTables.Values)
+        {
+            if (!DropTableIdRx.IsMatch(dt.Id)) errors.Add($"Invalid DropTableV2 ID: {dt.Id}");
+            if (dt.Pools == null || dt.Pools.Count == 0) errors.Add($"DropTableV2 {dt.Id} must have >= 1 pool.");
+            if (dt.Pools != null)
+            {
+                foreach (var pool in dt.Pools)
+                {
+                    if (pool.Entries == null || pool.Entries.Count == 0)
+                        errors.Add($"DropTableV2 {dt.Id} pool {pool.Id} is empty.");
+                    else if (pool.Entries.Any(e => e.Weight < 0 || e.MinCount < 1 || e.MaxCount < e.MinCount))
+                        errors.Add($"DropTableV2 {dt.Id} pool {pool.Id} has invalid weight or count bounds.");
+                }
+            }
+        }
+        foreach (var cur in reg.Currencies.Values)
+        {
+            if (!CurrencyIdRx.IsMatch(cur.Id)) errors.Add($"Invalid Currency ID: {cur.Id}");
+            if (cur.SubunitValue < 1) errors.Add($"Currency {cur.Id} subunitValue must be >= 1.");
+        }
     }
 
     private static void ValidateL2(ContentRegistry reg, List<string> errors)
@@ -254,6 +277,36 @@ public static partial class ContentValidator
             };
             if (!exists) errors.Add($"Lore {lore.Id} refId {lore.UnlockRefId} missing (T-LORE3).");
         }
+
+        foreach (var dt in reg.DropTables.Values)
+        {
+            if (dt.Pools == null) continue;
+            foreach (var pool in dt.Pools)
+            {
+                if (pool.Entries == null) continue;
+                foreach (var entry in pool.Entries)
+                {
+                    switch (entry.Kind)
+                    {
+                        case DropEntryKind.TableRef when !reg.DropTables.ContainsKey(entry.RefId):
+                            errors.Add($"DropTable {dt.Id} references unknown TableRef {entry.RefId}.");
+                            break;
+                        case DropEntryKind.Currency when !CurrencyAliasResolver.TryResolveCanonicalId(entry.RefId, out _):
+                            errors.Add($"DropTable {dt.Id} references unknown Currency {entry.RefId}.");
+                            break;
+                        case DropEntryKind.Component when reg.Components.Count > 0 && !reg.Components.ContainsKey(entry.RefId):
+                            errors.Add($"DropTable {dt.Id} references unknown Component {entry.RefId}.");
+                            break;
+                        case DropEntryKind.Unique when entry.RefId is not ("BOSS_RESTRICTED" or "RANDOM_UNIQUE") && !reg.UniqueItems.ContainsKey(entry.RefId):
+                            errors.Add($"DropTable {dt.Id} references unknown Unique {entry.RefId}.");
+                            break;
+                        case DropEntryKind.AshmarkedRelic when entry.RefId != "MATCH_MONSTER" && !reg.MonsterInfrequents.ContainsKey(entry.RefId):
+                            errors.Add($"DropTable {dt.Id} references unknown AshmarkedRelic {entry.RefId}.");
+                            break;
+                    }
+                }
+            }
+        }
     }
 
     [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?SKL[0-9]{3}$")] private static partial Regex GeneratedSkillRegex();
@@ -273,4 +326,6 @@ public static partial class ContentValidator
     [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?HZ_[0-9]{2}$")] private static partial Regex GeneratedHazardRegex();
     [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?ACH[0-9]{3}$")] private static partial Regex GeneratedAchRegex();
     [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?LRE[0-9]{3}$")] private static partial Regex GeneratedLoreRegex();
+    [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?DRP_[A-Z0-9_]+$")] private static partial Regex GeneratedDropTableRegex();
+    [GeneratedRegex(@"^CUR_[A-Z0-9_]+$")] private static partial Regex GeneratedCurrencyRegex();
 }
