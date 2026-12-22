@@ -1,0 +1,236 @@
+using System.Collections.Concurrent;
+using Microsoft.AspNetCore.SignalR;
+using Rpg.Api.Hubs;
+using Rpg.Application.Contracts;
+using Rpg.Application.Party;
+using Rpg.Application.Runtime;
+using Rpg.Core.Common;
+
+namespace Rpg.Api.Services;
+
+/// <summary>
+/// Coordinates Co-op Party combat, shared monsters cache, vitals updates, warps, and real-time SignalR push.
+/// CRITICAL: Never awaits another actor's channel from inside an actor channel callback.
+/// </summary>
+public sealed class PartyCombatCoordinator
+{
+    private readonly record struct LeaderMonsterSnapshot(string AreaId, IReadOnlyList<MonsterTickDto> Monsters);
+
+    private readonly PartyDirectory _parties;
+    private readonly GameInstanceManager _instances;
+    private readonly IHubContext<GameHub> _hubContext;
+    private readonly ConcurrentDictionary<Guid, LeaderMonsterSnapshot> _leaderMonstersCache = new();
+
+    public PartyCombatCoordinator(
+        PartyDirectory parties,
+        GameInstanceManager instances,
+        IHubContext<GameHub> hubContext)
+    {
+        _parties = parties;
+        _instances = instances;
+        _hubContext = hubContext;
+    }
+
+    public PartyDirectory Directory => _parties;
+
+    public void PublishLeaderMonsters(Guid characterId, string areaId, IReadOnlyList<MonsterTickDto> monsters)
+    {
+        var party = _parties.GetPartyForCharacter(characterId);
+        if (party != null && party.LeaderCharacterId == characterId)
+        {
+            _leaderMonstersCache[characterId] = new LeaderMonsterSnapshot(areaId, monsters);
+        }
+    }
+
+    public IReadOnlyList<MonsterTickDto>? GetSharedMonstersForMember(Guid characterId, string areaId)
+    {
+        var party = _parties.GetPartyForCharacter(characterId);
+        if (party == null || party.LeaderCharacterId == characterId) return null;
+
+        var leader = party.Members.FirstOrDefault(m => m.CharacterId == party.LeaderCharacterId);
+        if (leader == null || !leader.AreaId.Equals(areaId, StringComparison.OrdinalIgnoreCase)) return null;
+
+        return _leaderMonstersCache.TryGetValue(party.LeaderCharacterId, out var snap) &&
+               snap.AreaId.Equals(areaId, StringComparison.OrdinalIgnoreCase)
+            ? snap.Monsters
+            : null;
+    }
+
+    public void UpdateMemberVitals(Guid characterId, string areaId, float health, float maxHealth, bool isAlive, int level)
+        => _parties.UpdateMemberVitals(characterId, areaId, health, maxHealth, isAlive, level);
+
+    public async Task BroadcastPartyUpdatedAsync(PartyDto? party, IEnumerable<Guid>? extraUserIds = null)
+    {
+        var targets = new HashSet<Guid>();
+        if (party != null)
+        {
+            foreach (var m in party.Members) targets.Add(m.UserId);
+        }
+        if (extraUserIds != null)
+        {
+            foreach (var uid in extraUserIds) targets.Add(uid);
+        }
+
+        foreach (var uid in targets)
+        {
+            await _hubContext.Clients.Group(GameHub.UserGroupName(uid)).SendAsync("PartyUpdated", party);
+        }
+    }
+
+    public Task BroadcastPartyInviteAsync(Guid targetUserId, PartyInviteDto invite)
+        => _hubContext.Clients.Group(GameHub.UserGroupName(targetUserId)).SendAsync("PartyInvite", invite);
+
+    public async Task HandlePartyCastSkillAsync(
+        GameInstanceActor casterActor,
+        int slotIndex,
+        float? targetX,
+        float? targetY)
+    {
+        var party = _parties.GetPartyForCharacter(casterActor.CharacterId);
+        if (party == null || party.LeaderCharacterId == casterActor.CharacterId)
+        {
+            casterActor.EnqueueCommand(session =>
+            {
+                System.Numerics.Vector2? target = targetX.HasValue && targetY.HasValue
+                    ? new System.Numerics.Vector2(targetX.Value, targetY.Value)
+                    : null;
+                session.CastSlotSkillAtTarget(slotIndex, target);
+            });
+            return;
+        }
+
+        var leaderActor = _instances.GetActorByCharacterId(party.LeaderCharacterId);
+        if (leaderActor == null ||
+            !leaderActor.ChannelId.Equals(casterActor.ChannelId, StringComparison.OrdinalIgnoreCase))
+        {
+            casterActor.EnqueueCommand(session =>
+            {
+                System.Numerics.Vector2? target = targetX.HasValue && targetY.HasValue
+                    ? new System.Numerics.Vector2(targetX.Value, targetY.Value)
+                    : null;
+                session.CastSlotSkillAtTarget(slotIndex, target);
+            });
+            return;
+        }
+
+        // Step 1: Validate & consume skill on caster actor (never calling leader actor inside)
+        var castInfo = await casterActor.ExecuteAsync(session =>
+        {
+            if (session.IsPrivateMapInstance) return (CanShare: false, AreaId: "", Name: "", BaseDmg: 0f, DmgType: "Physical", AimX: 0f, AimY: 0f, Radius: 2.5f);
+            string areaId = session.WorldMap.CurrentArea?.Id ?? "AR01";
+            if (!session.SkillBar.TryGetValue(slotIndex, out var entry) || !session.Catalog.Skills.TryGetValue(entry.SkillId, out var skill))
+                return (CanShare: false, AreaId: areaId, Name: session.Player.Name, BaseDmg: 0f, DmgType: "Physical", AimX: 0f, AimY: 0f, Radius: 2.5f);
+
+            var composed = session.GetComposedSlotSkill(slotIndex);
+            var aim = targetX.HasValue && targetY.HasValue
+                ? new System.Numerics.Vector2(targetX.Value, targetY.Value)
+                : session.Player.Position + new System.Numerics.Vector2(3f, 0f);
+
+            // Execute local mana/cooldown/ping bookkeeping via CastSlotSkillAtTarget
+            var localRes = session.CastSlotSkillAtTarget(slotIndex, aim);
+            if (!localRes.Success)
+                return (CanShare: false, AreaId: areaId, Name: session.Player.Name, BaseDmg: 0f, DmgType: "Physical", AimX: aim.X, AimY: aim.Y, Radius: 2.5f);
+
+            float hitDamage = MathF.Max(15f, (composed?.PreviewEstimatedDps ?? 25f) * 0.65f);
+            float radius = MathF.Max(2.4f, composed?.EffectiveAreaOfEffect ?? skill.AreaOfEffect);
+            string dmgType = (composed?.EffectiveDamageType ?? skill.DamageType).ToString();
+            casterActor.MarkDirty();
+            return (CanShare: true, AreaId: areaId, Name: session.Player.Name, BaseDmg: hitDamage, DmgType: dmgType, AimX: aim.X, AimY: aim.Y, Radius: radius);
+        });
+
+        if (!castInfo.CanShare) return;
+
+        // Check leader is in same area
+        var leaderArea = await leaderActor.ExecuteAsync(s => s.WorldMap.CurrentArea?.Id ?? "AR01");
+        if (!leaderArea.Equals(castInfo.AreaId, StringComparison.OrdinalIgnoreCase)) return;
+
+        // Step 2: Apply cooperative damage onto Leader's authoritative monsters
+        var hitResult = await leaderActor.ApplyCooperativeSkillDamageAsync(
+            castInfo.BaseDmg,
+            castInfo.DmgType,
+            castInfo.AimX,
+            castInfo.AimY,
+            castInfo.Radius,
+            casterActor.CharacterId,
+            castInfo.Name);
+
+        // Step 3: Distribute shared XP (+15% bonus) & boss kill credit to party members in same area
+        if (hitResult.Kills.Count > 0)
+        {
+            foreach (var member in party.Members)
+            {
+                if (!member.AreaId.Equals(castInfo.AreaId, StringComparison.OrdinalIgnoreCase)) continue;
+                var memberActor = _instances.GetActorByCharacterId(member.CharacterId);
+                if (memberActor == null) continue;
+                foreach (var kill in hitResult.Kills)
+                {
+                    await memberActor.GrantPartyShareAsync(kill);
+                }
+            }
+        }
+    }
+
+    public async Task<ServiceResult<SwitchChannelResponse>> WarpToLeaderAsync(
+        Guid userId,
+        Guid instanceId,
+        CancellationToken ct = default)
+    {
+        var owned = _instances.GetOwnedActor(userId, instanceId);
+        if (!owned.Success || owned.Value == null)
+            return new(false, null, owned.StatusCode, owned.ErrorMessage);
+
+        var memberActor = owned.Value;
+        var party = _parties.GetPartyForCharacter(memberActor.CharacterId);
+        if (party == null)
+            return new(false, null, 400, "You are not in a party.");
+        if (party.LeaderCharacterId == memberActor.CharacterId)
+            return new(false, null, 400, "You are the party leader.");
+
+        var leaderActor = _instances.GetActorByCharacterId(party.LeaderCharacterId);
+        if (leaderActor == null)
+            return new(false, null, 404, "Party leader is currently offline.");
+
+        var leaderPos = await leaderActor.ExecuteAsync(s => (
+            AreaId: s.WorldMap.CurrentArea?.Id ?? "AR01",
+            Tier: s.WorldMap.CurrentEndgameTier,
+            ChannelId: leaderActor.ChannelId), ct);
+
+        if (!memberActor.ChannelId.Equals(leaderPos.ChannelId, StringComparison.OrdinalIgnoreCase))
+        {
+            var sw = await _instances.SwitchChannelAsync(userId, instanceId, leaderPos.ChannelId, ct);
+            if (!sw.Success || sw.Value == null) return sw;
+        }
+
+        var warped = await memberActor.ExecuteAsync(s =>
+        {
+            s.EnterArea(leaderPos.AreaId, leaderPos.Tier, forcePrivateInstance: false);
+            memberActor.MarkDirty();
+            var pair = memberActor.BuildCurrentSnapshots(s, includeExplored: true);
+            var build = GameSnapshotMapper.BuildInventoryAndBuild(s, memberActor.CharacterId);
+            return (pair.Map, pair.Tick, build);
+        }, ct);
+
+        await _instances.SaveInstanceAsync(instanceId, ct);
+        var groupName = GameHub.GroupName(instanceId);
+        await _hubContext.Clients.Group(groupName).SendAsync("MapTerrain", warped.Map, ct);
+        await _hubContext.Clients.Group(groupName).SendAsync("WorldTick", warped.Tick, ct);
+
+        var summary = new Rpg.Application.Channels.ChannelSummaryDto(
+            leaderPos.ChannelId,
+            leaderPos.ChannelId.ToUpperInvariant(),
+            warped.Map.ChannelName,
+            "SEA",
+            "Standard",
+            string.Empty,
+            0, 100, "Smooth", new Dictionary<string, int>());
+
+        return new(true, new SwitchChannelResponse(
+            true,
+            $"Warped to party leader in {leaderPos.AreaId}.",
+            summary,
+            warped.Map,
+            warped.Tick,
+            warped.build,
+            []), 200);
+    }
+}

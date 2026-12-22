@@ -1,0 +1,341 @@
+using System.Collections.Concurrent;
+using Microsoft.AspNetCore.SignalR;
+using Rpg.Api.Hubs;
+using Rpg.Application.Channels;
+using Rpg.Application.Contracts;
+using Rpg.Application.Runtime;
+using Rpg.Application.Session;
+
+namespace Rpg.Api.Services;
+
+public sealed record EnterWorldResponse(
+    Guid InstanceId,
+    MapTerrainSnapshot MapTerrain,
+    WorldTickSnapshot WorldTick,
+    InventoryAndBuildSnapshot Build,
+    ChannelSummaryDto Channel,
+    IReadOnlyList<ChannelChatMessageDto> RecentChat);
+
+public sealed record SwitchChannelResponse(
+    bool Success,
+    string Message,
+    ChannelSummaryDto Channel,
+    MapTerrainSnapshot MapTerrain,
+    WorldTickSnapshot WorldTick,
+    InventoryAndBuildSnapshot Build,
+    IReadOnlyList<ChannelChatMessageDto> RecentChat);
+
+/// <summary>
+/// Manages active single-writer `GameInstanceActor` instances keyed by `InstanceId` (and indexed by `CharacterId`),
+/// binds characters to Realm Channels with deterministic shared map seeds, auto-saves dirty instances, and evicts idle ones.
+/// </summary>
+public sealed class GameInstanceManager : IHostedService
+{
+    private static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan IdleEvictionAfter = TimeSpan.FromMinutes(5);
+
+    private readonly ConcurrentDictionary<Guid, GameInstanceActor> _instances = new();
+    private readonly ConcurrentDictionary<Guid, Guid> _characterToInstance = new();
+    private readonly ConcurrentDictionary<Guid, DateTimeOffset> _lastCheckpointUtc = new();
+    private readonly CharacterPersistenceService _persistence;
+    private readonly ChannelDirectory _channels;
+    private readonly IHubContext<GameHub> _hubContext;
+    private readonly ILogger<GameInstanceManager> _logger;
+    private readonly CancellationTokenSource _cts = new();
+    private Task? _sweepTask;
+
+    public Action<Guid, string, IReadOnlyList<MonsterTickDto>>? OnLeaderMonstersPublished { get; set; }
+    public Func<Guid, string, IReadOnlyList<MonsterTickDto>?>? PartyMonstersProvider { get; set; }
+    public Action<Guid, string, float, float, bool, int>? OnMemberVitalsUpdated { get; set; }
+
+    public int ActiveInstanceCount => _instances.Count;
+
+    public GameInstanceActor? GetActorByCharacterId(Guid characterId)
+        => _characterToInstance.TryGetValue(characterId, out var instId) && _instances.TryGetValue(instId, out var actor)
+            ? actor
+            : null;
+
+    public GameInstanceActor? FindFirstActorForUser(Guid userId)
+        => _instances.Values.FirstOrDefault(a => a.OwnerUserId == userId);
+
+    public GameInstanceManager(
+        CharacterPersistenceService persistence,
+        ChannelDirectory channels,
+        IHubContext<GameHub> hubContext,
+        ILogger<GameInstanceManager> logger)
+    {
+        _persistence = persistence;
+        _channels = channels;
+        _hubContext = hubContext;
+        _logger = logger;
+    }
+
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        _sweepTask = Task.Run(RunSweepLoopAsync);
+        return Task.CompletedTask;
+    }
+
+    public async Task StopAsync(CancellationToken cancellationToken)
+    {
+        _cts.Cancel();
+        if (_sweepTask != null)
+        {
+            try { await _sweepTask.ConfigureAwait(false); } catch { }
+        }
+
+        foreach (var kv in _instances.ToArray())
+        {
+            await SaveAndEvictAsync(kv.Key, cancellationToken).ConfigureAwait(false);
+        }
+        _cts.Dispose();
+    }
+
+    public async Task<ServiceResult<EnterWorldResponse>> EnterWorldAsync(
+        Guid userId,
+        Guid characterId,
+        string? requestedChannelId = null,
+        CancellationToken ct = default)
+    {
+        if (_characterToInstance.TryGetValue(characterId, out var existingId) &&
+            _instances.TryGetValue(existingId, out var existingActor))
+        {
+            if (existingActor.OwnerUserId != userId)
+                return new(false, null, 403, "You do not own this character.");
+
+            if (!string.IsNullOrWhiteSpace(requestedChannelId) &&
+                !existingActor.ChannelId.Equals(requestedChannelId.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                var switched = await SwitchChannelAsync(userId, existingId, requestedChannelId, ct);
+                if (!switched.Success || switched.Value == null)
+                    return new(false, null, switched.StatusCode, switched.ErrorMessage);
+
+                var sw = switched.Value;
+                return new(true, new EnterWorldResponse(existingId, sw.MapTerrain, sw.WorldTick, sw.Build, sw.Channel, sw.RecentChat), 200);
+            }
+
+            var existingSnap = await existingActor.ExecuteAsync(session =>
+            {
+                _channels.TryJoinOrMoveChannel(
+                    existingActor.ChannelId, characterId, userId,
+                    session.Player.Name, session.ActiveBuildArchetype,
+                    session.Progression.Level, session.WorldMap.CurrentArea?.Id ?? "AR01",
+                    session.IsPrivateMapInstance, out _, out _);
+                var pair = existingActor.BuildCurrentSnapshots(session, includeExplored: true);
+                var build = GameSnapshotMapper.BuildInventoryAndBuild(session, characterId);
+                return (pair.Map, pair.Tick, build, areaId: session.WorldMap.CurrentArea?.Id ?? "AR01");
+            }, ct);
+
+            var existingCh = _channels.GetChannelSummary(existingActor.ChannelId)
+                ?? _channels.GetChannelSummary(_channels.GetDefaultChannelId())!;
+            var existingChat = _channels.GetRecentChat(existingActor.ChannelId, existingSnap.areaId);
+            return new(true, new EnterWorldResponse(existingId, existingSnap.Map, existingSnap.Tick, existingSnap.build, existingCh, existingChat), 200);
+        }
+
+        var load = await _persistence.LoadCharacterAsync(userId, characterId, ct);
+        if (!load.Success || load.Value == null)
+            return new(false, null, load.StatusCode, load.ErrorMessage);
+
+        var rec = load.Value;
+        string targetChannelId = !string.IsNullOrWhiteSpace(requestedChannelId)
+            ? requestedChannelId.Trim().ToLowerInvariant()
+            : (_channels.GetDefinition(rec.LastChannelId) != null ? rec.LastChannelId : _channels.GetDefaultChannelId());
+
+        var targetDef = _channels.GetDefinition(targetChannelId);
+        if (targetDef == null)
+            return new(false, null, 404, $"Channel '{targetChannelId}' not found.");
+
+        string initialArea = string.IsNullOrWhiteSpace(rec.SaveModel.CurrentAreaId) ? "AR01" : rec.SaveModel.CurrentAreaId;
+        if (!_channels.TryJoinOrMoveChannel(
+            targetDef.Id, characterId, userId, rec.Name, rec.Archetype,
+            rec.SaveModel.Level, initialArea, isPrivateInstance: false, out var joinedDef, out string joinErr))
+        {
+            return new(false, null, joinErr.StartsWith("CHANNEL_FULL", StringComparison.Ordinal) ? 409 : 400, joinErr);
+        }
+
+        var session = new GameSessionController(rec.SaveModel.RngState.Seed, initializeStarterLoadout: false)
+        {
+            ChannelAreaSeedResolver = areaId => ChannelDirectory.GetSharedAreaSeed(joinedDef!.Id, areaId)
+        };
+        session.LoadFromSaveModel(rec.SaveModel, rec.Archetype);
+
+        var instanceId = Guid.NewGuid();
+        var actor = new GameInstanceActor(instanceId, userId, characterId, session, rec.Archetype, _channels, joinedDef!.Id, joinedDef.Name)
+        {
+            PartyMonstersProvider = (cid, area) => PartyMonstersProvider?.Invoke(cid, area),
+            OnVitalsUpdated = (cid, area, hp, maxHp, alive, lvl) => OnMemberVitalsUpdated?.Invoke(cid, area, hp, maxHp, alive, lvl),
+            OnMilestoneReached = reason => CheckpointSaveAsync(instanceId, reason, forceImmediate: reason != "loot", _cts.Token)
+        };
+        _instances[instanceId] = actor;
+        _characterToInstance[characterId] = instanceId;
+
+        string groupName = GameHub.GroupName(instanceId);
+        actor.StartLoop(
+            onTickSnapshot: tick =>
+            {
+                OnLeaderMonstersPublished?.Invoke(actor.CharacterId, tick.AreaId, tick.Monsters);
+                return _hubContext.Clients.Group(groupName).SendAsync("WorldTick", tick);
+            },
+            onMapChanged: map => _hubContext.Clients.Group(groupName).SendAsync("MapTerrain", map));
+
+        var snap = await actor.ExecuteAsync(s =>
+        {
+            var pair = actor.BuildCurrentSnapshots(s, includeExplored: true);
+            var build = GameSnapshotMapper.BuildInventoryAndBuild(s, characterId);
+            return (pair.Map, pair.Tick, build, areaId: s.WorldMap.CurrentArea?.Id ?? "AR01");
+        }, ct);
+
+        if (!rec.LastChannelId.Equals(joinedDef.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            actor.MarkDirty();
+            await SaveInstanceAsync(instanceId, ct);
+        }
+
+        var summary = _channels.GetChannelSummary(joinedDef.Id)!;
+        var chat = _channels.GetRecentChat(joinedDef.Id, snap.areaId);
+        return new(true, new EnterWorldResponse(instanceId, snap.Map, snap.Tick, snap.build, summary, chat), 200);
+    }
+
+    public async Task<ServiceResult<SwitchChannelResponse>> SwitchChannelAsync(
+        Guid userId,
+        Guid instanceId,
+        string targetChannelId,
+        CancellationToken ct = default)
+    {
+        var owned = GetOwnedActor(userId, instanceId);
+        if (!owned.Success || owned.Value == null)
+            return new(false, null, owned.StatusCode, owned.ErrorMessage);
+
+        var targetDef = _channels.GetDefinition(targetChannelId);
+        if (targetDef == null)
+            return new(false, null, 404, $"Channel '{targetChannelId}' not found.");
+
+        var actor = owned.Value;
+        var meta = await actor.ExecuteAsync(s => (
+            Name: s.Player.Name,
+            Archetype: s.ActiveBuildArchetype,
+            Level: s.Progression.Level,
+            AreaId: s.WorldMap.CurrentArea?.Id ?? "AR01",
+            Tier: s.WorldMap.CurrentEndgameTier), ct);
+
+        if (!_channels.TryJoinOrMoveChannel(
+            targetDef.Id, actor.CharacterId, userId, meta.Name, meta.Archetype,
+            meta.Level, meta.AreaId, isPrivateInstance: false, out var joinedDef, out string err))
+        {
+            return new(false, null, err.StartsWith("CHANNEL_FULL", StringComparison.Ordinal) ? 409 : 400, err);
+        }
+
+        var result = await actor.ExecuteAsync(s =>
+        {
+            actor.UpdateChannelBinding(joinedDef!.Id, joinedDef.Name);
+            s.ChannelAreaSeedResolver = areaId => ChannelDirectory.GetSharedAreaSeed(joinedDef.Id, areaId);
+            s.EnterArea(meta.AreaId, meta.Tier, forcePrivateInstance: false);
+            actor.MarkDirty();
+            var pair = actor.BuildCurrentSnapshots(s, includeExplored: true);
+            var build = GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId);
+            return (pair.Map, pair.Tick, build);
+        }, ct);
+
+        await SaveInstanceAsync(instanceId, ct);
+
+        string groupName = GameHub.GroupName(instanceId);
+        await _hubContext.Clients.Group(groupName).SendAsync("MapTerrain", result.Map, ct);
+        await _hubContext.Clients.Group(groupName).SendAsync("WorldTick", result.Tick, ct);
+
+        var summary = _channels.GetChannelSummary(joinedDef!.Id)!;
+        var chat = _channels.GetRecentChat(joinedDef.Id, meta.AreaId);
+        return new(true, new SwitchChannelResponse(
+            true,
+            $"Switched to {joinedDef.Code} ({joinedDef.Name}).",
+            summary,
+            result.Map,
+            result.Tick,
+            result.build,
+            chat), 200);
+    }
+
+    public ServiceResult<GameInstanceActor> GetOwnedActor(Guid userId, Guid instanceId)
+    {
+        if (!_instances.TryGetValue(instanceId, out var actor))
+            return new(false, null, 404, "Active game instance not found.");
+        if (actor.OwnerUserId != userId)
+            return new(false, null, 403, "You do not own this game instance.");
+        return new(true, actor, 200);
+    }
+
+    public async Task<bool> SaveInstanceAsync(Guid instanceId, CancellationToken ct = default)
+    {
+        if (!_instances.TryGetValue(instanceId, out var actor)) return false;
+        var payload = await actor.ExecuteAsync(s => (Model: s.CaptureSaveModel(), Archetype: s.ActiveBuildArchetype), ct);
+        bool saved = await _persistence.SaveCharacterStateAsync(actor.CharacterId, payload.Model, payload.Archetype, actor.ChannelId, ct);
+        if (saved) actor.MarkSaved();
+        return saved;
+    }
+
+    public async Task CheckpointSaveAsync(Guid instanceId, string reason, bool forceImmediate = false, CancellationToken ct = default)
+    {
+        if (!forceImmediate && _lastCheckpointUtc.TryGetValue(instanceId, out var last) && (DateTimeOffset.UtcNow - last) < TimeSpan.FromSeconds(1.5))
+            return;
+
+        bool saved = await SaveInstanceAsync(instanceId, ct).ConfigureAwait(false);
+        if (saved) _lastCheckpointUtc[instanceId] = DateTimeOffset.UtcNow;
+    }
+
+    public async Task SaveCharacterIfActiveAsync(Guid characterId, CancellationToken ct = default)
+    {
+        if (_characterToInstance.TryGetValue(characterId, out var instanceId))
+        {
+            await SaveAndEvictAsync(instanceId, ct).ConfigureAwait(false);
+        }
+    }
+
+    private async Task SaveAndEvictAsync(Guid instanceId, CancellationToken ct)
+    {
+        _lastCheckpointUtc.TryRemove(instanceId, out _);
+        if (!_instances.TryRemove(instanceId, out var actor)) return;
+        _characterToInstance.TryRemove(actor.CharacterId, out _);
+        _channels.LeaveChannel(actor.CharacterId);
+
+        try
+        {
+            var payload = await actor.ExecuteAsync(s => (Model: s.CaptureSaveModel(), Archetype: s.ActiveBuildArchetype), ct);
+            await _persistence.SaveCharacterStateAsync(actor.CharacterId, payload.Model, payload.Archetype, actor.ChannelId, ct);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to save instance {InstanceId} during eviction.", instanceId);
+        }
+        finally
+        {
+            await actor.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    private async Task RunSweepLoopAsync()
+    {
+        using var timer = new PeriodicTimer(SweepInterval);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_cts.Token).ConfigureAwait(false))
+            {
+                var now = DateTimeOffset.UtcNow;
+                foreach (var kv in _instances.ToArray())
+                {
+                    var actor = kv.Value;
+                    if (actor.IsDirty)
+                    {
+                        await SaveInstanceAsync(kv.Key, _cts.Token).ConfigureAwait(false);
+                    }
+                    if (actor.ConnectedClients == 0 && (now - actor.LastActivityUtc) > IdleEvictionAfter)
+                    {
+                        await SaveAndEvictAsync(kv.Key, _cts.Token).ConfigureAwait(false);
+                    }
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Normal shutdown.
+        }
+    }
+}
