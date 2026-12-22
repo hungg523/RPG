@@ -53,6 +53,10 @@ public static class HybridCraftingAndComponentSystem
         var rule = ResolveRule(orb, rules)!;
         var usedStatGroups = BuildUsedStatGroups(item, affixPool);
 
+        var prevPrefixes = item.Prefixes.ToList();
+        var prevSuffixes = item.Suffixes.ToList();
+        var prevRarity = item.Rarity;
+
         if (rule.ClearExistingAffixes)
         {
             item.Prefixes.Clear();
@@ -61,6 +65,15 @@ public static class HybridCraftingAndComponentSystem
             item.Rarity = rule.ResultRarity;
             RollMultipleAffixes(item, affixPool, AffixSlotKind.Prefix, rule.TargetPrefixes, rule.MinTier, rule.MaxTier, usedStatGroups, rng);
             RollMultipleAffixes(item, affixPool, AffixSlotKind.Suffix, rule.TargetSuffixes, rule.MinTier, rule.MaxTier, usedStatGroups, rng);
+            if (item.Prefixes.Count == 0 && item.Suffixes.Count == 0 && (rule.TargetPrefixes > 0 || rule.TargetSuffixes > 0))
+            {
+                item.Prefixes.Clear();
+                item.Prefixes.AddRange(prevPrefixes);
+                item.Suffixes.Clear();
+                item.Suffixes.AddRange(prevSuffixes);
+                item.Rarity = prevRarity;
+                return new CraftingActionResult(false, $"No eligible affixes available for {rule.DisplayName}.");
+            }
         }
         else
         {
@@ -68,7 +81,14 @@ public static class HybridCraftingAndComponentSystem
             for (int i = 0; i < rule.AddSingleAffixCount; i++)
             {
                 if (!TryRollIntoOpenRareSlot(item, affixPool, rule.MinTier, rule.MaxTier, usedStatGroups, rng))
+                {
+                    item.Prefixes.Clear();
+                    item.Prefixes.AddRange(prevPrefixes);
+                    item.Suffixes.Clear();
+                    item.Suffixes.AddRange(prevSuffixes);
+                    item.Rarity = prevRarity;
                     return new CraftingActionResult(false, $"No eligible open affix available for {rule.DisplayName}.");
+                }
             }
         }
 

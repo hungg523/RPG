@@ -306,6 +306,28 @@ public sealed class SkillExecutor
                 continue;
             }
 
+            Combatant effTarget = eff.Target == EffectTarget.Self ? caster : target;
+            switch (eff.Kind)
+            {
+                case EffectKind.RemoveStatus:
+                    if (!string.IsNullOrEmpty(eff.StatusId))
+                        dotManager.RemoveStatus(effTarget, eff.StatusId);
+                    continue;
+                case EffectKind.Heal:
+                    if (eff.Amount > 0f && effTarget.IsAlive)
+                        effTarget.Health = MathF.Min(effTarget.MaxHealth, effTarget.Health + eff.Amount);
+                    continue;
+                case EffectKind.GrantResource:
+                    if (eff.Amount > 0f && effTarget.IsAlive)
+                        effTarget.Mana = MathF.Min(effTarget.MaxMana, effTarget.Mana + eff.Amount);
+                    continue;
+                case EffectKind.Move:
+                case EffectKind.ModifyStat:
+                case EffectKind.PlayFeedback:
+                    // Handled by caller/controller hooks when wired; no-op in pure combat hit resolution.
+                    continue;
+            }
+
             if (eff.Kind != EffectKind.ApplyStatus || string.IsNullOrEmpty(eff.StatusId)) continue;
             if (!statusCatalog.TryGetValue(eff.StatusId, out var statusDef)) continue;
 

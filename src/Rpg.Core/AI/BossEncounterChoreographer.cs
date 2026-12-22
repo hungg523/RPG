@@ -107,9 +107,12 @@ public sealed class BossEncounterChoreographer
         EncounterElapsedSeconds += step;
 
         // Monotonic forward phase advancement only (healing never reverts or re-triggers phases).
-        foreach (var script in _scripts)
+        var orderedThresholds = _scripts.Select(s => s.HpThreshold).ToList();
+        int desiredPhase = BossPhaseEvaluator.ResolveDesiredPhase(hpRatio, orderedThresholds);
+        for (int i = 0; i < _scripts.Count; i++)
         {
-            if (hpRatio <= script.HpThreshold && _triggeredPhases.Add(script.Phase))
+            var script = _scripts[i];
+            if (desiredPhase >= i + 2 && _triggeredPhases.Add(script.Phase))
             {
                 if (script.Phase > CurrentPhase)
                 {

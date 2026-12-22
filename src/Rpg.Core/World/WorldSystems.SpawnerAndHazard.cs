@@ -167,6 +167,7 @@ public sealed partial class HazardSystem
     }
 
     private readonly List<ActiveHazardZone> _zones = [];
+    private readonly Combatant _scratchSource = new("Hazard", CombatantKind.NormalMonster, 1);
     public IReadOnlyList<ActiveHazardZone> Zones => _zones;
 
     public void InitializeAreaHazards(string areaId, IReadOnlyList<HazardData> allHazards, SeededRng rng)
@@ -218,16 +219,18 @@ public sealed partial class HazardSystem
             }
             else if (zone.Data.BaseDamage > 0f)
             {
-                var fakeSource = new Combatant(zone.Data.Name, CombatantKind.NormalMonster, player.Level);
-                var res = DamagePipeline.CalculateHit(fakeSource, player, new HitRequest { BaseDamage = zone.Data.BaseDamage * dt, DamageType = zone.Data.DamageType, IsAttack = false }, rng);
+                _scratchSource.Name = zone.Data.Name;
+                _scratchSource.Level = player.Level;
+                var res = DamagePipeline.CalculateHit(_scratchSource, player, new HitRequest { BaseDamage = zone.Data.BaseDamage * dt, DamageType = zone.Data.DamageType, IsAttack = false }, rng);
                 player.ApplyDamage(res.FinalDamage);
             }
 
             if (!string.IsNullOrEmpty(zone.Data.StatusId) &&
                 statusCatalog.TryGetValue(zone.Data.StatusId, out var statusDef))
             {
-                var src = new Combatant(zone.Data.Name, CombatantKind.NormalMonster, player.Level);
-                dots.ApplyStatus(statusDef, src, player, statusDef.BaseDps, clock.ElapsedSeconds, zone.Data.StatusDurationSeconds);
+                _scratchSource.Name = zone.Data.Name;
+                _scratchSource.Level = player.Level;
+                dots.ApplyStatus(statusDef, _scratchSource, player, statusDef.BaseDps, clock.ElapsedSeconds, zone.Data.StatusDurationSeconds);
             }
         }
     }

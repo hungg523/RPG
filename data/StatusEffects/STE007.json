@@ -10,5 +10,6 @@
   "stacking": "SingleRefresh",
   "maxStacks": 1,
   "modifiers": [],
-  "isHidden": false
+  "isHidden": false,
+  "appliesStun": true
 }

@@ -132,9 +132,13 @@ public static class PartyEndpoints
             if (!owned.Success || owned.Value == null)
                 return Results.Problem(title: "Instance error", detail: owned.ErrorMessage, statusCode: owned.StatusCode);
 
+            var leavingParty = coordinator.Directory.GetPartyForCharacter(owned.Value.CharacterId);
             var res = coordinator.Directory.LeaveParty(owned.Value.CharacterId);
             if (!res.Result.Success)
                 return Results.Problem(title: "Leave failed", detail: res.Result.ErrorMessage, statusCode: res.Result.StatusCode);
+
+            if (res.Result.Value == null && leavingParty != null)
+                coordinator.SharedZones.ClearParty(leavingParty.PartyId);
 
             await coordinator.BroadcastPartyUpdatedAsync(res.Result.Value, res.AffectedUserIds);
             return Results.Ok(new { left = true, party = res.Result.Value });

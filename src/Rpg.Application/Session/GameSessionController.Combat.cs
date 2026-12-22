@@ -248,7 +248,7 @@ public sealed partial class GameSessionController
                 }
             }
 
-            if ((t % 30) == 15)
+            if ((Clock.TickCount % 30) == 15)
             {
                 foreach (var m in ActiveMonsters)
                 {
@@ -321,9 +321,6 @@ public sealed partial class GameSessionController
 
     private void HandleDefeatedMonsters()
     {
-        var bases = Catalog.BaseItems.Values.ToList();
-        var affixes = Catalog.Affixes.Values.ToList();
-        var uniques = Catalog.UniqueItems.Values.ToList();
         float lootMult = MathF.Max(1f, WorldMap.RareAndUniqueWeightMultiplier);
         int areaLevel = Math.Max(1, WorldMap.EffectiveMonsterLevel);
         int minIlvl = Math.Max(1, WorldMap.MinimumLootItemLevel);
@@ -343,13 +340,12 @@ public sealed partial class GameSessionController
                 ApplyBossEncounterOnKillEffects(m.Template.Id);
                 foreach (var grant in Quests.RecordProgress(QuestObjectiveKind.KillBoss, m.Template.Id, 1, m.Template.Tags, Progression.Level))
                     ApplyQuestRewards(grant);
-                var gemPool = Catalog.Skills.Keys.Concat(Catalog.Supports.Keys).ToList();
                 var bossCtx = new ResolvedDropContext(
                     m.Template.Id, "Boss", areaLevel, WorldMap.CurrentEndgameTier,
                     firstKill, AllowMythic: true, LootMultiplier: lootMult,
                     ComponentDropMultiplier: GetEffectiveComponentDropMultiplier());
                 var bossDrop = DropTableResolver.ResolveTable(Rpg.Content.DropTableCatalogFactory.IdMonsterBoss, Catalog.DropTables, bossCtx, Rng);
-                EmitResolvedDrops(m.Template.Id, m.Combatant.Position, bossDrop, bases, affixes, uniques, gemPool, areaLevel, minIlvl, guaranteedBossRelic: true);
+                EmitResolvedDrops(m.Template.Id, m.Combatant.Position, bossDrop, _cachedBaseItems, _cachedAffixes, _cachedUniques, _cachedGemPool, areaLevel, minIlvl, guaranteedBossRelic: true);
                 continue;
             }
 
@@ -379,10 +375,10 @@ public sealed partial class GameSessionController
                 m.Template.Id,
                 m.Combatant.Position,
                 mobDrop,
-                bases,
-                affixes,
-                uniques,
-                Catalog.Skills.Keys.Concat(Catalog.Supports.Keys).ToList(),
+                _cachedBaseItems,
+                _cachedAffixes,
+                _cachedUniques,
+                _cachedGemPool,
                 areaLevel,
                 minIlvl,
                 guaranteedBossRelic: isMiniBoss || m.Template.Kind == CombatantKind.EliteMonster,

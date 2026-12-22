@@ -39,10 +39,12 @@ public sealed class DoTManager
         float? durationOverrideSeconds = null)
     {
         float duration = durationOverrideSeconds ?? def.DurationSeconds;
-        // `15` §6.3: Bosses reduce Freeze duration by 50%
-        if (target.Kind == Stats.CombatantKind.Boss && def.Id == "STE005")
+        float bossMult = def.BossDurationMultiplier != 1.0f
+            ? def.BossDurationMultiplier
+            : (def.Id == "STE005" ? 0.5f : 1.0f);
+        if (target.Kind == Stats.CombatantKind.Boss && bossMult != 1.0f)
         {
-            duration *= 0.5f;
+            duration *= bossMult;
         }
 
         if (!_byTarget.TryGetValue(target.Id, out var targetList))
@@ -109,7 +111,9 @@ public sealed class DoTManager
             AppliedAtSeconds = gameClockSeconds,
             DurationSeconds = duration,
             RemainingSeconds = duration,
-            Modifiers = def.Modifiers
+            Modifiers = def.Modifiers,
+            AppliesFreeze = def.AppliesFreeze || def.Id == "STE005",
+            AppliesStun = def.AppliesStun || def.Id == "STE007"
         };
 
         targetList.Add(inst);
@@ -131,15 +135,21 @@ public sealed class DoTManager
         if (deltaSeconds <= 0.0 || _byTarget.Count == 0) return;
         float dt = (float)deltaSeconds;
 
-        foreach (var kv in _byTarget)
+        var targetIds = _byTarget.Keys.OrderBy(id => id).ToList();
+        List<Guid>? toRemove = null;
+        foreach (Guid targetId in targetIds)
         {
-            Guid targetId = kv.Key;
-            var list = kv.Value;
-            if (list.Count == 0) continue;
+            if (!_byTarget.TryGetValue(targetId, out var list)) continue;
+            if (list.Count == 0)
+            {
+                (toRemove ??= []).Add(targetId);
+                continue;
+            }
             if (!combatants.TryGetValue(targetId, out var target) || !target.IsAlive)
             {
                 _totalActiveCount -= list.Count;
                 list.Clear();
+                (toRemove ??= []).Add(targetId);
                 continue;
             }
 
@@ -206,8 +216,26 @@ public sealed class DoTManager
             if (expiredAny)
             {
                 SyncCombatantStates(target);
+                if (list.Count == 0) (toRemove ??= []).Add(targetId);
             }
         }
+
+        if (toRemove != null)
+        {
+            foreach (Guid deadId in toRemove)
+                _byTarget.Remove(deadId);
+        }
+    }
+
+    public bool RemoveStatus(Combatant target, string statusId)
+    {
+        if (!_byTarget.TryGetValue(target.Id, out var list)) return false;
+        int removed = list.RemoveAll(x => string.Equals(x.StatusId, statusId, StringComparison.OrdinalIgnoreCase));
+        if (removed <= 0) return false;
+        _totalActiveCount -= removed;
+        if (list.Count == 0) _byTarget.Remove(target.Id);
+        SyncCombatantStates(target);
+        return true;
     }
 
     public void ClearTarget(Guid targetId)
@@ -216,6 +244,7 @@ public sealed class DoTManager
         {
             _totalActiveCount -= list.Count;
             list.Clear();
+            _byTarget.Remove(targetId);
         }
     }
 
@@ -234,8 +263,8 @@ public sealed class DoTManager
         var mods = new List<Modifier>();
         foreach (var inst in list)
         {
-            if (inst.StatusId == "STE005") frozen = true;
-            if (inst.StatusId == "STE007") stunned = true;
+            if (inst.AppliesFreeze || inst.StatusId == "STE005") frozen = true;
+            if (inst.AppliesStun || inst.StatusId == "STE007") stunned = true;
             mods.AddRange(inst.Modifiers);
         }
 

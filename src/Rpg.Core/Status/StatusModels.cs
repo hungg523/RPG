@@ -32,6 +32,9 @@ public sealed record StatusEffectDefinition
     public int MaxStacks { get; init; } = 1;
     public IReadOnlyList<Modifier> Modifiers { get; init; } = [];
     public bool IsHidden { get; init; }
+    public float BossDurationMultiplier { get; init; } = 1.0f;
+    public bool AppliesFreeze { get; init; }
+    public bool AppliesStun { get; init; }
 }
 
 public sealed class ActiveStatusInstance
@@ -49,4 +52,6 @@ public sealed class ActiveStatusInstance
     public float DurationSeconds { get; init; }
     public float RemainingSeconds { get; set; }
     public IReadOnlyList<Modifier> Modifiers { get; init; } = [];
+    public bool AppliesFreeze { get; init; }
+    public bool AppliesStun { get; init; }
 }

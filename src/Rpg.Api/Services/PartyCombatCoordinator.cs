@@ -57,6 +57,16 @@ public sealed class PartyCombatCoordinator
     public void UpdateMemberVitals(Guid characterId, string areaId, float health, float maxHealth, bool isAlive, int level)
         => _parties.UpdateMemberVitals(characterId, areaId, health, maxHealth, isAlive, level);
 
+    public void OnLeaderChannelChanged(Guid characterId, string channelId)
+    {
+        var party = _parties.GetPartyForCharacter(characterId);
+        if (party != null && party.LeaderCharacterId == characterId)
+        {
+            _sharedZones.ClearParty(party.PartyId);
+            _parties.SetPartyChannel(party.PartyId, channelId);
+        }
+    }
+
     public async Task BroadcastPartyUpdatedAsync(PartyDto? party, IEnumerable<Guid>? extraUserIds = null)
     {
         var targets = new HashSet<Guid>();
@@ -158,6 +168,8 @@ public sealed class PartyCombatCoordinator
         {
             foreach (var member in party.Members)
             {
+                // Leader receives normal kill XP/loot/quest credit from their own HandleDefeatedMonsters tick.
+                if (member.CharacterId == party.LeaderCharacterId) continue;
                 if (!member.AreaId.Equals(castInfo.AreaId, StringComparison.OrdinalIgnoreCase)) continue;
                 var memberActor = _instances.GetActorByCharacterId(member.CharacterId);
                 if (memberActor == null) continue;

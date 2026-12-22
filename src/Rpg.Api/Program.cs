@@ -110,6 +110,14 @@ builder.Services.AddSignalR(o => o.AddFilter<GameHubGuardFilter>())
 
 // RFC 7807 ProblemDetails & Rate Limiting
 builder.Services.AddProblemDetails();
+builder.Services.AddHealthChecks()
+    .AddCheck("live", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy("alive"), tags: ["live"])
+    .AddCheck("db", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy("ready"), tags: ["ready"]);
+builder.Services.AddSingleton(sp =>
+{
+    var instMgr = sp.GetService<GameInstanceManager>();
+    return new RpgApiMetrics(instMgr != null ? () => instMgr.ActiveInstanceCount : null);
+});
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -161,13 +169,17 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
-// Wire PartyCombatCoordinator delegates onto GameInstanceManager (avoiding DI circular constructor dependency)
+// Wire PartyCombatCoordinator delegates onto GameInstanceManager when both modules are enabled
 {
-    var instMgr = app.Services.GetRequiredService<GameInstanceManager>();
-    var partyCoord = app.Services.GetRequiredService<PartyCombatCoordinator>();
-    instMgr.PartyMonstersProvider = partyCoord.GetSharedMonstersForMember;
-    instMgr.OnLeaderMonstersPublished = partyCoord.PublishLeaderMonsters;
-    instMgr.OnMemberVitalsUpdated = partyCoord.UpdateMemberVitals;
+    var instMgr = app.Services.GetService<GameInstanceManager>();
+    var partyCoord = app.Services.GetService<PartyCombatCoordinator>();
+    if (instMgr != null && partyCoord != null)
+    {
+        instMgr.PartyMonstersProvider = partyCoord.GetSharedMonstersForMember;
+        instMgr.OnLeaderMonstersPublished = partyCoord.PublishLeaderMonsters;
+        instMgr.OnMemberVitalsUpdated = partyCoord.UpdateMemberVitals;
+        instMgr.OnPartyChannelChanged = partyCoord.OnLeaderChannelChanged;
+    }
 }
 
 // Ensure SQLite schema + WAL mode
@@ -203,13 +215,28 @@ if (!string.IsNullOrEmpty(assetsRoot) && Directory.Exists(assetsRoot))
     });
 }
 
-app.MapGet("/health", (GameInstanceManager manager, RpgApiModuleRegistry registry) => Results.Ok(
-    new Rpg.Application.Contracts.HealthStatusDto(
+app.MapGet("/health", (RpgApiModuleRegistry registry, IServiceProvider sp) =>
+{
+    var manager = sp.GetService<GameInstanceManager>();
+    return Results.Ok(new Rpg.Application.Contracts.HealthStatusDto(
         "ok",
-        manager.ActiveInstanceCount,
-        registry.OrderedModules.Select(m => m.ModuleId).ToArray())))
+        manager?.ActiveInstanceCount ?? 0,
+        registry.OrderedModules.Select(m => m.ModuleId).ToArray()));
+})
     .WithTags("Health")
     .Produces<Rpg.Application.Contracts.HealthStatusDto>(200);
+app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("live")
+});
+app.MapGet("/health/ready", async (IDbContextFactory<RpgDbContext> factory, CancellationToken ct) =>
+{
+    await using var db = await factory.CreateDbContextAsync(ct);
+    bool canConnect = await db.Database.CanConnectAsync(ct);
+    return canConnect
+        ? Results.Ok(new Rpg.Application.Contracts.StatusMessageDto("ready"))
+        : Results.Problem(title: "Database unavailable", statusCode: StatusCodes.Status503ServiceUnavailable);
+}).WithTags("Health").Produces<Rpg.Application.Contracts.StatusMessageDto>(200);
 
 moduleRegistry.MapAll(app);
 

@@ -47,6 +47,7 @@ public sealed class GameInstanceActor : IAsyncDisposable
     private long _lastActivityTicks = DateTimeOffset.UtcNow.UtcTicks;
 
     private readonly ChannelDirectory? _channels;
+    private readonly Action<string, Exception>? _onError;
     private string _channelId = string.Empty;
     private string _channelName = string.Empty;
 
@@ -78,13 +79,15 @@ public sealed class GameInstanceActor : IAsyncDisposable
         string archetype,
         ChannelDirectory? channels = null,
         string channelId = "",
-        string channelName = "")
+        string channelName = "",
+        Action<string, Exception>? onError = null)
     {
         InstanceId = instanceId;
         OwnerUserId = ownerUserId;
         CharacterId = characterId;
         Archetype = archetype;
         _channels = channels;
+        _onError = onError;
         _channelId = channelId;
         _channelName = channelName;
         _session = session;
@@ -107,6 +110,14 @@ public sealed class GameInstanceActor : IAsyncDisposable
     {
         string chId = ChannelId;
         string chName = ChannelName;
+        var tick = BuildTickSnapshotOnly(session, includeExplored);
+        return (GameSnapshotMapper.BuildMapTerrain(session, chId, chName), tick);
+    }
+
+    public WorldTickSnapshot BuildTickSnapshotOnly(GameSessionController session, bool includeExplored = true)
+    {
+        string chId = ChannelId;
+        string chName = ChannelName;
         string areaId = session.WorldMap.CurrentArea?.Id ?? "AR01";
         _channels?.UpdatePresence(
             CharacterId, chId, session.Player.Name, session.ActiveBuildArchetype,
@@ -126,7 +137,7 @@ public sealed class GameInstanceActor : IAsyncDisposable
             var sharedMonsters = PartyMonstersProvider(CharacterId, areaId);
             if (sharedMonsters != null) tick = tick with { Monsters = sharedMonsters };
         }
-        return (GameSnapshotMapper.BuildMapTerrain(session, chId, chName), tick);
+        return tick;
     }
 
     public Task<CooperativeSkillHitResult> ApplyCooperativeSkillDamageAsync(float baseDamage, string damageTypeStr, float targetX, float targetY, float radiusMeters, Guid attackerCharacterId, string attackerName, CancellationToken ct = default)
@@ -305,12 +316,12 @@ public sealed class GameInstanceActor : IAsyncDisposable
                         return milestoneReason;
                     }
 
-                    // Broadcast world state at ~20Hz (every 3 simulation ticks at 60Hz)
+                    // Broadcast world state at ~20Hz (every 3 simulation ticks at 60Hz) without re-encoding static terrain
                     if ((tick % 3) == 0)
                     {
                         bool includeExplored = _lastExploredTick < 0 || (tick - _lastExploredTick) >= 15;
                         if (includeExplored) _lastExploredTick = tick;
-                        TryWriteTick(BuildCurrentSnapshots(session, includeExplored).Tick);
+                        TryWriteTick(BuildTickSnapshotOnly(session, includeExplored));
                     }
                     return milestoneReason;
                 }, _cts.Token).ConfigureAwait(false);
@@ -366,7 +377,26 @@ public sealed class GameInstanceActor : IAsyncDisposable
     }
     private async Task RunMilestonesAsync()
     {
-        try { await foreach (var reason in _milestoneChannel.Reader.ReadAllAsync(_cts.Token).ConfigureAwait(false)) if (OnMilestoneReached != null) try { await OnMilestoneReached(reason).ConfigureAwait(false); } catch { } }
+        try
+        {
+            await foreach (var reason in _milestoneChannel.Reader.ReadAllAsync(_cts.Token).ConfigureAwait(false))
+            {
+                if (OnMilestoneReached == null) continue;
+                try
+                {
+                    await OnMilestoneReached(reason).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    try { _onError?.Invoke($"Milestone callback '{reason}' failed for instance {InstanceId}.", ex); }
+                    catch (ObjectDisposedException) { }
+                }
+            }
+        }
         catch (OperationCanceledException) { }
     }
 
@@ -376,22 +406,26 @@ public sealed class GameInstanceActor : IAsyncDisposable
         _channel.Writer.TryComplete();
         _mapBroadcastChannel.Writer.TryComplete();
         _milestoneChannel.Writer.TryComplete();
-        try { if (_broadcastTask != null) await _broadcastTask.ConfigureAwait(false); } catch { }
+
+        await AwaitShutdownTaskAsync(_tickTask).ConfigureAwait(false);
+        await AwaitShutdownTaskAsync(_consumerTask).ConfigureAwait(false);
+        await AwaitShutdownTaskAsync(_broadcastTask).ConfigureAwait(false);
+        await AwaitShutdownTaskAsync(_milestoneTask).ConfigureAwait(false);
+
         _broadcastSignal.Dispose();
-        try
-        {
-            if (_tickTask != null) await _tickTask.ConfigureAwait(false);
-        }
-        catch { /* ignore shutdown cancellation */ }
-
-        try
-        {
-            if (_consumerTask != null) await _consumerTask.ConfigureAwait(false);
-        }
-        catch { /* ignore shutdown cancellation */ }
-        try { if (_broadcastTask != null) await _broadcastTask.ConfigureAwait(false); } catch { }
-        try { if (_milestoneTask != null) await _milestoneTask.ConfigureAwait(false); } catch { }
-
         _cts.Dispose();
+    }
+
+    private async Task AwaitShutdownTaskAsync(Task? task)
+    {
+        if (task == null) return;
+        try { await task.ConfigureAwait(false); }
+        catch (OperationCanceledException) { }
+        catch (ObjectDisposedException) { }
+        catch (Exception ex)
+        {
+            try { _onError?.Invoke($"Background task faulted during shutdown for instance {InstanceId}.", ex); }
+            catch (ObjectDisposedException) { }
+        }
     }
 }

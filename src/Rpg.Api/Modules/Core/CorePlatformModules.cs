@@ -16,7 +16,7 @@ namespace Rpg.Api.Modules.Core;
 public sealed class IdentityModule : IRpgApiModule
 {
     public string ModuleId => "identity"; public string Version => "1.0.0"; public int Order => 10;
-    public IReadOnlyList<string> OwnedTablePrefixes => ["id_"]; public IReadOnlyList<string> Dependencies => [];
+    public IReadOnlyList<string> OwnedTablePrefixes => ["id_", "users", "refresh_tokens"]; public IReadOnlyList<string> Dependencies => [];
     public void RegisterServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<AuthService>();
@@ -28,7 +28,7 @@ public sealed class IdentityModule : IRpgApiModule
 public sealed class CharactersModule : IRpgApiModule
 {
     public string ModuleId => "characters"; public string Version => "1.0.0"; public int Order => 20;
-    public IReadOnlyList<string> OwnedTablePrefixes => ["ch_"]; public IReadOnlyList<string> Dependencies => ["identity"];
+    public IReadOnlyList<string> OwnedTablePrefixes => ["ch_", "characters"]; public IReadOnlyList<string> Dependencies => ["identity"];
     public void RegisterServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<CharacterWriteCoordinator>();
@@ -64,7 +64,7 @@ public sealed class PartyModule : IRpgApiModule
 public sealed class EconomyModule : IRpgApiModule
 {
     public string ModuleId => "economy"; public string Version => "1.0.0"; public int Order => 50;
-    public IReadOnlyList<string> OwnedTablePrefixes => ["ec_"]; public IReadOnlyList<string> Dependencies => ["characters", "world-runtime"];
+    public IReadOnlyList<string> OwnedTablePrefixes => ["ec_", "account_stash_items", "market_listings", "pending_currency_payouts"]; public IReadOnlyList<string> Dependencies => ["characters", "world-runtime"];
     public void RegisterServices(IServiceCollection services, IConfiguration configuration) => services.AddSingleton<SocialEconomyService>();
     public void MapEndpoints(IEndpointRouteBuilder app) => app.MapSocialEconomyEndpoints();
 }

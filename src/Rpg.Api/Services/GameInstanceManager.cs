@@ -53,6 +53,7 @@ public sealed class GameInstanceManager : IHostedService
     public Action<Guid, string, IReadOnlyList<MonsterTickDto>>? OnLeaderMonstersPublished { get; set; }
     public Func<Guid, string, IReadOnlyList<MonsterTickDto>?>? PartyMonstersProvider { get; set; }
     public Action<Guid, string, float, float, bool, int>? OnMemberVitalsUpdated { get; set; }
+    public Action<Guid, string>? OnPartyChannelChanged { get; set; }
 
     public int ActiveInstanceCount => _instances.Count;
 
@@ -93,7 +94,9 @@ public sealed class GameInstanceManager : IHostedService
         _cts.Cancel();
         if (_sweepTask != null)
         {
-            try { await _sweepTask.ConfigureAwait(false); } catch { }
+            try { await _sweepTask.ConfigureAwait(false); }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) { _logger.LogWarning(ex, "Instance sweep loop ended with error during shutdown."); }
         }
 
         await Parallel.ForEachAsync(
@@ -185,7 +188,13 @@ public sealed class GameInstanceManager : IHostedService
         session.LoadFromSaveModel(rec.SaveModel, rec.Archetype);
 
         var instanceId = Guid.NewGuid();
-        var actor = new GameInstanceActor(instanceId, userId, characterId, session, rec.Archetype, _channels, joinedDef!.Id, joinedDef.Name)
+        var actor = new GameInstanceActor(
+            instanceId, userId, characterId, session, rec.Archetype, _channels, joinedDef!.Id, joinedDef.Name,
+            onError: (msg, ex) =>
+            {
+                try { _logger.LogWarning(ex, "{Message}", msg); }
+                catch (ObjectDisposedException) { }
+            })
         {
             PersistedRowVersion = rec.RowVersion,
             PartyMonstersProvider = (cid, area) => PartyMonstersProvider?.Invoke(cid, area),
@@ -263,6 +272,7 @@ public sealed class GameInstanceManager : IHostedService
         }, ct);
 
         await SaveInstanceAsync(instanceId, ct);
+        OnPartyChannelChanged?.Invoke(actor.CharacterId, joinedDef!.Id);
 
         string groupName = GameHub.GroupName(instanceId);
         await _hubContext.Clients.Group(groupName).SendAsync("MapTerrain", result.Map, ct);

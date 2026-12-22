@@ -10,5 +10,7 @@
   "stacking": "SingleRefresh",
   "maxStacks": 1,
   "modifiers": [],
-  "isHidden": false
+  "isHidden": false,
+  "bossDurationMultiplier": 0.5,
+  "appliesFreeze": true
 }

@@ -41,16 +41,19 @@ public static class Loc
         }
     }
 
-    public static string Key(string? key)
+    public static string Key(string? key) => Get(key, CurrentLocale);
+
+    public static string Get(string? key, string? locale)
     {
         if (string.IsNullOrWhiteSpace(key)) return "loc.missing";
-        if (_locales.TryGetValue(CurrentLocale, out var activeMap) &&
+        string normalized = string.IsNullOrWhiteSpace(locale) ? "en" : locale.Trim().ToLowerInvariant();
+        if (_locales.TryGetValue(normalized, out var activeMap) &&
             activeMap.TryGetValue(key, out var localized) &&
             !string.IsNullOrEmpty(localized))
         {
             return localized;
         }
-        if (!CurrentLocale.Equals("en", StringComparison.OrdinalIgnoreCase) &&
+        if (!normalized.Equals("en", StringComparison.OrdinalIgnoreCase) &&
             _locales.TryGetValue("en", out var fallbackMap) &&
             fallbackMap.TryGetValue(key, out var fallback) &&
             !string.IsNullOrEmpty(fallback))

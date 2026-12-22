@@ -80,6 +80,10 @@ public sealed partial class GameSessionController
     public bool IsRealTimeMode { get; set; } = false;
     public bool UseCastWindup { get; set; } = false;
     public List<string> RecentAudioVfxEvents { get; } = [];
+    private readonly List<BaseItemData> _cachedBaseItems;
+    private readonly List<AffixData> _cachedAffixes;
+    private readonly List<UniqueItemData> _cachedUniques;
+    private readonly List<string> _cachedGemPool;
     private int _floatingStagger;
     private double _realTimeAccumulator;
 
@@ -105,6 +109,10 @@ public sealed partial class GameSessionController
     public GameSessionController(ulong seed = 20261114UL, bool initializeStarterLoadout = true, ContentRegistry? catalog = null)
     {
         Catalog = catalog ?? ContentCatalogLoader.GetOrLoadDefaultRuntimeCatalog();
+        _cachedBaseItems = Catalog.BaseItems.Values.ToList();
+        _cachedAffixes = Catalog.Affixes.Values.ToList();
+        _cachedUniques = Catalog.UniqueItems.Values.ToList();
+        _cachedGemPool = Catalog.Skills.Keys.Concat(Catalog.Supports.Keys).ToList();
         Rng = new SeededRng(seed);
         Events = new EventBus(Clock);
         Player = new Combatant("Ashwalker", CombatantKind.Player, 1);

@@ -26,10 +26,11 @@ public sealed class LiveEventService : ILiveEventModifierProvider
     private readonly IDbContextFactory<RpgDbContext> _dbFactory;
     private readonly IModuleEventBus _eventBus;
     private readonly IHubContext<GameHub> _hub;
+    private readonly ILogger<LiveEventService> _logger;
     private volatile LiveEventDto[] _cachedActive = [];
 
-    public LiveEventService(IDbContextFactory<RpgDbContext> dbFactory, IModuleEventBus eventBus, IHubContext<GameHub> hub)
-    { _dbFactory = dbFactory; _eventBus = eventBus; _hub = hub; }
+    public LiveEventService(IDbContextFactory<RpgDbContext> dbFactory, IModuleEventBus eventBus, IHubContext<GameHub> hub, ILogger<LiveEventService> logger)
+    { _dbFactory = dbFactory; _eventBus = eventBus; _hub = hub; _logger = logger; }
 
     public async Task RefreshCacheAsync(CancellationToken ct)
     {
@@ -90,7 +91,8 @@ public sealed class LiveEventService : ILiveEventModifierProvider
     private async Task ChangedAsync(object payload, CancellationToken ct, string hubMethod = "LiveEventUpdated")
     {
         await _eventBus.PublishAsync(new RpgDomainEvent("live_event.changed", "live-events", DateTimeOffset.UtcNow, JsonSerializer.Serialize(payload)), ct);
-        try { await _hub.Clients.All.SendAsync(hubMethod, payload, ct); } catch (Exception) { }
+        try { await _hub.Clients.All.SendAsync(hubMethod, payload, ct); }
+        catch (Exception ex) { _logger.LogWarning(ex, "Failed to broadcast SignalR live event '{HubMethod}'.", hubMethod); }
     }
 }
 
@@ -98,15 +100,17 @@ public sealed class LiveEventsCacheRefresher : IHostedService
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(30);
     private readonly LiveEventService _service;
+    private readonly ILogger<LiveEventsCacheRefresher> _logger;
     private readonly CancellationTokenSource _cts = new();
     private Task? _loopTask;
 
-    public LiveEventsCacheRefresher(LiveEventService service) => _service = service;
+    public LiveEventsCacheRefresher(LiveEventService service, ILogger<LiveEventsCacheRefresher> logger)
+    { _service = service; _logger = logger; }
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         try { await _service.RefreshCacheAsync(cancellationToken).ConfigureAwait(false); }
-        catch (Exception) { /* DB may not be migrated yet in early startup; periodic tick retries. */ }
+        catch (Exception ex) { _logger.LogDebug(ex, "Initial live events cache refresh deferred until DB is ready."); }
         _loopTask = Task.Run(RunLoopAsync);
     }
 
@@ -128,7 +132,7 @@ public sealed class LiveEventsCacheRefresher : IHostedService
             while (await timer.WaitForNextTickAsync(_cts.Token).ConfigureAwait(false))
             {
                 try { await _service.RefreshCacheAsync(_cts.Token).ConfigureAwait(false); }
-                catch (Exception) { /* Keep last known good snapshot. */ }
+                catch (Exception ex) { _logger.LogWarning(ex, "Live events cache refresh failed; retaining last snapshot."); }
             }
         }
         catch (OperationCanceledException) { }

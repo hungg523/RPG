@@ -76,6 +76,21 @@ public sealed partial class SpatialHashGrid
 /// Manages boss phases (100-67 / 66-33 / 33-0), Phase 3 10s immune / 5s vulnerable channel cycle,
 /// arena door lock contract (`23` §3.4), and deterministic reset on wipe (`15` §7, Tests A9-A11, T-ACT6).
 /// </summary>
+/// <summary>Shared monotonic phase evaluation helper used by both BossController and BossEncounterChoreographer.</summary>
+public static class BossPhaseEvaluator
+{
+    public static int ResolveDesiredPhase(float hpRatio, IReadOnlyList<float> thresholds)
+    {
+        int desiredPhase = 1;
+        for (int i = 0; i < thresholds.Count; i++)
+        {
+            if (hpRatio <= thresholds[i])
+                desiredPhase = i + 2;
+        }
+        return desiredPhase;
+    }
+}
+
 public sealed partial class BossController
 {
     public const float Phase3ImmuneSeconds = 10.0f;
@@ -123,14 +138,7 @@ public sealed partial class BossController
         float hpRatio = boss.Combatant.MaxHealth > 0f ? boss.Combatant.Health / boss.Combatant.MaxHealth : 0f;
 
         // Monotonic forward phase advancement only (`15` §7.2, Test A10: healing back above 66% does not revert or re-trigger!)
-        int desiredPhase = 1;
-        for (int i = 0; i < PhaseThresholds.Count; i++)
-        {
-            if (hpRatio <= PhaseThresholds[i])
-            {
-                desiredPhase = i + 2;
-            }
-        }
+        int desiredPhase = BossPhaseEvaluator.ResolveDesiredPhase(hpRatio, PhaseThresholds);
 
         while (CurrentPhase < desiredPhase && CurrentPhase < MaxPhases)
         {

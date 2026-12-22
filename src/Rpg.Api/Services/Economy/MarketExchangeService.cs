@@ -1,0 +1,329 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Rpg.Api.Data;
+using Rpg.Application.Contracts;
+using Rpg.Application.Runtime;
+using Rpg.Core.Items;
+using Rpg.Core.Save;
+
+namespace Rpg.Api.Services.Economy;
+
+internal sealed class MarketExchangeService
+{
+    private readonly IDbContextFactory<RpgDbContext> _dbFactory;
+    private readonly GameInstanceManager _instances;
+    private readonly CharacterWriteCoordinator _writeCoordinator;
+
+    public MarketExchangeService(IDbContextFactory<RpgDbContext> dbFactory, GameInstanceManager instances, CharacterWriteCoordinator writeCoordinator)
+    {
+        _dbFactory = dbFactory;
+        _instances = instances;
+        _writeCoordinator = writeCoordinator;
+    }
+
+    public async Task<IReadOnlyList<MarketListingDto>> BrowseMarketAsync(
+        string? rarity, string? slot, string? query, string? status = "Active", CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        IQueryable<MarketListingEntity> q = db.MarketListings.AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(status) && !status.Equals("All", StringComparison.OrdinalIgnoreCase))
+            q = q.Where(x => x.Status == status);
+        if (!string.IsNullOrWhiteSpace(rarity) && !rarity.Equals("All", StringComparison.OrdinalIgnoreCase))
+            q = q.Where(x => x.Rarity == rarity);
+        if (!string.IsNullOrWhiteSpace(slot) && !slot.Equals("All", StringComparison.OrdinalIgnoreCase))
+            q = q.Where(x => x.Slot == slot);
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            string pattern = $"%{query.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.DisplayName, pattern) || EF.Functions.Like(x.SellerCharacterName, pattern));
+        }
+
+        var rows = await q
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .Take(100)
+            .Select(x => new
+            {
+                x.Id, x.SellerUserId, x.SellerCharacterName, x.BaseItemId, x.UniqueId,
+                x.DisplayName, x.Slot, x.Rarity, x.ItemLevel, x.PriceOrbType, x.PriceAmount,
+                x.Status, x.CreatedAtUtc, x.SoldAtUtc
+            })
+            .ToListAsync(ct);
+
+        return rows.Select(x => new MarketListingDto(
+            x.Id, x.SellerUserId, x.SellerCharacterName, x.BaseItemId, x.UniqueId,
+            x.DisplayName, x.Slot, x.Rarity, x.ItemLevel, x.PriceOrbType, x.PriceAmount,
+            x.Status, UtcTime.ToOffset(x.CreatedAtUtc), UtcTime.ToOffset(x.SoldAtUtc))).ToList();
+    }
+
+    public async Task<EconomyActionResult> ListOnMarketAsync(
+        Guid userId, Guid instanceId, Guid itemInstanceId, string orbType, int priceAmount, CancellationToken ct = default)
+    {
+        if (priceAmount <= 0 || priceAmount > 9999)
+            return new(false, "Price must be between 1 and 9999 units.", 400);
+        if (!CurrencyAliasResolver.TryResolveCanonicalId(orbType, out string canonicalId) ||
+            !CurrencyAliasResolver.TryResolveLegacyOrb(canonicalId, out _))
+            return new(false, $"Invalid currency '{orbType}'.", 400);
+        string displayName = CurrencyAliasResolver.GetDisplayName(canonicalId);
+
+        var owned = _instances.GetOwnedActor(userId, instanceId);
+        if (!owned.Success || owned.Value == null)
+            return new(false, owned.ErrorMessage, owned.StatusCode);
+
+        var actor = owned.Value;
+        await using var userGate = await _writeCoordinator.AcquireResourceAsync(userId, ct);
+        await using var charGate = await _writeCoordinator.AcquireCharacterAsync(actor.CharacterId, ct);
+
+        var removed = await actor.ExecuteAsync<(ItemInstance? Item, SavedItemDto? Dto, string Seller, InventoryAndBuildSnapshot? Build, long Version)>(s =>
+        {
+            var item = s.Inventory.Items.FirstOrDefault(p => p.Item.InstanceId == itemInstanceId)?.Item
+                ?? s.Inventory.OverflowItems.FirstOrDefault(o => o.InstanceId == itemInstanceId);
+            if (item == null) return (null, null, string.Empty, null, 0L);
+
+            s.Inventory.RemoveItem(itemInstanceId);
+            var dto = SaveManager.ToSavedItem(item);
+            actor.MarkDirty();
+            return (item, dto, s.Player.Name, GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId), actor.MutationVersion);
+        }, ct);
+
+        if (removed.Item == null || removed.Dto == null)
+            return new(false, "Item not found in satchel.", 404);
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+            Guid listingId = Guid.NewGuid();
+            db.MarketListings.Add(new MarketListingEntity
+            {
+                Id = listingId,
+                SellerUserId = userId,
+                SellerCharacterName = removed.Seller,
+                BaseItemId = removed.Item.BaseItem.Id,
+                UniqueId = removed.Item.UniqueId,
+                DisplayName = removed.Item.DisplayName,
+                Slot = removed.Item.BaseItem.Slot.ToString(),
+                Rarity = removed.Item.Rarity.ToString(),
+                ItemLevel = removed.Item.ItemLevel,
+                SavedItemJson = JsonSerializer.Serialize(removed.Dto, EconomyPersistenceHelper.JsonOptions),
+                PriceOrbType = canonicalId,
+                PriceAmount = priceAmount,
+                Status = "Active",
+                CreatedAtUtc = DateTime.UtcNow
+            });
+            db.EconomyAuditLogs.Add(EconomyPersistenceHelper.NewAuditLog(
+                "MarketList", userId, removed.Item.DisplayName,
+                characterId: actor.CharacterId, itemInstanceId: itemInstanceId,
+                orbType: canonicalId, referenceId: listingId));
+
+            int nextVer = await EconomyPersistenceHelper.PersistActorCharacterInTransactionAsync(db, actor, ct);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            if (nextVer > 0) actor.PersistedRowVersion = nextVer;
+            actor.MarkSaved(removed.Version);
+        }
+        catch
+        {
+            await EconomyPersistenceHelper.RestoreActorItemAsync(actor, removed.Item);
+            throw;
+        }
+
+        return new(true, $"Listed {removed.Item.DisplayName} for {priceAmount} {displayName}.", 201, removed.Build);
+    }
+
+    public async Task<EconomyActionResult> BuyMarketListingAsync(Guid userId, Guid instanceId, Guid listingId, CancellationToken ct = default)
+    {
+        var owned = _instances.GetOwnedActor(userId, instanceId);
+        if (!owned.Success || owned.Value == null)
+            return new(false, owned.ErrorMessage, owned.StatusCode);
+
+        var actor = owned.Value;
+        await using var gate = await _writeCoordinator.AcquireResourceAsync(listingId, ct);
+        await using var charGate = await _writeCoordinator.AcquireCharacterAsync(actor.CharacterId, ct);
+
+        MarketListingEntity? listing;
+        await using (var readDb = await _dbFactory.CreateDbContextAsync(ct))
+        {
+            listing = await readDb.MarketListings.AsNoTracking().FirstOrDefaultAsync(x => x.Id == listingId, ct);
+        }
+        if (listing == null) return new(false, "Listing not found.", 404);
+        if (listing.Status != "Active") return new(false, "Listing is no longer active.", 409);
+        if (listing.SellerUserId == userId) return new(false, "You cannot buy your own listing.", 400);
+        if (!CurrencyAliasResolver.TryResolveCanonicalId(listing.PriceOrbType, out string canonicalId) ||
+            !CurrencyAliasResolver.TryResolveLegacyOrb(canonicalId, out var orb))
+            return new(false, "Listing currency is invalid.", 500);
+
+        string currencyDisplay = CurrencyAliasResolver.GetDisplayName(canonicalId);
+        int netPayout = (int)FlameCrystalEconomy.ComputeMarketNetPayout(listing.PriceAmount, FlameCrystalEconomy.DefaultMarketBurnFeePercent);
+        int burnFee = Math.Max(0, listing.PriceAmount - netPayout);
+
+        var dto = JsonSerializer.Deserialize<SavedItemDto>(listing.SavedItemJson, EconomyPersistenceHelper.JsonOptions);
+        if (dto == null) return new(false, "Corrupt listing item data.", 500);
+
+        var now = DateTime.UtcNow;
+        var purchase = await actor.ExecuteAsync(s =>
+        {
+            int balance = s.CurrencyStash.GetValueOrDefault(orb, 0);
+            if (balance < listing.PriceAmount)
+                return (Ok: false, Msg: $"Need {listing.PriceAmount} {currencyDisplay} (have {balance}).", Build: (InventoryAndBuildSnapshot?)null, Item: (ItemInstance?)null, Version: 0L);
+
+            var warnings = new List<string>();
+            var inst = SaveManager.FromSavedItem(
+                dto, s.Catalog.BaseItems, s.Catalog.Affixes, s.Catalog.UniqueItems,
+                s.Catalog.Components, s.Catalog.MonsterInfrequents, warnings);
+            if (inst == null)
+                return (Ok: false, Msg: "Failed to construct purchased item.", Build: (InventoryAndBuildSnapshot?)null, Item: (ItemInstance?)null, Version: 0L);
+
+            s.CurrencyStash[orb] = balance - listing.PriceAmount;
+            s.Inventory.TryAddItem(inst);
+            actor.MarkDirty();
+            string burnNote = burnFee > 0 ? $" (burn fee: {burnFee})" : string.Empty;
+            return (Ok: true, Msg: $"Purchased {listing.DisplayName} for {listing.PriceAmount} {currencyDisplay}{burnNote}.", Build: GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId), Item: (ItemInstance?)inst, Version: actor.MutationVersion);
+        }, ct);
+
+        if (!purchase.Ok) return new(false, purchase.Msg, 400);
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+            int updated = await db.MarketListings
+                .Where(x => x.Id == listingId && x.Status == "Active" && x.SellerUserId != userId)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(x => x.Status, "Sold")
+                    .SetProperty(x => x.BuyerUserId, (Guid?)userId)
+                    .SetProperty(x => x.SoldAtUtc, (DateTime?)now), ct);
+            if (updated != 1)
+            {
+                await tx.RollbackAsync(ct);
+                if (purchase.Item != null)
+                    await RefundOrbsAndRemoveItemAsync(actor, orb, listing.PriceAmount, purchase.Item.InstanceId);
+                return new(false, "Listing is no longer active.", 409);
+            }
+
+            db.PendingCurrencyPayouts.Add(new PendingCurrencyPayoutEntity
+            {
+                Id = Guid.NewGuid(),
+                UserId = listing.SellerUserId,
+                OrbType = canonicalId,
+                Amount = netPayout,
+                SourceDescription = burnFee > 0
+                    ? $"Sold {listing.DisplayName} (net after {burnFee} burn)"
+                    : $"Sold {listing.DisplayName}",
+                CreatedAtUtc = now
+            });
+            db.EconomyAuditLogs.Add(EconomyPersistenceHelper.NewAuditLog(
+                "MarketBuy", userId, listing.DisplayName,
+                characterId: actor.CharacterId, itemInstanceId: purchase.Item?.InstanceId,
+                counterpartyUserId: listing.SellerUserId, orbType: canonicalId,
+                orbDelta: -listing.PriceAmount, referenceId: listingId));
+            if (burnFee > 0)
+            {
+                db.EconomyAuditLogs.Add(EconomyPersistenceHelper.NewAuditLog(
+                    "MarketBurn", userId, $"3% Market Burn ({listing.DisplayName})",
+                    characterId: actor.CharacterId, counterpartyUserId: listing.SellerUserId,
+                    orbType: canonicalId, orbDelta: -burnFee, referenceId: listingId));
+            }
+
+            int nextVer = await EconomyPersistenceHelper.PersistActorCharacterInTransactionAsync(db, actor, ct);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            if (nextVer > 0) actor.PersistedRowVersion = nextVer;
+            actor.MarkSaved(purchase.Version);
+        }
+        catch
+        {
+            if (purchase.Item != null)
+                await RefundOrbsAndRemoveItemAsync(actor, orb, listing.PriceAmount, purchase.Item.InstanceId);
+            throw;
+        }
+
+        return new(true, purchase.Msg, 200, purchase.Build);
+    }
+
+    public async Task<EconomyActionResult> CancelMarketListingAsync(Guid userId, Guid instanceId, Guid listingId, CancellationToken ct = default)
+    {
+        var owned = _instances.GetOwnedActor(userId, instanceId);
+        if (!owned.Success || owned.Value == null)
+            return new(false, owned.ErrorMessage, owned.StatusCode);
+
+        var actor = owned.Value;
+        await using var gate = await _writeCoordinator.AcquireResourceAsync(listingId, ct);
+        await using var charGate = await _writeCoordinator.AcquireCharacterAsync(actor.CharacterId, ct);
+
+        MarketListingEntity? listing;
+        await using (var readDb = await _dbFactory.CreateDbContextAsync(ct))
+        {
+            listing = await readDb.MarketListings.AsNoTracking().FirstOrDefaultAsync(x => x.Id == listingId, ct);
+        }
+        if (listing == null) return new(false, "Listing not found.", 404);
+        if (listing.SellerUserId != userId) return new(false, "You do not own this listing.", 403);
+        if (listing.Status != "Active") return new(false, "Listing is no longer active.", 409);
+
+        var dto = JsonSerializer.Deserialize<SavedItemDto>(listing.SavedItemJson, EconomyPersistenceHelper.JsonOptions);
+        if (dto == null) return new(false, "Corrupt listing payload.", 500);
+
+        var res = await actor.ExecuteAsync(s =>
+        {
+            var warnings = new List<string>();
+            var inst = SaveManager.FromSavedItem(
+                dto, s.Catalog.BaseItems, s.Catalog.Affixes, s.Catalog.UniqueItems,
+                s.Catalog.Components, s.Catalog.MonsterInfrequents, warnings);
+            if (inst == null) return (Item: (ItemInstance?)null, Build: (InventoryAndBuildSnapshot?)null, Version: 0L);
+            s.Inventory.TryAddItem(inst);
+            actor.MarkDirty();
+            return (Item: (ItemInstance?)inst, Build: GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId), Version: actor.MutationVersion);
+        }, ct);
+
+        if (res.Item == null)
+            return new(false, "Failed to reconstruct listed item.", 500);
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+            int updated = await db.MarketListings
+                .Where(x => x.Id == listingId && x.SellerUserId == userId && x.Status == "Active")
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, "Cancelled"), ct);
+            if (updated != 1)
+            {
+                await tx.RollbackAsync(ct);
+                await EconomyPersistenceHelper.RemoveActorItemAsync(actor, res.Item.InstanceId);
+                return new(false, "Listing is no longer active.", 409);
+            }
+
+            db.EconomyAuditLogs.Add(EconomyPersistenceHelper.NewAuditLog(
+                "MarketCancel", userId, listing.DisplayName,
+                characterId: actor.CharacterId, itemInstanceId: res.Item.InstanceId, referenceId: listingId));
+
+            int nextVer = await EconomyPersistenceHelper.PersistActorCharacterInTransactionAsync(db, actor, ct);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            if (nextVer > 0) actor.PersistedRowVersion = nextVer;
+            actor.MarkSaved(res.Version);
+        }
+        catch
+        {
+            await EconomyPersistenceHelper.RemoveActorItemAsync(actor, res.Item.InstanceId);
+            throw;
+        }
+
+        return new(true, $"Cancelled listing for {listing.DisplayName}.", 200, res.Build);
+    }
+
+    private static Task RefundOrbsAndRemoveItemAsync(GameInstanceActor actor, CurrencyOrbType orb, int amount, Guid itemInstanceId)
+        => actor.ExecuteAsync(s =>
+        {
+            s.CurrencyStash[orb] = s.CurrencyStash.GetValueOrDefault(orb, 0) + amount;
+            if (!s.Inventory.RemoveItem(itemInstanceId))
+            {
+                foreach (var kv in s.Equipment.EquippedItems.Where(e => e.Value.InstanceId == itemInstanceId).ToList())
+                    s.Equipment.Unequip(kv.Key, s.Player);
+            }
+            actor.MarkDirty();
+            return true;
+        }, CancellationToken.None);
+}

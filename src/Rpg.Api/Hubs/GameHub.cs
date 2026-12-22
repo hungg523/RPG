@@ -15,15 +15,18 @@ public sealed class GameHub : Hub
     private readonly GameInstanceManager _instances;
     private readonly ChannelDirectory _channels;
     private readonly PartyCombatCoordinator _partyCombat;
+    private readonly ILogger<GameHub> _logger;
 
     public GameHub(
         GameInstanceManager instances,
         ChannelDirectory channels,
-        PartyCombatCoordinator partyCombat)
+        PartyCombatCoordinator partyCombat,
+        ILogger<GameHub> logger)
     {
         _instances = instances;
         _channels = channels;
         _partyCombat = partyCombat;
+        _logger = logger;
     }
 
     public static string GroupName(Guid instanceId) => $"instance:{instanceId:N}";
@@ -119,7 +122,10 @@ public sealed class GameHub : Hub
                     _channels.LeaveChannel(owned.Value.CharacterId);
                 }
                 if (owned.Value.IsDirty || owned.Value.ConnectedClients == 0)
-                    try { await _instances.CheckpointSaveAsync(instanceId, "disconnect", forceImmediate: true); } catch { }
+                {
+                    try { await _instances.CheckpointSaveAsync(instanceId, "disconnect", forceImmediate: true); }
+                    catch (Exception ex) { _logger.LogWarning(ex, "Disconnect checkpoint failed for instance {InstanceId}.", instanceId); }
+                }
             }
         }
         Context.Items.Remove(InstanceKey);
@@ -248,7 +254,10 @@ public sealed class GameHub : Hub
                         _channels.LeaveChannel(owned.Value.CharacterId);
                     }
                     if (owned.Value.IsDirty || owned.Value.ConnectedClients == 0)
-                        try { await _instances.CheckpointSaveAsync(instanceId, "disconnect", forceImmediate: true); } catch { }
+                    {
+                        try { await _instances.CheckpointSaveAsync(instanceId, "disconnect", forceImmediate: true); }
+                        catch (Exception ex) { _logger.LogWarning(ex, "OnDisconnected checkpoint failed for instance {InstanceId}.", instanceId); }
+                    }
                 }
             }
         }
