@@ -186,6 +186,15 @@ public sealed partial class GameSessionController
             return;
         }
 
+        // Canonical Ashwalker lore places SB02 (Kennel-Master Vorn) in AR02 when CoreBossExtensions are loaded,
+        // without violating the strict Slice-only ContentValidator invariant (AR01..AR03 + B01).
+        if (string.Equals(map.Id, "AR02", StringComparison.OrdinalIgnoreCase) &&
+            string.IsNullOrEmpty(map.BossId) &&
+            Catalog.CoreBossExtensions.ContainsKey("SB02"))
+        {
+            map = map with { BossId = "SB02" };
+        }
+
         ulong? explicitSeed = forcePrivateInstance ? null : ChannelAreaSeedResolver?.Invoke(areaId);
         IsPrivateMapInstance = forcePrivateInstance || !explicitSeed.HasValue;
 

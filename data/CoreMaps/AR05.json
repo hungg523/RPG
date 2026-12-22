@@ -19,7 +19,7 @@
       "gate": "None"
     }
   ],
-  "bossId": null,
+  "bossId": "SB01",
   "achievementIds": [],
   "endgameTierBase": 1,
   "spawnPoints": [
