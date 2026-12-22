@@ -1,0 +1,107 @@
+import type { GroundLootDto } from "../api/types";
+import type { AutoPickupFilter, LootFilterMode } from "./gameSettings";
+
+export type LootCategory =
+  | "FlameCrystal"
+  | "Currency"
+  | "Component"
+  | "AshmarkedRelic"
+  | "Unique"
+  | "Equipment";
+
+export interface LootFilterEvaluation {
+  visible: boolean;
+  highlight: boolean;
+  beamColor: string | null;
+  autoPickup: boolean;
+  category: LootCategory;
+}
+
+const RARITY_RANK: Record<string, number> = {
+  Common: 0,
+  Magic: 1,
+  Rare: 2,
+  Unique: 3,
+};
+
+const RARITY_BEAMS: Record<string, string> = {
+  Unique: "#eb7d29",
+  Rare: "#f5cc4c",
+};
+
+export function classifyGroundLoot(loot: GroundLootDto): LootCategory {
+  const id = `${loot.baseItemId ?? ""} ${loot.displayName ?? ""}`.toUpperCase();
+  if (id.includes("FLAME CRYSTAL") || id.includes("FLAME_CRYSTAL") || id.includes("SOVEREIGN FLAME CORE") || id.includes("FLAME SAND") || id.includes("FLAME DUST")) {
+    return "FlameCrystal";
+  }
+  if (id.includes("CUR_") || id.includes("ORB_") || id.includes("KINDLING MARK") || id.includes("SUNDERING EMBER") || id.includes("ASHEN SEAL") || id.includes("SOVEREIGN BRAND") || id.includes("FURNACE BLOOM") || id.includes("CINDERWAKE SPARK")) {
+    return "Currency";
+  }
+  if (id.includes("CMP")) return "Component";
+  if (loot.displayName.startsWith("[MI]") || id.includes("ASHMARKED")) return "AshmarkedRelic";
+  if (loot.rarity === "Unique" || loot.uniqueId) return "Unique";
+  return "Equipment";
+}
+
+export function evaluateGroundLoot(
+  loot: GroundLootDto,
+  mode: LootFilterMode,
+  autoPickupMode: AutoPickupFilter,
+  altHeld: boolean
+): LootFilterEvaluation {
+  const category = classifyGroundLoot(loot);
+  const rank = RARITY_RANK[loot.rarity] ?? 0;
+
+  let visible = true;
+  let highlight = false;
+  let beamColor: string | null = RARITY_BEAMS[loot.rarity] ?? null;
+
+  if (category === "FlameCrystal") {
+    visible = true;
+    highlight = true;
+    beamColor = "#e8a838";
+  } else if (category === "Currency" || category === "Component" || category === "AshmarkedRelic" || category === "Unique") {
+    visible = true;
+    highlight = category !== "Currency";
+    beamColor =
+      category === "Unique"
+        ? "#eb7d29"
+        : category === "AshmarkedRelic"
+          ? "#5ed0a4"
+          : category === "Component"
+            ? "#5994ff"
+            : "#e8c36a";
+  } else {
+    switch (mode) {
+      case "unique":
+        visible = rank >= 3;
+        break;
+      case "rare":
+      case "strict":
+        visible = rank >= 2;
+        break;
+      case "magic":
+      case "standard":
+        visible = rank >= 1;
+        break;
+      case "all":
+      case "starter":
+      default:
+        visible = true;
+        break;
+    }
+  }
+
+  if (altHeld) visible = true;
+
+  const autoPickup =
+    autoPickupMode === "all"
+      ? true
+      : autoPickupMode === "currency"
+        ? category === "FlameCrystal" || category === "Currency" || category === "Component"
+        : autoPickupMode === "rare"
+          ? rank >= 2 || category === "FlameCrystal" || category === "Currency" || category === "Component" || category === "AshmarkedRelic" || category === "Unique"
+          : false;
+
+  return { visible, highlight, beamColor, autoPickup, category };
+}

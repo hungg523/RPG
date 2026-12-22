@@ -44,7 +44,7 @@ public sealed record MapRoomNode(
 /// </summary>
 public sealed class GeneratedMapInstance
 {
-    public const float PlayerCollisionRadiusMeters = 0.28f;
+    public const float PlayerCollisionRadiusMeters = RuntimeConfig.PlayerCollisionRadiusMeters;
 
     public string AreaId { get; init; } = string.Empty;
     public ulong Seed { get; init; }

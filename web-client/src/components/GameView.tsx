@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Backpack, User, Map as MapIcon, LogOut, Skull, Shield, Users, MessageCircle, Send, Trophy, Settings, Cloud, CloudOff } from "lucide-react";
+import { Backpack, User, Map as MapIcon, LogOut, Skull, Shield, Users, MessageCircle, Send, Trophy, Settings, Cloud, CloudOff, GitBranch, Sparkles, Swords } from "lucide-react";
 import { api } from "../api/client";
 import { GameHubClient } from "../api/gameHub";
 import type {
@@ -14,11 +14,20 @@ import type {
   PartyInviteDto,
 } from "../api/types";
 import { getImageUrlForAsset } from "../game/assetLoader";
+import {
+  formatKeybindLabel,
+  getGameSettings,
+  subscribeGameSettings,
+  updateGameSettings,
+  type GameSettings,
+} from "../game/gameSettings";
 import { createRenderState, getCameraCenter, renderArena, screenToWorld } from "../game/isoRenderer";
+import { evaluateGroundLoot } from "../game/lootFilter";
 import { renderMinimap } from "../game/minimapRenderer";
 import { playAudioEventsDelta } from "../game/soundEngine";
 import { getSavedLang, t, type UiLang } from "../i18n/uiText";
 import { CharacterDrawer } from "./CharacterDrawer";
+import { ContextMenu, type ContextMenuState } from "./ContextMenu";
 import { InventoryDrawer } from "./InventoryDrawer";
 import { MapDrawer } from "./MapDrawer";
 import { PartyHud } from "./PartyHud";
@@ -49,7 +58,12 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
   const [chatScope, setChatScope] = useState<"Channel" | "Area">("Channel");
   const [chatText, setChatText] = useState("");
   const [mapTab, setMapTab] = useState<"atlas" | "channels">("atlas");
+  const [charTab, setCharTab] = useState<"stats" | "passives" | "fishbone" | "skills">("stats");
   const [lang, setLang] = useState<UiLang>(() => getSavedLang());
+  const [settings, setSettings] = useState<GameSettings>(() => getGameSettings());
+  const [fps, setFps] = useState(60);
+  const [pingMs, setPingMs] = useState(0);
+  const [ctxMenu, setCtxMenu] = useState<ContextMenuState | null>(null);
   const [party, setParty] = useState<PartyDto | null>(null);
   const [pendingInvites, setPendingInvites] = useState<PartyInviteDto[]>([]);
   const prevAudioRef = useRef<string[]>(initialSession.worldTick.recentAudioVfx ?? []);
@@ -57,7 +71,18 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
   const lastUiCommitMsRef = useRef(0);
   const isDraggingMoveRef = useRef(false);
   const lastDragMoveMsRef = useRef(0);
+  const lastAutoPickupMsRef = useRef(0);
+  const settingsRef = useRef<GameSettings>(settings);
   const lastCommittedTickRef = useRef<WorldTickSnapshot>(initialSession.worldTick);
+
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
+
+  useEffect(() => subscribeGameSettings((next) => {
+    settingsRef.current = next;
+    setSettings(next);
+  }), []);
 
   useEffect(() => {
     void api.listPendingPayouts().then((items) => setPendingPayoutCount(items.length)).catch(() => {});
@@ -161,20 +186,45 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
     };
   }, [instanceId, refreshBuild]);
 
-  // 60fps animation loop with snapshot interpolation
+  // 60fps animation loop with snapshot interpolation, FPS cap, DPR scale, and perf overlay
   useEffect(() => {
     let rafId = 0;
     let lastTime = performance.now();
+    let lastFrameDrawn = 0;
+    let frameCount = 0;
+    let fpsWindowStart = performance.now();
     let elapsed = 0;
 
     const frame = (now: number) => {
+      const cfg = settingsRef.current;
+      if (cfg.fpsCap > 0 && now - lastFrameDrawn < 1000 / cfg.fpsCap - 1) {
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
+      lastFrameDrawn = now;
+
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       elapsed += dt;
 
+      frameCount++;
+      if (now - fpsWindowStart >= 500) {
+        const measured = Math.round((frameCount * 1000) / Math.max(1, now - fpsWindowStart));
+        frameCount = 0;
+        fpsWindowStart = now;
+        if (cfg.showPerfOverlay) {
+          setFps(measured);
+          setPingMs(hubRef.current?.lastPingMs ?? 0);
+        }
+      }
+
       const canvas = canvasRef.current;
       if (canvas) {
-        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const dpr = cfg.dprScale === "0.75"
+          ? 0.75
+          : cfg.dprScale === "1.0"
+            ? 1
+            : Math.min(2, window.devicePixelRatio || 1);
         const w = canvas.clientWidth;
         const h = canvas.clientHeight;
         if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
@@ -184,7 +234,21 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
         const ctx = canvas.getContext("2d");
         if (ctx) {
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          renderArena(ctx, w, h, dt, elapsed, terrainRef.current, tickRef.current, renderStateRef.current);
+          renderArena(ctx, w, h, dt, elapsed, terrainRef.current, tickRef.current, renderStateRef.current, cfg);
+        }
+      }
+
+      // Throttled auto-pickup nearby ground loot (uses multi-criteria lootFilter + canonical 3.2m range)
+      if (cfg.autoPickupFilter !== "off" && hubRef.current && now - lastAutoPickupMsRef.current >= 450) {
+        const curTick = tickRef.current;
+        const hasNearby = curTick.groundLoot.some((g) => {
+          const ev = evaluateGroundLoot(g, cfg.lootFilter, cfg.autoPickupFilter, false);
+          if (!ev.autoPickup) return false;
+          return Math.hypot(g.position.x - curTick.player.position.x, g.position.y - curTick.player.position.y) <= 3.2;
+        });
+        if (hasNearby) {
+          lastAutoPickupMsRef.current = now;
+          hubRef.current.quickInteract(cfg.autoPickupFilter === "rare" ? "Rare" : "Common");
         }
       }
 
@@ -203,40 +267,63 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
     return () => cancelAnimationFrame(rafId);
   }, []);
 
-  // Keyboard shortcuts (guarding inputs and Vietnamese IME composition)
+  // Keyboard shortcuts (dynamic keybindings + Alt loot reveal + Shift stand still)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Alt") renderStateRef.current.altHeld = true;
       if (e.isComposing || e.keyCode === 229) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
 
-      const key = e.key.toLowerCase();
+      const kb = settingsRef.current.keybindings;
+      const key = e.key === " " ? " " : e.key.toLowerCase();
       if (key === "escape") {
+        setCtxMenu(null);
         setDrawer(null);
-      } else if (key === "i") {
+      } else if (key === kb.bag) {
         void refreshBuild();
         setDrawer((prev) => (prev === "inventory" ? null : "inventory"));
-      } else if (key === "p" || key === "c") {
+      } else if (key === kb.hero || key === "c") {
         void refreshBuild();
+        setCharTab("stats");
         setDrawer((prev) => (prev === "character" ? null : "character"));
-      } else if (key === "m") {
+      } else if (key === kb.map || key === kb.toggleMap) {
+        e.preventDefault();
         void refreshBuild();
         setDrawer((prev) => (prev === "map" ? null : "map"));
-      } else if (key === "l") {
+      } else if (key === kb.market) {
         void refreshBuild();
         setDrawer((prev) => (prev === "economy" ? null : "economy"));
-      } else if (["1", "2", "3", "4"].includes(key)) {
-        const slot = Number(key);
+      } else if (key === kb.quickLoot) {
+        hubRef.current?.quickInteract("Common");
+      } else if (key === kb.forceMove) {
+        e.preventDefault();
         const target = renderStateRef.current.hoverWorld;
-        hubRef.current?.castSkill(slot, target?.x ?? null, target?.y ?? null);
-      } else if (key === "q") {
+        if (target) hubRef.current?.forceMove(target.x, target.y);
+      } else if (key === kb.skill1 || key === kb.skill2 || key === kb.skill3 || key === kb.skill4) {
+        const slot = key === kb.skill1 ? 1 : key === kb.skill2 ? 2 : key === kb.skill3 ? 3 : 4;
+        const target = renderStateRef.current.hoverWorld;
+        hubRef.current?.castSkillWithOptions(slot, target?.x ?? null, target?.y ?? null, e.shiftKey);
+      } else if (key === kb.flaskLife) {
         hubRef.current?.useFlask("Life");
-      } else if (key === "e") {
+      } else if (key === kb.flaskMana) {
         hubRef.current?.useFlask("Mana");
       }
     };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === "Alt") renderStateRef.current.altHeld = false;
+    };
+    const onBlur = () => {
+      renderStateRef.current.altHeld = false;
+    };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+    };
   }, [refreshBuild]);
 
   function pointerToWorld(clientX: number, clientY: number) {
@@ -244,7 +331,16 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
     const cam = getCameraCenter(renderStateRef.current, tickRef.current);
-    return screenToWorld(clientX - rect.left, clientY - rect.top, cam, rect.width, rect.height);
+    const cfg = settingsRef.current;
+    return screenToWorld(clientX - rect.left, clientY - rect.top, cam, rect.width, rect.height, cfg.cameraZoom, cfg.isoPitch);
+  }
+
+  function estimateSkillRangeMeters(skillId: string | undefined): number {
+    const def = skillId ? catalog?.skills.find((s) => s.id === skillId) : undefined;
+    if (!def) return 11.5;
+    if (def.tags.some((tag) => tag.toLowerCase() === "melee")) return 3.5;
+    if (def.tags.some((tag) => tag.toLowerCase() === "cone" || tag.toLowerCase() === "line")) return 6.5;
+    return 11.5;
   }
 
   async function handleExit() {
@@ -269,9 +365,13 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
   const p = tick.player;
   const hpPct = p.maxHealth > 0 ? Math.max(0, Math.min(100, (p.health / p.maxHealth) * 100)) : 0;
   const esPct = p.maxEnergyShield > 0 ? Math.max(0, Math.min(100, (p.energyShield / p.maxEnergyShield) * 100)) : 0;
+  const esCirc = 2 * Math.PI * 45;
+  const esOffset = esCirc * (1 - esPct / 100);
   const mpPct = p.maxMana > 0 ? Math.max(0, Math.min(100, (p.mana / p.maxMana) * 100)) : 0;
   const xpSpan = Math.max(1, p.nextLevelXp - p.currentLevelFloorXp);
   const xpPct = Math.max(0, Math.min(100, ((p.experienceTotal - p.currentLevelFloorXp) / xpSpan) * 100));
+  const minimapDims = settings.minimapSize === "compact" ? { w: 140, h: 105 } : settings.minimapSize === "large" ? { w: 224, h: 168 } : { w: 176, h: 132 };
+  const kb = settings.keybindings;
 
   return (
     <div className="game-root">
@@ -280,7 +380,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
         className="arena-canvas"
         onPointerDown={(e) => {
           if (e.button !== 0) return;
-          isDraggingMoveRef.current = true;
+          isDraggingMoveRef.current = settingsRef.current.holdLmbMove;
           const w = pointerToWorld(e.clientX, e.clientY);
           if (w) {
             lastDragMoveMsRef.current = performance.now();
@@ -288,19 +388,26 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
           }
         }}
         onPointerMove={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          renderStateRef.current.pointerScreen = { x: e.clientX - rect.left, y: e.clientY - rect.top };
           const w = pointerToWorld(e.clientX, e.clientY);
           renderStateRef.current.hoverWorld = w;
-          if (isDraggingMoveRef.current && w && performance.now() - lastDragMoveMsRef.current >= 85) {
+          if (isDraggingMoveRef.current && settingsRef.current.holdLmbMove && w && performance.now() - lastDragMoveMsRef.current >= 85) {
             lastDragMoveMsRef.current = performance.now();
             hubRef.current?.moveTo(w.x, w.y);
           }
         }}
         onPointerUp={() => { isDraggingMoveRef.current = false; }}
-        onPointerLeave={() => { isDraggingMoveRef.current = false; }}
+        onPointerLeave={() => { isDraggingMoveRef.current = false; renderStateRef.current.pointerScreen = null; }}
+        onWheel={(e) => {
+          if (settingsRef.current.lockCameraZoom) return;
+          const delta = e.deltaY > 0 ? -0.06 : 0.06;
+          updateGameSettings({ cameraZoom: Math.round((settingsRef.current.cameraZoom + delta) * 100) / 100 });
+        }}
         onContextMenu={(e) => {
           e.preventDefault();
           const w = pointerToWorld(e.clientX, e.clientY);
-          hubRef.current?.castSkill(1, w?.x ?? null, w?.y ?? null);
+          hubRef.current?.castSkillWithOptions(settingsRef.current.rmbSkillSlot, w?.x ?? null, w?.y ?? null, e.shiftKey);
         }}
       />
 
@@ -354,18 +461,30 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
 
       {/* Top-Right Compact Minimap */}
       <div className="hud-top-right">
-        <div className="panel minimap-frame">
-          <canvas ref={minimapRef} className="minimap-canvas" width={176} height={132} />
+        <div className="panel minimap-frame" style={{ opacity: settings.minimapOpacity }}>
+          <canvas
+            ref={minimapRef}
+            className="minimap-canvas"
+            width={minimapDims.w}
+            height={minimapDims.h}
+            style={{ width: minimapDims.w, height: minimapDims.h }}
+          />
           <button
             type="button"
             className="btn btn-icon minimap-expand-btn"
             aria-label={t(lang, "map")}
-            title={`${t(lang, "map")} (M)`}
+            title={`${t(lang, "map")} (${formatKeybindLabel(kb.map)})`}
             onClick={() => { void refreshBuild(); setMapTab("atlas"); setDrawer("map"); }}
           >
             <MapIcon size={12} />
           </button>
         </div>
+        {settings.showPerfOverlay && (
+          <div className="perf-overlay tabular">
+            <span>{fps} FPS</span>
+            <span>{pingMs} ms</span>
+          </div>
+        )}
       </div>
 
       {toast && <div className="hud-toast">{toast}</div>}
@@ -393,101 +512,216 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
         return <div className="boss-hud panel-ornate"><div className="boss-heading"><strong>{boss.name}</strong><span className="badge">{phase}</span>{boss.isImmuneToDamage && <span className="badge" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Shield size={12} /> Immune</span>}<span className="tabular">{Math.ceil(boss.health).toLocaleString()} / {Math.ceil(boss.maxHealth).toLocaleString()}</span></div><div className="boss-track"><span style={{ width: `${Math.max(0, Math.min(100, boss.maxHealth ? boss.health / boss.maxHealth * 100 : 0))}%` }} /></div></div>;
       })()}
       {/* Bottom ARPG Action Hub */}
-      <div className="panel-ornate hud-bottom">
-        <div className={`resource-globe health-globe ${p.maxEnergyShield > 0 ? "has-shield" : ""}`} style={{ "--fill": `${hpPct}%`, "--shield": `${esPct}%` } as React.CSSProperties} aria-label={`Health ${Math.ceil(p.health)} of ${Math.ceil(p.maxHealth)}`}><span className="globe-liquid"/><span className="globe-glass"/><strong className="globe-readout tabular">{Math.ceil(p.health)}<small> / {Math.ceil(p.maxHealth)}</small></strong></div>
+      <div
+        className="hud-bottom"
+        style={settings.hudScale !== 1 ? { transform: `translateX(-50%) scale(${settings.hudScale})`, transformOrigin: "bottom center" } : undefined}
+      >
+        <div
+          className="resource-globe health-globe"
+          style={{ "--fill": `${hpPct}%` } as React.CSSProperties}
+          title={
+            p.maxEnergyShield > 0
+              ? `HP ${Math.ceil(p.health)}/${Math.ceil(p.maxHealth)} · ES ${Math.ceil(p.energyShield)}/${Math.ceil(p.maxEnergyShield)}`
+              : `HP ${Math.ceil(p.health)}/${Math.ceil(p.maxHealth)}`
+          }
+          aria-label={
+            p.maxEnergyShield > 0
+              ? `Health ${Math.ceil(p.health)} of ${Math.ceil(p.maxHealth)}, Energy Shield ${Math.ceil(p.energyShield)} of ${Math.ceil(p.maxEnergyShield)}`
+              : `Health ${Math.ceil(p.health)} of ${Math.ceil(p.maxHealth)}`
+          }
+        >
+          <span className="globe-liquid" />
+          <span className="globe-glass" />
+          {p.maxEnergyShield > 0 && (
+            <svg className="globe-es-ring" viewBox="0 0 100 100" aria-hidden="true">
+              <circle
+                cx="50"
+                cy="50"
+                r="45"
+                fill="none"
+                stroke="var(--res-es)"
+                strokeWidth="4.5"
+                strokeLinecap="round"
+                strokeDasharray={esCirc}
+                strokeDashoffset={esOffset}
+              />
+            </svg>
+          )}
+          <strong className="globe-readout tabular">
+            {Math.ceil(p.health)}
+            <small> / {Math.ceil(p.maxHealth)}</small>
+            {p.maxEnergyShield > 0 && (
+              <span className="globe-es-readout tabular">+{Math.ceil(p.energyShield)}</span>
+            )}
+          </strong>
+        </div>
 
-        <div className="hud-center-console">
+        <div className="panel-ornate hud-center-deck">
           <nav className="hud-micro-menu" aria-label="Game menu">
-            <span className="hud-btn-wrap">
+            <div className="hud-micro-group">
               <button
                 type="button"
                 className={`hud-micro-btn ${drawer === "inventory" ? "active" : ""}`}
+                title={`${t(lang, "bag")} (${formatKeybindLabel(kb.bag)})`}
                 aria-label={t(lang, "bag")}
                 onClick={() => { void refreshBuild(); setDrawer((prev) => (prev === "inventory" ? null : "inventory")); }}
               >
                 <Backpack size={13} />
                 <span className="hud-micro-label">{t(lang, "bag")}</span>
-                <span className="hud-kbd">I</span>
+                <span className="hud-kbd">{formatKeybindLabel(kb.bag)}</span>
+                {build.bagItems.length > 0 && (
+                  <span className="hud-inline-pill tabular">{build.bagItems.length}</span>
+                )}
               </button>
-              {build.bagItems.length > 0 && <span className="hud-badge tabular">{build.bagItems.length}</span>}
-            </span>
-            <span className="hud-btn-wrap">
               <button
                 type="button"
                 className={`hud-micro-btn ${drawer === "character" ? "active" : ""}`}
+                title={`${t(lang, "hero")} (${formatKeybindLabel(kb.hero)})`}
                 aria-label={t(lang, "hero")}
-                onClick={() => { void refreshBuild(); setDrawer((prev) => (prev === "character" ? null : "character")); }}
+                onClick={() => { void refreshBuild(); setCharTab("stats"); setDrawer((prev) => (prev === "character" ? null : "character")); }}
               >
                 <User size={13} />
                 <span className="hud-micro-label">{t(lang, "hero")}</span>
-                <span className="hud-kbd">P</span>
+                <span className="hud-kbd">{formatKeybindLabel(kb.hero)}</span>
+                {build.unspentAttributePoints + build.unspentPassivePoints > 0 && (
+                  <span className="hud-inline-pill gold tabular">
+                    {build.unspentAttributePoints + build.unspentPassivePoints}
+                  </span>
+                )}
               </button>
-              {build.unspentAttributePoints + build.unspentPassivePoints > 0 && (
-                <span className="hud-badge hud-badge-gold tabular">{build.unspentAttributePoints + build.unspentPassivePoints}</span>
-              )}
-            </span>
-            <button
-              type="button"
-              className={`hud-micro-btn ${drawer === "map" ? "active" : ""}`}
-              aria-label={t(lang, "map")}
-              onClick={() => { void refreshBuild(); setDrawer((prev) => (prev === "map" ? null : "map")); }}
-            >
-              <MapIcon size={13} />
-              <span className="hud-micro-label">{t(lang, "map")}</span>
-              <span className="hud-kbd">M</span>
-            </button>
-            <span className="hud-btn-wrap">
+              <button
+                type="button"
+                className={`hud-micro-btn ${drawer === "map" ? "active" : ""}`}
+                title={`${t(lang, "map")} (${formatKeybindLabel(kb.map)})`}
+                aria-label={t(lang, "map")}
+                onClick={() => { void refreshBuild(); setDrawer((prev) => (prev === "map" ? null : "map")); }}
+              >
+                <MapIcon size={13} />
+                <span className="hud-micro-label">{t(lang, "map")}</span>
+                <span className="hud-kbd">{formatKeybindLabel(kb.map)}</span>
+              </button>
               <button
                 type="button"
                 className={`hud-micro-btn ${drawer === "economy" ? "active" : ""}`}
+                title={`${t(lang, "market")} (${formatKeybindLabel(kb.market)})`}
                 aria-label={t(lang, "market")}
                 onClick={() => { void refreshBuild(); setDrawer((prev) => (prev === "economy" ? null : "economy")); }}
               >
                 <Trophy size={13} />
                 <span className="hud-micro-label">{t(lang, "market")}</span>
-                <span className="hud-kbd">L</span>
+                <span className="hud-kbd">{formatKeybindLabel(kb.market)}</span>
+                {pendingPayoutCount > 0 && (
+                  <span className="hud-inline-pill gold tabular">{pendingPayoutCount}</span>
+                )}
               </button>
-              {pendingPayoutCount > 0 && <span className="hud-badge hud-badge-gold tabular">{pendingPayoutCount}</span>}
-            </span>
-            <span className="hud-divider" />
-            <button
-              type="button"
-              className={`hud-micro-btn icon-only ${drawer === "settings" ? "active" : ""}`}
-              title={t(lang, "settings")}
-              aria-label={t(lang, "settings")}
-              onClick={() => setDrawer((prev) => (prev === "settings" ? null : "settings"))}
-            >
-              <Settings size={13} />
-            </button>
-            <button
-              type="button"
-              className="hud-micro-btn icon-only"
-              title={t(lang, "exit")}
-              aria-label={t(lang, "exit")}
-              onClick={() => void handleExit()}
-            >
-              <LogOut size={13} />
-            </button>
+            </div>
+            <div className="hud-micro-group">
+              <span className="hud-divider" />
+              <button
+                type="button"
+                className={`hud-micro-btn icon-only ${drawer === "settings" ? "active" : ""}`}
+                title={t(lang, "settings")}
+                aria-label={t(lang, "settings")}
+                onClick={() => setDrawer((prev) => (prev === "settings" ? null : "settings"))}
+              >
+                <Settings size={13} />
+              </button>
+              <button
+                type="button"
+                className="hud-micro-btn icon-only"
+                title={t(lang, "exit")}
+                aria-label={t(lang, "exit")}
+                onClick={() => void handleExit()}
+              >
+                <LogOut size={13} />
+              </button>
+            </div>
           </nav>
 
           <div className="skill-bar">
             <div className="skill-slots">
-              {build.skillBar.slice(0, 4).map((slot) => {
+              {[1, 2, 3, 4].map((slotNum) => {
+                const slot = build.skillBar.find((s) => s.slotIndex === slotNum);
+                const slotKey = slotNum === 1 ? kb.skill1 : slotNum === 2 ? kb.skill2 : slotNum === 3 ? kb.skill3 : kb.skill4;
+                const slotKeyLabel = formatKeybindLabel(slotKey);
+                if (!slot) {
+                  return (
+                    <button
+                      key={slotNum}
+                      type="button"
+                      className="skill-slot skill-slot-empty"
+                      title={`${t(lang, "skills")} (${slotKeyLabel})`}
+                      aria-label={`Empty skill slot ${slotNum}`}
+                      onClick={() => { void refreshBuild(); setCharTab("skills"); setDrawer("character"); }}
+                    >
+                      <span className="skill-hotkey">{slotKeyLabel}</span>
+                    </button>
+                  );
+                }
                 const cd = p.skillCooldowns[String(slot.slotIndex)] ?? 0;
                 return (
                   <button
-                    key={slot.slotIndex}
+                    key={slotNum}
                     type="button"
                     className="skill-slot"
                     title={`${slot.skillName} · ${slot.damageType} Damage · ${slot.manaCost.toFixed(0)} Mana · ${slot.estimatedDps.toFixed(0)} DPS · ${slot.cooldownSeconds.toFixed(1)}s cooldown`}
                     aria-label={slot.skillName}
+                    onMouseEnter={() => {
+                      renderStateRef.current.hoveredRangeMeters = estimateSkillRangeMeters(slot.skillId);
+                    }}
+                    onMouseLeave={() => {
+                      renderStateRef.current.hoveredRangeMeters = null;
+                    }}
                     onClick={() => {
                       const target = renderStateRef.current.hoverWorld;
-                      hubRef.current?.castSkill(slot.slotIndex, target?.x ?? null, target?.y ?? null);
+                      hubRef.current?.castSkillWithOptions(slot.slotIndex, target?.x ?? null, target?.y ?? null, false);
+                    }}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      setCtxMenu({
+                        x: e.clientX,
+                        y: e.clientY,
+                        title: slot.skillName,
+                        entries: [
+                          {
+                            kind: "action",
+                            id: "cast",
+                            label: t(lang, "ctxCastNow"),
+                            icon: <Swords size={13} />,
+                            shortcut: slotKeyLabel,
+                            onSelect: () => {
+                              const target = renderStateRef.current.hoverWorld;
+                              hubRef.current?.castSkillWithOptions(slot.slotIndex, target?.x ?? null, target?.y ?? null, false);
+                            },
+                          },
+                          {
+                            kind: "action",
+                            id: "skills",
+                            label: t(lang, "ctxConfigureSkills"),
+                            icon: <Sparkles size={13} />,
+                            onSelect: () => {
+                              void refreshBuild();
+                              setCharTab("skills");
+                              setDrawer("character");
+                            },
+                          },
+                          {
+                            kind: "action",
+                            id: "fishbone",
+                            label: t(lang, "ctxOpenFishbone"),
+                            icon: <GitBranch size={13} />,
+                            onSelect: () => {
+                              void refreshBuild();
+                              setCharTab("fishbone");
+                              setDrawer("character");
+                            },
+                          },
+                        ],
+                      });
                     }}
                   >
                     <img src={getImageUrlForAsset("skill", slot.skillId)} alt={slot.skillName} />
-                    <span className="skill-hotkey">{slot.slotIndex}</span>
+                    <span className="skill-hotkey">{slotKeyLabel}</span>
                     {cd > 0.05 && <span className="skill-cd-overlay tabular">{cd.toFixed(1)}</span>}
                   </button>
                 );
@@ -495,24 +729,72 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
               <span className="slot-divider" />
               <button
                 type="button"
-                className="skill-slot"
-                title="Vitality Flask (Q)"
-                aria-label="Vitality Flask (Q)"
+                className="skill-slot flask-life"
+                title={`Vitality Flask (${formatKeybindLabel(kb.flaskLife)})`}
+                aria-label={`Vitality Flask (${formatKeybindLabel(kb.flaskLife)})`}
                 onClick={() => hubRef.current?.useFlask("Life")}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setCtxMenu({
+                    x: e.clientX,
+                    y: e.clientY,
+                    title: "Vitality Flask",
+                    entries: [{ kind: "action", id: "use-life", label: t(lang, "ctxUseFlask"), shortcut: formatKeybindLabel(kb.flaskLife), onSelect: () => hubRef.current?.useFlask("Life") }],
+                  });
+                }}
               >
                 <img src={getImageUrlForAsset("uiIcon", "FLASK_LIFE")} alt="Vitality Flask" />
-                <span className="skill-hotkey">Q</span>
+                <span className="skill-hotkey">{formatKeybindLabel(kb.flaskLife)}</span>
                 {(p.flaskCooldowns["Life"] ?? 0) > 0.05 && (
                   <span className="skill-cd-overlay tabular">{p.flaskCooldowns["Life"].toFixed(1)}</span>
                 )}
               </button>
-              <button type="button" className="skill-slot" title="Mana Flask (E)" aria-label="Mana Flask (E)" onClick={() => hubRef.current?.useFlask("Mana")}><img src={getImageUrlForAsset("uiIcon", "FLASK_MANA")} alt="Mana Flask" /><span className="skill-hotkey">E</span>{(p.flaskCooldowns["Mana"] ?? 0) > .05 && <span className="skill-cd-overlay tabular">{p.flaskCooldowns["Mana"].toFixed(1)}</span>}</button>
+              <button
+                type="button"
+                className="skill-slot flask-mana"
+                title={`Mana Flask (${formatKeybindLabel(kb.flaskMana)})`}
+                aria-label={`Mana Flask (${formatKeybindLabel(kb.flaskMana)})`}
+                onClick={() => hubRef.current?.useFlask("Mana")}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setCtxMenu({
+                    x: e.clientX,
+                    y: e.clientY,
+                    title: "Mana Flask",
+                    entries: [{ kind: "action", id: "use-mana", label: t(lang, "ctxUseFlask"), shortcut: formatKeybindLabel(kb.flaskMana), onSelect: () => hubRef.current?.useFlask("Mana") }],
+                  });
+                }}
+              >
+                <img src={getImageUrlForAsset("uiIcon", "FLASK_MANA")} alt="Mana Flask" />
+                <span className="skill-hotkey">{formatKeybindLabel(kb.flaskMana)}</span>
+                {(p.flaskCooldowns["Mana"] ?? 0) > 0.05 && (
+                  <span className="skill-cd-overlay tabular">{p.flaskCooldowns["Mana"].toFixed(1)}</span>
+                )}
+              </button>
             </div>
-            <div className="xp-wrap"><span className="badge tabular">Lv.{p.level}</span><div className="vital-track xp-track"><div className="vital-fill xp" style={{ width: `${xpPct}%` }} /></div><span className="tabular xp-number">{Math.floor(xpPct)}%</span></div>
+            <div className="xp-wrap">
+              <span className="badge tabular">Lv.{p.level}</span>
+              <div className="vital-track xp-track">
+                <div className="vital-fill xp" style={{ width: `${xpPct}%` }} />
+              </div>
+              <span className="tabular xp-number">{Math.floor(xpPct)}%</span>
+            </div>
           </div>
         </div>
 
-        <div className="resource-globe mana-globe" style={{ "--fill": `${mpPct}%` } as React.CSSProperties} aria-label={`Mana ${Math.ceil(p.mana)} of ${Math.ceil(p.maxMana)}`}><span className="globe-liquid"/><span className="globe-glass"/><strong className="globe-readout tabular">{Math.ceil(p.mana)}<small> / {Math.ceil(p.maxMana)}</small></strong></div>
+        <div
+          className="resource-globe mana-globe"
+          style={{ "--fill": `${mpPct}%` } as React.CSSProperties}
+          title={`MP ${Math.ceil(p.mana)}/${Math.ceil(p.maxMana)}`}
+          aria-label={`Mana ${Math.ceil(p.mana)} of ${Math.ceil(p.maxMana)}`}
+        >
+          <span className="globe-liquid" />
+          <span className="globe-glass" />
+          <strong className="globe-readout tabular">
+            {Math.ceil(p.mana)}
+            <small> / {Math.ceil(p.maxMana)}</small>
+          </strong>
+        </div>
       </div>
 
       {/* Drawers */}
@@ -534,6 +816,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
           instanceId={instanceId}
           build={build}
           lang={lang}
+          initialTab={charTab}
           catalog={catalog}
           onBuildUpdated={(next, msg) => {
             setBuild(next);
@@ -595,6 +878,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
           </div>
         </div>
       )}
+      <ContextMenu menu={ctxMenu} onClose={() => setCtxMenu(null)} />
     </div>
   );
 }

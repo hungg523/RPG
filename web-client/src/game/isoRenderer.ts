@@ -1,5 +1,7 @@
 import type { MapTerrainSnapshot, Vec2Dto, WorldTickSnapshot } from "../api/types";
-import { getCombatantImage, getHeroSpriteImage, getItemImage, getPropImage, getTilesetImage } from "./assetLoader";
+import { getCombatantImage, getHeroSheetImage, getHeroSpriteImage, getItemImage, getPropImage, getTilesetImage } from "./assetLoader";
+import { getGameSettings, type GameSettings } from "./gameSettings";
+import { evaluateGroundLoot } from "./lootFilter";
 
 export const ISO_HALF_W = 32;
 export const ISO_HALF_H = 16;
@@ -48,6 +50,11 @@ export interface RenderState {
   smoothOthers: Map<string, Vec2Dto>;
   motes: Array<{ x: number; y: number }>;
   hoverWorld: Vec2Dto | null;
+  pointerScreen: Vec2Dto | null;
+  altHeld: boolean;
+  hoveredRangeMeters: number | null;
+  shakeTimer: number;
+  lastCritCount: number;
 }
 
 export function createRenderState(): RenderState {
@@ -67,6 +74,11 @@ export function createRenderState(): RenderState {
     smoothOthers: new Map(),
     motes,
     hoverWorld: null,
+    pointerScreen: null,
+    altHeld: false,
+    hoveredRangeMeters: null,
+    shakeTimer: 0,
+    lastCritCount: 0,
   };
 }
 
@@ -86,13 +98,17 @@ export function worldToScreen(
   world: Vec2Dto,
   cam: Vec2Dto,
   width: number,
-  height: number
+  height: number,
+  zoom = 1.0,
+  pitch = 0.5
 ): Vec2Dto {
+  const halfW = ISO_HALF_W * zoom;
+  const halfH = halfW * pitch;
   const dx = world.x - cam.x;
   const dy = world.y - cam.y;
   return {
-    x: width * 0.5 + (dx - dy) * ISO_HALF_W,
-    y: height * 0.48 + (dx + dy) * ISO_HALF_H,
+    x: width * 0.5 + (dx - dy) * halfW,
+    y: height * 0.48 + (dx + dy) * halfH,
   };
 }
 
@@ -101,10 +117,14 @@ export function screenToWorld(
   sy: number,
   cam: Vec2Dto,
   width: number,
-  height: number
+  height: number,
+  zoom = 1.0,
+  pitch = 0.5
 ): Vec2Dto {
-  const rx = (sx - width * 0.5) / ISO_HALF_W;
-  const ry = (sy - height * 0.48) / ISO_HALF_H;
+  const halfW = ISO_HALF_W * zoom;
+  const halfH = halfW * pitch;
+  const rx = (sx - width * 0.5) / halfW;
+  const ry = (sy - height * 0.48) / halfH;
   return {
     x: cam.x + 0.5 * (rx + ry),
     y: cam.y + 0.5 * (ry - rx),
@@ -151,8 +171,16 @@ export function renderArena(
   elapsed: number,
   terrain: MapTerrainSnapshot | null,
   tick: WorldTickSnapshot | null,
-  state: RenderState
+  state: RenderState,
+  settingsOverride?: GameSettings
 ): void {
+  const settings = settingsOverride ?? getGameSettings();
+  const zoom = settings.cameraZoom;
+  const pitch = settings.isoPitch;
+  const halfW = ISO_HALF_W * zoom;
+  const halfH = halfW * pitch;
+  const w2s = (pt: Vec2Dto, c: Vec2Dto) => worldToScreen(pt, c, width, height, zoom, pitch);
+
   const tilesetKey = terrain?.tileset ?? "fields";
   const pal = PALETTES[tilesetKey] ?? PALETTES.fields;
 
@@ -206,8 +234,9 @@ export function renderArena(
     state.lastTickTimeMs = nowMs;
   }
 
+  const camRate = settings.cameraSmoothing === "instant" ? 40 : settings.cameraSmoothing === "cinematic" ? 5 : 11;
   const playerAlpha = 1 - Math.exp(-18 * dt);
-  const camAlpha = 1 - Math.exp(-11 * dt);
+  const camAlpha = 1 - Math.exp(-camRate * dt);
   const entityAlpha = 1 - Math.exp(-14 * dt);
 
   let targetX = serverPos.x;
@@ -246,12 +275,38 @@ export function renderArena(
     state.smoothPlayer.y += (targetY - state.smoothPlayer.y) * playerAlpha;
   }
 
-  if (!state.smoothCamera) {
-    state.smoothCamera = { ...state.smoothPlayer };
-  } else {
-    state.smoothCamera.x += (state.smoothPlayer.x - state.smoothCamera.x) * camAlpha;
-    state.smoothCamera.y += (state.smoothPlayer.y - state.smoothCamera.y) * camAlpha;
+  let camTargetX = state.smoothPlayer.x;
+  let camTargetY = state.smoothPlayer.y;
+  if (settings.cursorLookAhead > 0 && state.pointerScreen) {
+    const nx = (state.pointerScreen.x / Math.max(1, width)) * 2 - 1;
+    const ny = (state.pointerScreen.y / Math.max(1, height)) * 2 - 1;
+    const strength = settings.cursorLookAhead * 6.0;
+    camTargetX += (nx + ny) * 0.5 * strength;
+    camTargetY += (ny - nx) * 0.5 * strength;
   }
+
+  if (!state.smoothCamera) {
+    state.smoothCamera = { x: camTargetX, y: camTargetY };
+  } else {
+    state.smoothCamera.x += (camTargetX - state.smoothCamera.x) * camAlpha;
+    state.smoothCamera.y += (camTargetY - state.smoothCamera.y) * camAlpha;
+  }
+
+  // Trigger subtle screen shake on new crit numbers
+  const critCount = tick.floatingNumbers.filter((fn) => fn.isCritical).length;
+  if (critCount > state.lastCritCount && settings.screenShake > 0) {
+    state.shakeTimer = Math.max(state.shakeTimer, 0.14);
+  }
+  state.lastCritCount = critCount;
+  if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+  const shakeMag = state.shakeTimer > 0 ? state.shakeTimer * 26 * settings.screenShake : 0;
+  const baseCam = getCameraCenter(state, tick);
+  const cam: Vec2Dto = shakeMag > 0.01
+    ? {
+        x: baseCam.x + Math.sin(elapsed * 73) * shakeMag * 0.015,
+        y: baseCam.y + Math.cos(elapsed * 61) * shakeMag * 0.015,
+      }
+    : baseCam;
 
   const aliveIds = new Set<string>();
   for (const m of tick.monsters) {
@@ -283,7 +338,6 @@ export function renderArena(
     if (!otherIds.has(id)) state.smoothOthers.delete(id);
   }
 
-  const cam = getCameraCenter(state, tick);
   const floorImg = getTilesetImage(terrain.areaId) ?? getTilesetImage(
     tilesetKey === "crypt" ? "AR02" : tilesetKey === "keep" ? "AR03" : tilesetKey === "hub" ? "AR04" : "AR01"
   );
@@ -292,22 +346,23 @@ export function renderArena(
   const bridgeImg = getTilesetImage("TILE_BRIDGE");
 
   // L0 Terrain tiles
-  const minU = Math.floor(cam.x) - 19;
-  const maxU = minU + 38;
-  const minV = Math.floor(cam.y) - 19;
-  const maxV = minV + 38;
+  const span = Math.ceil(19 / Math.max(0.7, zoom));
+  const minU = Math.floor(cam.x) - span;
+  const maxU = minU + span * 2;
+  const minV = Math.floor(cam.y) - span;
+  const maxV = minV + span * 2;
 
   for (let u = minU; u <= maxU; u++) {
     for (let v = minV; v <= maxV; v++) {
       const t = tileAt(terrain, state.decodedTiles, u + 0.5, v + 0.5);
       if (t === 0) continue;
 
-      const p0 = worldToScreen({ x: u, y: v }, cam, width, height);
-      const p1 = worldToScreen({ x: u + 1, y: v }, cam, width, height);
-      const p2 = worldToScreen({ x: u + 1, y: v + 1 }, cam, width, height);
-      const p3 = worldToScreen({ x: u, y: v + 1 }, cam, width, height);
+      const p0 = w2s({ x: u, y: v }, cam);
+      const p1 = w2s({ x: u + 1, y: v }, cam);
+      const p2 = w2s({ x: u + 1, y: v + 1 }, cam);
+      const p3 = w2s({ x: u, y: v + 1 }, cam);
 
-      if (p2.x < -64 || p0.x > width + 64 || p2.y < -64 || p0.y > height + 64) continue;
+      if (p2.x < -halfW * 2 || p0.x > width + halfW * 2 || p2.y < -halfH * 2 || p0.y > height + halfH * 2) continue;
 
       let fill = (u + v) % 2 === 0 ? pal.floorAlt : pal.floor;
       let tex: HTMLImageElement | null = floorImg;
@@ -337,13 +392,13 @@ export function renderArena(
         ctx.closePath();
         ctx.clip();
         ctx.globalAlpha = t === 2 || t === 6 ? 0.5 : 0.36;
-        ctx.drawImage(tex, p3.x, p0.y, ISO_HALF_W * 2, ISO_HALF_H * 2);
+        ctx.drawImage(tex, p3.x, p0.y, halfW * 2, halfH * 2);
         ctx.restore();
       }
 
       // Isometric wall cap height hint
-      if (t === 2 || t === 6) {
-        const capH = 14;
+      if (settings.showShadows && (t === 2 || t === 6)) {
+        const capH = 14 * zoom;
         ctx.beginPath();
         ctx.moveTo(p0.x, p0.y - capH);
         ctx.lineTo(p1.x, p1.y - capH);
@@ -362,16 +417,16 @@ export function renderArena(
   if (state.hoverWorld) {
     const hu = Math.floor(state.hoverWorld.x);
     const hv = Math.floor(state.hoverWorld.y);
-    const p0 = worldToScreen({ x: hu, y: hv }, cam, width, height);
-    const p1 = worldToScreen({ x: hu + 1, y: hv }, cam, width, height);
-    const p2 = worldToScreen({ x: hu + 1, y: hv + 1 }, cam, width, height);
-    const p3 = worldToScreen({ x: hu, y: hv + 1 }, cam, width, height);
+    const p0 = w2s({ x: hu, y: hv }, cam);
+    const p1 = w2s({ x: hu + 1, y: hv }, cam);
+    const p2 = w2s({ x: hu + 1, y: hv + 1 }, cam);
+    const p3 = w2s({ x: hu, y: hv + 1 }, cam);
     drawDiamond(ctx, p0, p1, p2, p3, "rgba(200,162,79,0.12)", "rgba(232,195,106,0.6)");
   }
 
   // Move target marker
   if (tick.player.moveTarget) {
-    const mt = worldToScreen(tick.player.moveTarget, cam, width, height);
+    const mt = w2s(tick.player.moveTarget, cam);
     ctx.beginPath();
     ctx.arc(mt.x, mt.y, 7 + Math.sin(elapsed * 8) * 2, 0, Math.PI * 2);
     ctx.strokeStyle = "rgba(46,176,138,0.85)";
@@ -380,47 +435,47 @@ export function renderArena(
   }
 
   // Checkpoint beacon
-  const cp = worldToScreen(terrain.activeCheckpoint, cam, width, height);
+  const cp = w2s(terrain.activeCheckpoint, cam);
   ctx.beginPath();
-  ctx.arc(cp.x, cp.y, 13, 0, Math.PI * 2);
+  ctx.arc(cp.x, cp.y, 13 * zoom, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(243,223,150,0.22)";
   ctx.fill();
   ctx.strokeStyle = "#f3df96";
   ctx.lineWidth = 2;
   ctx.stroke();
   const waypointImg = getPropImage("PROP_WAYPOINT");
-  if (waypointImg) ctx.drawImage(waypointImg, cp.x - 23, cp.y - 23, 46, 46);
+  if (waypointImg) ctx.drawImage(waypointImg, cp.x - 23 * zoom, cp.y - 23 * zoom, 46 * zoom, 46 * zoom);
   ctx.fillStyle = "#f3df96";
   ctx.font = "600 10px Segoe UI, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("Waypoint", cp.x, cp.y - (waypointImg ? 29 : 17));
+  ctx.fillText("Waypoint", cp.x, cp.y - (waypointImg ? 29 : 17) * zoom);
 
   // Exit portal
   if (terrain.exitPortalPosition) {
-    const ex = worldToScreen(terrain.exitPortalPosition, cam, width, height);
+    const ex = w2s(terrain.exitPortalPosition, cam);
     const col = tick.isExitUnlocked ? "#f3df96" : "#d94a2a";
     ctx.beginPath();
-    ctx.arc(ex.x, ex.y, 20, 0, Math.PI * 2);
+    ctx.arc(ex.x, ex.y, 20 * zoom, 0, Math.PI * 2);
     ctx.fillStyle = tick.isExitUnlocked ? "rgba(243,223,150,0.24)" : "rgba(217,74,42,0.24)";
     ctx.fill();
     ctx.strokeStyle = col;
     ctx.lineWidth = 2.5;
     ctx.stroke();
     const portalImg = getPropImage(tick.isExitUnlocked ? "PROP_PORTAL_OPEN" : "PROP_PORTAL_LOCKED");
-    if (portalImg) ctx.drawImage(portalImg, ex.x - 27, ex.y - 34, 54, 54);
+    if (portalImg) ctx.drawImage(portalImg, ex.x - 27 * zoom, ex.y - 34 * zoom, 54 * zoom, 54 * zoom);
     ctx.fillStyle = col;
     ctx.font = "600 12px Segoe UI, sans-serif";
     ctx.textAlign = "center";
     const label = terrain.nextExitAreaId
       ? tick.isExitUnlocked ? `Exit -> ${terrain.nextExitAreaId}` : `Exit -> ${terrain.nextExitAreaId} [LOCKED]`
       : "Exit Portal";
-    ctx.fillText(label, ex.x, ex.y - (portalImg ? 40 : 26));
+    ctx.fillText(label, ex.x, ex.y - (portalImg ? 40 : 26) * zoom);
   }
 
   // Interactives (Shrines, Troves, Hub Stations, Supply Cache)
   for (const obj of tick.interactives) {
     if (obj.isActivated) continue;
-    const pos = worldToScreen(obj.position, cam, width, height);
+    const pos = w2s(obj.position, cam);
     const col = obj.isCorruptedShrine ? "#ad6be1" : obj.kind === "Wellspring" ? "#389cbd" : "#f3df96";
     const propId = obj.kind === "Wellspring"
       ? "PROP_WELLSPRING"
@@ -431,10 +486,10 @@ export function renderArena(
           : "PROP_TREASURE";
     const objImg = getPropImage(propId);
     if (objImg) {
-      ctx.drawImage(objImg, pos.x - 20, pos.y - 24, 40, 40);
+      ctx.drawImage(objImg, pos.x - 20 * zoom, pos.y - 24 * zoom, 40 * zoom, 40 * zoom);
     } else {
       ctx.beginPath();
-      ctx.arc(pos.x, pos.y, 12, 0, Math.PI * 2);
+      ctx.arc(pos.x, pos.y, 12 * zoom, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(23,20,17,0.75)";
       ctx.fill();
       ctx.strokeStyle = col;
@@ -444,40 +499,85 @@ export function renderArena(
     ctx.font = "600 11px Segoe UI, sans-serif";
     ctx.fillStyle = col;
     ctx.textAlign = "center";
-    ctx.fillText(obj.displayName, pos.x, pos.y - (objImg ? 29 : 17));
+    ctx.fillText(obj.displayName, pos.x, pos.y - (objImg ? 29 : 17) * zoom);
   }
 
-  // Ground loot nameplates
+  // Ground loot nameplates (multi-criteria LootFilter + dynamic width + vertical loot beams + anti-overlap)
+  const usedLabelBoxes: Array<{ x: number; y: number; w: number }> = [];
   for (const loot of tick.groundLoot) {
-    const pt = worldToScreen(loot.position, cam, width, height);
-    const col = RARITY_COLORS[loot.rarity] ?? "#f3df96";
-    ctx.fillStyle = "rgba(23,20,17,0.92)";
-    ctx.strokeStyle = col;
-    ctx.lineWidth = 1.5;
-    ctx.fillRect(pt.x - 62, pt.y - 22, 124, 20);
-    ctx.strokeRect(pt.x - 62, pt.y - 22, 124, 20);
-    const img = getItemImage(loot.baseItemId, loot.uniqueId);
-    if (img) ctx.drawImage(img, pt.x - 58, pt.y - 20, 16, 16);
-    ctx.fillStyle = col;
+    const evalRes = evaluateGroundLoot(loot, settings.lootFilter, settings.autoPickupFilter, state.altHeld);
+    if (!evalRes.visible) continue;
+    const pt = w2s(loot.position, cam);
+    const col = evalRes.beamColor ?? RARITY_COLORS[loot.rarity] ?? "#f3df96";
+
+    if (evalRes.beamColor && (evalRes.highlight || loot.rarity === "Unique" || loot.rarity === "Rare")) {
+      ctx.save();
+      ctx.globalAlpha = evalRes.category === "Unique" || evalRes.category === "FlameCrystal" ? 0.45 : 0.25;
+      const grad = ctx.createLinearGradient(pt.x, pt.y, pt.x, pt.y - 68 * zoom);
+      grad.addColorStop(0, evalRes.beamColor);
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(pt.x - 3 * zoom, pt.y - 68 * zoom, 6 * zoom, 68 * zoom);
+      ctx.restore();
+    }
+
     ctx.font = "600 10px Segoe UI, sans-serif";
+    const textW = Math.ceil(ctx.measureText(loot.displayName).width);
+    const boxW = Math.min(240, Math.max(96, textW + 30));
+    const boxH = 20;
+    let labelY = pt.y - 22;
+    for (let guard = 0; guard < 6; guard++) {
+      const collides = usedLabelBoxes.some(
+        (b) => Math.abs(b.x - pt.x) < (b.w + boxW) * 0.45 && Math.abs(b.y - labelY) < boxH + 2
+      );
+      if (!collides) break;
+      labelY -= boxH + 3;
+    }
+    usedLabelBoxes.push({ x: pt.x, y: labelY, w: boxW });
+
+    ctx.fillStyle = "rgba(23,20,17,0.94)";
+    ctx.strokeStyle = col;
+    ctx.lineWidth = evalRes.highlight ? 2 : 1.3;
+    ctx.fillRect(pt.x - boxW / 2, labelY, boxW, boxH);
+    ctx.strokeRect(pt.x - boxW / 2, labelY, boxW, boxH);
+    const img = getItemImage(loot.baseItemId, loot.uniqueId);
+    if (img) ctx.drawImage(img, pt.x - boxW / 2 + 4, labelY + 2, 16, 16);
+    ctx.fillStyle = col;
     ctx.textAlign = "left";
-    ctx.fillText(loot.displayName.slice(0, 18), pt.x - 39, pt.y - 8);
+    ctx.fillText(loot.displayName, pt.x - boxW / 2 + 23, labelY + 13);
   }
 
   // Skill visual pings
-  for (const vp of tick.visualPings) {
-    const fade = Math.max(0, Math.min(1, vp.remainingSeconds / Math.max(0.01, vp.totalSeconds)));
-    const pt = worldToScreen(vp.center, cam, width, height);
-    const col = DAMAGE_COLORS[vp.damageType] ?? "#2eb08a";
+  if (settings.vfxLevel !== "low") {
+    const alphaScale = settings.vfxLevel === "medium" ? 0.6 : 1.0;
+    for (const vp of tick.visualPings) {
+      const fade = Math.max(0, Math.min(1, vp.remainingSeconds / Math.max(0.01, vp.totalSeconds)));
+      const pt = w2s(vp.center, cam);
+      const col = DAMAGE_COLORS[vp.damageType] ?? "#2eb08a";
+      ctx.save();
+      ctx.globalAlpha = 0.25 * fade * alphaScale;
+      ctx.beginPath();
+      ctx.ellipse(pt.x, pt.y, vp.radiusMeters * halfW * 0.9, vp.radiusMeters * halfH * 0.9, 0, 0, Math.PI * 2);
+      ctx.fillStyle = col;
+      ctx.fill();
+      ctx.globalAlpha = 0.8 * fade * alphaScale;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Optional skill range indicator ring around player
+  const ringMeters = state.hoveredRangeMeters ?? (settings.showSkillRangeRing === "always" ? 11.5 : null);
+  if (settings.showSkillRangeRing !== "off" && ringMeters && ringMeters > 0) {
+    const pCenter = w2s(state.smoothPlayer, cam);
     ctx.save();
-    ctx.globalAlpha = 0.25 * fade;
     ctx.beginPath();
-    ctx.ellipse(pt.x, pt.y, vp.radiusMeters * ISO_HALF_W * 0.9, vp.radiusMeters * ISO_HALF_H * 0.9, 0, 0, Math.PI * 2);
-    ctx.fillStyle = col;
-    ctx.fill();
-    ctx.globalAlpha = 0.8 * fade;
-    ctx.strokeStyle = col;
-    ctx.lineWidth = 2;
+    ctx.ellipse(pCenter.x, pCenter.y, ringMeters * halfW, ringMeters * halfH, 0, 0, Math.PI * 2);
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = "rgba(232,195,106,0.48)";
+    ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.restore();
   }
@@ -485,10 +585,17 @@ export function renderArena(
   // Monsters & Bosses
   for (const m of tick.monsters) {
     const mp = state.smoothMonsters.get(m.id) ?? m.position;
-    const pos = worldToScreen(mp, cam, width, height);
+    const pos = w2s(mp, cam);
     const isBoss = m.kind === "Boss";
     const isElite = m.kind === "EliteMonster";
-    const r = isBoss ? 25 : isElite ? 16 : 12;
+    const r = (isBoss ? 25 : isElite ? 16 : 12) * zoom;
+
+    if (settings.showShadows) {
+      ctx.beginPath();
+      ctx.ellipse(pos.x, pos.y + r * 0.55, r * 0.85, r * 0.35, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(0,0,0,0.45)";
+      ctx.fill();
+    }
 
     const spr = getCombatantImage(m.templateId);
     if (spr) {
@@ -514,14 +621,21 @@ export function renderArena(
       ctx.stroke();
     }
 
+    const damaged = m.health < m.maxHealth - 0.5;
+    const showHpBar =
+      settings.healthBars === "always" ||
+      (settings.healthBars === "damaged" && (damaged || isBoss || isElite)) ||
+      (settings.healthBars === "boss" && isBoss);
     const barW = isBoss ? 92 : isElite ? 58 : 38;
-    const hpPct = m.maxHealth > 0 ? Math.max(0, Math.min(1, m.health / m.maxHealth)) : 0;
-    ctx.fillStyle = "#0e0c0b";
-    ctx.fillRect(pos.x - barW / 2, pos.y - r - 14, barW, 6);
-    ctx.fillStyle = "#b0282a";
-    ctx.fillRect(pos.x - barW / 2, pos.y - r - 14, barW * hpPct, 6);
-    ctx.strokeStyle = "#4f4234";
-    ctx.strokeRect(pos.x - barW / 2, pos.y - r - 14, barW, 6);
+    if (showHpBar) {
+      const hpPct = m.maxHealth > 0 ? Math.max(0, Math.min(1, m.health / m.maxHealth)) : 0;
+      ctx.fillStyle = "#0e0c0b";
+      ctx.fillRect(pos.x - barW / 2, pos.y - r - 14, barW, 6);
+      ctx.fillStyle = "#b0282a";
+      ctx.fillRect(pos.x - barW / 2, pos.y - r - 14, barW * hpPct, 6);
+      ctx.strokeStyle = "#4f4234";
+      ctx.strokeRect(pos.x - barW / 2, pos.y - r - 14, barW, 6);
+    }
 
     if (isBoss || isElite) {
       const label = isBoss ? `${m.name} (P${m.bossPhase})` : m.name;
@@ -538,10 +652,10 @@ export function renderArena(
     }
   }
 
-  // Fellow players
+  // Fellow players (properly scaled by camera zoom!)
   for (const o of tick.otherPlayers ?? []) {
     const op = state.smoothOthers.get(o.characterId) ?? o.position;
-    const oScreen = worldToScreen(op, cam, width, height);
+    const oScreen = w2s(op, cam);
 
     const auraFill = !o.isAlive
       ? "rgba(140,130,120,0.22)"
@@ -550,61 +664,94 @@ export function renderArena(
         : "rgba(92,196,232,0.24)";
     const auraStroke = !o.isAlive ? "#8a8177" : o.inCombat ? "#e8c36a" : "#5cc4e8";
     ctx.beginPath();
-    ctx.arc(oScreen.x, oScreen.y, 19, 0, Math.PI * 2);
+    ctx.arc(oScreen.x, oScreen.y, 19 * zoom, 0, Math.PI * 2);
     ctx.fillStyle = auraFill;
     ctx.fill();
     ctx.strokeStyle = auraStroke;
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    const otherImg = getHeroSpriteImage(o.archetype);
-    if (otherImg) {
+    const otherSheet = getHeroSheetImage(o.archetype);
+    if (otherSheet) {
+      const frame = Math.floor(elapsed * (o.inCombat ? 9 : 5)) % 4;
+      const row = o.inCombat ? 2 : 0;
+      const fw = otherSheet.width / 4;
+      const fh = otherSheet.height / 4;
       ctx.save();
       ctx.globalAlpha = o.isAlive ? 0.94 : 0.45;
-      ctx.drawImage(otherImg, oScreen.x - 20, oScreen.y - 24, 40, 40);
+      ctx.drawImage(otherSheet, frame * fw, row * fh, fw, fh, oScreen.x - 22 * zoom, oScreen.y - 26 * zoom, 44 * zoom, 44 * zoom);
       ctx.restore();
     } else {
-      ctx.beginPath();
-      ctx.arc(oScreen.x, oScreen.y, 11, 0, Math.PI * 2);
-      ctx.fillStyle = "#5cc4e8";
-      ctx.fill();
+      const otherImg = getHeroSpriteImage(o.archetype);
+      if (otherImg) {
+        ctx.save();
+        ctx.globalAlpha = o.isAlive ? 0.94 : 0.45;
+        ctx.drawImage(otherImg, oScreen.x - 20 * zoom, oScreen.y - 24 * zoom, 40 * zoom, 40 * zoom);
+        ctx.restore();
+      } else {
+        ctx.beginPath();
+        ctx.arc(oScreen.x, oScreen.y, 11 * zoom, 0, Math.PI * 2);
+        ctx.fillStyle = "#5cc4e8";
+        ctx.fill();
+      }
     }
 
     const otherHp = o.maxHealth > 0 ? Math.max(0, Math.min(1, o.health / o.maxHealth)) : 0;
+    const oBarW = 44 * zoom;
     ctx.fillStyle = "#0e0c0b";
-    ctx.fillRect(oScreen.x - 22, oScreen.y - 26, 44, 5);
+    ctx.fillRect(oScreen.x - oBarW / 2, oScreen.y - 26 * zoom, oBarW, 5);
     ctx.fillStyle = "#5cc4e8";
-    ctx.fillRect(oScreen.x - 22, oScreen.y - 26, 44 * otherHp, 5);
+    ctx.fillRect(oScreen.x - oBarW / 2, oScreen.y - 26 * zoom, oBarW * otherHp, 5);
     ctx.strokeStyle = "#4f4234";
     ctx.lineWidth = 1;
-    ctx.strokeRect(oScreen.x - 22, oScreen.y - 26, 44, 5);
+    ctx.strokeRect(oScreen.x - oBarW / 2, oScreen.y - 26 * zoom, oBarW, 5);
 
-    ctx.fillStyle = "rgba(14,12,11,0.82)";
-    ctx.fillRect(oScreen.x - 56, oScreen.y + 18, 112, 17);
-    ctx.fillStyle = "#8cd9f5";
+    const oName = `${o.name} Lv.${o.level}`;
     ctx.font = "600 11px Segoe UI, sans-serif";
+    const oBoxW = Math.max(88, Math.ceil(ctx.measureText(oName).width) + 14);
+    ctx.fillStyle = "rgba(14,12,11,0.82)";
+    ctx.fillRect(oScreen.x - oBoxW / 2, oScreen.y + 18 * zoom, oBoxW, 17);
+    ctx.fillStyle = "#8cd9f5";
     ctx.textAlign = "center";
-    ctx.fillText(`${o.name} Lv.${o.level}`, oScreen.x, oScreen.y + 30);
+    ctx.fillText(oName, oScreen.x, oScreen.y + 18 * zoom + 12);
   }
 
   // Player Hero
-  const pScreen = worldToScreen(state.smoothPlayer, cam, width, height);
+  const pScreen = w2s(state.smoothPlayer, cam);
+  if (settings.showShadows) {
+    ctx.beginPath();
+    ctx.ellipse(pScreen.x, pScreen.y + 11 * zoom, 15 * zoom, 6 * zoom, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0,0,0,0.48)";
+    ctx.fill();
+  }
   ctx.beginPath();
-  ctx.arc(pScreen.x, pScreen.y, 20, 0, Math.PI * 2);
+  ctx.arc(pScreen.x, pScreen.y, 20 * zoom, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(46,176,138,0.22)";
   ctx.fill();
   ctx.strokeStyle = "#2eb08a";
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  const heroImg = getHeroSpriteImage(tick.player.archetype);
-  if (heroImg) {
-    ctx.drawImage(heroImg, pScreen.x - 22, pScreen.y - 26, 44, 44);
+  const heroSheet = getHeroSheetImage(tick.player.archetype);
+  if (heroSheet) {
+    const moving = Math.hypot(state.playerVel.x, state.playerVel.y) > 0.25;
+    const recentPing = tick.visualPings.some((vp) => vp.totalSeconds - vp.remainingSeconds < 0.28);
+    const animRow = recentPing ? 2 : moving ? 1 : tick.player.inCombat ? 3 : 0;
+    const fps = animRow === 2 ? 12 : animRow === 1 ? 10 : animRow === 3 ? 7 : 5;
+    const frame = Math.floor(elapsed * fps) % 4;
+    const fw = heroSheet.width / 4;
+    const fh = heroSheet.height / 4;
+    ctx.drawImage(heroSheet, frame * fw, animRow * fh, fw, fh, pScreen.x - 24 * zoom, pScreen.y - 30 * zoom, 48 * zoom, 48 * zoom);
   } else {
-    ctx.beginPath();
-    ctx.arc(pScreen.x, pScreen.y, 12, 0, Math.PI * 2);
-    ctx.fillStyle = "#4bd4aa";
-    ctx.fill();
+    const heroImg = getHeroSpriteImage(tick.player.archetype);
+    if (heroImg) {
+      ctx.drawImage(heroImg, pScreen.x - 22 * zoom, pScreen.y - 26 * zoom, 44 * zoom, 44 * zoom);
+    } else {
+      ctx.beginPath();
+      ctx.arc(pScreen.x, pScreen.y, 12 * zoom, 0, Math.PI * 2);
+      ctx.fillStyle = "#4bd4aa";
+      ctx.fill();
+    }
   }
 
   const grace = tick.player.respawnGraceRemainingSeconds ?? 0;
@@ -637,20 +784,25 @@ export function renderArena(
   ctx.fillText(`${tick.player.name} Lv.${tick.player.level}`, pScreen.x, pScreen.y + 30);
 
   // Floating damage numbers
-  for (const fn of tick.floatingNumbers) {
-    const pt = worldToScreen(fn.position, cam, width, height);
-    const col = fn.isImmune ? "#389cbd" : fn.isCritical ? "#e8c36a" : fn.isDot ? "#ad6be1" : "#ede7db";
-    ctx.font = fn.isCritical ? "700 16px Segoe UI, sans-serif" : "600 13px Segoe UI, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#000";
-    ctx.fillText(fn.text, pt.x + 1, pt.y - 29);
-    ctx.fillStyle = col;
-    ctx.fillText(fn.text, pt.x, pt.y - 30);
+  if (settings.damageNumbers !== "off") {
+    for (const fn of tick.floatingNumbers) {
+      if (settings.damageNumbers === "crits" && !fn.isCritical) continue;
+      const pt = w2s(fn.position, cam);
+      const col = fn.isImmune ? "#389cbd" : fn.isCritical ? "#e8c36a" : fn.isDot ? "#ad6be1" : "#ede7db";
+      ctx.font = fn.isCritical ? "700 16px Segoe UI, sans-serif" : "600 13px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#000";
+      ctx.fillText(fn.text, pt.x + 1, pt.y - 29);
+      ctx.fillStyle = col;
+      ctx.fillText(fn.text, pt.x, pt.y - 30);
+    }
   }
 
   // Ambient ash motes
+  const moteLimit = settings.vfxLevel === "low" ? 12 : settings.vfxLevel === "medium" ? 28 : state.motes.length;
   ctx.fillStyle = pal.mote;
-  for (const mote of state.motes) {
+  for (let i = 0; i < Math.min(moteLimit, state.motes.length); i++) {
+    const mote = state.motes[i];
     mote.x += 16 * dt;
     mote.y += 28 * dt;
     if (mote.x > width) mote.x -= width;

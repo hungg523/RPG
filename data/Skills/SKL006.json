@@ -48,5 +48,6 @@
     "Cooldown",
     "AttackSpeed",
     "SpellSpeed"
-  ]
+  ],
+  "castRangeMeters": 3.5
 }

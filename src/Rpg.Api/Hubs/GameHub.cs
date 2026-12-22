@@ -145,6 +145,48 @@ public sealed class GameHub : Hub
         }
     }
 
+    public async Task ForceMove(Guid instanceId, float x, float y)
+    {
+        if (Context.User == null || !Context.User.TryGetUserId(out var userId)) return;
+        var owned = _instances.GetOwnedActor(userId, instanceId);
+        if (!owned.Success || owned.Value == null) return;
+
+        await owned.Value.ExecuteAsync(session =>
+        {
+            session.MoveTargetWorld = new System.Numerics.Vector2(x, y);
+            owned.Value.MarkDirty();
+            return true;
+        });
+    }
+
+    public async Task QuickInteract(Guid instanceId, string minLootRarity = "Common")
+    {
+        if (Context.User == null || !Context.User.TryGetUserId(out var userId)) return;
+        var owned = _instances.GetOwnedActor(userId, instanceId);
+        if (!owned.Success || owned.Value == null) return;
+
+        var parsedRarity = Enum.TryParse<Rpg.Core.Items.ItemRarity>(minLootRarity, ignoreCase: true, out var r)
+            ? r
+            : Rpg.Core.Items.ItemRarity.Common;
+
+        var navScreen = await owned.Value.ExecuteAsync(session =>
+        {
+            string? nav = null;
+            if (!session.TryPickupNearestLoot(Rpg.Core.Common.RuntimeConfig.GroundLootPickupRangeMeters, parsedRarity) &&
+                !session.TryInteractWorldObjectAt(session.Player.Position, out nav, Rpg.Core.Common.RuntimeConfig.WorldInteractRangeMeters))
+            {
+                session.TryUseExitPortalAt(session.Player.Position, Rpg.Core.Common.RuntimeConfig.WorldInteractRangeMeters);
+            }
+            owned.Value.MarkDirty();
+            return nav;
+        });
+
+        if (!string.IsNullOrEmpty(navScreen))
+        {
+            await Clients.Caller.SendAsync("NavigateScreen", navScreen);
+        }
+    }
+
     public async Task CastSkill(Guid instanceId, int slotIndex, float? targetX, float? targetY)
     {
         if (Context.User == null || !Context.User.TryGetUserId(out var userId)) return;
@@ -152,6 +194,15 @@ public sealed class GameHub : Hub
         if (!owned.Success || owned.Value == null) return;
 
         await _partyCombat.HandlePartyCastSkillAsync(owned.Value, slotIndex, targetX, targetY);
+    }
+
+    public async Task CastSkillWithOptions(Guid instanceId, int slotIndex, float? targetX, float? targetY, bool standStill)
+    {
+        if (Context.User == null || !Context.User.TryGetUserId(out var userId)) return;
+        var owned = _instances.GetOwnedActor(userId, instanceId);
+        if (!owned.Success || owned.Value == null) return;
+
+        await _partyCombat.HandlePartyCastSkillAsync(owned.Value, slotIndex, targetX, targetY, standStill);
     }
 
     public Task UseFlask(Guid instanceId, string flaskName)

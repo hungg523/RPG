@@ -1,0 +1,213 @@
+export type QualityPreset = "low" | "medium" | "high";
+export type DprScale = "0.75" | "1.0" | "auto";
+export type FpsCap = 0 | 30 | 60;
+export type VfxLevel = "low" | "medium" | "high";
+export type DamageNumbersMode = "all" | "crits" | "off";
+export type CameraSmoothing = "instant" | "balanced" | "cinematic";
+export type HudScale = 0.85 | 1.0 | 1.15;
+export type LootFilterMode = "starter" | "standard" | "strict" | "all" | "magic" | "rare" | "unique";
+export type HealthBarsMode = "always" | "damaged" | "boss";
+export type MinimapSize = "compact" | "medium" | "large";
+export type SkillRangeRingMode = "hover" | "always" | "off";
+export type AutoPickupFilter = "off" | "currency" | "rare" | "all";
+export type RmbSkillSlot = 1 | 2 | 3 | 4;
+
+export interface GameKeybindings {
+  skill1: string;
+  skill2: string;
+  skill3: string;
+  skill4: string;
+  flaskLife: string;
+  flaskMana: string;
+  quickLoot: string;
+  forceMove: string;
+  toggleMap: string;
+  bag: string;
+  hero: string;
+  map: string;
+  market: string;
+}
+
+export interface GameSettings {
+  // Graphics
+  qualityPreset: QualityPreset;
+  dprScale: DprScale;
+  fpsCap: FpsCap;
+  vfxLevel: VfxLevel;
+  showShadows: boolean;
+  damageNumbers: DamageNumbersMode;
+  // Camera
+  cameraZoom: number;
+  lockCameraZoom: boolean;
+  isoPitch: number;
+  cameraSmoothing: CameraSmoothing;
+  cursorLookAhead: number;
+  screenShake: number;
+  // Interface
+  hudScale: HudScale;
+  lootFilter: LootFilterMode;
+  healthBars: HealthBarsMode;
+  minimapSize: MinimapSize;
+  minimapOpacity: number;
+  showPerfOverlay: boolean;
+  // Controls
+  holdLmbMove: boolean;
+  showSkillRangeRing: SkillRangeRingMode;
+  autoPickupFilter: AutoPickupFilter;
+  rmbSkillSlot: RmbSkillSlot;
+  keybindings: GameKeybindings;
+}
+
+const SETTINGS_STORAGE_KEY = "ashwalker_settings_v1";
+
+export const DEFAULT_KEYBINDINGS: GameKeybindings = {
+  skill1: "1",
+  skill2: "2",
+  skill3: "3",
+  skill4: "4",
+  flaskLife: "q",
+  flaskMana: "e",
+  quickLoot: "f",
+  forceMove: " ",
+  toggleMap: "tab",
+  bag: "i",
+  hero: "p",
+  map: "m",
+  market: "l",
+};
+
+export const DEFAULT_GAME_SETTINGS: GameSettings = {
+  qualityPreset: "high",
+  dprScale: "auto",
+  fpsCap: 0,
+  vfxLevel: "high",
+  showShadows: true,
+  damageNumbers: "all",
+  cameraZoom: 1.0,
+  lockCameraZoom: false,
+  isoPitch: 0.5,
+  cameraSmoothing: "balanced",
+  cursorLookAhead: 0.08,
+  screenShake: 0.7,
+  hudScale: 1.0,
+  lootFilter: "standard",
+  healthBars: "always",
+  minimapSize: "medium",
+  minimapOpacity: 0.95,
+  showPerfOverlay: false,
+  holdLmbMove: true,
+  showSkillRangeRing: "hover",
+  autoPickupFilter: "currency",
+  rmbSkillSlot: 1,
+  keybindings: { ...DEFAULT_KEYBINDINGS },
+};
+
+const PRESET_PATCHES: Record<QualityPreset, Partial<GameSettings>> = {
+  low: { qualityPreset: "low", dprScale: "0.75", fpsCap: 30, vfxLevel: "low", showShadows: false, damageNumbers: "crits" },
+  medium: { qualityPreset: "medium", dprScale: "1.0", fpsCap: 60, vfxLevel: "medium", showShadows: true, damageNumbers: "all" },
+  high: { qualityPreset: "high", dprScale: "auto", fpsCap: 0, vfxLevel: "high", showShadows: true, damageNumbers: "all" },
+};
+
+type Listener = (settings: GameSettings) => void;
+
+const listeners = new Set<Listener>();
+let currentSettings: GameSettings | null = null;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function normalizeSettings(raw: Partial<GameSettings> | null | undefined): GameSettings {
+  const merged: GameSettings = {
+    ...DEFAULT_GAME_SETTINGS,
+    ...(raw ?? {}),
+    keybindings: {
+      ...DEFAULT_KEYBINDINGS,
+      ...(raw?.keybindings ?? {}),
+    },
+  };
+  merged.cameraZoom = clamp(Number(merged.cameraZoom) || 1.0, 0.7, 1.45);
+  merged.isoPitch = clamp(Number(merged.isoPitch) || 0.5, 0.45, 0.62);
+  merged.cursorLookAhead = clamp(Number(merged.cursorLookAhead) || 0, 0, 0.25);
+  merged.screenShake = clamp(Number(merged.screenShake) || 0, 0, 1);
+  merged.minimapOpacity = clamp(Number(merged.minimapOpacity) || 0.95, 0.4, 1.0);
+  if (merged.hudScale !== 0.85 && merged.hudScale !== 1.0 && merged.hudScale !== 1.15) {
+    merged.hudScale = 1.0;
+  }
+  if (merged.fpsCap !== 0 && merged.fpsCap !== 30 && merged.fpsCap !== 60) {
+    merged.fpsCap = 0;
+  }
+  if (![1, 2, 3, 4].includes(merged.rmbSkillSlot)) {
+    merged.rmbSkillSlot = 1;
+  }
+  return merged;
+}
+
+function loadSettings(): GameSettings {
+  if (currentSettings) return currentSettings;
+  try {
+    if (typeof localStorage !== "undefined") {
+      const saved = localStorage.getItem(SETTINGS_STORAGE_KEY);
+      if (saved) {
+        currentSettings = normalizeSettings(JSON.parse(saved) as Partial<GameSettings>);
+        return currentSettings;
+      }
+    }
+  } catch {
+    // Fallback to defaults if storage is unavailable or corrupted.
+  }
+  currentSettings = normalizeSettings(DEFAULT_GAME_SETTINGS);
+  return currentSettings;
+}
+
+function persistAndNotify(next: GameSettings): GameSettings {
+  currentSettings = next;
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+    }
+  } catch {
+    // Ignore storage quota/access issues; runtime state remains updated.
+  }
+  listeners.forEach((fn) => fn(next));
+  return next;
+}
+
+export function getGameSettings(): GameSettings {
+  return loadSettings();
+}
+
+export function updateGameSettings(patch: Partial<GameSettings>): GameSettings {
+  const prev = loadSettings();
+  const next = normalizeSettings({
+    ...prev,
+    ...patch,
+    keybindings: {
+      ...prev.keybindings,
+      ...(patch.keybindings ?? {}),
+    },
+  });
+  return persistAndNotify(next);
+}
+
+export function applyQualityPreset(preset: QualityPreset): GameSettings {
+  return updateGameSettings(PRESET_PATCHES[preset]);
+}
+
+export function resetGameSettings(): GameSettings {
+  return persistAndNotify(normalizeSettings(DEFAULT_GAME_SETTINGS));
+}
+
+export function subscribeGameSettings(listener: Listener): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function formatKeybindLabel(key: string): string {
+  if (key === " ") return "Space";
+  if (key === "tab") return "Tab";
+  if (key === "escape") return "Esc";
+  return key.toUpperCase();
+}

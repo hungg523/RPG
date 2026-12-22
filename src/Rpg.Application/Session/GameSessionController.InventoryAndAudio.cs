@@ -15,7 +15,7 @@ namespace Rpg.Application.Session;
 
 public sealed partial class GameSessionController
 {
-    public bool TryPickupGroundLootAt(System.Numerics.Vector2 worldPos, float radiusMeters = 2.2f)
+    public bool TryPickupGroundLootAt(System.Numerics.Vector2 worldPos, float radiusMeters = RuntimeConfig.GroundLootClickRadiusMeters, float playerPickupRangeMeters = RuntimeConfig.GroundLootPickupRangeMeters)
     {
         if (GroundLoot.Count == 0) return false;
         float rSq = radiusMeters * radiusMeters;
@@ -24,6 +24,42 @@ public sealed partial class GameSessionController
         for (int i = 0; i < GroundLoot.Count; i++)
         {
             float dSq = System.Numerics.Vector2.DistanceSquared(GroundLoot[i].WorldPosition, worldPos);
+            if (dSq <= rSq && dSq < bestDistSq)
+            {
+                bestDistSq = dSq;
+                bestIdx = i;
+            }
+        }
+
+        if (bestIdx < 0) return false;
+        var entry = GroundLoot[bestIdx];
+        float playerDistSq = System.Numerics.Vector2.DistanceSquared(Player.Position, entry.WorldPosition);
+        if (playerDistSq > playerPickupRangeMeters * playerPickupRangeMeters)
+        {
+            MoveTargetWorld = entry.WorldPosition;
+            LastStatusToast = $"Moving to pick up {entry.Item.DisplayName}...";
+            return true;
+        }
+
+        GroundLoot.RemoveAt(bestIdx);
+        bool stowed = Inventory.TryAddItem(entry.Item);
+        RecordAudioVfx("SFX_LOOT_PICKUP");
+        LastStatusToast = stowed
+            ? $"Picked up {entry.Item.DisplayName}"
+            : $"Picked up {entry.Item.DisplayName} -> Overflow Tray";
+        return true;
+    }
+
+    public bool TryPickupNearestLoot(float rangeMeters = RuntimeConfig.GroundLootPickupRangeMeters, ItemRarity minRarity = ItemRarity.Common)
+    {
+        if (GroundLoot.Count == 0) return false;
+        float rSq = rangeMeters * rangeMeters;
+        int bestIdx = -1;
+        float bestDistSq = float.MaxValue;
+        for (int i = 0; i < GroundLoot.Count; i++)
+        {
+            if (GroundLoot[i].Item.Rarity < minRarity) continue;
+            float dSq = System.Numerics.Vector2.DistanceSquared(GroundLoot[i].WorldPosition, Player.Position);
             if (dSq <= rSq && dSq < bestDistSq)
             {
                 bestDistSq = dSq;
@@ -211,20 +247,35 @@ public sealed partial class GameSessionController
             chosen, baseItem, areaLevel, Catalog.Affixes.Values.ToList(), Rng);
     }
 
-    private void GrantRandomOrbAndComponent(int orbCount = 1, int componentCount = 1)
+    private void GrantRandomOrbAndComponent(int orbCount = 1, int componentCount = 1, bool allowMythic = false)
     {
-        var orbValues = Enum.GetValues<CurrencyOrbType>();
+        var grantedLabels = new List<string>();
         for (int i = 0; i < orbCount; i++)
         {
-            var orb = orbValues[Rng.NextInt(0, orbValues.Length)];
+            var orb = AffixAndLootGenerator.RollCurrencyOrb(Rng, WorldMap.CurrentEndgameTier);
             CurrencyStash[orb] = CurrencyStash.GetValueOrDefault(orb, 0) + 1;
+            grantedLabels.Add($"+1 {orb}");
+            if (orb is CurrencyOrbType.Chaos or CurrencyOrbType.Exalted)
+            {
+                AddFloatingNumber($"+1 {orb}", Player.Position, isCritical: true, isDot: false, isImmune: false);
+            }
         }
 
         var compKeys = Catalog.Components.Keys.ToList();
-        for (int i = 0; i < componentCount && compKeys.Count > 0; i++)
+        int scaledComponentCount = ScaleComponentDropCount(componentCount);
+        for (int i = 0; i < scaledComponentCount && compKeys.Count > 0; i++)
         {
-            string cid = compKeys[Rng.NextInt(0, compKeys.Count)];
+            string? cid = AffixAndLootGenerator.RollComponentId(Rng, compKeys, WorldMap.EffectiveMonsterLevel, allowMythic);
+            if (string.IsNullOrEmpty(cid)) continue;
             ComponentStash[cid] = ComponentStash.GetValueOrDefault(cid, 0) + 1;
+            string compName = Catalog.Components.TryGetValue(cid, out var cDef) ? cDef.Name : cid;
+            grantedLabels.Add($"+1 {compName}");
+            AddFloatingNumber($"+1 {compName}", Player.Position, isCritical: false, isDot: true, isImmune: false);
+        }
+
+        if (grantedLabels.Count > 0)
+        {
+            LastStatusToast = $"Loot: {string.Join(", ", grantedLabels)}";
         }
     }
 

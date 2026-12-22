@@ -68,15 +68,17 @@ public sealed class CharacterPersistenceService
         if (name.Length < 2 || name.Length > 24)
             return new(false, null, 400, "Character name must be between 2 and 24 characters.");
 
-        string archetype = (req.Archetype ?? "ASSASSIN").Trim().ToUpperInvariant() switch
+        string archetype = (req.Archetype ?? "ASHWALKER_MALE").Trim().ToUpperInvariant() switch
         {
+            "ASHWALKER_MALE" or "MALE" or "ASHWALKER" => "ASHWALKER_MALE",
+            "ASHWALKER_FEMALE" or "FEMALE" => "ASHWALKER_FEMALE",
             "ARCANIST" => "ARCANIST",
             "VANGUARD" => "VANGUARD",
             "ASSASSIN" => "ASSASSIN",
             _ => string.Empty
         };
         if (string.IsNullOrEmpty(archetype))
-            return new(false, null, 400, "Archetype must be ASSASSIN, VANGUARD, or ARCANIST.");
+            return new(false, null, 400, "Archetype must be ASHWALKER_MALE, ASHWALKER_FEMALE, ASSASSIN, VANGUARD, or ARCANIST.");
 
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
         string normalizedName = name.ToUpperInvariant();

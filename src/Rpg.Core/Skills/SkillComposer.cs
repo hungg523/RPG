@@ -107,9 +107,9 @@ public static class SkillComposer
                 aoeMult += mod.Value;
             }
         }
-        float effectiveAoe = (skill.AreaOfEffect + (mutation?.AreaRadiusBonus ?? 0f)) * aoeMult;
-        int effectiveProj = Math.Max(1, skill.ProjectileCount + (mutation?.AddedProjectiles ?? 0));
-        int effectivePierce = Math.Max(0, skill.PierceCount + (mutation?.AddedPierceCount ?? 0));
+        float effectiveAoe = Math.Clamp((skill.AreaOfEffect + (mutation?.AreaRadiusBonus ?? 0f)) * aoeMult, 0.5f, RuntimeConfig.MaxEffectiveAoeMeters);
+        int effectiveProj = Math.Clamp(skill.ProjectileCount + (mutation?.AddedProjectiles ?? 0), 1, RuntimeConfig.MaxEffectiveProjectileCount);
+        int effectivePierce = Math.Clamp(skill.PierceCount + (mutation?.AddedPierceCount ?? 0), 0, RuntimeConfig.MaxEffectivePierceCount);
         DamageType effectiveDamageType = mutation?.ConvertedDamageType ?? skill.DamageType;
 
         // Live preview DPS (`17` §6.3, Test U8)

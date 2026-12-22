@@ -79,6 +79,9 @@ export function getPropImage(id: string): HTMLImageElement | null {
 }
 
 const HERO_SPRITE_BY_ARCHETYPE: Record<string, string> = {
+  ASHWALKER_MALE: "HERO_ASHWALKER_MALE",
+  ASHWALKER_FEMALE: "HERO_ASHWALKER_FEMALE",
+  ASHWALKER: "HERO_ASHWALKER_MALE",
   ASSASSIN: "HERO_ASSASSIN",
   VANGUARD: "HERO_VANGUARD",
   ARCANIST: "HERO_ARCANIST",
@@ -91,4 +94,15 @@ export function getHeroSpriteImage(archetype: string): HTMLImageElement | null {
     if (img) return img;
   }
   return getCombatantImage("HERO_ASHWALKER");
+}
+
+export function getHeroSheetImage(archetype: string): HTMLImageElement | null {
+  const key = (archetype ?? "").toUpperCase();
+  const spriteId = HERO_SPRITE_BY_ARCHETYPE[key] ?? "HERO_ASHWALKER_MALE";
+  const img = getOrLoadImage(`/assets/sprites/sheets/${spriteId}_SHEET.png`);
+  if (img) return img;
+  // Fallback to Assassin sheet (matching hooded Ashwalker silhouette) while male/female sheets load or if absent.
+  return spriteId.startsWith("HERO_ASHWALKER")
+    ? getOrLoadImage("/assets/sprites/sheets/HERO_ASSASSIN_SHEET.png")
+    : null;
 }

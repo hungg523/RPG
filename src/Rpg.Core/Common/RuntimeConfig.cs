@@ -49,6 +49,15 @@ public static class RuntimeConfig
 
     public const float PixelsPerMeter = 64f;
     public const float BasePlayerMoveSpeedMeters = 4.0f;
+    public const float PlayerCollisionRadiusMeters = 0.34f;
+    public const float GroundLootClickRadiusMeters = 2.0f;
+    public const float GroundLootPickupRangeMeters = 3.5f;
+    public const float AutoPickupRangeMeters = 3.2f;
+    public const float WorldInteractRangeMeters = 3.0f;
+    public const float MaxEffectiveAoeMeters = 10.0f;
+    public const int MaxEffectiveProjectileCount = 9;
+    public const int MaxEffectivePierceCount = 8;
+    public const float DefaultSkillLineWidthMeters = 1.6f;
 
     public const int InventoryWidth = 12;
     public const int InventoryHeight = 8;
