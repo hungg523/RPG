@@ -7,6 +7,8 @@ import type {
   ChannelChatMessageDto,
   EnterWorldResponse,
   InventoryAndBuildSnapshot,
+  LiveEventDto,
+  MonsterTickDto,
   NpcDto,
   PartyDto,
   PartyInviteDto,
@@ -14,10 +16,19 @@ import type {
 } from "../api/types";
 import { hydrateCurrencyCatalog } from "../game/currencyDisplay";
 import { getGameSettings, subscribeGameSettings, updateGameSettings, type GameSettings } from "../game/gameSettings";
-import { createRenderState, findNpcAtWorld, getCameraCenter, screenToWorld } from "../game/isoRenderer";
-import { useGameHubSession } from "../hooks/useGameHubSession";
+import {
+  createRenderState,
+  findInteractiveHitboxAtScreen,
+  findLootHitboxAtScreen,
+  findMonsterAtWorld,
+  findNpcAtWorld,
+  getCameraCenter,
+  hitTestRect,
+  screenToWorld,
+} from "../game/isoRenderer";
+import { useGameHubSession, type HubNavigateScreen } from "../hooks/useGameHubSession";
 import { useGameLoop } from "../hooks/useGameLoop";
-import { getSavedLang, hydrateServerLocale, type UiLang } from "../i18n/uiText";
+import { getSavedLang, hydrateServerLocale, t, type UiLang } from "../i18n/uiText";
 import { CharacterDrawer } from "./CharacterDrawer";
 import { ContextMenu, type ContextMenuState } from "./ContextMenu";
 import { InventoryDrawer } from "./InventoryDrawer";
@@ -29,6 +40,9 @@ import { BossFrame } from "./hud/BossFrame";
 import { ChatWidget } from "./hud/ChatWidget";
 import { HudActionBar, type DrawerKind } from "./hud/HudActionBar";
 import { HudTopBar } from "./hud/HudTopBar";
+import { LiveEventBanner, type SystemAnnouncementBanner } from "./hud/LiveEventBanner";
+import { TargetFrame } from "./hud/TargetFrame";
+import { ToastStack, type ToastItem, type ToastTone } from "./hud/ToastStack";
 
 interface Props {
   initialSession: EnterWorldResponse;
@@ -37,11 +51,14 @@ interface Props {
   onExitToRoster: () => void;
 }
 
+const MAX_TOASTS = 4;
+const TOAST_TTL_MS = 4500;
+
 export function GameView({ initialSession, userId, catalog, onExitToRoster }: Props) {
   const instanceId = initialSession.instanceId;
   const [build, setBuild] = useState<InventoryAndBuildSnapshot>(initialSession.build);
   const [drawer, setDrawer] = useState<DrawerKind>(null);
-  const [toast, setToast] = useState<string>(initialSession.worldTick.lastStatusToast);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [chat, setChat] = useState<ChannelChatMessageDto[]>(initialSession.recentChat ?? []);
   const [chatOpen, setChatOpen] = useState(false);
   const [unreadChat, setUnreadChat] = useState(0);
@@ -55,17 +72,68 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
   const [pendingInvites, setPendingInvites] = useState<PartyInviteDto[]>([]);
   const [areaNpcs, setAreaNpcs] = useState<NpcDto[]>([]);
   const [activeNpc, setActiveNpc] = useState<NpcDto | null>(null);
-  const [hoveringNpc, setHoveringNpc] = useState(false);
+  const [cursorMode, setCursorMode] = useState<"crosshair" | "pointer" | "grab">("crosshair");
+  const [minimapExpanded, setMinimapExpanded] = useState(false);
+  const [liveEvent, setLiveEvent] = useState<LiveEventDto | null>(null);
+  const [announcement, setAnnouncement] = useState<SystemAnnouncementBanner | null>(null);
+  const [evictedReason, setEvictedReason] = useState<string | null>(null);
+  const [targetId, setTargetId] = useState<string | null>(null);
 
   const npcsRef = useRef<NpcDto[]>([]);
   const npcMarkersRef = useRef<Record<string, string> | undefined>(build.npcQuestMarkers);
   const chatOpenRef = useRef(false);
+  const drawerRef = useRef<DrawerKind>(drawer);
+  const activeNpcRef = useRef<NpcDto | null>(activeNpc);
+  const ctxMenuRef = useRef<ContextMenuState | null>(ctxMenu);
+  const minimapExpandedRef = useRef(minimapExpanded);
   const isDraggingMoveRef = useRef(false);
   const lastDragMoveMsRef = useRef(0);
   const settingsRef = useRef<GameSettings>(settings);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const minimapRef = useRef<HTMLCanvasElement | null>(null);
   const renderStateRef = useRef(createRenderState());
+  const toastIdRef = useRef(1);
+  const toastTimersRef = useRef<Map<number, number>>(new Map());
+
+  drawerRef.current = drawer;
+  activeNpcRef.current = activeNpc;
+  ctxMenuRef.current = ctxMenu;
+  minimapExpandedRef.current = minimapExpanded;
+
+  const dismissToast = useCallback((id: number) => {
+    const timer = toastTimersRef.current.get(id);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      toastTimersRef.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const pushToast = useCallback((message: string, tone: ToastTone = "info") => {
+    const clean = message.trim();
+    if (!clean) return;
+    const id = toastIdRef.current++;
+    setToasts((prev) => {
+      const deduped = prev.filter((item) => item.message !== clean);
+      return [...deduped, { id, message: clean, tone }].slice(-MAX_TOASTS);
+    });
+    const timer = window.setTimeout(() => {
+      toastTimersRef.current.delete(id);
+      setToasts((prev) => prev.filter((item) => item.id !== id));
+    }, TOAST_TTL_MS);
+    toastTimersRef.current.set(id, timer);
+  }, []);
+
+  useEffect(() => {
+    if (initialSession.worldTick.lastStatusToast) {
+      pushToast(initialSession.worldTick.lastStatusToast, "info");
+    }
+    const timers = toastTimersRef.current;
+    return () => {
+      for (const timer of timers.values()) window.clearTimeout(timer);
+      timers.clear();
+    };
+  }, [initialSession.worldTick.lastStatusToast, pushToast]);
 
   useEffect(() => {
     npcMarkersRef.current = build.npcQuestMarkers;
@@ -121,13 +189,25 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
     }
   }, [instanceId]);
 
+  const openFromHub = useCallback((screen: HubNavigateScreen) => {
+    if (screen === "quests") {
+      setCharTab("quests");
+      setDrawer("character");
+    } else if (screen === "character") {
+      setCharTab("stats");
+      setDrawer("character");
+    } else {
+      setDrawer(screen);
+    }
+  }, []);
+
   const { terrain, setTerrain, tick, setTick, connected, hubRef, terrainRef, tickRef } = useGameHubSession({
     instanceId,
     initialSession,
     chatOpenRef,
     onRefreshBuild: refreshBuild,
-    onOpenDrawer: (next) => setDrawer(next),
-    onToast: setToast,
+    onOpenDrawer: openFromHub,
+    onToast: pushToast,
     onChatReceived: (message) => {
       setChat((old) => [...old.filter((m) => m.id !== message.id), message].slice(-60));
       if (!chatOpenRef.current) setUnreadChat((count) => count + 1);
@@ -140,7 +220,19 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
     },
     onPartyInvite: (invite) => {
       setPendingInvites((prev) => [...prev.filter((i) => i.inviteId !== invite.inviteId), invite]);
-      setToast(`${invite.fromName} invited you to a party.`);
+      pushToast(`${invite.fromName} ${t(lang, "invitedYou")}.`, "info");
+    },
+    onLiveEventUpdated: (ev) => {
+      setLiveEvent(ev.isActive ? ev : null);
+    },
+    onSystemAnnouncement: (msg) => {
+      setAnnouncement(msg);
+    },
+    onPayoutReceived: () => {
+      setPendingPayoutCount((c) => c + 1);
+    },
+    onInstanceEvicted: (reason) => {
+      setEvictedReason(reason || t(lang, "instanceEvicted"));
     },
   });
 
@@ -176,6 +268,17 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
     };
   }, [terrain.areaId]);
 
+  const handleTownPortal = useCallback(() => {
+    const curTerrain = terrainRef.current;
+    const curTick = tickRef.current;
+    const hasReturn = Boolean(curTick.player.townReturnAreaId ?? build.townReturnAreaId);
+    if (curTerrain.areaId === "AR04") {
+      if (hasReturn) hubRef.current?.returnFromHubPortal();
+    } else {
+      hubRef.current?.returnToHub();
+    }
+  }, [build.townReturnAreaId, hubRef, terrainRef, tickRef]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Alt") renderStateRef.current.altHeld = true;
@@ -185,37 +288,100 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
 
       const kb = settingsRef.current.keybindings;
       const key = e.key === " " ? " " : e.key.toLowerCase();
+
+      // Single-layer Escape close priority
       if (key === "escape") {
-        setCtxMenu(null);
-        setDrawer(null);
-      } else if (key === kb.bag) {
+        if (ctxMenuRef.current) {
+          setCtxMenu(null);
+        } else if (activeNpcRef.current) {
+          setActiveNpc(null);
+        } else if (drawerRef.current) {
+          setDrawer(null);
+        } else if (chatOpenRef.current) {
+          chatOpenRef.current = false;
+          setChatOpen(false);
+        } else if (minimapExpandedRef.current) {
+          setMinimapExpanded(false);
+        }
+        return;
+      }
+
+      if (key === kb.bag) {
         void refreshBuild();
         setDrawer((prev) => (prev === "inventory" ? null : "inventory"));
-      } else if (key === kb.hero || key === "c") {
+        return;
+      }
+      if (key === kb.hero) {
         void refreshBuild();
         setCharTab("stats");
         setDrawer((prev) => (prev === "character" ? null : "character"));
-      } else if (key === kb.map || key === kb.toggleMap) {
+        return;
+      }
+      if (key === kb.passives) {
+        void refreshBuild();
+        setCharTab("passives");
+        setDrawer("character");
+        return;
+      }
+      if (key === kb.skills) {
+        void refreshBuild();
+        setCharTab("skills");
+        setDrawer("character");
+        return;
+      }
+      if (key === kb.quests) {
+        void refreshBuild();
+        setCharTab("quests");
+        setDrawer("character");
+        return;
+      }
+      if (key === kb.map) {
         e.preventDefault();
         void refreshBuild();
+        setMapTab("atlas");
         setDrawer((prev) => (prev === "map" ? null : "map"));
-      } else if (key === kb.market) {
+        return;
+      }
+      if (key === kb.toggleMap) {
+        e.preventDefault();
+        setMinimapExpanded((v) => !v);
+        return;
+      }
+      if (key === kb.market) {
         void refreshBuild();
         setDrawer((prev) => (prev === "economy" ? null : "economy"));
+        return;
+      }
+
+      // Block combat hotkeys when a modal, drawer, NPC dialog, or death overlay is active
+      if (drawerRef.current || activeNpcRef.current || !tickRef.current.player.isAlive) {
+        return;
+      }
+
+      if (key === kb.townPortal) {
+        if (!e.repeat) handleTownPortal();
       } else if (key === kb.quickLoot) {
-        hubRef.current?.quickInteract("Common");
+        if (!e.repeat) hubRef.current?.quickInteract("Common");
       } else if (key === kb.forceMove) {
         e.preventDefault();
         const target = renderStateRef.current.hoverWorld;
         if (target) hubRef.current?.forceMove(target.x, target.y);
-      } else if (key === kb.skill1 || key === kb.skill2 || key === kb.skill3 || key === kb.skill4) {
-        const slot = key === kb.skill1 ? 1 : key === kb.skill2 ? 2 : key === kb.skill3 ? 3 : 4;
-        const target = renderStateRef.current.hoverWorld;
-        hubRef.current?.castSkillWithOptions(slot, target?.x ?? null, target?.y ?? null, e.shiftKey);
       } else if (key === kb.flaskLife) {
-        hubRef.current?.useFlask("Life");
+        if (!e.repeat) hubRef.current?.useFlask("Life");
       } else if (key === kb.flaskMana) {
-        hubRef.current?.useFlask("Mana");
+        if (!e.repeat) hubRef.current?.useFlask("Mana");
+      } else {
+        const slotKeys = [kb.skill1, kb.skill2, kb.skill3, kb.skill4, kb.skill5, kb.skill6, kb.skill7, kb.skill8];
+        const idx = slotKeys.indexOf(key);
+        if (idx >= 0 && !e.repeat) {
+          const target = renderStateRef.current.hoverWorld;
+          const selected = renderStateRef.current.selectedTargetId ?? renderStateRef.current.hoveredTargetId;
+          if (selected) {
+            hubRef.current?.castSkillOnTarget(idx + 1, selected, target?.x ?? null, target?.y ?? null, e.shiftKey);
+          } else {
+            hubRef.current?.castSkillWithOptions(idx + 1, target?.x ?? null, target?.y ?? null, e.shiftKey);
+          }
+        }
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {
@@ -232,7 +398,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
     };
-  }, [refreshBuild, hubRef]);
+  }, [handleTownPortal, hubRef, refreshBuild, tickRef]);
 
   const toggleChat = useCallback(() => {
     setChatOpen((open) => {
@@ -277,7 +443,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
     setTerrain(res.mapTerrain);
     setTick(res.worldTick);
     setBuild(res.build);
-    setToast(res.message);
+    pushToast(res.message, "info");
   }
 
   async function handleChannelSwitched(res: SwitchChannelResponse) {
@@ -288,20 +454,36 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
     setTick(res.worldTick);
     setBuild(res.build);
     setChat(res.recentChat.slice(-60));
-    setToast(res.message);
+    pushToast(res.message, "info");
   }
 
   const p = tick.player;
+  const lowHp = p.isAlive && p.maxHealth > 0 && p.health / p.maxHealth <= 0.25;
+  const targetMonster: MonsterTickDto | null =
+    tick.monsters.find((m) => m.id === targetId && m.health > 0 && m.kind !== "Boss") ?? null;
 
   return (
     <div className="game-root">
       <canvas
         ref={canvasRef}
-        className="arena-canvas"
-        style={hoveringNpc ? { cursor: "pointer" } : undefined}
+        className={`arena-canvas cursor-${cursorMode}`}
         onPointerDown={(e) => {
-          if (e.button !== 0) return;
+          if (e.button !== 0 || !tickRef.current.player.isAlive) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          const sx = e.clientX - rect.left;
+          const sy = e.clientY - rect.top;
+          const state = renderStateRef.current;
+
+          // 1. Loot hitbox
+          const hitLoot = findLootHitboxAtScreen(sx, sy, state.lootHitboxes);
+          if (hitLoot) {
+            isDraggingMoveRef.current = false;
+            hubRef.current?.pickupLoot(hitLoot.itemInstanceId);
+            return;
+          }
+
           const w = pointerToWorld(e.clientX, e.clientY);
+          // 2. NPC
           if (w) {
             const clickedNpc = findNpcAtWorld(w, npcsRef.current);
             if (clickedNpc) {
@@ -309,6 +491,47 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
               setActiveNpc(clickedNpc);
               return;
             }
+          }
+
+          // 3. Interactive station/shrine/cache
+          const hitInteractive = findInteractiveHitboxAtScreen(sx, sy, state.interactiveHitboxes);
+          if (hitInteractive) {
+            isDraggingMoveRef.current = false;
+            hubRef.current?.interactObject(hitInteractive.id);
+            return;
+          }
+
+          // 4. Exit portal
+          if (hitTestRect({ x: sx, y: sy }, state.exitPortalHitbox)) {
+            isDraggingMoveRef.current = false;
+            hubRef.current?.useExitPortal();
+            return;
+          }
+
+          // 5. Monster target / attack
+          if (w) {
+            const clickedMonster = findMonsterAtWorld(w, tickRef.current.monsters, state.smoothMonsters);
+            if (clickedMonster) {
+              state.selectedTargetId = clickedMonster.id;
+              setTargetId(clickedMonster.id);
+              isDraggingMoveRef.current = false;
+              hubRef.current?.castSkillOnTarget(
+                settingsRef.current.rmbSkillSlot,
+                clickedMonster.id,
+                clickedMonster.position.x,
+                clickedMonster.position.y,
+                e.shiftKey
+              );
+              return;
+            }
+            if (e.shiftKey) {
+              isDraggingMoveRef.current = false;
+              hubRef.current?.castSkillWithOptions(1, w.x, w.y, true);
+              return;
+            }
+            // 6. Ground move
+            state.selectedTargetId = null;
+            setTargetId(null);
             isDraggingMoveRef.current = settingsRef.current.holdLmbMove;
             lastDragMoveMsRef.current = performance.now();
             hubRef.current?.moveTo(w.x, w.y);
@@ -316,18 +539,44 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
         }}
         onPointerMove={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
-          renderStateRef.current.pointerScreen = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+          const sx = e.clientX - rect.left;
+          const sy = e.clientY - rect.top;
+          const state = renderStateRef.current;
+          state.pointerScreen = { x: sx, y: sy };
           const w = pointerToWorld(e.clientX, e.clientY);
-          renderStateRef.current.hoverWorld = w;
-          const nextHoverNpc = Boolean(w && findNpcAtWorld(w, npcsRef.current));
-          setHoveringNpc((prev) => (prev === nextHoverNpc ? prev : nextHoverNpc));
+          state.hoverWorld = w;
+
+          const hoverLoot = findLootHitboxAtScreen(sx, sy, state.lootHitboxes);
+          const hoverInteractive = findInteractiveHitboxAtScreen(sx, sy, state.interactiveHitboxes);
+          const hoverPortal = hitTestRect({ x: sx, y: sy }, state.exitPortalHitbox);
+          const hoverNpc = w ? findNpcAtWorld(w, npcsRef.current) : null;
+          const hoverMonster = w ? findMonsterAtWorld(w, tickRef.current.monsters, state.smoothMonsters) : null;
+
+          state.hoveredTargetId = hoverMonster?.id ?? null;
+          if (!state.selectedTargetId && hoverMonster && hoverMonster.kind !== "Boss") {
+            setTargetId((prev) => (prev === hoverMonster.id ? prev : hoverMonster.id));
+          } else if (!state.selectedTargetId && !hoverMonster) {
+            setTargetId((prev) => (prev === null ? prev : null));
+          }
+
+          const nextCursor = hoverLoot || hoverNpc || hoverInteractive || hoverPortal
+            ? "pointer"
+            : hoverMonster
+              ? "grab"
+              : "crosshair";
+          setCursorMode((prev) => (prev === nextCursor ? prev : nextCursor));
+
           if (isDraggingMoveRef.current && settingsRef.current.holdLmbMove && w && performance.now() - lastDragMoveMsRef.current >= 85) {
             lastDragMoveMsRef.current = performance.now();
             hubRef.current?.moveTo(w.x, w.y);
           }
         }}
         onPointerUp={() => { isDraggingMoveRef.current = false; }}
-        onPointerLeave={() => { isDraggingMoveRef.current = false; renderStateRef.current.pointerScreen = null; }}
+        onPointerLeave={() => {
+          isDraggingMoveRef.current = false;
+          renderStateRef.current.pointerScreen = null;
+          renderStateRef.current.hoveredTargetId = null;
+        }}
         onWheel={(e) => {
           if (settingsRef.current.lockCameraZoom) return;
           const delta = e.deltaY > 0 ? -0.06 : 0.06;
@@ -336,9 +585,18 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
         onContextMenu={(e) => {
           e.preventDefault();
           const w = pointerToWorld(e.clientX, e.clientY);
-          hubRef.current?.castSkillWithOptions(settingsRef.current.rmbSkillSlot, w?.x ?? null, w?.y ?? null, e.shiftKey);
+          const m = w ? findMonsterAtWorld(w, tickRef.current.monsters, renderStateRef.current.smoothMonsters) : null;
+          if (m) {
+            renderStateRef.current.selectedTargetId = m.id;
+            setTargetId(m.id);
+            hubRef.current?.castSkillOnTarget(settingsRef.current.rmbSkillSlot, m.id, m.position.x, m.position.y, e.shiftKey);
+          } else {
+            hubRef.current?.castSkillWithOptions(settingsRef.current.rmbSkillSlot, w?.x ?? null, w?.y ?? null, e.shiftKey);
+          }
         }}
       />
+
+      {lowHp && <div className="low-hp-vignette" aria-hidden="true" />}
 
       <HudTopBar
         instanceId={instanceId}
@@ -352,32 +610,46 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
         pendingInvites={pendingInvites}
         fps={fps}
         pingMs={pingMs}
+        minimapExpanded={minimapExpanded}
         minimapRef={minimapRef}
         onOpenChannels={() => { setMapTab("channels"); setDrawer("map"); }}
         onOpenAtlas={() => { void refreshBuild(); setMapTab("atlas"); setDrawer("map"); }}
+        onOpenQuests={() => { void refreshBuild(); setCharTab("quests"); setDrawer("character"); }}
+        onToggleMinimapExpand={() => setMinimapExpanded((v) => !v)}
         onPartyChanged={(next) => setParty(next)}
         onInviteResolved={(id) => setPendingInvites((prev) => prev.filter((i) => i.inviteId !== id))}
         onWarped={(res) => void handleChannelSwitched(res)}
-        onToast={setToast}
+        onToast={(msg) => pushToast(msg, "info")}
       />
 
-      {toast && <div className="hud-toast">{toast}</div>}
+      <LiveEventBanner
+        lang={lang}
+        liveEvent={liveEvent}
+        announcement={announcement}
+        onDismissAnnouncement={() => setAnnouncement(null)}
+      />
+
+      <BossFrame lang={lang} monsters={tick.monsters} />
+      <TargetFrame lang={lang} target={targetMonster} />
+
+      <ToastStack toasts={toasts} onDismiss={dismissToast} />
 
       <ChatWidget
         lang={lang}
         areaId={terrain.areaId}
+        hasParty={party !== null}
         messages={chat}
         open={chatOpen}
         unreadCount={unreadChat}
         onToggle={toggleChat}
         onClose={closeChat}
-        onSend={(msg, scope) => void hubRef.current?.sendChat(msg, scope)}
+        onSend={(msg, scope) => hubRef.current?.sendChat(msg, scope) ?? Promise.resolve()}
+        onToast={pushToast}
       />
-
-      <BossFrame monsters={tick.monsters} />
 
       <HudActionBar
         lang={lang}
+        areaId={terrain.areaId}
         player={p}
         build={build}
         settings={settings}
@@ -385,15 +657,25 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
         pendingPayoutCount={pendingPayoutCount}
         onToggleDrawer={(kind, nextCharTab) => {
           if (kind !== "settings") void refreshBuild();
-          if (nextCharTab) setCharTab(nextCharTab);
-          setDrawer((prev) => (prev === kind && !nextCharTab ? null : kind));
+          if (nextCharTab) {
+            setCharTab(nextCharTab);
+            setDrawer(kind);
+          } else {
+            setDrawer((prev) => (prev === kind ? null : kind));
+          }
         }}
         onExit={() => void handleExit()}
         onCastSkill={(slotIndex) => {
           const target = renderStateRef.current.hoverWorld;
-          hubRef.current?.castSkillWithOptions(slotIndex, target?.x ?? null, target?.y ?? null, false);
+          const selected = renderStateRef.current.selectedTargetId;
+          if (selected) {
+            hubRef.current?.castSkillOnTarget(slotIndex, selected, target?.x ?? null, target?.y ?? null, false);
+          } else {
+            hubRef.current?.castSkillWithOptions(slotIndex, target?.x ?? null, target?.y ?? null, false);
+          }
         }}
         onUseFlask={(kind) => hubRef.current?.useFlask(kind)}
+        onTownPortal={handleTownPortal}
         onHoverSkillRange={(skillId) => {
           renderStateRef.current.hoveredRangeMeters = skillId ? estimateSkillRangeMeters(skillId) : null;
         }}
@@ -406,7 +688,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
           build={build}
           lang={lang}
           catalog={catalog}
-          onBuildUpdated={(next, msg) => { setBuild(next); setToast(msg); }}
+          onBuildUpdated={(next, msg) => { setBuild(next); pushToast(msg, "info"); }}
           onClose={() => setDrawer(null)}
         />
       )}
@@ -417,7 +699,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
           lang={lang}
           initialTab={charTab}
           catalog={catalog}
-          onBuildUpdated={(next, msg) => { setBuild(next); setToast(msg); }}
+          onBuildUpdated={(next, msg) => { setBuild(next); pushToast(msg, "info"); }}
           onClose={() => setDrawer(null)}
         />
       )}
@@ -442,7 +724,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
           myUserId={userId}
           build={build}
           lang={lang}
-          onBuildUpdated={(next, msg) => { setBuild(next); setToast(msg); }}
+          onBuildUpdated={(next, msg) => { setBuild(next); pushToast(msg, "info"); }}
           onClose={() => {
             setDrawer(null);
             void api.listPendingPayouts().then((items) => setPendingPayoutCount(items.length)).catch(() => {});
@@ -456,11 +738,23 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
       {!p.isAlive && (
         <div className="death-overlay">
           <div className="panel-ornate death-card">
-            <Skull size={36} color="var(--telegraph-danger)" style={{ margin: "0 auto" }} />
-            <h2 style={{ margin: 0, color: "var(--text-danger)" }}>You Have Fallen</h2>
-            <p className="muted" style={{ margin: 0 }}>Return to the last checkpoint to continue your expedition.</p>
+            <Skull size={36} color="var(--telegraph-danger)" className="death-icon" />
+            <h2 className="death-title">{t(lang, "youHaveFallen")}</h2>
+            <p className="muted death-subtitle">{t(lang, "fallenSubtitle")}</p>
             <button type="button" className="btn btn-primary" onClick={() => hubRef.current?.respawn()}>
-              Respawn at Checkpoint
+              {t(lang, "respawnCheckpoint")}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {evictedReason && (
+        <div className="death-overlay">
+          <div className="panel-ornate death-card">
+            <h2 className="death-title">{t(lang, "instanceEvicted")}</h2>
+            <p className="muted death-subtitle">{evictedReason}</p>
+            <button type="button" className="btn btn-primary" onClick={() => void handleExit()}>
+              {t(lang, "returnToRoster")}
             </button>
           </div>
         </div>
@@ -471,13 +765,13 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
           npc={activeNpc}
           instanceId={instanceId}
           build={build}
-          onBuildUpdated={(next, msg) => { setBuild(next); setToast(msg); }}
+          onBuildUpdated={(next, msg) => { setBuild(next); pushToast(msg, "info"); }}
           onClose={() => setActiveNpc(null)}
           onQuickAction={(screen) => {
             if (screen === "Map") {
               setMapTab("atlas");
               setDrawer("map");
-            } else if (screen === "Market") {
+            } else if (screen === "Market" || screen === "Stash") {
               void refreshBuild();
               setDrawer("economy");
             } else if (screen === "Inventory") {
@@ -493,14 +787,14 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
       )}
 
       {areaNpcs.length > 0 && (
-        <div className="panel area-npc-bar" aria-label="Area NPCs">
+        <div className="panel area-npc-bar" aria-label={t(lang, "showNpcBar")}>
           {areaNpcs.map((npc) => (
             <button
               key={npc.id}
               type="button"
               className="btn btn-sm"
               onClick={() => setActiveNpc(npc)}
-              title={`${npc.name} — ${npc.title}`}
+              title={`${npc.name} - ${npc.title}`}
             >
               {npc.name.split(" ").slice(-1)[0]}
             </button>

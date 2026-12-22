@@ -6,10 +6,16 @@ import {
   ISO_HALF_W,
   createRenderState,
   decodeBase64Bytes,
+  findInteractiveHitboxAtScreen,
+  findLootHitboxAtScreen,
+  findMonsterAtWorld,
   findNpcAtWorld,
   getCameraCenter,
+  hitTestRect,
   screenToWorld,
   worldToScreen,
+  type InteractiveHitbox,
+  type LootHitbox,
   type RenderState,
 } from "./render/isoMath";
 import { renderLootLayer } from "./render/lootLayer";
@@ -21,12 +27,16 @@ export {
   ISO_HALF_W,
   createRenderState,
   decodeBase64Bytes,
+  findInteractiveHitboxAtScreen,
+  findLootHitboxAtScreen,
+  findMonsterAtWorld,
   findNpcAtWorld,
   getCameraCenter,
+  hitTestRect,
   screenToWorld,
   worldToScreen,
 };
-export type { RenderState };
+export type { InteractiveHitbox, LootHitbox, RenderState };
 
 export function renderArena(
   ctx: CanvasRenderingContext2D,
@@ -49,12 +59,15 @@ export function renderArena(
   const w2s = (pt: Vec2Dto, c: Vec2Dto) => worldToScreen(pt, c, width, height, zoom, pitch);
 
   const tilesetKey = terrain?.tileset ?? "fields";
-  const pal = PALETTES[tilesetKey] ?? PALETTES.fields;
+  const pal = (terrain?.areaId && PALETTES[terrain.areaId]) || PALETTES[tilesetKey] || PALETTES.fields;
 
   ctx.fillStyle = pal.bg;
   ctx.fillRect(0, 0, width, height);
 
   if (!terrain || !tick) {
+    state.lootHitboxes = [];
+    state.interactiveHitboxes = [];
+    state.exitPortalHitbox = null;
     const theme = getCanvasTheme();
     ctx.fillStyle = theme.textMuted;
     ctx.font = "600 14px Segoe UI, sans-serif";
@@ -73,6 +86,11 @@ export function renderArena(
     state.playerVel = { x: 0, y: 0 };
     state.smoothMonsters.clear();
     state.smoothOthers.clear();
+    state.hoveredTargetId = null;
+    state.selectedTargetId = null;
+    state.lootHitboxes = [];
+    state.interactiveHitboxes = [];
+    state.exitPortalHitbox = null;
   }
 
   const serverPos = tick.player.position;
@@ -189,6 +207,9 @@ export function renderArena(
   for (const id of state.smoothMonsters.keys()) {
     if (!aliveIds.has(id)) state.smoothMonsters.delete(id);
   }
+  if (state.selectedTargetId && !aliveIds.has(state.selectedTargetId)) {
+    state.selectedTargetId = null;
+  }
 
   const otherIds = new Set<string>();
   for (const o of tick.otherPlayers ?? []) {
@@ -205,7 +226,7 @@ export function renderArena(
     if (!otherIds.has(id)) state.smoothOthers.delete(id);
   }
 
-  renderTerrainLayer(ctx, width, height, elapsed, terrain, tick, state, settings, cam, halfW, halfH, pal, tilesetKey, w2s);
+  renderTerrainLayer(ctx, width, height, elapsed, terrain, tick, state, settings, cam, halfW, halfH, pal, tilesetKey, npcs, w2s);
   renderLootLayer(ctx, tick, state, settings, cam, w2s);
   renderEntityLayer(ctx, width, height, dt, elapsed, tick, state, settings, cam, halfW, halfH, pal, npcs, npcQuestMarkers, w2s);
 }

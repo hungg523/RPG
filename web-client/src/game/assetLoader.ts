@@ -4,12 +4,23 @@ type ImageEntry = {
   failed: boolean;
 };
 
+export type AssetCategory =
+  | "tileset"
+  | "combatant"
+  | "skill"
+  | "support"
+  | "item"
+  | "unique"
+  | "currency"
+  | "component"
+  | "prop"
+  | "npc"
+  | "portrait"
+  | "uiIcon";
+
 const cache = new Map<string, ImageEntry>();
 
-export function getImageUrlForAsset(
-  category: "tileset" | "combatant" | "skill" | "item" | "unique" | "currency" | "component" | "prop" | "uiIcon",
-  id: string
-): string {
+export function getImageUrlForAsset(category: AssetCategory, id: string): string {
   switch (category) {
     case "tileset":
       return `/assets/tilesets/tileset_${id}.png`;
@@ -17,6 +28,8 @@ export function getImageUrlForAsset(
       return `/assets/sprites/combatants/${id}.png`;
     case "skill":
       return `/assets/icons/skills/${id}.png`;
+    case "support":
+      return `/assets/icons/supports/${id}.png`;
     case "unique":
       return `/assets/icons/uniques/${id}.png`;
     case "currency":
@@ -25,6 +38,10 @@ export function getImageUrlForAsset(
       return `/assets/icons/components/${id}.png`;
     case "prop":
       return `/assets/sprites/props/${id}.png`;
+    case "npc":
+      return `/assets/sprites/npcs/${id}.png`;
+    case "portrait":
+      return `/assets/sprites/portraits/${id}.png`;
     case "uiIcon":
       return `/assets/icons/ui/${id}.png`;
     case "item":
@@ -58,6 +75,24 @@ export function getCombatantImage(id: string): HTMLImageElement | null {
   return getOrLoadImage(getImageUrlForAsset("combatant", id));
 }
 
+export function getPortraitUrl(id: string): string {
+  return getImageUrlForAsset("portrait", id);
+}
+
+export function getPortraitImage(id: string): HTMLImageElement | null {
+  if (!id) return null;
+  return getOrLoadImage(getPortraitUrl(id));
+}
+
+export function getSupportUrl(id: string): string {
+  return getImageUrlForAsset("support", id);
+}
+
+export function getSupportImage(id: string): HTMLImageElement | null {
+  if (!id) return null;
+  return getOrLoadImage(getSupportUrl(id));
+}
+
 export function getItemImage(baseItemId: string, uniqueId?: string | null): HTMLImageElement | null {
   if (uniqueId) {
     const u = getOrLoadImage(getImageUrlForAsset("unique", uniqueId));
@@ -81,7 +116,7 @@ export function getPropImage(id: string): HTMLImageElement | null {
 export function getNpcSpriteImage(spriteId: string): HTMLImageElement | null {
   if (!spriteId) return null;
   if (spriteId.startsWith("PROP_")) return getPropImage(spriteId);
-  return getOrLoadImage(`/assets/sprites/npcs/${spriteId}.png`);
+  return getOrLoadImage(getImageUrlForAsset("npc", spriteId));
 }
 
 const HERO_SPRITE_BY_ARCHETYPE: Record<string, string> = {
@@ -92,6 +127,11 @@ const HERO_SPRITE_BY_ARCHETYPE: Record<string, string> = {
   VANGUARD: "HERO_VANGUARD",
   ARCANIST: "HERO_ARCANIST",
 };
+
+export function getHeroPortraitUrl(archetype: string): string {
+  const spriteId = HERO_SPRITE_BY_ARCHETYPE[(archetype ?? "").toUpperCase()] ?? "HERO_ASHWALKER_MALE";
+  return getImageUrlForAsset("combatant", spriteId);
+}
 
 export function getHeroSpriteImage(archetype: string): HTMLImageElement | null {
   const spriteId = HERO_SPRITE_BY_ARCHETYPE[(archetype ?? "").toUpperCase()];
@@ -107,7 +147,6 @@ export function getHeroSheetImage(archetype: string): HTMLImageElement | null {
   const spriteId = HERO_SPRITE_BY_ARCHETYPE[key] ?? "HERO_ASHWALKER_MALE";
   const img = getOrLoadImage(`/assets/sprites/sheets/${spriteId}_SHEET.png`);
   if (img) return img;
-  // Fallback to Assassin sheet (matching hooded Ashwalker silhouette) while male/female sheets load or if absent.
   return spriteId.startsWith("HERO_ASHWALKER")
     ? getOrLoadImage("/assets/sprites/sheets/HERO_ASSASSIN_SHEET.png")
     : null;

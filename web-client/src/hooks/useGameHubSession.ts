@@ -3,23 +3,38 @@ import { GameHubClient } from "../api/gameHub";
 import type {
   ChannelChatMessageDto,
   EnterWorldResponse,
+  HubFeedbackDto,
+  LiveEventDto,
   MapTerrainSnapshot,
   PartyDto,
   PartyInviteDto,
+  PendingPayoutDto,
   WorldTickSnapshot,
 } from "../api/types";
-import { playAudioEventsDelta } from "../game/soundEngine";
+import { playAudioEventsDelta, playSfx } from "../game/soundEngine";
+
+export type HubNavigateScreen = "inventory" | "map" | "economy" | "character" | "quests";
 
 interface Options {
   instanceId: string;
   initialSession: EnterWorldResponse;
   chatOpenRef: React.MutableRefObject<boolean>;
   onRefreshBuild: () => Promise<void>;
-  onOpenDrawer: (drawer: "inventory" | "map") => void;
-  onToast: (message: string) => void;
+  onOpenDrawer: (drawer: HubNavigateScreen) => void;
+  onToast: (message: string, tone?: "info" | "success" | "warn" | "payout" | "error") => void;
   onChatReceived: (message: ChannelChatMessageDto) => void;
   onPartyUpdated: (party: PartyDto | null) => void;
   onPartyInvite: (invite: PartyInviteDto) => void;
+  onLiveEventUpdated?: (event: LiveEventDto) => void;
+  onSystemAnnouncement?: (msg: { title: string; message: string; sentAtUtc?: string }) => void;
+  onPayoutReceived?: (payout: PendingPayoutDto) => void;
+  onInstanceEvicted?: (reason: string) => void;
+}
+
+export function deduplicateToast(prevToast: string, nextToast: string | undefined): string | null {
+  if (!nextToast || !nextToast.trim()) return null;
+  if (nextToast === prevToast) return null;
+  return nextToast;
 }
 
 export function useGameHubSession({
@@ -32,6 +47,10 @@ export function useGameHubSession({
   onChatReceived,
   onPartyUpdated,
   onPartyInvite,
+  onLiveEventUpdated,
+  onSystemAnnouncement,
+  onPayoutReceived,
+  onInstanceEvicted,
 }: Options) {
   const [terrain, setTerrain] = useState<MapTerrainSnapshot>(initialSession.mapTerrain);
   const [tick, setTick] = useState<WorldTickSnapshot>(initialSession.worldTick);
@@ -42,6 +61,12 @@ export function useGameHubSession({
   const tickRef = useRef<WorldTickSnapshot>(initialSession.worldTick);
   const lastCommittedTickRef = useRef<WorldTickSnapshot>(initialSession.worldTick);
   const prevAudioRef = useRef<string[]>(initialSession.worldTick.recentAudioVfx ?? []);
+  const lastAudioSeqRef = useRef<number>(
+    (initialSession.worldTick.audioVfxEvents ?? []).reduce((max, ev) => Math.max(max, ev.sequence), 0)
+  );
+  const lastToastRef = useRef<string>(initialSession.worldTick.lastStatusToast ?? "");
+  const lastBuildVersionRef = useRef<number>(initialSession.worldTick.player.buildVersion ?? 0);
+  const buildRefreshTimerRef = useRef<number | null>(null);
   const lastUiCommitMsRef = useRef(0);
 
   const callbacksRef = useRef({
@@ -52,6 +77,10 @@ export function useGameHubSession({
     onChatReceived,
     onPartyUpdated,
     onPartyInvite,
+    onLiveEventUpdated,
+    onSystemAnnouncement,
+    onPayoutReceived,
+    onInstanceEvicted,
   });
   callbacksRef.current = {
     chatOpenRef,
@@ -61,6 +90,10 @@ export function useGameHubSession({
     onChatReceived,
     onPartyUpdated,
     onPartyInvite,
+    onLiveEventUpdated,
+    onSystemAnnouncement,
+    onPayoutReceived,
+    onInstanceEvicted,
   };
 
   useEffect(() => {
@@ -68,6 +101,14 @@ export function useGameHubSession({
   }, [terrain]);
 
   useEffect(() => {
+    const scheduleBuildRefresh = () => {
+      if (buildRefreshTimerRef.current !== null) return;
+      buildRefreshTimerRef.current = window.setTimeout(() => {
+        buildRefreshTimerRef.current = null;
+        void callbacksRef.current.onRefreshBuild();
+      }, 220);
+    };
+
     const hub = new GameHubClient();
     hubRef.current = hub;
     void hub
@@ -77,36 +118,64 @@ export function useGameHubSession({
           setTerrain(snap);
         },
         onWorldTick: (snap) => {
-          playAudioEventsDelta(prevAudioRef.current, snap.recentAudioVfx ?? []);
+          if (snap.audioVfxEvents && snap.audioVfxEvents.length > 0) {
+            let maxSeq = lastAudioSeqRef.current;
+            for (const ev of snap.audioVfxEvents) {
+              if (ev.sequence > lastAudioSeqRef.current) {
+                playSfx(ev.key);
+                if (ev.sequence > maxSeq) maxSeq = ev.sequence;
+              }
+            }
+            lastAudioSeqRef.current = maxSeq;
+          } else {
+            playAudioEventsDelta(prevAudioRef.current, snap.recentAudioVfx ?? []);
+          }
           prevAudioRef.current = snap.recentAudioVfx ?? [];
           tickRef.current = snap;
+
+          const nextBuildVer = snap.player.buildVersion ?? 0;
+          if (nextBuildVer > lastBuildVersionRef.current) {
+            lastBuildVersionRef.current = nextBuildVer;
+            scheduleBuildRefresh();
+          }
+
+          const freshToast = deduplicateToast(lastToastRef.current, snap.lastStatusToast);
+          if (freshToast) {
+            lastToastRef.current = freshToast;
+            callbacksRef.current.onToast(freshToast, "info");
+          }
 
           const prev = lastCommittedTickRef.current;
           const prevBoss = prev.monsters.some((m) => m.kind === "Boss" && m.health > 0);
           const nextBoss = snap.monsters.some((m) => m.kind === "Boss" && m.health > 0);
           const urgent =
             prev.player.isAlive !== snap.player.isAlive ||
-            Math.ceil(prev.player.respawnGraceRemainingSeconds ?? 0) !== Math.ceil(snap.player.respawnGraceRemainingSeconds ?? 0) ||
+            Math.ceil(prev.player.respawnGraceRemainingSeconds ?? 0) !==
+              Math.ceil(snap.player.respawnGraceRemainingSeconds ?? 0) ||
             prev.areaSeed !== snap.areaSeed ||
             prev.player.level !== snap.player.level ||
             (prev.otherPlayers?.length ?? 0) !== (snap.otherPlayers?.length ?? 0) ||
-            prev.lastStatusToast !== snap.lastStatusToast ||
-            prevBoss !== nextBoss;
+            prevBoss !== nextBoss ||
+            (prev.trackedQuest?.questId ?? "") !== (snap.trackedQuest?.questId ?? "");
 
           if (urgent || performance.now() - lastUiCommitMsRef.current >= 95) {
             lastUiCommitMsRef.current = performance.now();
             lastCommittedTickRef.current = snap;
             setTick(snap);
-            if (snap.lastStatusToast) callbacksRef.current.onToast(snap.lastStatusToast);
           }
         },
         onNavigateScreen: (screen) => {
+          void callbacksRef.current.onRefreshBuild();
           if (screen === "Inventory") {
-            void callbacksRef.current.onRefreshBuild();
             callbacksRef.current.onOpenDrawer("inventory");
           } else if (screen === "Map") {
-            void callbacksRef.current.onRefreshBuild();
             callbacksRef.current.onOpenDrawer("map");
+          } else if (screen === "Stash" || screen === "Market") {
+            callbacksRef.current.onOpenDrawer("economy");
+          } else if (screen === "Character") {
+            callbacksRef.current.onOpenDrawer("character");
+          } else if (screen === "Lore") {
+            callbacksRef.current.onOpenDrawer("quests");
           }
         },
         onConnectionChanged: setConnected,
@@ -119,13 +188,41 @@ export function useGameHubSession({
         onPartyInvite: (invite) => {
           callbacksRef.current.onPartyInvite(invite);
         },
+        onLiveEventUpdated: (ev) => {
+          callbacksRef.current.onLiveEventUpdated?.(ev);
+          callbacksRef.current.onToast(`${ev.title} ${ev.isActive ? "active" : "ended"}.`, "info");
+        },
+        onSystemAnnouncement: (msg) => {
+          callbacksRef.current.onSystemAnnouncement?.(msg);
+          callbacksRef.current.onToast(`${msg.title}: ${msg.message}`, "warn");
+        },
+        onPayoutReceived: (payout) => {
+          callbacksRef.current.onPayoutReceived?.(payout);
+          callbacksRef.current.onToast(`${payout.sourceDescription} (+${payout.amount})`, "payout");
+        },
+        onHubFeedback: (fb: HubFeedbackDto) => {
+          const tone = fb.code === "RATE_LIMITED" ? "warn" : "error";
+          callbacksRef.current.onToast(fb.message, tone);
+        },
+        onReconnected: () => {
+          void callbacksRef.current.onRefreshBuild();
+          callbacksRef.current.onToast("Reconnected to world instance.", "success");
+        },
+        onInstanceEvicted: (reason) => {
+          callbacksRef.current.onInstanceEvicted?.(reason);
+          callbacksRef.current.onToast(reason, "error");
+        },
       })
       .catch(() => {
-        callbacksRef.current.onToast("WebSocket connection failed. Retrying...");
+        callbacksRef.current.onToast("WebSocket connection failed. Retrying...", "warn");
         setConnected(false);
       });
 
     return () => {
+      if (buildRefreshTimerRef.current !== null) {
+        window.clearTimeout(buildRefreshTimerRef.current);
+        buildRefreshTimerRef.current = null;
+      }
       void hub.disconnect();
       hubRef.current = null;
     };

@@ -1,0 +1,36 @@
+import { X } from "lucide-react";
+
+export type ToastTone = "info" | "success" | "warn" | "payout" | "error";
+
+export interface ToastItem {
+  id: number;
+  message: string;
+  tone: ToastTone;
+}
+
+interface Props {
+  toasts: ToastItem[];
+  onDismiss: (id: number) => void;
+}
+
+export function ToastStack({ toasts, onDismiss }: Props) {
+  if (toasts.length === 0) return null;
+
+  return (
+    <div className="toast-stack" role="status" aria-live="polite">
+      {toasts.map((item) => (
+        <div key={item.id} className={`hud-toast-item tone-${item.tone}`}>
+          <span className="hud-toast-text">{item.message}</span>
+          <button
+            type="button"
+            className="hud-toast-close"
+            aria-label="Dismiss notification"
+            onClick={() => onDismiss(item.id)}
+          >
+            <X size={12} />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}

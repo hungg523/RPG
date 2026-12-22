@@ -1,0 +1,76 @@
+import { useState } from "react";
+import { Shield } from "lucide-react";
+import type { MonsterTickDto } from "../../api/types";
+import { getImageUrlForAsset, getPortraitUrl } from "../../game/assetLoader";
+import { t, type UiLang } from "../../i18n/uiText";
+
+interface Props {
+  lang: UiLang;
+  target: MonsterTickDto | null;
+}
+
+export function TargetFrame({ lang, target }: Props) {
+  const [fallbackIds, setFallbackIds] = useState<Record<string, boolean>>({});
+  if (!target || target.kind === "Boss" || target.health <= 0) return null;
+
+  const pct = target.maxHealth > 0 ? Math.max(0, Math.min(1, target.health / target.maxHealth)) : 0;
+  const isElite = target.kind === "EliteMonster";
+  const isChampion = target.kind === "Champion" || target.kind === "RareMonster";
+  const rarityClass = isElite ? "elite" : isChampion ? "rare" : "normal";
+  const portraitSrc = fallbackIds[target.templateId]
+    ? getImageUrlForAsset("combatant", target.templateId)
+    : getPortraitUrl(target.templateId);
+
+  const resists = Object.entries(target.resistances ?? {}).filter(([, val]) => Math.abs(val) >= 5);
+
+  return (
+    <div className={`target-frame panel ${rarityClass}`} aria-live="polite">
+      <div className="target-portrait-wrap">
+        <img
+          src={portraitSrc}
+          alt={target.name}
+          className="target-portrait"
+          onError={() => {
+            if (!fallbackIds[target.templateId]) {
+              setFallbackIds((prev) => ({ ...prev, [target.templateId]: true }));
+            }
+          }}
+        />
+      </div>
+      <div className="target-body">
+        <div className="target-heading">
+          <strong className="target-name">{target.name}</strong>
+          <span className="badge tabular">Lv.{target.level}</span>
+          {target.isImmuneToDamage && (
+            <span className="badge target-immune">
+              <Shield size={11} /> {t(lang, "immune")}
+            </span>
+          )}
+          <span className="target-hp-text tabular">
+            {Math.ceil(target.health).toLocaleString()} / {Math.ceil(target.maxHealth).toLocaleString()}
+          </span>
+        </div>
+        <div className="target-track">
+          <span className="target-track-fill" style={{ transform: `scaleX(${pct})` }} />
+        </div>
+        {(target.affixNames?.length || target.activeStatuses?.length || resists.length > 0) && (
+          <div className="target-meta-row">
+            {target.affixNames?.slice(0, 3).map((af) => (
+              <span key={af} className="target-chip affix">{af}</span>
+            ))}
+            {target.activeStatuses?.slice(0, 3).map((st) => (
+              <span key={st.statusId} className="target-chip status">
+                {st.name} {st.remainingSeconds.toFixed(0)}s
+              </span>
+            ))}
+            {resists.slice(0, 3).map(([dt, val]) => (
+              <span key={dt} className="target-chip resist tabular">
+                {dt} {Math.round(val)}%
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -60,8 +60,9 @@ export function useGameLoop({
         fpsWindowStart = now;
         if (cfg.showPerfOverlay) {
           setFps(measured);
-          setPingMs(hubRef.current?.lastPingMs ?? 0);
         }
+        const livePing = hubRef.current?.lastPingMs ?? 0;
+        setPingMs((prev) => (prev === livePing ? prev : livePing));
       }
 
       const canvas = canvasRef.current;
@@ -113,7 +114,7 @@ export function useGameLoop({
       if (mini) {
         const mctx = mini.getContext("2d");
         if (mctx) {
-          renderMinimap(mctx, mini.width, mini.height, terrainRef.current, tickRef.current);
+          renderMinimap(mctx, mini.width, mini.height, terrainRef.current, tickRef.current, npcsRef.current, npcMarkersRef.current);
         }
       }
 

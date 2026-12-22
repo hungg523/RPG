@@ -1,4 +1,5 @@
-import type { MapTerrainSnapshot, WorldTickSnapshot } from "../api/types";
+import type { MapTerrainSnapshot, NpcDto, WorldTickSnapshot } from "../api/types";
+import { classifyGroundLoot } from "./lootFilter";
 import { decodeBase64Bytes } from "./render/isoMath";
 import { getCanvasTheme } from "./render/themeTokens";
 
@@ -35,11 +36,11 @@ function drawStaticTerrain(
       if (tile === 0) continue;
       if (explored && !isBitSet(explored, idx)) continue;
 
-      if (tile === 2 || tile === 6) ctx.fillStyle = "#5c4d3c";
-      else if (tile === 3) ctx.fillStyle = "#1f4254";
-      else if (tile === 4) ctx.fillStyle = "#9c7b38";
+      if (tile === 2 || tile === 6) ctx.fillStyle = theme.minimapWall;
+      else if (tile === 3) ctx.fillStyle = theme.minimapWater;
+      else if (tile === 4) ctx.fillStyle = theme.minimapBridge;
       else if (tile === 5) ctx.fillStyle = isBossDoorLocked ? theme.resHealth : theme.beneficialTeal;
-      else ctx.fillStyle = "#363029";
+      else ctx.fillStyle = theme.minimapFloor;
 
       ctx.fillRect(offX + x * scale, offY + y * scale, cellSize, cellSize);
     }
@@ -51,7 +52,9 @@ export function renderMinimap(
   width: number,
   height: number,
   terrain: MapTerrainSnapshot | null,
-  tick: WorldTickSnapshot | null
+  tick: WorldTickSnapshot | null,
+  npcs: readonly NpcDto[] = [],
+  npcQuestMarkers?: Readonly<Record<string, string>>
 ): void {
   const theme = getCanvasTheme();
   ctx.fillStyle = theme.bgCanvas;
@@ -104,15 +107,64 @@ export function renderMinimap(
     y: offY + (wy - terrain.originY) * scale,
   });
 
+  // Checkpoint waypoint marker
+  const cp = toMini(terrain.activeCheckpoint.x, terrain.activeCheckpoint.y);
+  ctx.fillStyle = theme.resEs;
+  ctx.beginPath();
+  ctx.arc(cp.x, cp.y, 2.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Interactive stations and shrines
+  for (const obj of tick.interactives) {
+    if (obj.isActivated) continue;
+    const ip = toMini(obj.position.x, obj.position.y);
+    ctx.fillStyle = obj.isCorruptedShrine ? theme.dotViolet : obj.kind === "Wellspring" ? theme.resEs : theme.interactableGold;
+    ctx.fillRect(ip.x - 1.8, ip.y - 1.8, 3.6, 3.6);
+  }
+
+  // High-tier ground loot blips
+  for (const g of tick.groundLoot) {
+    const cat = classifyGroundLoot(g);
+    if (cat === "Unique" || cat === "FlameCrystal" || cat === "AshmarkedRelic" || g.rarity === "Rare") {
+      const lp = toMini(g.position.x, g.position.y);
+      ctx.fillStyle =
+        cat === "Unique"
+          ? theme.rarityUnique
+          : cat === "FlameCrystal"
+            ? theme.flameCrystal
+            : cat === "AshmarkedRelic"
+              ? theme.beneficialTeal
+              : theme.rarityRare;
+      ctx.beginPath();
+      ctx.arc(lp.x, lp.y, cat === "Unique" || cat === "FlameCrystal" ? 2.4 : 1.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   if (terrain.exitPortalPosition) {
     const e = toMini(terrain.exitPortalPosition.x, terrain.exitPortalPosition.y);
     ctx.fillStyle = tick.isExitUnlocked ? theme.interactableGold : theme.telegraphDanger;
     ctx.fillRect(e.x - 2.5, e.y - 2.5, 5, 5);
   }
 
+  // NPCs + quest markers
+  for (const npc of npcs) {
+    const np = toMini(npc.worldX, npc.worldY);
+    const q = npcQuestMarkers?.[npc.id];
+    ctx.fillStyle = q === "TurnIn" ? theme.questTurnIn : q === "Available" ? theme.questAvailable : theme.textGold;
+    ctx.beginPath();
+    ctx.arc(np.x, np.y, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+    if (q === "TurnIn" || q === "Available") {
+      ctx.font = "800 8px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(q === "TurnIn" ? "?" : "!", np.x, np.y - 4);
+    }
+  }
+
   for (const m of tick.monsters) {
     const mp = toMini(m.position.x, m.position.y);
-    ctx.fillStyle = m.kind === "Boss" ? "#ff5c3a" : theme.resHealth;
+    ctx.fillStyle = m.kind === "Boss" ? theme.bossMinimap : theme.resHealth;
     ctx.fillRect(
       mp.x - (m.kind === "Boss" ? 2.5 : 1.5),
       mp.y - (m.kind === "Boss" ? 2.5 : 1.5),
@@ -123,7 +175,7 @@ export function renderMinimap(
 
   for (const o of tick.otherPlayers ?? []) {
     const op = toMini(o.position.x, o.position.y);
-    ctx.fillStyle = "#5cc4e8";
+    ctx.fillStyle = theme.allyCyan;
     ctx.beginPath();
     ctx.arc(op.x, op.y, 3, 0, Math.PI * 2);
     ctx.fill();

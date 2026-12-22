@@ -1,7 +1,24 @@
-import type { MapTerrainSnapshot, NpcDto, Vec2Dto, WorldTickSnapshot } from "../../api/types";
+import type { MapTerrainSnapshot, MonsterTickDto, NpcDto, Vec2Dto, WorldTickSnapshot } from "../../api/types";
 
 export const ISO_HALF_W = 32;
 export const ISO_HALF_H = 16;
+
+export interface ScreenRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface LootHitbox extends ScreenRect {
+  itemInstanceId: string;
+}
+
+export interface InteractiveHitbox extends ScreenRect {
+  id: string;
+  kind: string;
+  displayName: string;
+}
 
 export interface RenderState {
   decodedTiles: Uint8Array | null;
@@ -20,6 +37,11 @@ export interface RenderState {
   hoveredRangeMeters: number | null;
   shakeTimer: number;
   lastCritCount: number;
+  lootHitboxes: LootHitbox[];
+  interactiveHitboxes: InteractiveHitbox[];
+  exitPortalHitbox: ScreenRect | null;
+  hoveredTargetId: string | null;
+  selectedTargetId: string | null;
 }
 
 export function createRenderState(): RenderState {
@@ -44,6 +66,11 @@ export function createRenderState(): RenderState {
     hoveredRangeMeters: null,
     shakeTimer: 0,
     lastCritCount: 0,
+    lootHitboxes: [],
+    interactiveHitboxes: [],
+    exitPortalHitbox: null,
+    hoveredTargetId: null,
+    selectedTargetId: null,
   };
 }
 
@@ -139,4 +166,53 @@ export function findNpcAtWorld(world: Vec2Dto, npcs: readonly NpcDto[], radius =
     }
   }
   return best;
+}
+
+export function findMonsterAtWorld(
+  world: Vec2Dto,
+  monsters: readonly MonsterTickDto[],
+  smoothMonsters?: Map<string, Vec2Dto>
+): MonsterTickDto | null {
+  let best: MonsterTickDto | null = null;
+  let bestDist = Infinity;
+  for (const m of monsters) {
+    if (m.health <= 0) continue;
+    const pos = smoothMonsters?.get(m.id) ?? m.position;
+    const radius = m.kind === "Boss" ? 1.8 : m.kind === "EliteMonster" ? 1.35 : 1.05;
+    const dist = Math.hypot(world.x - pos.x, world.y - pos.y);
+    if (dist <= radius && dist < bestDist) {
+      bestDist = dist;
+      best = m;
+    }
+  }
+  return best;
+}
+
+export function hitTestRect(pt: Vec2Dto | null, rect: ScreenRect | null): boolean {
+  if (!pt || !rect) return false;
+  return pt.x >= rect.x && pt.x <= rect.x + rect.w && pt.y >= rect.y && pt.y <= rect.y + rect.h;
+}
+
+export function findLootHitboxAtScreen(sx: number, sy: number, hitboxes: readonly LootHitbox[]): LootHitbox | null {
+  for (let i = hitboxes.length - 1; i >= 0; i--) {
+    const box = hitboxes[i];
+    if (sx >= box.x && sx <= box.x + box.w && sy >= box.y && sy <= box.y + box.h) {
+      return box;
+    }
+  }
+  return null;
+}
+
+export function findInteractiveHitboxAtScreen(
+  sx: number,
+  sy: number,
+  hitboxes: readonly InteractiveHitbox[]
+): InteractiveHitbox | null {
+  for (let i = hitboxes.length - 1; i >= 0; i--) {
+    const box = hitboxes[i];
+    if (sx >= box.x && sx <= box.x + box.w && sy >= box.y && sy <= box.y + box.h) {
+      return box;
+    }
+  }
+  return null;
 }

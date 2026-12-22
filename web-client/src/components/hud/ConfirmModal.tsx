@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { t, type UiLang } from "../../i18n/uiText";
 
 interface Props {
   title: string;
@@ -6,6 +7,7 @@ interface Props {
   confirmLabel?: string;
   cancelLabel?: string;
   danger?: boolean;
+  lang?: UiLang;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -13,20 +15,49 @@ interface Props {
 export function ConfirmModal({
   title,
   message,
-  confirmLabel = "Confirm",
-  cancelLabel = "Cancel",
+  confirmLabel,
+  cancelLabel,
   danger = false,
+  lang = "en",
   onConfirm,
   onCancel,
 }: Props) {
+  const cancelRef = useRef<HTMLButtonElement | null>(null);
+  const confirmRef = useRef<HTMLButtonElement | null>(null);
+
   useEffect(() => {
+    const prevFocus = document.activeElement as HTMLElement | null;
+    if (danger) {
+      cancelRef.current?.focus();
+    } else {
+      confirmRef.current?.focus();
+    }
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.isComposing || e.keyCode === 229) return;
-      if (e.key === "Escape") onCancel();
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        onCancel();
+      } else if (e.key === "Tab") {
+        const focusables = [cancelRef.current, confirmRef.current].filter(Boolean) as HTMLButtonElement[];
+        if (focusables.length < 2) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onCancel]);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      prevFocus?.focus?.();
+    };
+  }, [danger, onCancel]);
 
   return (
     <div className="confirm-backdrop" onClick={onCancel}>
@@ -42,16 +73,16 @@ export function ConfirmModal({
         </h2>
         <p className="muted confirm-message">{message}</p>
         <div className="confirm-actions">
-          <button type="button" className="btn" onClick={onCancel}>
-            {cancelLabel}
+          <button ref={cancelRef} type="button" className="btn" onClick={onCancel}>
+            {cancelLabel ?? t(lang, "cancel")}
           </button>
           <button
+            ref={confirmRef}
             type="button"
             className={`btn ${danger ? "btn-danger" : "btn-primary"}`}
             onClick={onConfirm}
-            autoFocus
           >
-            {confirmLabel}
+            {confirmLabel ?? t(lang, "confirm")}
           </button>
         </div>
       </div>

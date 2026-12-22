@@ -1,4 +1,5 @@
-import { Cloud, CloudOff, Map as MapIcon, Shield, Users } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, ChevronRight, Cloud, CloudOff, Lock, Map as MapIcon, Shield, Users } from "lucide-react";
 import type {
   InventoryAndBuildSnapshot,
   MapTerrainSnapshot,
@@ -7,6 +8,7 @@ import type {
   SwitchChannelResponse,
   WorldTickSnapshot,
 } from "../../api/types";
+import { getHeroPortraitUrl } from "../../game/assetLoader";
 import { formatKeybindLabel, type GameSettings } from "../../game/gameSettings";
 import { t, type UiLang } from "../../i18n/uiText";
 import { PartyHud } from "../PartyHud";
@@ -23,9 +25,12 @@ interface Props {
   pendingInvites: PartyInviteDto[];
   fps: number;
   pingMs: number;
+  minimapExpanded: boolean;
   minimapRef: React.MutableRefObject<HTMLCanvasElement | null>;
   onOpenChannels: () => void;
   onOpenAtlas: () => void;
+  onOpenQuests: () => void;
+  onToggleMinimapExpand: () => void;
   onPartyChanged: (next: PartyDto | null) => void;
   onInviteResolved: (inviteId: string) => void;
   onWarped: (res: SwitchChannelResponse) => void;
@@ -44,48 +49,122 @@ export function HudTopBar({
   pendingInvites,
   fps,
   pingMs,
+  minimapExpanded,
   minimapRef,
   onOpenChannels,
   onOpenAtlas,
+  onOpenQuests,
+  onToggleMinimapExpand,
   onPartyChanged,
   onInviteResolved,
   onWarped,
   onToast,
 }: Props) {
+  const [questCollapsed, setQuestCollapsed] = useState(false);
   const p = tick.player;
-  const minimapDims = settings.minimapSize === "compact"
-    ? { w: 140, h: 105 }
-    : settings.minimapSize === "large"
-      ? { w: 224, h: 168 }
-      : { w: 176, h: 132 };
+  const baseDims =
+    settings.minimapSize === "compact"
+      ? { w: 140, h: 105 }
+      : settings.minimapSize === "large"
+        ? { w: 224, h: 168 }
+        : { w: 176, h: 132 };
+  const minimapDims = minimapExpanded ? { w: 300, h: 225 } : baseDims;
+
+  const tracked = tick.trackedQuest;
+  const activeStatuses = p.activeStatuses ?? [];
+  const modifierCount = terrain.activeMapModifiers?.length ?? 0;
 
   return (
     <>
       <div className="hud-left-stack">
         <div className="panel hud-top-left">
-          <div className="hud-area-title">
-            <span className={`status-dot ${connected ? "" : "offline"}`} title={connected ? "Connected" : "Reconnecting"} />
-            <span>{terrain.areaName}</span>
-            <span className="badge tabular">Lv.{terrain.effectiveMonsterLevel}</span>
-            <span className={`sync-pill ${connected ? "" : "offline"}`}>
-              {connected ? <Cloud size={11} /> : <CloudOff size={11} />}
-              {t(lang, connected ? "onlineSync" : "reconnecting")}
-            </span>
+          <div className="hud-hero-header">
+            <img
+              src={getHeroPortraitUrl(p.archetype)}
+              alt={p.name}
+              className="hud-hero-avatar"
+            />
+            <div className="hud-hero-meta">
+              <div className="hud-area-title">
+                <span className={`status-dot ${connected ? "" : "offline"}`} title={connected ? "Connected" : "Reconnecting"} />
+                <span className="hud-area-name">{terrain.areaName}</span>
+                <span className="badge tabular">Lv.{terrain.effectiveMonsterLevel}</span>
+              </div>
+              <div className="hud-badge-strip">
+                {terrain.currentEndgameTier > 1 && (
+                  <span className="badge tabular">{t(lang, "tierLabel")} {terrain.currentEndgameTier}</span>
+                )}
+                {terrain.isPrivateInstance && (
+                  <span className="badge">
+                    <Lock size={10} /> {t(lang, "privateInstance")}
+                  </span>
+                )}
+                {modifierCount > 0 && (
+                  <span className="badge" title={terrain.activeMapModifiers.join("\n")}>
+                    +{modifierCount} Mod
+                  </span>
+                )}
+                <span className={`sync-pill ${connected ? "" : "offline"}`}>
+                  {connected ? <Cloud size={11} /> : <CloudOff size={11} />}
+                  {t(lang, connected ? "onlineSync" : "reconnecting")}
+                </span>
+                {connected && pingMs > 0 && (
+                  <span className="badge tabular">{pingMs}ms</span>
+                )}
+              </div>
+            </div>
           </div>
+
           {(p.respawnGraceRemainingSeconds ?? 0) > 0 && (
-            <div
-              className="sync-pill"
-              style={{ marginLeft: 0, alignSelf: "flex-start", color: "var(--text-gold)", borderColor: "var(--border-gold)" }}
-            >
-              <Shield size={12} /> {t(lang, "respawnGrace")} ·{" "}
+            <div className="sync-pill hud-grace-pill">
+              <Shield size={12} /> {t(lang, "respawnGrace")}{" "}
               <span className="tabular">{Math.ceil(p.respawnGraceRemainingSeconds ?? 0)}s</span>
             </div>
           )}
-          <p className="hud-quest">{terrain.questObjective}</p>
+
+          <div className="quest-tracker">
+            <button
+              type="button"
+              className="quest-tracker-head"
+              aria-expanded={!questCollapsed}
+              onClick={() => setQuestCollapsed((v) => !v)}
+            >
+              {questCollapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+              <span>{tracked?.title ?? t(lang, "questTracker")}</span>
+            </button>
+            {!questCollapsed && (
+              <button type="button" className="hud-quest-btn" onClick={onOpenQuests}>
+                <p className="hud-quest">{tracked?.objectiveSummary ?? terrain.questObjective}</p>
+                {tracked?.turnInNpcName && (
+                  <span className="muted hud-quest-turnin">{tracked.turnInNpcName}</span>
+                )}
+              </button>
+            )}
+          </div>
+
+          {activeStatuses.length > 0 && (
+            <div className="status-tray" aria-label={t(lang, "activeStatuses")}>
+              {activeStatuses.slice(0, 8).map((st) => {
+                const isDebuff = /dot|debuff|curse|ailment/i.test(st.category);
+                return (
+                  <span
+                    key={st.statusId}
+                    className={`status-chip ${isDebuff ? "debuff" : "buff"}`}
+                    title={`${st.name} (${st.category})`}
+                  >
+                    <span>{st.name}</span>
+                    {st.stacks && st.stacks > 1 && <strong className="tabular">x{st.stacks}</strong>}
+                    <small className="tabular">{st.remainingSeconds.toFixed(0)}s</small>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+
           <button type="button" className="btn channel-pill" onClick={onOpenChannels}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <span className="channel-pill-label">
               <Users size={13} />
-              {terrain.channelId} · {terrain.channelName}
+              {terrain.channelId} - {terrain.channelName}
             </span>
             <span className="badge tabular">{tick.otherPlayers?.length ?? 0}</span>
           </button>
@@ -114,6 +193,8 @@ export function HudTopBar({
             width={minimapDims.w}
             height={minimapDims.h}
             style={{ width: minimapDims.w, height: minimapDims.h }}
+            title={`${t(lang, "map")} (${formatKeybindLabel(settings.keybindings.toggleMap)})`}
+            onClick={onToggleMinimapExpand}
           />
           <button
             type="button"

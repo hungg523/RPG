@@ -5,6 +5,8 @@ import { findNpcAtWorld, type RenderState } from "./isoMath";
 import type { Palette } from "./terrainLayer";
 import { getCanvasTheme } from "./themeTokens";
 
+const MAX_FLOATING_NUMBERS = 30;
+
 export function renderEntityLayer(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -27,10 +29,43 @@ export function renderEntityLayer(
   const damageColors: Record<string, string> = {
     Fire: theme.telegraphDanger,
     Cold: theme.resEs,
-    Lightning: "#6ba4f0",
+    Lightning: theme.damageLightning,
     Chaos: theme.dotViolet,
-    Acid: "#52cc6b",
+    Acid: theme.damageAcid,
   };
+
+  // Active ground hazards (telegraph warning vs live pulsing zone)
+  for (const hz of tick.activeHazards ?? []) {
+    const pt = w2s(hz.center, cam);
+    const rx = Math.max(12, hz.radiusMeters * halfW);
+    const ry = Math.max(6, hz.radiusMeters * halfH);
+    const col = damageColors[hz.damageType] ?? theme.telegraphDanger;
+    const pulse = 0.72 + Math.sin(elapsed * (hz.isActive ? 11 : 6)) * 0.28;
+    ctx.save();
+    if (hz.isTelegraphing && !hz.isActive) {
+      ctx.beginPath();
+      ctx.ellipse(pt.x, pt.y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.globalAlpha = 0.16 * pulse;
+      ctx.fillStyle = col;
+      ctx.fill();
+      ctx.globalAlpha = 0.85;
+      ctx.setLineDash([7, 5]);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    } else if (hz.isActive) {
+      ctx.beginPath();
+      ctx.ellipse(pt.x, pt.y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.globalAlpha = 0.34 * pulse;
+      ctx.fillStyle = col;
+      ctx.fill();
+      ctx.globalAlpha = 0.92;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   // Skill visual pings
   if (settings.vfxLevel !== "low") {
@@ -73,6 +108,7 @@ export function renderEntityLayer(
     const pos = w2s(mp, cam);
     const isBoss = m.kind === "Boss";
     const isElite = m.kind === "EliteMonster";
+    const isTargeted = m.id === state.hoveredTargetId || m.id === state.selectedTargetId;
     const r = (isBoss ? 25 : isElite ? 16 : 12) * zoom;
 
     if (settings.showShadows) {
@@ -80,6 +116,16 @@ export function renderEntityLayer(
       ctx.ellipse(pos.x, pos.y + r * 0.55, r * 0.85, r * 0.35, 0, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(0,0,0,0.45)";
       ctx.fill();
+    }
+
+    if (isTargeted) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(pos.x, pos.y + r * 0.48, r * 1.15, r * 0.55, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = isBoss ? theme.textGold : theme.telegraphDanger;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.restore();
     }
 
     const spr = getCombatantImage(m.templateId);
@@ -94,8 +140,8 @@ export function renderEntityLayer(
 
     ctx.beginPath();
     ctx.arc(pos.x, pos.y, r + 2, 0, Math.PI * 2);
-    ctx.strokeStyle = isBoss ? theme.borderGold : theme.borderSubtle;
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = isBoss ? theme.borderGold : isTargeted ? theme.textHighlight : theme.borderSubtle;
+    ctx.lineWidth = isTargeted ? 2.4 : 1.8;
     ctx.stroke();
 
     if (m.isImmuneToDamage) {
@@ -106,11 +152,24 @@ export function renderEntityLayer(
       ctx.stroke();
     }
 
+    // Telegraph windup arc & cast bar
+    if (m.telegraphSkillName && (m.telegraphRemainingSeconds ?? 0) > 0) {
+      const total = Math.max(0.05, m.telegraphTotalSeconds ?? 1);
+      const frac = Math.max(0, Math.min(1, 1 - (m.telegraphRemainingSeconds ?? 0) / total));
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+      ctx.strokeStyle = theme.telegraphDanger;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+    }
+
     const damaged = m.health < m.maxHealth - 0.5;
     const showHpBar =
       settings.healthBars === "always" ||
-      (settings.healthBars === "damaged" && (damaged || isBoss || isElite)) ||
-      (settings.healthBars === "boss" && isBoss);
+      (settings.healthBars === "damaged" && (damaged || isBoss || isElite || isTargeted)) ||
+      (settings.healthBars === "boss" && (isBoss || isTargeted));
     const barW = isBoss ? 92 : isElite ? 58 : 38;
     if (showHpBar) {
       const hpPct = m.maxHealth > 0 ? Math.max(0, Math.min(1, m.health / m.maxHealth)) : 0;
@@ -133,7 +192,7 @@ export function renderEntityLayer(
       ctx.font = "600 10px Segoe UI, sans-serif";
       ctx.textAlign = "left";
       ctx.fillStyle = theme.dotViolet;
-      ctx.fillText(`DoT×${m.dotCount}`, pos.x + barW / 2 + 5, pos.y - r - 8);
+      ctx.fillText(`DoT x${m.dotCount}`, pos.x + barW / 2 + 5, pos.y - r - 8);
     }
   }
 
@@ -146,7 +205,7 @@ export function renderEntityLayer(
       : o.inCombat
         ? "rgba(232,195,106,0.22)"
         : "rgba(92,196,232,0.24)";
-    const auraStroke = !o.isAlive ? "#8a8177" : o.inCombat ? theme.textGold : "#5cc4e8";
+    const auraStroke = !o.isAlive ? theme.deadMuted : o.inCombat ? theme.textGold : theme.allyCyan;
     ctx.beginPath();
     ctx.arc(oScreen.x, oScreen.y, 19 * zoom, 0, Math.PI * 2);
     ctx.fillStyle = auraFill;
@@ -175,7 +234,7 @@ export function renderEntityLayer(
       } else {
         ctx.beginPath();
         ctx.arc(oScreen.x, oScreen.y, 11 * zoom, 0, Math.PI * 2);
-        ctx.fillStyle = "#5cc4e8";
+        ctx.fillStyle = theme.allyCyan;
         ctx.fill();
       }
     }
@@ -184,7 +243,7 @@ export function renderEntityLayer(
     const oBarW = 44 * zoom;
     ctx.fillStyle = theme.bgCanvas;
     ctx.fillRect(oScreen.x - oBarW / 2, oScreen.y - 26 * zoom, oBarW, 5);
-    ctx.fillStyle = "#5cc4e8";
+    ctx.fillStyle = theme.allyCyan;
     ctx.fillRect(oScreen.x - oBarW / 2, oScreen.y - 26 * zoom, oBarW * otherHp, 5);
     ctx.strokeStyle = theme.borderSubtle;
     ctx.lineWidth = 1;
@@ -195,7 +254,7 @@ export function renderEntityLayer(
     const oBoxW = Math.max(88, Math.ceil(ctx.measureText(oName).width) + 14);
     ctx.fillStyle = "rgba(14,12,11,0.82)";
     ctx.fillRect(oScreen.x - oBoxW / 2, oScreen.y + 18 * zoom, oBoxW, 17);
-    ctx.fillStyle = "#8cd9f5";
+    ctx.fillStyle = theme.allyLabel;
     ctx.textAlign = "center";
     ctx.fillText(oName, oScreen.x, oScreen.y + 18 * zoom + 12);
   }
@@ -207,7 +266,7 @@ export function renderEntityLayer(
       const nScreen = w2s({ x: npc.worldX, y: npc.worldY }, cam);
       const isHovered = hoveredNpc?.id === npc.id;
       const isHostileFaction = npc.faction === "Ashen Choir";
-      const ringColor = isHostileFaction ? "#e06d53" : theme.textGold;
+      const ringColor = isHostileFaction ? theme.hostileRing : theme.textGold;
 
       if (settings.showShadows) {
         ctx.beginPath();
@@ -232,7 +291,7 @@ export function renderEntityLayer(
       } else {
         ctx.beginPath();
         ctx.arc(nScreen.x, nScreen.y - 6 * zoom, 11 * zoom, 0, Math.PI * 2);
-        ctx.fillStyle = isHostileFaction ? "#b5483a" : theme.borderGold;
+        ctx.fillStyle = isHostileFaction ? theme.hostileNpc : theme.borderGold;
         ctx.fill();
       }
 
@@ -243,7 +302,7 @@ export function renderEntityLayer(
         ctx.textAlign = "center";
         ctx.fillStyle = theme.bgCanvas;
         ctx.fillText(qMarker === "TurnIn" ? "?" : "!", nScreen.x + 1, markerY + 5);
-        ctx.fillStyle = qMarker === "TurnIn" ? "#ffd166" : "#f5b841";
+        ctx.fillStyle = qMarker === "TurnIn" ? theme.questTurnIn : theme.questAvailable;
         ctx.fillText(qMarker === "TurnIn" ? "?" : "!", nScreen.x, markerY + 4);
       } else {
         ctx.beginPath();
@@ -252,7 +311,7 @@ export function renderEntityLayer(
         ctx.lineTo(nScreen.x, markerY + 5);
         ctx.lineTo(nScreen.x - 4, markerY);
         ctx.closePath();
-        ctx.fillStyle = isHovered ? "#fff2c2" : ringColor;
+        ctx.fillStyle = isHovered ? theme.textHighlight : ringColor;
         ctx.fill();
       }
 
@@ -264,7 +323,7 @@ export function renderEntityLayer(
       ctx.strokeStyle = isHovered ? ringColor : "rgba(232,195,106,0.35)";
       ctx.lineWidth = 1;
       ctx.strokeRect(nScreen.x - boxW / 2, nScreen.y + 17 * zoom, boxW, 17);
-      ctx.fillStyle = isHovered ? "#fff2c2" : ringColor;
+      ctx.fillStyle = isHovered ? theme.textHighlight : ringColor;
       ctx.textAlign = "center";
       ctx.fillText(tag, nScreen.x, nScreen.y + 17 * zoom + 12);
     }
@@ -304,7 +363,7 @@ export function renderEntityLayer(
       } else {
         ctx.beginPath();
         ctx.arc(pScreen.x, pScreen.y, 12 * zoom, 0, Math.PI * 2);
-        ctx.fillStyle = "#4bd4aa";
+        ctx.fillStyle = theme.heroFallback;
         ctx.fill();
       }
     }
@@ -325,7 +384,7 @@ export function renderEntityLayer(
       const graceLabel = `Protected ${Math.ceil(grace)}s`;
       ctx.font = "600 11px Segoe UI, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillStyle = "#000";
+      ctx.fillStyle = theme.shadowInk;
       ctx.fillText(graceLabel, pScreen.x + 1, pScreen.y - 30 + 1);
       ctx.fillStyle = theme.textGold;
       ctx.fillText(graceLabel, pScreen.x, pScreen.y - 30);
@@ -339,18 +398,26 @@ export function renderEntityLayer(
     ctx.fillText(`${tick.player.name} Lv.${tick.player.level}`, pScreen.x, pScreen.y + 30);
   }
 
-  // Floating damage numbers
+  // Floating damage numbers with smooth float-up and fade (capped at 30)
   if (settings.damageNumbers !== "off") {
-    for (const fn of tick.floatingNumbers) {
+    const visibleFns = tick.floatingNumbers.slice(-MAX_FLOATING_NUMBERS);
+    for (const fn of visibleFns) {
       if (settings.damageNumbers === "crits" && !fn.isCritical) continue;
+      const total = Math.max(0.05, fn.totalSeconds || 0.8);
+      const progress = Math.max(0, Math.min(1, 1 - fn.remainingSeconds / total));
+      const floatY = progress * 26;
+      const alpha = progress > 0.65 ? Math.max(0, 1 - (progress - 0.65) / 0.35) : 1;
       const pt = w2s(fn.position, cam);
       const col = fn.isImmune ? theme.resEs : fn.isCritical ? theme.textGold : fn.isDot ? theme.dotViolet : theme.textPrimary;
+      ctx.save();
+      ctx.globalAlpha = alpha;
       ctx.font = fn.isCritical ? "700 16px Segoe UI, sans-serif" : "600 13px Segoe UI, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillStyle = "#000";
-      ctx.fillText(fn.text, pt.x + 1, pt.y - 29);
+      ctx.fillStyle = theme.shadowInk;
+      ctx.fillText(fn.text, pt.x + 1, pt.y - 29 - floatY);
       ctx.fillStyle = col;
-      ctx.fillText(fn.text, pt.x, pt.y - 30);
+      ctx.fillText(fn.text, pt.x, pt.y - 30 - floatY);
+      ctx.restore();
     }
   }
 

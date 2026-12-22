@@ -2,7 +2,7 @@ import type { Vec2Dto, WorldTickSnapshot } from "../../api/types";
 import { getItemImage } from "../assetLoader";
 import type { GameSettings } from "../gameSettings";
 import { evaluateGroundLoot } from "../lootFilter";
-import type { RenderState } from "./isoMath";
+import { hitTestRect, type RenderState } from "./isoMath";
 import { getCanvasTheme } from "./themeTokens";
 
 export function renderLootLayer(
@@ -22,6 +22,7 @@ export function renderLootLayer(
     Unique: theme.rarityUnique,
   };
 
+  state.lootHitboxes = [];
   const usedLabelBoxes: Array<{ x: number; y: number; w: number }> = [];
   for (const loot of tick.groundLoot) {
     const evalRes = evaluateGroundLoot(loot, settings.lootFilter, settings.autoPickupFilter, state.altHeld);
@@ -54,15 +55,25 @@ export function renderLootLayer(
     }
     usedLabelBoxes.push({ x: pt.x, y: labelY, w: boxW });
 
-    ctx.fillStyle = "rgba(23,20,17,0.94)";
-    ctx.strokeStyle = col;
-    ctx.lineWidth = evalRes.highlight ? 2 : 1.3;
-    ctx.fillRect(pt.x - boxW / 2, labelY, boxW, boxH);
-    ctx.strokeRect(pt.x - boxW / 2, labelY, boxW, boxH);
+    const rect = {
+      x: pt.x - boxW / 2,
+      y: labelY,
+      w: boxW,
+      h: boxH,
+      itemInstanceId: loot.itemInstanceId,
+    };
+    state.lootHitboxes.push(rect);
+    const isHovered = hitTestRect(state.pointerScreen, rect);
+
+    ctx.fillStyle = isHovered ? "rgba(43,35,22,0.98)" : "rgba(23,20,17,0.94)";
+    ctx.strokeStyle = isHovered ? theme.textHighlight : col;
+    ctx.lineWidth = isHovered ? 2.4 : evalRes.highlight ? 2 : 1.3;
+    ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+    ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
     const img = getItemImage(loot.baseItemId, loot.uniqueId);
-    if (img) ctx.drawImage(img, pt.x - boxW / 2 + 4, labelY + 2, 16, 16);
-    ctx.fillStyle = col;
+    if (img) ctx.drawImage(img, rect.x + 4, rect.y + 2, 16, 16);
+    ctx.fillStyle = isHovered ? theme.textHighlight : col;
     ctx.textAlign = "left";
-    ctx.fillText(loot.displayName, pt.x - boxW / 2 + 23, labelY + 13);
+    ctx.fillText(loot.displayName, rect.x + 23, rect.y + 13);
   }
 }

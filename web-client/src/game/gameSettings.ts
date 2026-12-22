@@ -10,20 +10,28 @@ export type HealthBarsMode = "always" | "damaged" | "boss";
 export type MinimapSize = "compact" | "medium" | "large";
 export type SkillRangeRingMode = "hover" | "always" | "off";
 export type AutoPickupFilter = "off" | "currency" | "rare" | "all";
-export type RmbSkillSlot = 1 | 2 | 3 | 4;
+export type RmbSkillSlot = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 export interface GameKeybindings {
   skill1: string;
   skill2: string;
   skill3: string;
   skill4: string;
+  skill5: string;
+  skill6: string;
+  skill7: string;
+  skill8: string;
   flaskLife: string;
   flaskMana: string;
+  townPortal: string;
   quickLoot: string;
   forceMove: string;
   toggleMap: string;
   bag: string;
   hero: string;
+  passives: string;
+  skills: string;
+  quests: string;
   map: string;
   market: string;
 }
@@ -65,15 +73,23 @@ export const DEFAULT_KEYBINDINGS: GameKeybindings = {
   skill2: "2",
   skill3: "3",
   skill4: "4",
+  skill5: "5",
+  skill6: "6",
+  skill7: "7",
+  skill8: "8",
   flaskLife: "q",
   flaskMana: "e",
+  townPortal: "t",
   quickLoot: "f",
   forceMove: " ",
   toggleMap: "tab",
   bag: "i",
-  hero: "p",
+  hero: "c",
+  passives: "p",
+  skills: "k",
+  quests: "l",
   map: "m",
-  market: "l",
+  market: "o",
 };
 
 export const DEFAULT_GAME_SETTINGS: GameSettings = {
@@ -137,7 +153,7 @@ function normalizeSettings(raw: Partial<GameSettings> | null | undefined): GameS
   if (merged.fpsCap !== 0 && merged.fpsCap !== 30 && merged.fpsCap !== 60) {
     merged.fpsCap = 0;
   }
-  if (![1, 2, 3, 4].includes(merged.rmbSkillSlot)) {
+  if (![1, 2, 3, 4, 5, 6, 7, 8].includes(merged.rmbSkillSlot)) {
     merged.rmbSkillSlot = 1;
   }
   return merged;

@@ -1,25 +1,11 @@
-import type { MapTerrainSnapshot, Vec2Dto, WorldTickSnapshot } from "../../api/types";
+import type { MapTerrainSnapshot, NpcDto, Vec2Dto, WorldTickSnapshot } from "../../api/types";
 import { getPropImage, getTilesetImage } from "../assetLoader";
 import type { GameSettings } from "../gameSettings";
-import { drawDiamond, tileAt, type RenderState } from "./isoMath";
-import { getCanvasTheme } from "./themeTokens";
+import { drawDiamond, hitTestRect, tileAt, type RenderState } from "./isoMath";
+import { BIOME_PALETTES, getCanvasTheme, type BiomePalette } from "./themeTokens";
 
-export interface Palette {
-  floor: string;
-  floorAlt: string;
-  wall: string;
-  accent: string;
-  mote: string;
-  bg: string;
-}
-
-export const PALETTES: Record<string, Palette> = {
-  fields: { bg: "#141210", floor: "#252321", floorAlt: "#201e1c", wall: "#3d3630", accent: "#d95c29", mote: "rgba(173,158,143,0.38)" },
-  crypt: { bg: "#0c0f16", floor: "#151a25", floorAlt: "#111620", wall: "#263040", accent: "#2e8557", mote: "rgba(71,158,112,0.36)" },
-  keep: { bg: "#181a1f", floor: "#2a2c32", floorAlt: "#24262b", wall: "#47454a", accent: "#38a3b8", mote: "rgba(191,61,56,0.40)" },
-  hub: { bg: "#1e1912", floor: "#382f23", floorAlt: "#31281e", wall: "#574733", accent: "#f0c252", mote: "rgba(250,209,107,0.38)" },
-  caldera: { bg: "#17100e", floor: "#281d1a", floorAlt: "#221815", wall: "#422e26", accent: "#f57a2e", mote: "rgba(250,166,64,0.42)" },
-};
+export type Palette = BiomePalette;
+export const PALETTES: Record<string, BiomePalette> = BIOME_PALETTES;
 
 const MAX_OFFSCREEN_DIM = 4096;
 
@@ -32,11 +18,31 @@ interface TerrainCache {
 
 let terrainCache: TerrainCache | null = null;
 
+function hashCell(u: number, v: number, seed: number): number {
+  let h = (u * 374761393 + v * 668265263 + seed * 1442695041) | 0;
+  h = ((h ^ (h >>> 13)) * 1274126177) | 0;
+  return ((h ^ (h >>> 16)) >>> 0) % 100;
+}
+
+function resolveInteractivePropId(id: string, kind: string, displayName: string): string {
+  const token = `${id} ${kind} ${displayName}`;
+  if (/wellspring|well/i.test(token)) return "PROP_WELLSPRING";
+  if (/vault|stash/i.test(token)) return "PROP_STASH_CHEST";
+  if (/crucible|forge|anvil/i.test(token)) return "PROP_CRUCIBLE";
+  if (/obelisk|spire|waygate/i.test(token)) return "PROP_SPIRE_GATE";
+  if (/shrine/i.test(token)) return "PROP_SHRINE";
+  if (/waypoint/i.test(token)) return "PROP_WAYPOINT";
+  if (/resonance|dial/i.test(token)) return "PROP_RESONANCE_DIAL";
+  if (/flame_vein|vein/i.test(token)) return "PROP_FLAME_VEIN";
+  return "PROP_TREASURE";
+}
+
 function drawSingleTile(
   ctx: CanvasRenderingContext2D,
   t: number,
   u: number,
   v: number,
+  seed: number,
   p0: Vec2Dto,
   p1: Vec2Dto,
   p2: Vec2Dto,
@@ -48,24 +54,32 @@ function drawSingleTile(
   isBossDoorLocked: boolean,
   pal: Palette,
   floorImg: HTMLImageElement | null,
+  floorAltImg: HTMLImageElement | null,
   wallImg: HTMLImageElement | null,
+  secretWallImg: HTMLImageElement | null,
+  bossDoorImg: HTMLImageElement | null,
   waterImg: HTMLImageElement | null,
   bridgeImg: HTMLImageElement | null
 ): void {
+  const theme = getCanvasTheme();
+  const cellHash = hashCell(u, v, seed);
   let fill = (u + v) % 2 === 0 ? pal.floorAlt : pal.floor;
-  let tex: HTMLImageElement | null = floorImg;
-  if (t === 2 || t === 6) {
+  let tex: HTMLImageElement | null = cellHash < 22 && floorAltImg ? floorAltImg : floorImg;
+  if (t === 2) {
     fill = pal.wall;
     tex = wallImg;
+  } else if (t === 6) {
+    fill = pal.wall;
+    tex = secretWallImg ?? wallImg;
   } else if (t === 3) {
-    fill = "#12212b";
+    fill = theme.tileWater;
     tex = waterImg ?? floorImg;
   } else if (t === 4) {
-    fill = "#6e5628";
+    fill = theme.tileBridge;
     tex = bridgeImg ?? floorImg;
   } else if (t === 5) {
-    fill = isBossDoorLocked ? "#6e251c" : "#1f5e4b";
-    tex = wallImg;
+    fill = isBossDoorLocked ? theme.tileBossLocked : theme.tileBossOpen;
+    tex = bossDoorImg ?? wallImg;
   }
 
   drawDiamond(ctx, p0, p1, p2, p3, fill, "rgba(0,0,0,0.22)");
@@ -79,7 +93,7 @@ function drawSingleTile(
     ctx.lineTo(p3.x, p3.y);
     ctx.closePath();
     ctx.clip();
-    ctx.globalAlpha = t === 2 || t === 6 ? 0.5 : 0.36;
+    ctx.globalAlpha = t === 2 || t === 6 || t === 5 ? 0.56 : 0.38;
     ctx.drawImage(tex, p3.x, p0.y, halfW * 2, halfH * 2);
     ctx.restore();
   }
@@ -111,7 +125,10 @@ function getOrBuildTerrainCache(
   tilesetKey: string,
   pal: Palette,
   floorImg: HTMLImageElement | null,
+  floorAltImg: HTMLImageElement | null,
   wallImg: HTMLImageElement | null,
+  secretWallImg: HTMLImageElement | null,
+  bossDoorImg: HTMLImageElement | null,
   waterImg: HTMLImageElement | null,
   bridgeImg: HTMLImageElement | null
 ): TerrainCache | null {
@@ -127,6 +144,7 @@ function getOrBuildTerrainCache(
   }
 
   const key = [
+    terrain.areaId,
     terrain.areaSeed,
     zoom,
     pitch,
@@ -134,7 +152,10 @@ function getOrBuildTerrainCache(
     isBossDoorLocked ? 1 : 0,
     tilesetKey,
     floorImg ? 1 : 0,
+    floorAltImg ? 1 : 0,
     wallImg ? 1 : 0,
+    secretWallImg ? 1 : 0,
+    bossDoorImg ? 1 : 0,
     waterImg ? 1 : 0,
     bridgeImg ? 1 : 0,
   ].join("|");
@@ -172,6 +193,7 @@ function getOrBuildTerrainCache(
         t,
         u,
         v,
+        terrain.areaSeed,
         localPoint(u, v),
         localPoint(u + 1, v),
         localPoint(u + 1, v + 1),
@@ -183,7 +205,10 @@ function getOrBuildTerrainCache(
         isBossDoorLocked,
         pal,
         floorImg,
+        floorAltImg,
         wallImg,
+        secretWallImg,
+        bossDoorImg,
         waterImg,
         bridgeImg
       );
@@ -208,18 +233,25 @@ export function renderTerrainLayer(
   halfH: number,
   pal: Palette,
   tilesetKey: string,
+  npcs: readonly NpcDto[],
   w2s: (pt: Vec2Dto, c: Vec2Dto) => Vec2Dto
 ): void {
   const theme = getCanvasTheme();
   const zoom = settings.cameraZoom;
   const pitch = settings.isoPitch;
 
-  const floorImg = getTilesetImage(terrain.areaId) ?? getTilesetImage(
-    tilesetKey === "crypt" ? "AR02" : tilesetKey === "keep" ? "AR03" : tilesetKey === "hub" ? "AR04" : "AR01"
+  const fallbackArea =
+    tilesetKey === "crypt" ? "AR02" : tilesetKey === "keep" ? "AR03" : tilesetKey === "hub" ? "AR04" : "AR01";
+  const floorImg = getTilesetImage(terrain.areaId) ?? getTilesetImage(fallbackArea);
+  const floorAltImg = getTilesetImage(
+    tilesetKey === "crypt" ? "TILE_FLOOR_ALT_CRYPT" : tilesetKey === "keep" || tilesetKey === "hub" ? "TILE_FLOOR_ALT_KEEP" : "TILE_FLOOR_ALT_FIELDS"
   );
   const wallImg = getTilesetImage(
     tilesetKey === "crypt" || tilesetKey === "keep" || tilesetKey === "hub" ? "TILE_WALL_BRICK" : "TILE_WALL_STONE"
   );
+  const secretWallImg = getTilesetImage("TILE_SECRET_WALL");
+  const bossDoorImg = getTilesetImage("TILE_BOSS_DOOR");
+  const shrineTileImg = getTilesetImage("TILE_SHRINE");
   const waterImg = getTilesetImage("TILE_WATER");
   const bridgeImg = getTilesetImage("TILE_BRIDGE");
 
@@ -235,7 +267,10 @@ export function renderTerrainLayer(
     tilesetKey,
     pal,
     floorImg,
+    floorAltImg,
     wallImg,
+    secretWallImg,
+    bossDoorImg,
     waterImg,
     bridgeImg
   );
@@ -266,6 +301,7 @@ export function renderTerrainLayer(
           t,
           u,
           v,
+          terrain.areaSeed,
           p0,
           p1,
           p2,
@@ -277,11 +313,34 @@ export function renderTerrainLayer(
           tick.isBossDoorLocked,
           pal,
           floorImg,
+          floorAltImg,
           wallImg,
+          secretWallImg,
+          bossDoorImg,
           waterImg,
           bridgeImg
         );
       }
+    }
+  }
+
+  // Subtle warm sanctuary lamplight pools in AR04 hub
+  if (tilesetKey === "hub" || terrain.areaId === "AR04") {
+    const lightPoints: Vec2Dto[] = [
+      ...tick.interactives.filter((o) => !o.isActivated).map((o) => o.position),
+      ...npcs.map((n) => ({ x: n.worldX, y: n.worldY })),
+    ];
+    for (const lp of lightPoints) {
+      const sp = w2s(lp, cam);
+      const r = 68 * zoom;
+      const pulse = 0.92 + Math.sin(elapsed * 2.2 + lp.x) * 0.08;
+      const grad = ctx.createRadialGradient(sp.x, sp.y, 4 * zoom, sp.x, sp.y, r * pulse);
+      grad.addColorStop(0, "rgba(240,194,82,0.16)");
+      grad.addColorStop(1, "rgba(240,194,82,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, r * pulse, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
@@ -323,19 +382,23 @@ export function renderTerrainLayer(
   ctx.fillText("Waypoint", cp.x, cp.y - (waypointImg ? 29 : 17) * zoom);
 
   // Exit portal
+  state.exitPortalHitbox = null;
   if (terrain.exitPortalPosition) {
     const ex = w2s(terrain.exitPortalPosition, cam);
     const col = tick.isExitUnlocked ? theme.interactableGold : theme.telegraphDanger;
+    const hitRect = { x: ex.x - 32 * zoom, y: ex.y - 42 * zoom, w: 64 * zoom, h: 68 * zoom };
+    state.exitPortalHitbox = hitRect;
+    const hovered = hitTestRect(state.pointerScreen, hitRect);
     ctx.beginPath();
-    ctx.arc(ex.x, ex.y, 20 * zoom, 0, Math.PI * 2);
+    ctx.arc(ex.x, ex.y, (hovered ? 24 : 20) * zoom, 0, Math.PI * 2);
     ctx.fillStyle = tick.isExitUnlocked ? "rgba(243,223,150,0.24)" : "rgba(217,74,42,0.24)";
     ctx.fill();
     ctx.strokeStyle = col;
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = hovered ? 3 : 2.5;
     ctx.stroke();
     const portalImg = getPropImage(tick.isExitUnlocked ? "PROP_PORTAL_OPEN" : "PROP_PORTAL_LOCKED");
     if (portalImg) ctx.drawImage(portalImg, ex.x - 27 * zoom, ex.y - 34 * zoom, 54 * zoom, 54 * zoom);
-    ctx.fillStyle = col;
+    ctx.fillStyle = hovered ? theme.textHighlight : col;
     ctx.font = "600 12px Segoe UI, sans-serif";
     ctx.textAlign = "center";
     const label = terrain.nextExitAreaId
@@ -344,33 +407,57 @@ export function renderTerrainLayer(
     ctx.fillText(label, ex.x, ex.y - (portalImg ? 40 : 26) * zoom);
   }
 
-  // Interactives (Shrines, Troves, Hub Stations, Supply Cache)
+  // Interactive world objects
+  state.interactiveHitboxes = [];
   for (const obj of tick.interactives) {
     if (obj.isActivated) continue;
     const pos = w2s(obj.position, cam);
     const col = obj.isCorruptedShrine ? theme.dotViolet : obj.kind === "Wellspring" ? theme.resEs : theme.interactableGold;
-    const propId = obj.kind === "Wellspring"
-      ? "PROP_WELLSPRING"
-      : obj.kind === "DevotionShrine" || obj.isCorruptedShrine
-        ? "PROP_SHRINE"
-        : /waygate|obelisk|waypoint/i.test(`${obj.kind} ${obj.displayName}`)
-          ? "PROP_WAYPOINT"
-          : "PROP_TREASURE";
+    const propId = resolveInteractivePropId(obj.id, obj.kind, obj.displayName);
+    const box = {
+      x: pos.x - 24 * zoom,
+      y: pos.y - 32 * zoom,
+      w: 48 * zoom,
+      h: 52 * zoom,
+      id: obj.id,
+      kind: obj.kind,
+      displayName: obj.displayName,
+    };
+    state.interactiveHitboxes.push(box);
+    const isHovered = hitTestRect(state.pointerScreen, box);
+
+    if (shrineTileImg && (obj.kind === "DevotionShrine" || obj.isCorruptedShrine)) {
+      ctx.save();
+      ctx.globalAlpha = 0.72;
+      ctx.drawImage(shrineTileImg, pos.x - 28 * zoom, pos.y - 16 * zoom, 56 * zoom, 32 * zoom);
+      ctx.restore();
+    }
+
     const objImg = getPropImage(propId);
     if (objImg) {
-      ctx.drawImage(objImg, pos.x - 20 * zoom, pos.y - 24 * zoom, 40 * zoom, 40 * zoom);
+      if (isHovered) {
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, 24 * zoom, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(243,223,150,0.18)";
+        ctx.fill();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.drawImage(objImg, pos.x - 21 * zoom, pos.y - 26 * zoom, 42 * zoom, 42 * zoom);
     } else {
       ctx.beginPath();
-      ctx.arc(pos.x, pos.y, 12 * zoom, 0, Math.PI * 2);
+      ctx.arc(pos.x, pos.y, (isHovered ? 15 : 12) * zoom, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(23,20,17,0.75)";
       ctx.fill();
       ctx.strokeStyle = col;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = isHovered ? 2.5 : 2;
       ctx.stroke();
     }
-    ctx.font = "600 11px Segoe UI, sans-serif";
-    ctx.fillStyle = col;
+
+    ctx.font = isHovered ? "700 11px Segoe UI, sans-serif" : "600 11px Segoe UI, sans-serif";
+    ctx.fillStyle = isHovered ? theme.textHighlight : col;
     ctx.textAlign = "center";
-    ctx.fillText(obj.displayName, pos.x, pos.y - (objImg ? 29 : 17) * zoom);
+    ctx.fillText(obj.displayName, pos.x, pos.y - (objImg ? 31 : 17) * zoom);
   }
 }

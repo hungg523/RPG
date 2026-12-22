@@ -1,25 +1,44 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MessageCircle, Send } from "lucide-react";
 import type { ChannelChatMessageDto } from "../../api/types";
 import { t, type UiLang } from "../../i18n/uiText";
 
+export type ChatScope = "Channel" | "Area" | "Party";
+
 interface Props {
   lang: UiLang;
   areaId: string;
+  hasParty: boolean;
   messages: ChannelChatMessageDto[];
   open: boolean;
   unreadCount: number;
   onToggle: () => void;
   onClose: () => void;
-  onSend: (message: string, scope: "Channel" | "Area") => void;
+  onSend: (message: string, scope: ChatScope) => Promise<void>;
+  onToast: (message: string, tone?: "info" | "warn" | "error") => void;
 }
 
-export function ChatWidget({ lang, areaId, messages, open, unreadCount, onToggle, onClose, onSend }: Props) {
-  const [scope, setScope] = useState<"Channel" | "Area">("Channel");
+export function ChatWidget({
+  lang,
+  areaId,
+  hasParty,
+  messages,
+  open,
+  unreadCount,
+  onToggle,
+  onClose,
+  onSend,
+  onToast,
+}: Props) {
+  const [scope, setScope] = useState<ChatScope>("Channel");
   const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    inputRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.isComposing || e.keyCode === 229) return;
       if (e.key === "Escape") onClose();
@@ -27,6 +46,17 @@ export function ChatWidget({ lang, areaId, messages, open, unreadCount, onToggle
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
+
+  const filtered = messages.filter((m) => {
+    if (scope === "Channel") return m.scope === "Channel";
+    if (scope === "Area") return m.scope === "Area" && m.areaId === areaId;
+    return m.scope === "Party";
+  });
+
+  useEffect(() => {
+    if (!open || !listRef.current) return;
+    listRef.current.scrollTop = listRef.current.scrollHeight;
+  }, [open, filtered.length]);
 
   return (
     <section className="chat-widget">
@@ -39,46 +69,68 @@ export function ChatWidget({ lang, areaId, messages, open, unreadCount, onToggle
           <div className="drawer-tabs">
             <button
               type="button"
-              className={`btn ${scope === "Channel" ? "btn-primary" : ""}`}
+              className={`btn btn-sm ${scope === "Channel" ? "btn-primary" : ""}`}
               onClick={() => setScope("Channel")}
             >
               {t(lang, "channel")}
             </button>
             <button
               type="button"
-              className={`btn ${scope === "Area" ? "btn-primary" : ""}`}
+              className={`btn btn-sm ${scope === "Area" ? "btn-primary" : ""}`}
               onClick={() => setScope("Area")}
             >
               {t(lang, "area")}
             </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${scope === "Party" ? "btn-primary" : ""}`}
+              disabled={!hasParty}
+              title={!hasParty ? t(lang, "solo") : t(lang, "party")}
+              onClick={() => setScope("Party")}
+            >
+              {t(lang, "party")}
+            </button>
           </div>
-          <div className="chat-messages">
-            {messages
-              .filter((m) => m.scope === "Channel" || m.areaId === areaId)
-              .map((m) => (
+          <div className="chat-messages" ref={listRef}>
+            {filtered.length === 0 ? (
+              <p className="muted chat-empty">{t(lang, "noMessagesYet")}</p>
+            ) : (
+              filtered.map((m) => (
                 <p className="chat-message" key={m.id}>
+                  <span className={`chat-scope-tag scope-${m.scope.toLowerCase()}`}>{m.scope[0]}</span>{" "}
                   <strong>{m.senderName}</strong>{" "}
                   <time className="tabular">
                     {new Date(m.sentAtUtc).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </time>
                   : {m.message}
                 </p>
-              ))}
+              ))
+            )}
           </div>
           <form
             className="chat-compose"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
               const msg = text.trim();
-              if (msg) onSend(msg, scope);
-              setText("");
+              if (!msg || sending) return;
+              if (scope === "Party" && !hasParty) return;
+              setSending(true);
+              try {
+                await onSend(msg, scope);
+                setText("");
+              } catch (err) {
+                onToast(err instanceof Error ? err.message : "Chat failed.", "warn");
+              } finally {
+                setSending(false);
+              }
             }}
           >
             <input
+              ref={inputRef}
               className="input"
               value={text}
               onChange={(e) => setText(e.target.value)}
-              aria-label="Chat message"
+              aria-label={t(lang, "chat")}
               onKeyDown={(e) => {
                 if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                 if (e.key === "Escape") {
@@ -88,7 +140,7 @@ export function ChatWidget({ lang, areaId, messages, open, unreadCount, onToggle
                 e.stopPropagation();
               }}
             />
-            <button className="btn btn-primary" type="submit" aria-label={t(lang, "send")}>
+            <button className="btn btn-primary" type="submit" disabled={sending} aria-label={t(lang, "send")}>
               <Send size={14} />
             </button>
           </form>
