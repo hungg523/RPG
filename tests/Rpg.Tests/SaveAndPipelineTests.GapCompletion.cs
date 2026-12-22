@@ -79,11 +79,12 @@ public sealed partial class SaveAndPipelineTests
                 if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, recursive: true);
             }
 
-            // 4. Expanded Campaign Route AR05 -> AR06 (B02 Boss Gate) -> AR04 -> AR07 (B03) -> AR12 (SB01)
+            // 4. Expanded Campaign Route AR05 (SB01) -> AR06 (B02 Boss Gate) -> AR04 -> AR07 (B03) -> AR02 (SB02) -> AR14 (B06)
             var session = new GameSessionController();
             session.PrepareRichPreviewState("AR01", "ARCANIST");
             session.EnterArea("AR05", tier: 1);
             Assert.Equal("AR05", session.WorldMap.CurrentArea?.Id);
+            Assert.Contains(session.ActiveMonsters, m => m.Template.Id == "SB01");
             var exitAr05 = session.GetExitPortalWorldPosition()!.Value;
             Assert.True(session.TryUseExitPortalAt(exitAr05));
             Assert.Equal("AR06", session.WorldMap.CurrentArea?.Id);
@@ -97,8 +98,14 @@ public sealed partial class SaveAndPipelineTests
             Assert.Equal("AR04", session.WorldMap.CurrentArea?.Id);
             Assert.Contains("AR07", session.UnlockedWaypointIds);
 
+            session.EnterArea("AR02", tier: 1);
+            Assert.Contains(session.ActiveMonsters, m => m.Template.Id == "SB02");
+
             session.EnterArea("AR12", tier: 1);
-            Assert.Contains(session.ActiveMonsters, m => m.Template.Id == "SB01");
+            Assert.Contains(session.ActiveMonsters, m => m.Template.Id == "B05");
+
+            session.EnterArea("AR14", tier: 1);
+            Assert.Contains(session.ActiveMonsters, m => m.Template.Id == "B06");
 
             // 5. Cast Windup Integration (UseCastWindup = true)
             var windupSession = new GameSessionController();
