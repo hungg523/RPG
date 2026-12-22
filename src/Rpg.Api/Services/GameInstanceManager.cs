@@ -25,6 +25,8 @@ public sealed record SwitchChannelResponse(
     InventoryAndBuildSnapshot Build,
     IReadOnlyList<ChannelChatMessageDto> RecentChat);
 
+public sealed record InstanceHealthSummaryDto(int ActiveInstances, int TotalConnectedClients, double AvgTickMs, double MaxTickMs, long TotalDroppedBroadcasts);
+
 /// <summary>
 /// Manages active single-writer `GameInstanceActor` instances keyed by `InstanceId` (and indexed by `CharacterId`),
 /// binds characters to Realm Channels with deterministic shared map seeds, auto-saves dirty instances, and evicts idle ones.
@@ -37,6 +39,7 @@ public sealed class GameInstanceManager : IHostedService
     private readonly ConcurrentDictionary<Guid, GameInstanceActor> _instances = new();
     private readonly ConcurrentDictionary<Guid, Guid> _characterToInstance = new();
     private readonly ConcurrentDictionary<Guid, DateTimeOffset> _lastCheckpointUtc = new();
+    private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _enterWorldLocks = new();
     private readonly CharacterPersistenceService _persistence;
     private readonly ChannelDirectory _channels;
     private readonly IHubContext<GameHub> _hubContext;
@@ -96,6 +99,18 @@ public sealed class GameInstanceManager : IHostedService
         Guid characterId,
         string? requestedChannelId = null,
         CancellationToken ct = default)
+    {
+        var gate = _enterWorldLocks.GetOrAdd(characterId, static _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(ct);
+        try { return await EnterWorldCoreAsync(userId, characterId, requestedChannelId, ct); }
+        finally { gate.Release(); }
+    }
+
+    private async Task<ServiceResult<EnterWorldResponse>> EnterWorldCoreAsync(
+        Guid userId,
+        Guid characterId,
+        string? requestedChannelId,
+        CancellationToken ct)
     {
         if (_characterToInstance.TryGetValue(characterId, out var existingId) &&
             _instances.TryGetValue(existingId, out var existingActor))
@@ -261,6 +276,17 @@ public sealed class GameInstanceManager : IHostedService
         if (actor.OwnerUserId != userId)
             return new(false, null, 403, "You do not own this game instance.");
         return new(true, actor, 200);
+    }
+
+    public InstanceHealthSummaryDto GetHealthSummary()
+    {
+        var actors = _instances.Values.ToArray();
+        return new InstanceHealthSummaryDto(
+            actors.Length,
+            actors.Sum(a => a.ConnectedClients),
+            actors.Length == 0 ? 0 : actors.Average(a => a.LastTickDurationMs),
+            actors.Length == 0 ? 0 : actors.Max(a => a.MaxTickDurationMs),
+            actors.Sum(a => a.DroppedBroadcasts));
     }
 
     public async Task<bool> SaveInstanceAsync(Guid instanceId, CancellationToken ct = default)

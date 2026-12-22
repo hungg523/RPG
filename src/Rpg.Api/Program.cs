@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
@@ -9,11 +10,14 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Rpg.Api.Auth;
 using Rpg.Api.Data;
-using Rpg.Api.Endpoints;
 using Rpg.Api.Hubs;
+using Rpg.Api.Modules.AdminOps;
+using Rpg.Api.Modules.Core;
+using Rpg.Api.Modules.Kernel;
+using Rpg.Api.Modules.LiveEvents;
+using Rpg.Api.Modules.WorldRuntime;
 using Rpg.Api.Services;
-using Rpg.Application.Channels;
-using Rpg.Application.Party;
+using Rpg.Application.Modules;
 using Rpg.Content;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -41,30 +45,34 @@ builder.Services.PostConfigure<JwtOptions>(options =>
     }
 });
 
-// EF Core database (SQLite default; swap provider here for PostgreSQL)
+// EF Core database (SQLite default with per-connection WAL/busy_timeout pragma interceptor; swap provider here for PostgreSQL)
 string connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=rpg_server.db";
-builder.Services.AddDbContextFactory<RpgDbContext>(options =>
+builder.Services.AddSingleton<SqlitePragmaInterceptor>();
+builder.Services.AddDbContextFactory<RpgDbContext>((sp, options) =>
 {
-    options.UseSqlite(connectionString);
+    options.UseSqlite(connectionString)
+        .AddInterceptors(sp.GetRequiredService<SqlitePragmaInterceptor>());
 });
 builder.Services.AddScoped(sp => sp.GetRequiredService<IDbContextFactory<RpgDbContext>>().CreateDbContext());
 
 // Game Content Registry (singleton, read-only after bootstrap)
 builder.Services.AddSingleton(_ => SliceCatalogFactory.CreateSliceCatalog());
 
-// App Services, Channel Directory & Hosted Instance Manager
-builder.Services.AddSingleton(_ =>
-{
-    var defs = builder.Configuration.GetSection("Channels").Get<List<ChannelDefinition>>();
-    return new ChannelDirectory(defs);
-});
-builder.Services.AddSingleton<PartyDirectory>();
-builder.Services.AddScoped<AuthService>();
-builder.Services.AddSingleton<CharacterPersistenceService>();
-builder.Services.AddSingleton<GameInstanceManager>();
-builder.Services.AddSingleton<PartyCombatCoordinator>();
-builder.Services.AddSingleton<SocialEconomyService>();
-builder.Services.AddHostedService(sp => sp.GetRequiredService<GameInstanceManager>());
+// Universe Architecture (UA) Kernel EventBus & Module Registry
+string[] disabledModules = builder.Configuration.GetSection("Modules:Disabled").Get<string[]>() ?? [];
+var moduleRegistry = new RpgApiModuleRegistry(
+[
+    new IdentityModule(),
+    new CharactersModule(),
+    new WorldRuntimeModule(),
+    new PartyModule(),
+    new EconomyModule(),
+    new LiveEventsModule(),
+    new AdminOpsModule()
+], disabledModules);
+builder.Services.AddSingleton<IModuleEventBus, InProcessModuleEventBus>();
+builder.Services.AddSingleton(moduleRegistry);
+moduleRegistry.RegisterAll(builder.Services, builder.Configuration);
 
 // Authentication & Authorization
 builder.Services
@@ -102,8 +110,8 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
     });
 builder.Services.AddAuthorization();
 
-// SignalR
-builder.Services.AddSignalR()
+// SignalR with UA rate-limit & coordinate validation filter
+builder.Services.AddSignalR(o => o.AddFilter<GameHubGuardFilter>())
     .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 // RFC 7807 ProblemDetails & Rate Limiting
@@ -192,20 +200,14 @@ if (!string.IsNullOrEmpty(assetsRoot) && Directory.Exists(assetsRoot))
     });
 }
 
-app.MapGet("/health", (GameInstanceManager manager) => Results.Ok(new
+app.MapGet("/health", (GameInstanceManager manager, RpgApiModuleRegistry registry) => Results.Ok(new
 {
     status = "ok",
-    activeInstances = manager.ActiveInstanceCount
+    activeInstances = manager.ActiveInstanceCount,
+    modules = registry.OrderedModules.Select(m => m.ModuleId)
 })).WithTags("Health");
 
-app.MapAuthEndpoints();
-app.MapCatalogEndpoints();
-app.MapChannelEndpoints();
-app.MapCharacterEndpoints();
-app.MapInstanceEndpoints();
-app.MapPartyEndpoints();
-app.MapSocialEconomyEndpoints();
-app.MapHub<GameHub>("/hubs/game");
+moduleRegistry.MapAll(app);
 
 app.Run();
 

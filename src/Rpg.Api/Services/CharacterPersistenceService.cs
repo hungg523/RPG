@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
 using Rpg.Api.Data;
 using Rpg.Application.Session;
@@ -27,6 +28,8 @@ public sealed record LoadedCharacterRecord(
     SaveModel SaveModel);
 
 public sealed record ServiceResult<T>(bool Success, T? Value, int StatusCode, string ErrorMessage = "");
+public sealed record CharacterSaveAuditEntryDto(Guid CharacterId, string CharacterName, int HardErrors, int Warnings, IReadOnlyList<string> Codes);
+public sealed record CharacterSaveAuditSummaryDto(int TotalScanned, int CleanCount, int HardErrorCount, int WarningCount, IReadOnlyList<CharacterSaveAuditEntryDto> Issues);
 
 public sealed class CharacterPersistenceService
 {
@@ -37,6 +40,7 @@ public sealed class CharacterPersistenceService
     };
 
     private readonly IDbContextFactory<RpgDbContext> _dbFactory;
+    private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _saveLocks = new();
 
     public CharacterPersistenceService(IDbContextFactory<RpgDbContext> dbFactory)
     {
@@ -135,6 +139,16 @@ public sealed class CharacterPersistenceService
         var model = JsonSerializer.Deserialize<SaveModel>(entity.SavePayloadJson, JsonOptions);
         if (model == null) return new(false, null, 500, "Failed to deserialize character save payload.");
 
+        var report = SaveInvariantRunner.Run(model, autoRepair: true);
+        if (report.HasHardErrors)
+        {
+            var issueSummary = new CharacterSaveAuditEntryDto(entity.Id, entity.Name,
+                report.Issues.Count(i => i.Severity == SaveInvariantSeverity.HardError),
+                report.Issues.Count(i => i.Severity == SaveInvariantSeverity.Warning),
+                report.Issues.Select(i => i.Code).Distinct().ToArray());
+            return new(false, null, 500, $"Character save invariant errors: {JsonSerializer.Serialize(issueSummary, JsonOptions)}");
+        }
+
         return new(true, new LoadedCharacterRecord(entity.Id, entity.UserId, entity.Name, entity.Archetype, entity.LastChannelId, model), 200);
     }
 
@@ -145,23 +159,71 @@ public sealed class CharacterPersistenceService
         string? lastChannelId = null,
         CancellationToken ct = default)
     {
+        var report = SaveInvariantRunner.Run(saveModel, autoRepair: true);
+        if (report.HasHardErrors) return false;
+
+        var gate = _saveLocks.GetOrAdd(characterId, static _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(ct);
+        try
+        {
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                await using var db = await _dbFactory.CreateDbContextAsync(ct);
+                var entity = await db.Characters.FirstOrDefaultAsync(c => c.Id == characterId, ct);
+                if (entity == null) return false;
+
+                entity.Level = saveModel.Level;
+                entity.Archetype = archetype;
+                entity.CurrentAreaId = saveModel.CurrentAreaId;
+                if (!string.IsNullOrWhiteSpace(lastChannelId))
+                    entity.LastChannelId = lastChannelId.Trim().ToLowerInvariant();
+                entity.BossKillsCount = saveModel.KilledBossIds.Count;
+                entity.HighestEndgameTier = Math.Max(1, saveModel.HighestEndgameTierUnlocked);
+                entity.PlaytimeSeconds = saveModel.PlaytimeSeconds;
+                entity.SavePayloadJson = JsonSerializer.Serialize(saveModel, JsonOptions);
+                entity.RowVersion += 1;
+                entity.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+                try
+                {
+                    await db.SaveChangesAsync(ct);
+                    return true;
+                }
+                catch (DbUpdateConcurrencyException) when (attempt == 0)
+                {
+                    // The next iteration loads the latest row and retries once.
+                }
+            }
+            return false;
+        }
+        finally { gate.Release(); }
+    }
+
+    public async Task<CharacterSaveAuditSummaryDto> AuditAllCharacterSavesAsync(CancellationToken ct = default)
+    {
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
-        var entity = await db.Characters.FirstOrDefaultAsync(c => c.Id == characterId, ct);
-        if (entity == null) return false;
-
-        entity.Level = saveModel.Level;
-        entity.Archetype = archetype;
-        entity.CurrentAreaId = saveModel.CurrentAreaId;
-        if (!string.IsNullOrWhiteSpace(lastChannelId))
-            entity.LastChannelId = lastChannelId.Trim().ToLowerInvariant();
-        entity.BossKillsCount = saveModel.KilledBossIds.Count;
-        entity.HighestEndgameTier = Math.Max(1, saveModel.HighestEndgameTierUnlocked);
-        entity.PlaytimeSeconds = saveModel.PlaytimeSeconds;
-        entity.SavePayloadJson = JsonSerializer.Serialize(saveModel, JsonOptions);
-        entity.RowVersion += 1;
-        entity.UpdatedAtUtc = DateTimeOffset.UtcNow;
-
-        await db.SaveChangesAsync(ct);
-        return true;
+        var rows = await db.Characters.AsNoTracking().Select(c => new { c.Id, c.Name, c.SavePayloadJson }).ToListAsync(ct);
+        var issues = new List<CharacterSaveAuditEntryDto>();
+        int hardErrors = 0, warnings = 0;
+        foreach (var row in rows)
+        {
+            SaveModel? model;
+            try { model = JsonSerializer.Deserialize<SaveModel>(row.SavePayloadJson, JsonOptions); }
+            catch (JsonException) { model = null; }
+            if (model == null)
+            {
+                hardErrors++;
+                issues.Add(new(row.Id, row.Name, 1, 0, new[] { "deserialize_failed" }));
+                continue;
+            }
+            var report = SaveInvariantRunner.Run(model);
+            int rowHard = report.Issues.Count(i => i.Severity == SaveInvariantSeverity.HardError);
+            int rowWarnings = report.Issues.Count(i => i.Severity == SaveInvariantSeverity.Warning);
+            hardErrors += rowHard;
+            warnings += rowWarnings;
+            if (rowHard > 0 || rowWarnings > 0)
+                issues.Add(new(row.Id, row.Name, rowHard, rowWarnings, report.Issues.Select(i => i.Code).Distinct().ToArray()));
+        }
+        return new(rows.Count, rows.Count - issues.Count(i => i.HardErrors > 0 || i.Warnings > 0), hardErrors, warnings, issues);
     }
 }

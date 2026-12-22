@@ -1,7 +1,9 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Rpg.Api.Data;
 using Rpg.Application.Contracts;
+using Rpg.Application.Runtime;
 using Rpg.Core.Items;
 using Rpg.Core.Save;
 
@@ -68,6 +70,7 @@ public sealed class SocialEconomyService
 
     private readonly IDbContextFactory<RpgDbContext> _dbFactory;
     private readonly GameInstanceManager _instances;
+    private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _locks = new();
 
     public SocialEconomyService(IDbContextFactory<RpgDbContext> dbFactory, GameInstanceManager instances)
     {
@@ -82,7 +85,17 @@ public sealed class SocialEconomyService
     {
         int take = Math.Clamp(limit, 1, 100);
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
-        var rows = await db.Characters
+
+        IQueryable<CharacterEntity> ranked = (sort ?? "level").Trim().ToLowerInvariant() switch
+        {
+            "bosses" => db.Characters.OrderByDescending(c => c.BossKillsCount).ThenByDescending(c => c.Level),
+            "tier" => db.Characters.OrderByDescending(c => c.HighestEndgameTier).ThenByDescending(c => c.Level),
+            "playtime" => db.Characters.OrderByDescending(c => c.PlaytimeSeconds).ThenByDescending(c => c.Level),
+            _ => db.Characters.OrderByDescending(c => c.Level).ThenByDescending(c => c.BossKillsCount)
+        };
+
+        var rows = await ranked
+            .Take(take)
             .AsNoTracking()
             .Select(c => new
             {
@@ -98,16 +111,7 @@ public sealed class SocialEconomyService
             })
             .ToListAsync(ct);
 
-        var sorted = (sort ?? "level").Trim().ToLowerInvariant() switch
-        {
-            "bosses" => rows.OrderByDescending(r => r.BossKillsCount).ThenByDescending(r => r.Level),
-            "tier" => rows.OrderByDescending(r => r.HighestEndgameTier).ThenByDescending(r => r.Level),
-            "playtime" => rows.OrderByDescending(r => r.PlaytimeSeconds).ThenByDescending(r => r.Level),
-            _ => rows.OrderByDescending(r => r.Level).ThenByDescending(r => r.BossKillsCount)
-        };
-
-        return sorted
-            .Take(take)
+        return rows
             .Select((r, idx) => new LeaderboardEntryDto(
                 idx + 1, r.Id, r.Name, r.Archetype, r.Level, r.BossKillsCount,
                 r.HighestEndgameTier, r.CurrentAreaId, r.LastChannelId, r.PlaytimeSeconds))
@@ -136,6 +140,8 @@ public sealed class SocialEconomyService
             return new(false, owned.ErrorMessage, owned.StatusCode);
 
         var actor = owned.Value;
+        await using var gate = await AcquireLockAsync(userId, ct);
+
         var removed = await actor.ExecuteAsync<(ItemInstance? Item, SavedItemDto? Dto, InventoryAndBuildSnapshot? Build)>(s =>
         {
             var item = s.Inventory.Items.FirstOrDefault(p => p.Item.InstanceId == itemInstanceId)?.Item
@@ -151,22 +157,39 @@ public sealed class SocialEconomyService
         if (removed.Item == null || removed.Dto == null)
             return new(false, "Item not found in satchel.", 404);
 
-        await using var db = await _dbFactory.CreateDbContextAsync(ct);
-        db.AccountStashItems.Add(new AccountStashItemEntity
+        try
         {
-            Id = Guid.NewGuid(),
-            UserId = userId,
-            BaseItemId = removed.Item.BaseItem.Id,
-            UniqueId = removed.Item.UniqueId,
-            DisplayName = removed.Item.DisplayName,
-            Slot = removed.Item.BaseItem.Slot.ToString(),
-            Rarity = removed.Item.Rarity.ToString(),
-            ItemLevel = removed.Item.ItemLevel,
-            SavedItemJson = JsonSerializer.Serialize(removed.Dto, JsonOptions),
-            StoredAtUtc = DateTimeOffset.UtcNow
-        });
-        await db.SaveChangesAsync(ct);
-        await _instances.SaveInstanceAsync(instanceId, ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+            Guid stashId = Guid.NewGuid();
+            db.AccountStashItems.Add(new AccountStashItemEntity
+            {
+                Id = stashId,
+                UserId = userId,
+                BaseItemId = removed.Item.BaseItem.Id,
+                UniqueId = removed.Item.UniqueId,
+                DisplayName = removed.Item.DisplayName,
+                Slot = removed.Item.BaseItem.Slot.ToString(),
+                Rarity = removed.Item.Rarity.ToString(),
+                ItemLevel = removed.Item.ItemLevel,
+                SavedItemJson = JsonSerializer.Serialize(removed.Dto, JsonOptions),
+                StoredAtUtc = DateTimeOffset.UtcNow
+            });
+            db.EconomyAuditLogs.Add(NewAuditLog(
+                "StashDeposit", userId, removed.Item.DisplayName,
+                characterId: actor.CharacterId, itemInstanceId: itemInstanceId, referenceId: stashId));
+
+            await PersistActorCharacterInTransactionAsync(db, actor, ct);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            actor.MarkSaved();
+        }
+        catch
+        {
+            await RestoreActorItemAsync(actor, removed.Item);
+            throw;
+        }
 
         return new(true, $"Deposited {removed.Item.DisplayName} to shared stash.", 200, removed.Build);
     }
@@ -181,35 +204,67 @@ public sealed class SocialEconomyService
         if (!owned.Success || owned.Value == null)
             return new(false, owned.ErrorMessage, owned.StatusCode);
 
+        var actor = owned.Value;
+        await using var gate = await AcquireLockAsync(stashItemId, ct);
+
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
-        var row = await db.AccountStashItems.FirstOrDefaultAsync(x => x.Id == stashItemId, ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        var row = await db.AccountStashItems
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == stashItemId, ct);
         if (row == null) return new(false, "Stash item not found.", 404);
         if (row.UserId != userId) return new(false, "You do not own this stash item.", 403);
 
         var dto = JsonSerializer.Deserialize<SavedItemDto>(row.SavedItemJson, JsonOptions);
         if (dto == null) return new(false, "Corrupt stash item payload.", 500);
 
-        var actor = owned.Value;
-        var res = await actor.ExecuteAsync(s =>
+        int deleted = await db.AccountStashItems
+            .Where(x => x.Id == stashItemId && x.UserId == userId)
+            .ExecuteDeleteAsync(ct);
+        if (deleted != 1)
+        {
+            await tx.RollbackAsync(ct);
+            return new(false, "Stash item was already withdrawn.", 409);
+        }
+
+        var added = await actor.ExecuteAsync(s =>
         {
             var warnings = new List<string>();
             var inst = SaveManager.FromSavedItem(
                 dto, s.Catalog.BaseItems, s.Catalog.Affixes, s.Catalog.UniqueItems,
                 s.Catalog.Components, s.Catalog.MonsterInfrequents, warnings);
-            if (inst == null) return (Ok: false, Build: (InventoryAndBuildSnapshot?)null);
+            if (inst == null) return (Item: (ItemInstance?)null, Build: (InventoryAndBuildSnapshot?)null);
 
             s.Inventory.TryAddItem(inst);
             actor.MarkDirty();
-            return (Ok: true, Build: GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId));
+            return (Item: (ItemInstance?)inst, Build: GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId));
         }, ct);
 
-        if (!res.Ok) return new(false, "Failed to reconstruct item from stash.", 400);
+        if (added.Item == null)
+        {
+            await tx.RollbackAsync(ct);
+            return new(false, "Failed to reconstruct item from stash.", 400);
+        }
 
-        db.AccountStashItems.Remove(row);
-        await db.SaveChangesAsync(ct);
-        await _instances.SaveInstanceAsync(instanceId, ct);
+        try
+        {
+            db.EconomyAuditLogs.Add(NewAuditLog(
+                "StashWithdraw", userId, row.DisplayName,
+                characterId: actor.CharacterId, itemInstanceId: added.Item.InstanceId, referenceId: stashItemId));
 
-        return new(true, $"Withdrew {row.DisplayName} from shared stash.", 200, res.Build);
+            await PersistActorCharacterInTransactionAsync(db, actor, ct);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            actor.MarkSaved();
+        }
+        catch
+        {
+            await RemoveActorItemAsync(actor, added.Item.InstanceId);
+            throw;
+        }
+
+        return new(true, $"Withdrew {row.DisplayName} from shared stash.", 200, added.Build);
     }
 
     public async Task<IReadOnlyList<MarketListingDto>> BrowseMarketAsync(
@@ -228,23 +283,27 @@ public sealed class SocialEconomyService
             q = q.Where(x => x.Rarity == rarity);
         if (!string.IsNullOrWhiteSpace(slot) && !slot.Equals("All", StringComparison.OrdinalIgnoreCase))
             q = q.Where(x => x.Slot == slot);
-
-        var rows = await q
-            .Select(x => new MarketListingDto(
-                x.Id, x.SellerUserId, x.SellerCharacterName, x.BaseItemId, x.UniqueId,
-                x.DisplayName, x.Slot, x.Rarity, x.ItemLevel, x.PriceOrbType, x.PriceAmount,
-                x.Status, x.CreatedAtUtc, x.SoldAtUtc))
-            .ToListAsync(ct);
-
         if (!string.IsNullOrWhiteSpace(query))
         {
-            string term = query.Trim();
-            rows = rows.Where(r =>
-                r.DisplayName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                r.SellerCharacterName.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
+            string pattern = $"%{query.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.DisplayName, pattern) || EF.Functions.Like(x.SellerCharacterName, pattern));
         }
 
-        return rows.OrderByDescending(r => r.CreatedAtUtc).Take(100).ToList();
+        var projected = q.Select(x => new MarketListingDto(
+            x.Id, x.SellerUserId, x.SellerCharacterName, x.BaseItemId, x.UniqueId,
+            x.DisplayName, x.Slot, x.Rarity, x.ItemLevel, x.PriceOrbType, x.PriceAmount,
+            x.Status, x.CreatedAtUtc, x.SoldAtUtc));
+
+        if (db.Database.IsSqlite())
+        {
+            var rows = await projected.ToListAsync(ct);
+            return rows.OrderByDescending(x => x.CreatedAtUtc).Take(100).ToList();
+        }
+
+        return await projected
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .Take(100)
+            .ToListAsync(ct);
     }
 
     public async Task<EconomyActionResult> ListOnMarketAsync(
@@ -265,6 +324,8 @@ public sealed class SocialEconomyService
             return new(false, owned.ErrorMessage, owned.StatusCode);
 
         var actor = owned.Value;
+        await using var gate = await AcquireLockAsync(userId, ct);
+
         var removed = await actor.ExecuteAsync<(ItemInstance? Item, SavedItemDto? Dto, string Seller, InventoryAndBuildSnapshot? Build)>(s =>
         {
             var item = s.Inventory.Items.FirstOrDefault(p => p.Item.InstanceId == itemInstanceId)?.Item
@@ -280,26 +341,44 @@ public sealed class SocialEconomyService
         if (removed.Item == null || removed.Dto == null)
             return new(false, "Item not found in satchel.", 404);
 
-        await using var db = await _dbFactory.CreateDbContextAsync(ct);
-        db.MarketListings.Add(new MarketListingEntity
+        try
         {
-            Id = Guid.NewGuid(),
-            SellerUserId = userId,
-            SellerCharacterName = removed.Seller,
-            BaseItemId = removed.Item.BaseItem.Id,
-            UniqueId = removed.Item.UniqueId,
-            DisplayName = removed.Item.DisplayName,
-            Slot = removed.Item.BaseItem.Slot.ToString(),
-            Rarity = removed.Item.Rarity.ToString(),
-            ItemLevel = removed.Item.ItemLevel,
-            SavedItemJson = JsonSerializer.Serialize(removed.Dto, JsonOptions),
-            PriceOrbType = orb.ToString(),
-            PriceAmount = priceAmount,
-            Status = "Active",
-            CreatedAtUtc = DateTimeOffset.UtcNow
-        });
-        await db.SaveChangesAsync(ct);
-        await _instances.SaveInstanceAsync(instanceId, ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+            Guid listingId = Guid.NewGuid();
+            db.MarketListings.Add(new MarketListingEntity
+            {
+                Id = listingId,
+                SellerUserId = userId,
+                SellerCharacterName = removed.Seller,
+                BaseItemId = removed.Item.BaseItem.Id,
+                UniqueId = removed.Item.UniqueId,
+                DisplayName = removed.Item.DisplayName,
+                Slot = removed.Item.BaseItem.Slot.ToString(),
+                Rarity = removed.Item.Rarity.ToString(),
+                ItemLevel = removed.Item.ItemLevel,
+                SavedItemJson = JsonSerializer.Serialize(removed.Dto, JsonOptions),
+                PriceOrbType = orb.ToString(),
+                PriceAmount = priceAmount,
+                Status = "Active",
+                CreatedAtUtc = DateTimeOffset.UtcNow
+            });
+            db.EconomyAuditLogs.Add(NewAuditLog(
+                "MarketList", userId, removed.Item.DisplayName,
+                characterId: actor.CharacterId, itemInstanceId: itemInstanceId,
+                orbType: orb.ToString(), referenceId: listingId));
+
+            await PersistActorCharacterInTransactionAsync(db, actor, ct);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            actor.MarkSaved();
+        }
+        catch
+        {
+            await RestoreActorItemAsync(actor, removed.Item);
+            throw;
+        }
 
         return new(true, $"Listed {removed.Item.DisplayName} for {priceAmount} {orb}.", 201, removed.Build);
     }
@@ -314,8 +393,15 @@ public sealed class SocialEconomyService
         if (!owned.Success || owned.Value == null)
             return new(false, owned.ErrorMessage, owned.StatusCode);
 
+        var actor = owned.Value;
+        await using var gate = await AcquireLockAsync(listingId, ct);
+
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
-        var listing = await db.MarketListings.FirstOrDefaultAsync(x => x.Id == listingId, ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        var listing = await db.MarketListings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == listingId, ct);
         if (listing == null) return new(false, "Listing not found.", 404);
         if (listing.Status != "Active") return new(false, "Listing is no longer active.", 409);
         if (listing.SellerUserId == userId) return new(false, "You cannot buy your own listing.", 400);
@@ -325,43 +411,72 @@ public sealed class SocialEconomyService
         var dto = JsonSerializer.Deserialize<SavedItemDto>(listing.SavedItemJson, JsonOptions);
         if (dto == null) return new(false, "Corrupt listing item data.", 500);
 
-        var actor = owned.Value;
+        var now = DateTimeOffset.UtcNow;
+        int updated = await db.MarketListings
+            .Where(x => x.Id == listingId && x.Status == "Active" && x.SellerUserId != userId)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.Status, "Sold")
+                .SetProperty(x => x.BuyerUserId, (Guid?)userId)
+                .SetProperty(x => x.SoldAtUtc, (DateTimeOffset?)now), ct);
+        if (updated != 1)
+        {
+            await tx.RollbackAsync(ct);
+            return new(false, "Listing is no longer active.", 409);
+        }
+
         var purchase = await actor.ExecuteAsync(s =>
         {
             int balance = s.CurrencyStash.GetValueOrDefault(orb, 0);
             if (balance < listing.PriceAmount)
-                return (Ok: false, Msg: $"Need {listing.PriceAmount} {orb} (have {balance}).", Build: (InventoryAndBuildSnapshot?)null);
+                return (Ok: false, Msg: $"Need {listing.PriceAmount} {orb} (have {balance}).", Build: (InventoryAndBuildSnapshot?)null, Item: (ItemInstance?)null);
 
             var warnings = new List<string>();
             var inst = SaveManager.FromSavedItem(
                 dto, s.Catalog.BaseItems, s.Catalog.Affixes, s.Catalog.UniqueItems,
                 s.Catalog.Components, s.Catalog.MonsterInfrequents, warnings);
-            if (inst == null) return (Ok: false, Msg: "Failed to construct purchased item.", Build: (InventoryAndBuildSnapshot?)null);
+            if (inst == null)
+                return (Ok: false, Msg: "Failed to construct purchased item.", Build: (InventoryAndBuildSnapshot?)null, Item: (ItemInstance?)null);
 
             s.CurrencyStash[orb] = balance - listing.PriceAmount;
             s.Inventory.TryAddItem(inst);
             actor.MarkDirty();
-            return (Ok: true, Msg: $"Purchased {listing.DisplayName} for {listing.PriceAmount} {orb}.", Build: GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId));
+            return (Ok: true, Msg: $"Purchased {listing.DisplayName} for {listing.PriceAmount} {orb}.", Build: GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId), Item: (ItemInstance?)inst);
         }, ct);
 
-        if (!purchase.Ok) return new(false, purchase.Msg, 400);
-
-        listing.Status = "Sold";
-        listing.BuyerUserId = userId;
-        listing.SoldAtUtc = DateTimeOffset.UtcNow;
-
-        db.PendingCurrencyPayouts.Add(new PendingCurrencyPayoutEntity
+        if (!purchase.Ok)
         {
-            Id = Guid.NewGuid(),
-            UserId = listing.SellerUserId,
-            OrbType = orb.ToString(),
-            Amount = listing.PriceAmount,
-            SourceDescription = $"Sold {listing.DisplayName}",
-            CreatedAtUtc = DateTimeOffset.UtcNow
-        });
+            await tx.RollbackAsync(ct);
+            return new(false, purchase.Msg, 400);
+        }
 
-        await db.SaveChangesAsync(ct);
-        await _instances.SaveInstanceAsync(instanceId, ct);
+        try
+        {
+            db.PendingCurrencyPayouts.Add(new PendingCurrencyPayoutEntity
+            {
+                Id = Guid.NewGuid(),
+                UserId = listing.SellerUserId,
+                OrbType = orb.ToString(),
+                Amount = listing.PriceAmount,
+                SourceDescription = $"Sold {listing.DisplayName}",
+                CreatedAtUtc = now
+            });
+            db.EconomyAuditLogs.Add(NewAuditLog(
+                "MarketBuy", userId, listing.DisplayName,
+                characterId: actor.CharacterId, itemInstanceId: purchase.Item?.InstanceId,
+                counterpartyUserId: listing.SellerUserId, orbType: orb.ToString(),
+                orbDelta: -listing.PriceAmount, referenceId: listingId));
+
+            await PersistActorCharacterInTransactionAsync(db, actor, ct);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            actor.MarkSaved();
+        }
+        catch
+        {
+            if (purchase.Item != null)
+                await RefundOrbsAndRemoveItemAsync(actor, orb, listing.PriceAmount, purchase.Item.InstanceId);
+            throw;
+        }
 
         return new(true, purchase.Msg, 200, purchase.Build);
     }
@@ -376,8 +491,15 @@ public sealed class SocialEconomyService
         if (!owned.Success || owned.Value == null)
             return new(false, owned.ErrorMessage, owned.StatusCode);
 
+        var actor = owned.Value;
+        await using var gate = await AcquireLockAsync(listingId, ct);
+
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
-        var listing = await db.MarketListings.FirstOrDefaultAsync(x => x.Id == listingId, ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        var listing = await db.MarketListings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == listingId, ct);
         if (listing == null) return new(false, "Listing not found.", 404);
         if (listing.SellerUserId != userId) return new(false, "You do not own this listing.", 403);
         if (listing.Status != "Active") return new(false, "Listing is no longer active.", 409);
@@ -385,7 +507,15 @@ public sealed class SocialEconomyService
         var dto = JsonSerializer.Deserialize<SavedItemDto>(listing.SavedItemJson, JsonOptions);
         if (dto == null) return new(false, "Corrupt listing payload.", 500);
 
-        var actor = owned.Value;
+        int updated = await db.MarketListings
+            .Where(x => x.Id == listingId && x.SellerUserId == userId && x.Status == "Active")
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, "Cancelled"), ct);
+        if (updated != 1)
+        {
+            await tx.RollbackAsync(ct);
+            return new(false, "Listing is no longer active.", 409);
+        }
+
         var res = await actor.ExecuteAsync(s =>
         {
             var warnings = new List<string>();
@@ -394,14 +524,28 @@ public sealed class SocialEconomyService
                 s.Catalog.Components, s.Catalog.MonsterInfrequents, warnings);
             if (inst != null) s.Inventory.TryAddItem(inst);
             actor.MarkDirty();
-            return GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId);
+            return (Item: inst, Build: GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId));
         }, ct);
 
-        listing.Status = "Cancelled";
-        await db.SaveChangesAsync(ct);
-        await _instances.SaveInstanceAsync(instanceId, ct);
+        try
+        {
+            db.EconomyAuditLogs.Add(NewAuditLog(
+                "MarketCancel", userId, listing.DisplayName,
+                characterId: actor.CharacterId, itemInstanceId: res.Item?.InstanceId, referenceId: listingId));
 
-        return new(true, $"Cancelled listing for {listing.DisplayName}.", 200, res);
+            await PersistActorCharacterInTransactionAsync(db, actor, ct);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            actor.MarkSaved();
+        }
+        catch
+        {
+            if (res.Item != null)
+                await RemoveActorItemAsync(actor, res.Item.InstanceId);
+            throw;
+        }
+
+        return new(true, $"Cancelled listing for {listing.DisplayName}.", 200, res.Build);
     }
 
     public async Task<IReadOnlyList<PendingPayoutDto>> ListPendingPayoutsAsync(Guid userId, CancellationToken ct = default)
@@ -424,15 +568,31 @@ public sealed class SocialEconomyService
         if (!owned.Success || owned.Value == null)
             return new(false, owned.ErrorMessage, owned.StatusCode);
 
+        var actor = owned.Value;
+        await using var gate = await AcquireLockAsync(userId, ct);
+
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
         var pending = await db.PendingCurrencyPayouts
+            .AsNoTracking()
             .Where(x => x.UserId == userId && x.ClaimedAtUtc == null)
             .ToListAsync(ct);
 
         if (pending.Count == 0)
             return new(true, "No pending sales payouts.", 200);
 
-        var actor = owned.Value;
+        var ids = pending.Select(x => x.Id).ToList();
+        var now = DateTimeOffset.UtcNow;
+        int updated = await db.PendingCurrencyPayouts
+            .Where(x => ids.Contains(x.Id) && x.UserId == userId && x.ClaimedAtUtc == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.ClaimedAtUtc, (DateTimeOffset?)now), ct);
+        if (updated != ids.Count)
+        {
+            await tx.RollbackAsync(ct);
+            return new(false, "Payouts already claimed.", 409);
+        }
+
         var build = await actor.ExecuteAsync(s =>
         {
             foreach (var p in pending)
@@ -446,11 +606,161 @@ public sealed class SocialEconomyService
             return GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId);
         }, ct);
 
-        var now = DateTimeOffset.UtcNow;
-        foreach (var p in pending) p.ClaimedAtUtc = now;
-        await db.SaveChangesAsync(ct);
-        await _instances.SaveInstanceAsync(instanceId, ct);
+        try
+        {
+            foreach (var p in pending)
+            {
+                db.EconomyAuditLogs.Add(NewAuditLog(
+                    "PayoutClaim", userId, string.Empty,
+                    characterId: actor.CharacterId, orbType: p.OrbType,
+                    orbDelta: p.Amount, referenceId: p.Id));
+            }
+
+            await PersistActorCharacterInTransactionAsync(db, actor, ct);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            actor.MarkSaved();
+        }
+        catch
+        {
+            await RevertPayoutCreditAsync(actor, pending);
+            throw;
+        }
 
         return new(true, $"Claimed {pending.Count} market payout(s).", 200, build);
+    }
+
+    public async Task<IReadOnlyList<EconomyAuditLogDto>> GetRecentAuditLogsAsync(int limit = 100, CancellationToken ct = default)
+    {
+        int take = Math.Clamp(limit, 1, 500);
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        var projected = db.EconomyAuditLogs
+            .AsNoTracking()
+            .Select(x => new EconomyAuditLogDto(
+                x.Id, x.ActionType, x.ActorUserId, x.CounterpartyUserId, x.CharacterId,
+                x.ItemInstanceId, x.ItemDisplayName, x.OrbType, x.OrbDelta, x.ReferenceId, x.CreatedAtUtc));
+
+        if (db.Database.IsSqlite())
+        {
+            var rows = await projected.ToListAsync(ct);
+            return rows.OrderByDescending(x => x.CreatedAtUtc).Take(take).ToList();
+        }
+
+        return await projected
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .Take(take)
+            .ToListAsync(ct);
+    }
+
+    private async Task<LockReleaser> AcquireLockAsync(Guid key, CancellationToken ct)
+    {
+        SemaphoreSlim semaphore = _locks.GetOrAdd(key, static _ => new SemaphoreSlim(1, 1));
+        await semaphore.WaitAsync(ct).ConfigureAwait(false);
+        return new LockReleaser(semaphore);
+    }
+
+    private static EconomyAuditLogEntity NewAuditLog(
+        string actionType,
+        Guid actorUserId,
+        string itemDisplayName,
+        Guid? characterId = null,
+        Guid? itemInstanceId = null,
+        Guid? counterpartyUserId = null,
+        string? orbType = null,
+        int orbDelta = 0,
+        Guid? referenceId = null)
+        => new()
+        {
+            Id = Guid.NewGuid(),
+            ActionType = actionType,
+            ActorUserId = actorUserId,
+            CounterpartyUserId = counterpartyUserId,
+            CharacterId = characterId,
+            ItemInstanceId = itemInstanceId,
+            ItemDisplayName = itemDisplayName,
+            OrbType = orbType,
+            OrbDelta = orbDelta,
+            ReferenceId = referenceId,
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+
+    private async Task PersistActorCharacterInTransactionAsync(
+        RpgDbContext db,
+        GameInstanceActor actor,
+        CancellationToken ct)
+    {
+        var payload = await actor.ExecuteAsync(
+            s => (Model: s.CaptureSaveModel(), Archetype: s.ActiveBuildArchetype), ct);
+
+        var entity = await db.Characters.FirstOrDefaultAsync(c => c.Id == actor.CharacterId, ct);
+        if (entity == null) return;
+
+        SaveModel model = payload.Model;
+        entity.Level = model.Level;
+        entity.Archetype = payload.Archetype;
+        entity.CurrentAreaId = model.CurrentAreaId;
+        string channel = actor.ChannelId;
+        if (!string.IsNullOrWhiteSpace(channel))
+            entity.LastChannelId = channel.Trim().ToLowerInvariant();
+        entity.BossKillsCount = model.KilledBossIds.Count;
+        entity.HighestEndgameTier = Math.Max(1, model.HighestEndgameTierUnlocked);
+        entity.PlaytimeSeconds = model.PlaytimeSeconds;
+        entity.SavePayloadJson = JsonSerializer.Serialize(model, JsonOptions);
+        entity.RowVersion += 1;
+        entity.UpdatedAtUtc = DateTimeOffset.UtcNow;
+    }
+
+    private Task RestoreActorItemAsync(GameInstanceActor actor, ItemInstance item)
+        => actor.ExecuteAsync(s =>
+        {
+            s.Inventory.TryAddItem(item);
+            actor.MarkDirty();
+            return true;
+        }, CancellationToken.None);
+
+    private Task RemoveActorItemAsync(GameInstanceActor actor, Guid itemInstanceId)
+        => actor.ExecuteAsync(s =>
+        {
+            s.Inventory.RemoveItem(itemInstanceId);
+            actor.MarkDirty();
+            return true;
+        }, CancellationToken.None);
+
+    private Task RefundOrbsAndRemoveItemAsync(GameInstanceActor actor, CurrencyOrbType orb, int amount, Guid itemInstanceId)
+        => actor.ExecuteAsync(s =>
+        {
+            s.CurrencyStash[orb] = s.CurrencyStash.GetValueOrDefault(orb, 0) + amount;
+            s.Inventory.RemoveItem(itemInstanceId);
+            actor.MarkDirty();
+            return true;
+        }, CancellationToken.None);
+
+    private Task RevertPayoutCreditAsync(GameInstanceActor actor, IReadOnlyList<PendingCurrencyPayoutEntity> payouts)
+        => actor.ExecuteAsync(s =>
+        {
+            foreach (var p in payouts)
+            {
+                if (Enum.TryParse<CurrencyOrbType>(p.OrbType, ignoreCase: true, out var orb))
+                {
+                    s.CurrencyStash[orb] = Math.Max(0, s.CurrencyStash.GetValueOrDefault(orb, 0) - p.Amount);
+                }
+            }
+            actor.MarkDirty();
+            return true;
+        }, CancellationToken.None);
+
+    private sealed class LockReleaser : IDisposable, IAsyncDisposable
+    {
+        private readonly SemaphoreSlim _semaphore;
+
+        public LockReleaser(SemaphoreSlim semaphore) => _semaphore = semaphore;
+
+        public void Dispose() => _semaphore.Release();
+
+        public ValueTask DisposeAsync()
+        {
+            _semaphore.Release();
+            return ValueTask.CompletedTask;
+        }
     }
 }
