@@ -78,6 +78,156 @@ public sealed partial class GameSessionController
         return true;
     }
 
+    public void SeedStarterCraftingResources()
+    {
+        CurrencyStash.Clear();
+        CurrencyStash[CurrencyOrbType.Transmutation] = 5;
+        CurrencyStash[CurrencyOrbType.Alteration] = 5;
+        CurrencyStash[CurrencyOrbType.Regal] = 3;
+        CurrencyStash[CurrencyOrbType.Alchemy] = 3;
+        CurrencyStash[CurrencyOrbType.Chaos] = 3;
+        CurrencyStash[CurrencyOrbType.Exalted] = 2;
+
+        ComponentStash.Clear();
+        foreach (string compId in Catalog.Components.Keys)
+        {
+            ComponentStash[compId] = 2;
+        }
+    }
+
+    public ItemInstance? FindOwnedItem(Guid itemInstanceId, out bool isEquipped)
+    {
+        var equipped = Equipment.EquippedItems.Values.FirstOrDefault(e => e.InstanceId == itemInstanceId);
+        if (equipped != null)
+        {
+            isEquipped = true;
+            return equipped;
+        }
+
+        isEquipped = false;
+        return Inventory.Items.FirstOrDefault(p => p.Item.InstanceId == itemInstanceId)?.Item
+            ?? Inventory.OverflowItems.FirstOrDefault(o => o.InstanceId == itemInstanceId);
+    }
+
+    public CraftingActionResult CraftItemWithOrb(Guid itemInstanceId, CurrencyOrbType orb)
+    {
+        int available = CurrencyStash.GetValueOrDefault(orb, 0);
+        if (available <= 0)
+        {
+            LastStatusToast = $"No {orb} Orbs remaining in stash.";
+            return new CraftingActionResult(false, LastStatusToast);
+        }
+
+        var item = FindOwnedItem(itemInstanceId, out bool isEquipped);
+        if (item == null)
+        {
+            LastStatusToast = "Target item not found.";
+            return new CraftingActionResult(false, LastStatusToast);
+        }
+
+        var result = HybridCraftingAndComponentSystem.ApplyCurrencyOrb(item, orb, Catalog.Affixes.Values.ToList(), Rng);
+        if (!result.Success)
+        {
+            LastStatusToast = result.Message;
+            return result;
+        }
+
+        CurrencyStash[orb] = available - 1;
+        if (isEquipped)
+        {
+            Equipment.SyncModifiersToCharacter(Player);
+            Player.RecomputeStats(preserveRatios: true);
+        }
+
+        RecordAudioVfx("SFX_EQUIP");
+        LastStatusToast = result.Message;
+        return result;
+    }
+
+    public CraftingActionResult AttachComponentToItem(Guid itemInstanceId, string componentId)
+    {
+        int available = ComponentStash.GetValueOrDefault(componentId, 0);
+        if (available <= 0)
+        {
+            LastStatusToast = $"No {componentId} component remaining in stash.";
+            return new CraftingActionResult(false, LastStatusToast);
+        }
+
+        if (!Catalog.Components.TryGetValue(componentId, out var component))
+        {
+            LastStatusToast = $"Unknown component {componentId}.";
+            return new CraftingActionResult(false, LastStatusToast);
+        }
+
+        var item = FindOwnedItem(itemInstanceId, out bool isEquipped);
+        if (item == null)
+        {
+            LastStatusToast = "Target item not found.";
+            return new CraftingActionResult(false, LastStatusToast);
+        }
+
+        var result = HybridCraftingAndComponentSystem.AttachComponent(item, component);
+        if (!result.Success)
+        {
+            LastStatusToast = result.Message;
+            return result;
+        }
+
+        ComponentStash[componentId] = available - 1;
+        if (isEquipped)
+        {
+            Equipment.SyncModifiersToCharacter(Player);
+            Player.RecomputeStats(preserveRatios: true);
+        }
+
+        RecordAudioVfx("SFX_EQUIP");
+        LastStatusToast = result.Message;
+        return result;
+    }
+
+    public ItemInstance? TryRollMonsterInfrequentDrop(string monsterTemplateId, int areaLevel, bool guaranteedForBoss = false)
+    {
+        if (Catalog.MonsterInfrequents.Count == 0)
+            return null;
+
+        var matching = Catalog.MonsterInfrequents.Values
+            .Where(mi => mi.DropSourceMonsterIds.Contains(monsterTemplateId, StringComparer.OrdinalIgnoreCase))
+            .ToList();
+
+        if (matching.Count == 0 && guaranteedForBoss)
+            matching = Catalog.MonsterInfrequents.Values.ToList();
+
+        if (matching.Count == 0)
+            return null;
+
+        var chosen = matching[Rng.NextInt(0, matching.Count)];
+        if (!guaranteedForBoss && Rng.NextFloat() > chosen.DropChance)
+            return null;
+
+        if (!Catalog.BaseItems.TryGetValue(chosen.BaseItemId, out var baseItem))
+            return null;
+
+        return HybridCraftingAndComponentSystem.CreateMonsterInfrequentItem(
+            chosen, baseItem, areaLevel, Catalog.Affixes.Values.ToList(), Rng);
+    }
+
+    private void GrantRandomOrbAndComponent(int orbCount = 1, int componentCount = 1)
+    {
+        var orbValues = Enum.GetValues<CurrencyOrbType>();
+        for (int i = 0; i < orbCount; i++)
+        {
+            var orb = orbValues[Rng.NextInt(0, orbValues.Length)];
+            CurrencyStash[orb] = CurrencyStash.GetValueOrDefault(orb, 0) + 1;
+        }
+
+        var compKeys = Catalog.Components.Keys.ToList();
+        for (int i = 0; i < componentCount && compKeys.Count > 0; i++)
+        {
+            string cid = compKeys[Rng.NextInt(0, compKeys.Count)];
+            ComponentStash[cid] = ComponentStash.GetValueOrDefault(cid, 0) + 1;
+        }
+    }
+
     public ComposedSkill? GetComposedSlotSkill(int slotIndex)
     {
         if (!SkillBar.TryGetValue(slotIndex, out var entry) || !Catalog.Skills.TryGetValue(entry.SkillId, out var skill))

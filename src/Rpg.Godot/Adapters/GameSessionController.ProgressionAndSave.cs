@@ -71,7 +71,8 @@ public sealed partial class GameSessionController
         var slots = SkillBar.Select(kv => new SavedSkillSlotDto(kv.Key, kv.Value.SkillId, kv.Value.SupportIds)).ToList();
         var model = SaveManager.CaptureState(
             Player, Progression, PassiveTree, Equipment, Inventory,
-            slots, WorldMap, Achievements, UnlockedLoreIds, Rng, Clock, UiScalePercent);
+            slots, WorldMap, Achievements, UnlockedLoreIds, Rng, Clock, UiScalePercent,
+            CurrencyStash, ComponentStash);
         bool inCombat = Player.InCombat(Clock.ElapsedSeconds);
         return SaveManager.SaveToFile(path, model, inCombat);
     }
@@ -84,7 +85,8 @@ public sealed partial class GameSessionController
         SaveManager.ApplyToRuntime(
             load.Model, Player, Progression, PassiveTree, Equipment, Inventory, WorldMap, Achievements, Clock,
             Catalog.BaseItems, Catalog.Affixes, Catalog.UniqueItems, Catalog.Skills,
-            out var restoredSlots, out var restoredRng);
+            out var restoredSlots, out var restoredRng,
+            Catalog.Components, Catalog.MonsterInfrequents, CurrencyStash, ComponentStash);
 
         SkillBar.Clear();
         foreach (var s in restoredSlots) SkillBar[s.SlotIndex] = (s.SkillId, s.SupportIds);

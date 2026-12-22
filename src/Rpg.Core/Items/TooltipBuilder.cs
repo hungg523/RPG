@@ -42,6 +42,11 @@ public static class TooltipBuilder
             lines.Add(FormatModifierLine(imp, "[Implicit]"));
         }
 
+        foreach (var miMod in item.MonsterInfrequentModifiers)
+        {
+            lines.Add(FormatModifierLine(miMod, "[MI]"));
+        }
+
         foreach (var afx in item.Prefixes.Concat(item.Suffixes))
         {
             lines.Add(FormatModifierLine(afx.Modifier, $"[T{afx.TierNumber} {afx.Scope}]"));
@@ -50,6 +55,15 @@ public static class TooltipBuilder
         foreach (var uniMod in item.UniqueModifiers)
         {
             lines.Add(FormatModifierLine(uniMod, "[Unique]"));
+        }
+
+        if (!string.IsNullOrWhiteSpace(item.AttachedComponentId))
+        {
+            lines.Add(new TooltipLine($"[Component: {item.AttachedComponentName ?? item.AttachedComponentId}]", "#34d399"));
+            foreach (var cmpMod in item.ComponentModifiers)
+            {
+                lines.Add(FormatModifierLine(cmpMod, "[Component]"));
+            }
         }
 
         lines.Add(new TooltipLine(
@@ -76,14 +90,20 @@ public static class TooltipBuilder
             }
         }
 
+        string rarityTag = $"[{item.Rarity}]";
+        if (item.IsMonsterInfrequent)
+            rarityTag += " [MI]";
+        if (!string.IsNullOrWhiteSpace(item.AttachedComponentId))
+            rarityTag += " [+Component]";
+
         return new ItemTooltipModel
         {
             Title = item.DisplayName,
             Subtitle = $"{Loc.Key(item.BaseItem.Name)}  ·  ilvl {item.ItemLevel}",
-            RarityTag = $"[{item.Rarity}]",
+            RarityTag = rarityTag,
             Lines = lines,
             CompareDiffLines = diffLines,
-            FlavorText = item.Rarity == ItemRarity.Unique ? item.FlavorText : string.Empty
+            FlavorText = (item.Rarity == ItemRarity.Unique || item.IsMonsterInfrequent) ? item.FlavorText : string.Empty
         };
     }
 

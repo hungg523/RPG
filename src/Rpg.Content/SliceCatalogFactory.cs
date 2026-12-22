@@ -16,6 +16,7 @@ public static partial class SliceCatalogFactory
         SliceCatalogItemsAndWorld.PopulateItems(reg);
         SliceCatalogItemsAndWorld.PopulateMonstersWorldAndLore(reg);
         SliceCatalogItemsAndWorld.PopulateCoreMaps(reg);
+        CatalogExtensionFactory.PopulateCatalogExtensions(reg);
         RegisterVietnameseStrings();
         RegisterVietnameseWorldAndLoreStrings();
         RegisterUiChromeStrings();

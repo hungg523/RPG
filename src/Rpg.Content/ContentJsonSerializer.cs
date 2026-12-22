@@ -235,6 +235,7 @@ public static class ContentJsonSerializer
         ReadCollection<HazardData>(dataDir, "Hazards", x => reg.Hazards[x.Id] = x);
         ReadCollection<AchievementData>(dataDir, "Achievements", x => reg.Achievements[x.Id] = x);
         ReadCollection<LoreEntryData>(dataDir, "Lore", x => reg.LoreEntries[x.Id] = x);
+        CatalogExtensionFactory.PopulateCatalogExtensions(reg);
         return reg;
     }
 

@@ -59,9 +59,16 @@ public partial class InventoryScreen : UiScreenBase
         tipPanel.AddChild(tipStack);
         _compareToggle = new CheckBox { Text = "Side-by-Side Compare [ALT]", ButtonPressed = true, FocusMode = FocusModeEnum.None };
         tipStack.AddChild(_compareToggle);
-        _tooltipBox = new VBoxContainer();
+        var tipScroll = new ScrollContainer
+        {
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        tipStack.AddChild(tipScroll);
+        _tooltipBox = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _tooltipBox.AddThemeConstantOverride("separation", 4);
-        tipStack.AddChild(_tooltipBox);
+        tipScroll.AddChild(_tooltipBox);
 
         // Right-Docked Paper-Doll Equipment Panel (`X=1120..1888, Y=84..520`)
         var equipPanel = new PanelContainer { Name = "EquipmentSlotsPanel", Position = new Vector2(1120, 84), Size = new Vector2(768, 436) };

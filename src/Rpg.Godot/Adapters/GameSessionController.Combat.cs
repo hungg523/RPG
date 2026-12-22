@@ -318,11 +318,22 @@ public sealed partial class GameSessionController
                 {
                     GroundLoot.Add(new GroundLootEntry(it, m.Combatant.Position + new System.Numerics.Vector2(Rng.NextRange(-1f, 1f), Rng.NextRange(-0.5f, 0.5f))));
                 }
+                var bossMi = TryRollMonsterInfrequentDrop(m.Template.Id, WorldMap.EffectiveMonsterLevel, guaranteedForBoss: true);
+                if (bossMi != null)
+                {
+                    GroundLoot.Add(new GroundLootEntry(bossMi, m.Combatant.Position + new System.Numerics.Vector2(0.4f, -0.7f)));
+                }
+                GrantRandomOrbAndComponent(orbCount: 2, componentCount: 1);
             }
             else
             {
                 SpawnSystem.OnMonsterKilled(m, Clock);
-                if (Rng.NextFloat() < 0.35f)
+                var mobMi = TryRollMonsterInfrequentDrop(m.Template.Id, WorldMap.EffectiveMonsterLevel, guaranteedForBoss: false);
+                if (mobMi != null)
+                {
+                    GroundLoot.Add(new GroundLootEntry(mobMi, m.Combatant.Position + new System.Numerics.Vector2(0.3f, 0.2f)));
+                }
+                else if (Rng.NextFloat() < 0.35f)
                 {
                     var bases = Catalog.BaseItems.Values.ToList();
                     var rolled = AffixAndLootGenerator.GenerateItem(
@@ -332,6 +343,10 @@ public sealed partial class GameSessionController
                         Catalog.Affixes.Values.ToList(),
                         Rng);
                     GroundLoot.Add(new GroundLootEntry(rolled, m.Combatant.Position));
+                }
+                if (Rng.NextFloat() < 0.22f)
+                {
+                    GrantRandomOrbAndComponent(orbCount: 1, componentCount: Rng.NextFloat() < 0.35f ? 1 : 0);
                 }
             }
         }

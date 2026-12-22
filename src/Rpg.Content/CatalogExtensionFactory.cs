@@ -1,0 +1,177 @@
+using Rpg.Core.Items;
+using Rpg.Core.Modifiers;
+using Rpg.Core.Stats;
+
+namespace Rpg.Content;
+
+/// <summary>
+/// Populates original catalog extensions for socketable Components, Monster Infrequents (MI),
+/// and Currency Crafting Orbs without any external third-party database dependency.
+/// </summary>
+public static class CatalogExtensionFactory
+{
+    public static void PopulateCatalogExtensions(ContentRegistry reg)
+    {
+        reg.Components.Clear();
+        reg.Components["CMP001"] = new ItemComponentData(
+            "CMP001",
+            "Cinder Flint",
+            [ItemSlot.MainHand, ItemSlot.OffHand],
+            [
+                new Modifier { Id = "CMP001_FIRE", Type = ModifierType.DamageMultiplier, Mode = ModifierMode.Increased, AppliesTo = "Fire", Value = 0.25f },
+                new Modifier { Id = "CMP001_FLAT", Type = ModifierType.DamageAdded, Mode = ModifierMode.Added, AppliesTo = "Fire", Value = 5f }
+            ],
+            "Adds Fire damage & +1 Projectile (Gem Socket -> Core Skills).");
+
+        reg.Components["CMP002"] = new ItemComponentData(
+            "CMP002",
+            "Slagplate Carapace",
+            [ItemSlot.Helm, ItemSlot.Chest, ItemSlot.Gloves, ItemSlot.Boots],
+            [
+                new Modifier { Id = "CMP002_FRES", Type = ModifierType.FireResistance, Mode = ModifierMode.Added, AppliesTo = "Fire", Value = 20f },
+                new Modifier { Id = "CMP002_PRES", Type = ModifierType.PhysicalResistance, Mode = ModifierMode.Added, AppliesTo = "Physical", Value = 8f }
+            ],
+            "Hardens armor & +0.8m AoE / +8% CDR (Gem Socket -> Core Skills).");
+
+        reg.Components["CMP003"] = new ItemComponentData(
+            "CMP003",
+            "Hallowed Marrow",
+            [ItemSlot.Helm, ItemSlot.Chest],
+            [
+                new Modifier { Id = "CMP003_CRES", Type = ModifierType.ChaosResistance, Mode = ModifierMode.Added, AppliesTo = "Chaos", Value = 18f },
+                new Modifier { Id = "CMP003_HP", Type = ModifierType.Health, Mode = ModifierMode.Added, AppliesTo = "Health", Value = 36f }
+            ],
+            "Purified relic converting Core Skills to Chaos & +1 Pierce.");
+
+        reg.Components["CMP004"] = new ItemComponentData(
+            "CMP004",
+            "Fallglass Residue",
+            [ItemSlot.Helm, ItemSlot.RingLeft, ItemSlot.RingRight, ItemSlot.Amulet],
+            [
+                new Modifier { Id = "CMP004_MP", Type = ModifierType.Mana, Mode = ModifierMode.Added, AppliesTo = "Mana", Value = 25f },
+                new Modifier { Id = "CMP004_ES", Type = ModifierType.EnergyShield, Mode = ModifierMode.Added, AppliesTo = "EnergyShield", Value = 24f }
+            ],
+            "Spectral residue granting +12% Cooldown Reduction & +1 Projectile.");
+
+        reg.Components["CMP005"] = new ItemComponentData(
+            "CMP005",
+            "Serrated Fang",
+            [ItemSlot.MainHand],
+            [
+                new Modifier { Id = "CMP005_PHYS", Type = ModifierType.DamageMultiplier, Mode = ModifierMode.Increased, AppliesTo = "Physical", Value = 0.20f },
+                new Modifier { Id = "CMP005_AS", Type = ModifierType.AttackSpeed, Mode = ModifierMode.Increased, AppliesTo = "Attack", Value = 0.08f }
+            ],
+            "Jagged trophy adding +2 Pierce across Core Skills.");
+
+        reg.Components["CMP006"] = new ItemComponentData(
+            "CMP006",
+            "Resonance Prism",
+            [ItemSlot.Amulet, ItemSlot.RingLeft, ItemSlot.RingRight, ItemSlot.MainHand],
+            [
+                new Modifier { Id = "CMP006_CAST", Type = ModifierType.SpellSpeed, Mode = ModifierMode.Increased, AppliesTo = "Spell", Value = 0.12f },
+                new Modifier { Id = "CMP006_ALL", Type = ModifierType.AllElementalResistance, Mode = ModifierMode.Added, AppliesTo = "All", Value = 8f }
+            ],
+            "Resonant shard granting +1.0m AoE & +10% CDR to Core Skills.");
+
+        reg.Components["CMP007"] = new ItemComponentData(
+            "CMP007",
+            "Ashwarden's Core",
+            [ItemSlot.MainHand],
+            [
+                new Modifier { Id = "CMP007_DMG", Type = ModifierType.DamageMultiplier, Mode = ModifierMode.Increased, AppliesTo = "All", Value = 0.18f },
+                new Modifier { Id = "CMP007_CRIT", Type = ModifierType.CriticalChance, Mode = ModifierMode.Added, AppliesTo = "All", Value = 6f }
+            ],
+            "Mythic weapon gem granting +2 Projectiles & +1 Pierce to Core Skills.");
+
+        reg.Components["CMP008"] = new ItemComponentData(
+            "CMP008",
+            "Cinderbound Heart",
+            [ItemSlot.Chest],
+            [
+                new Modifier { Id = "CMP008_HP", Type = ModifierType.Health, Mode = ModifierMode.Increased, AppliesTo = "Health", Value = 0.10f },
+                new Modifier { Id = "CMP008_VIT", Type = ModifierType.DamageOverTime, Mode = ModifierMode.Increased, AppliesTo = "All", Value = 0.22f }
+            ],
+            "Empowered chest gem granting +1.2m AoE & +10% CDR to Core Skills.");
+
+        reg.MonsterInfrequents.Clear();
+        reg.MonsterInfrequents["MI001"] = new MonsterInfrequentData(
+            "MI001",
+            "Warlord's Cleaver",
+            "BASE003",
+            ["B01", "MON004"],
+            0.45f,
+            [
+                new Modifier { Id = "MI001_PHYS", Type = ModifierType.DamageMultiplier, Mode = ModifierMode.Increased, AppliesTo = "Physical", Value = 0.32f },
+                new Modifier { Id = "MI001_AS", Type = ModifierType.AttackSpeed, Mode = ModifierMode.Increased, AppliesTo = "Attack", Value = 0.14f }
+            ],
+            "Carved from obsidian iron carried by The Warlord's personal guard.");
+
+        reg.MonsterInfrequents["MI002"] = new MonsterInfrequentData(
+            "MI002",
+            "High Cantor's Cinderbrand",
+            "BASE001",
+            ["B02", "MON002"],
+            0.45f,
+            [
+                new Modifier { Id = "MI002_FIRE", Type = ModifierType.DamageMultiplier, Mode = ModifierMode.Increased, AppliesTo = "Fire", Value = 0.38f },
+                new Modifier { Id = "MI002_CAST", Type = ModifierType.SpellSpeed, Mode = ModifierMode.Increased, AppliesTo = "Spell", Value = 0.12f }
+            ],
+            "An ember-channeled scepter wrested from Cinderwatch.");
+
+        reg.MonsterInfrequents["MI003"] = new MonsterInfrequentData(
+            "MI003",
+            "Ossuary Bulwark",
+            "BASE029",
+            ["B03", "MON004"],
+            0.45f,
+            [
+                new Modifier { Id = "MI003_BLK", Type = ModifierType.BlockChance, Mode = ModifierMode.Added, AppliesTo = "Shield", Value = 8f },
+                new Modifier { Id = "MI003_HP", Type = ModifierType.Health, Mode = ModifierMode.Added, AppliesTo = "Health", Value = 65f }
+            ],
+            "Bone-fused bulwark torn from the Drowned Ossuary.");
+
+        reg.MonsterInfrequents["MI004"] = new MonsterInfrequentData(
+            "MI004",
+            "Outlaw's Whisper Signet",
+            "BASE023",
+            ["SB01", "MON005"],
+            0.40f,
+            [
+                new Modifier { Id = "MI004_CRIT", Type = ModifierType.CriticalChance, Mode = ModifierMode.Added, AppliesTo = "All", Value = 5f },
+                new Modifier { Id = "MI004_ALLR", Type = ModifierType.AllElementalResistance, Mode = ModifierMode.Added, AppliesTo = "All", Value = 12f }
+            ],
+            "Stolen bandit-lord ring etched with Ward glyphs.");
+
+        reg.MonsterInfrequents["MI005"] = new MonsterInfrequentData(
+            "MI005",
+            "Ilvara's Fang Kris",
+            "BASE004",
+            ["SB02", "MON003"],
+            0.40f,
+            [
+                new Modifier { Id = "MI005_DOT", Type = ModifierType.DamageOverTime, Mode = ModifierMode.Increased, AppliesTo = "Chaos", Value = 0.35f },
+                new Modifier { Id = "MI005_ACID", Type = ModifierType.DamageMultiplier, Mode = ModifierMode.Increased, AppliesTo = "Acid", Value = 0.25f }
+            ],
+            "Venom-kissed blade prized by Void-touched assassins.");
+
+        reg.MonsterInfrequents["MI006"] = new MonsterInfrequentData(
+            "MI006",
+            "Caldera Bastion Plate",
+            "BASE012",
+            ["B04", "B05", "B06"],
+            0.40f,
+            [
+                new Modifier { Id = "MI006_HP", Type = ModifierType.Health, Mode = ModifierMode.Added, AppliesTo = "Health", Value = 85f },
+                new Modifier { Id = "MI006_PRES", Type = ModifierType.PhysicalResistance, Mode = ModifierMode.Added, AppliesTo = "Physical", Value = 10f }
+            ],
+            "Living carapace plate tempered in the Resonance Calderas.");
+
+        reg.CraftingOrbs.Clear();
+        reg.CraftingOrbs["ORB_TRANS"] = new CurrencyOrbData("ORB_TRANS", CurrencyOrbType.Transmutation, "Orb of Transmutation", "Upgrades Common gear to Magic (3P + 1S affixes).");
+        reg.CraftingOrbs["ORB_ALT"] = new CurrencyOrbData("ORB_ALT", CurrencyOrbType.Alteration, "Orb of Alteration", "Reforges all affixes on a Magic item.");
+        reg.CraftingOrbs["ORB_REGAL"] = new CurrencyOrbData("ORB_REGAL", CurrencyOrbType.Regal, "Regal Orb", "Upgrades Magic gear to Rare and adds 1 T1-T2 affix.");
+        reg.CraftingOrbs["ORB_ALCH"] = new CurrencyOrbData("ORB_ALCH", CurrencyOrbType.Alchemy, "Orb of Alchemy", "Upgrades Common gear directly to Rare.");
+        reg.CraftingOrbs["ORB_CHAOS"] = new CurrencyOrbData("ORB_CHAOS", CurrencyOrbType.Chaos, "Chaos Orb", "Reforges all Rare affixes (preserves MI & Components).");
+        reg.CraftingOrbs["ORB_EXALT"] = new CurrencyOrbData("ORB_EXALT", CurrencyOrbType.Exalted, "Exalted Orb", "Augments a Rare item with an extra T1-T2 affix (up to 6).");
+    }
+}

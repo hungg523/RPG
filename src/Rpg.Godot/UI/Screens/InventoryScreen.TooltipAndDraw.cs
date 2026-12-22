@@ -87,6 +87,110 @@ public partial class InventoryScreen : UiScreenBase
             flv.AddThemeColorOverride("font_color", UiDesignTokens.RarityUnique);
             _tooltipBox.AddChild(flv);
         }
+
+        if (isEquipped || inSatchel)
+        {
+            RenderHybridCraftingBench(session, item);
+        }
+    }
+
+    private void RenderHybridCraftingBench(GameSessionController session, ItemInstance item)
+    {
+        var benchHdr = new Label { Text = "─── POE CURRENCY & GD COMPONENT BENCH ───" };
+        benchHdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
+        _tooltipBox.AddChild(benchHdr);
+
+        var orbGrid = new GridContainer { Columns = 2 };
+        orbGrid.AddThemeConstantOverride("h_separation", 6);
+        orbGrid.AddThemeConstantOverride("v_separation", 4);
+        _tooltipBox.AddChild(orbGrid);
+
+        (CurrencyOrbType Orb, string Label)[] orbs =
+        [
+            (CurrencyOrbType.Transmutation, "Transmute"),
+            (CurrencyOrbType.Alteration, "Alter"),
+            (CurrencyOrbType.Regal, "Regal"),
+            (CurrencyOrbType.Alchemy, "Alch"),
+            (CurrencyOrbType.Chaos, "Chaos"),
+            (CurrencyOrbType.Exalted, "Exalt")
+        ];
+
+        foreach (var (orb, shortLabel) in orbs)
+        {
+            int count = session.CurrencyStash.GetValueOrDefault(orb, 0);
+            var (canApply, _) = HybridCraftingAndComponentSystem.CanApplyOrb(item, orb);
+            var btn = new Button
+            {
+                Text = $"{shortLabel} ({count})",
+                Disabled = count <= 0 || !canApply,
+                CustomMinimumSize = new Vector2(186, 28),
+                ClipText = true,
+                FocusMode = FocusModeEnum.None
+            };
+            UiDesignTokens.ApplyBeveledButtonTheme(
+                btn,
+                btn.Disabled ? UiDesignTokens.BorderSubtle : UiDesignTokens.TextAccentGold,
+                UiDesignTokens.SurfaceCanvas,
+                null,
+                padX: 4,
+                padY: 2);
+            var capturedOrb = orb;
+            btn.Pressed += () =>
+            {
+                session.CraftItemWithOrb(item.InstanceId, capturedOrb);
+                OnSessionBound(session);
+            };
+            orbGrid.AddChild(btn);
+        }
+
+        var matchingComponents = session.Catalog.Components.Values
+            .Where(cmp => HybridCraftingAndComponentSystem.CanAttachComponent(item, cmp))
+            .ToList();
+
+        var cmpHdr = new Label { Text = $"GD Components ({item.BaseItem.Slot}):" };
+        cmpHdr.AddThemeColorOverride("font_color", UiDesignTokens.BeneficialTeal);
+        _tooltipBox.AddChild(cmpHdr);
+
+        if (matchingComponents.Count == 0)
+        {
+            var noneLbl = new Label { Text = "No components extracted for this slot." };
+            noneLbl.AddThemeColorOverride("font_color", UiDesignTokens.TextMuted);
+            _tooltipBox.AddChild(noneLbl);
+            return;
+        }
+
+        var cmpGrid = new GridContainer { Columns = 2 };
+        cmpGrid.AddThemeConstantOverride("h_separation", 6);
+        cmpGrid.AddThemeConstantOverride("v_separation", 4);
+        _tooltipBox.AddChild(cmpGrid);
+
+        foreach (var cmp in matchingComponents)
+        {
+            int stock = session.ComponentStash.GetValueOrDefault(cmp.Id, 0);
+            bool alreadyAttached = string.Equals(item.AttachedComponentId, cmp.Id, StringComparison.Ordinal);
+            var cBtn = new Button
+            {
+                Text = $"{cmp.Name} ({stock})",
+                Disabled = stock <= 0 || alreadyAttached,
+                CustomMinimumSize = new Vector2(186, 28),
+                ClipText = true,
+                FocusMode = FocusModeEnum.None
+            };
+            UiDesignTokens.ApplyBeveledButtonTheme(
+                cBtn,
+                cBtn.Disabled ? UiDesignTokens.BorderSubtle : UiDesignTokens.BeneficialTeal,
+                UiDesignTokens.SurfaceCanvas,
+                null,
+                padX: 4,
+                padY: 2);
+            string capturedCmpId = cmp.Id;
+            cBtn.Pressed += () =>
+            {
+                session.AttachComponentToItem(item.InstanceId, capturedCmpId);
+                OnSessionBound(session);
+            };
+            cmpGrid.AddChild(cBtn);
+        }
     }
 
     private void OnDrawPaperDollSilhouette()

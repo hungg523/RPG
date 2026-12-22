@@ -124,7 +124,7 @@ public sealed class ItemInstance
 {
     public Guid InstanceId { get; init; } = Guid.NewGuid();
     public required BaseItemData BaseItem { get; init; }
-    public ItemRarity Rarity { get; init; } = ItemRarity.Common;
+    public ItemRarity Rarity { get; set; } = ItemRarity.Common;
     public int ItemLevel { get; init; } = 1;
     public string DisplayName { get; set; } = string.Empty;
     public string? UniqueId { get; init; }
@@ -132,6 +132,14 @@ public sealed class ItemInstance
     public List<RolledAffixInstance> Prefixes { get; } = [];
     public List<RolledAffixInstance> Suffixes { get; } = [];
     public List<Modifier> UniqueModifiers { get; } = [];
+
+    // Attached Socket Components & Monster Infrequents (MI)
+    public string? AttachedComponentId { get; set; }
+    public string? AttachedComponentName { get; set; }
+    public List<Modifier> ComponentModifiers { get; } = [];
+    public bool IsMonsterInfrequent { get; set; }
+    public string? MonsterInfrequentId { get; set; }
+    public List<Modifier> MonsterInfrequentModifiers { get; } = [];
 
     /// <summary>Applies Local weapon/defense affixes before resolving effective item stats (`14` §1.4).</summary>
     public (float MinDmg, float MaxDmg, float Aps, int Armour, int Evasion, int EnergyShield) GetResolvedLocalStats()
@@ -159,6 +167,8 @@ public sealed class ItemInstance
     {
         var mods = new List<Modifier>();
         mods.AddRange(BaseItem.ImplicitModifiers);
+        mods.AddRange(MonsterInfrequentModifiers);
+        mods.AddRange(ComponentModifiers);
 
         if (BaseItem.Evasion > 0)
             mods.Add(new Modifier { Id = $"{InstanceId}_EVA", Type = ModifierType.Evasion, Mode = ModifierMode.Added, AppliesTo = "Evasion", Value = BaseItem.Evasion });
@@ -175,3 +185,35 @@ public sealed class ItemInstance
         return mods;
     }
 }
+
+public enum CurrencyOrbType
+{
+    Transmutation,
+    Alteration,
+    Regal,
+    Alchemy,
+    Chaos,
+    Exalted
+}
+
+public sealed record CurrencyOrbData(
+    string Id,
+    CurrencyOrbType OrbType,
+    string Name,
+    string Description);
+
+public sealed record ItemComponentData(
+    string Id,
+    string Name,
+    IReadOnlyList<ItemSlot> ApplicableSlots,
+    IReadOnlyList<Modifier> Modifiers,
+    string Description);
+
+public sealed record MonsterInfrequentData(
+    string Id,
+    string Name,
+    string BaseItemId,
+    IReadOnlyList<string> DropSourceMonsterIds,
+    float DropChance,
+    IReadOnlyList<Modifier> ImplicitModifiers,
+    string FlavorText);

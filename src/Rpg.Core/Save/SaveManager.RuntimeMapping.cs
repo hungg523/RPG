@@ -34,7 +34,8 @@ public sealed partial class SaveManager
             model.UnspentAttributePoints = Math.Max(0, maxAttrBudget - (model.Strength + model.Dexterity + model.Intelligence));
         }
 
-        int maxPassives = CharacterProgression.GetPassivePointsForLevel(model.Level);
+        model.BonusPassivePoints = Math.Clamp(model.BonusPassivePoints, 0, 20);
+        int maxPassives = CharacterProgression.GetPassivePointsForLevel(model.Level) + model.BonusPassivePoints;
         if (model.PassiveNodeIds.Count > maxPassives)
         {
             warnings.Add($"Passive allocation count truncated from {model.PassiveNodeIds.Count} to {maxPassives}.");
@@ -58,7 +59,9 @@ public sealed partial class SaveManager
         IReadOnlyCollection<string> unlockedLoreIds,
         SeededRng rng,
         GameClock clock,
-        float uiScalePercent = 100f)
+        float uiScalePercent = 100f,
+        IReadOnlyDictionary<CurrencyOrbType, int>? currencyStash = null,
+        IReadOnlyDictionary<string, int>? componentStash = null)
     {
         var state = rng.GetState();
         var model = new SaveModel
@@ -71,6 +74,7 @@ public sealed partial class SaveManager
             Dexterity = progression.AllocatedDexterity,
             Intelligence = progression.AllocatedIntelligence,
             PassiveNodeIds = tree.AllocatedNodeIds.ToList(),
+            BonusPassivePoints = progression.BonusPassivePoints,
             UnlockedSkillIds = progression.UnlockedSkillIds.ToList(),
             UnlockedSupportIds = progression.UnlockedSupportIds.ToList(),
             SkillBar = skillBar.ToList(),
@@ -83,6 +87,12 @@ public sealed partial class SaveManager
             AchievementCounters = new Dictionary<string, int>(achievements.ProgressCounters),
             UnlockedLoreIds = unlockedLoreIds.ToList(),
             UiScalePercent = uiScalePercent,
+            CurrencyCounts = currencyStash != null
+                ? currencyStash.ToDictionary(kv => kv.Key.ToString(), kv => Math.Max(0, kv.Value))
+                : new Dictionary<string, int>(),
+            ComponentCounts = componentStash != null
+                ? componentStash.ToDictionary(kv => kv.Key, kv => Math.Max(0, kv.Value))
+                : new Dictionary<string, int>(),
             RngState = new SaveRngStateDto(rng.Seed, state.S0, state.S1, state.S2, state.S3),
             GameClockSeconds = clock.ElapsedSeconds,
             TickCount = clock.TickCount,
@@ -117,10 +127,14 @@ public sealed partial class SaveManager
         IReadOnlyDictionary<string, UniqueItemData> uniques,
         IReadOnlyDictionary<string, Rpg.Core.Skills.SkillData> skills,
         out List<SavedSkillSlotDto> restoredSkillBar,
-        out SeededRng restoredRng)
+        out SeededRng restoredRng,
+        IReadOnlyDictionary<string, ItemComponentData>? components = null,
+        IReadOnlyDictionary<string, MonsterInfrequentData>? monsterInfrequents = null,
+        Dictionary<CurrencyOrbType, int>? currencyStashOut = null,
+        Dictionary<string, int>? componentStashOut = null)
     {
         var warnings = ClampUnvalidatedFields(model);
-        progression.RestoreState(model.Level, model.ExperienceTotal, model.UnspentAttributePoints, model.Strength, model.Dexterity, model.Intelligence, player);
+        progression.RestoreState(model.Level, model.ExperienceTotal, model.UnspentAttributePoints, model.Strength, model.Dexterity, model.Intelligence, player, model.BonusPassivePoints);
 
         foreach (var s in model.UnlockedSkillIds)
         {
@@ -153,14 +167,38 @@ public sealed partial class SaveManager
         // Rebuild equipment from item content definitions (`13` §4.3)
         foreach (var kv in model.Equipment)
         {
-            var inst = FromSavedItem(kv.Value, bases, affixes, uniques, warnings);
+            var inst = FromSavedItem(kv.Value, bases, affixes, uniques, components, monsterInfrequents, warnings);
             if (inst != null) equipment.TryEquip(inst, player, explicitRingSlot: kv.Key);
         }
 
         foreach (var dto in model.Inventory)
         {
-            var inst = FromSavedItem(dto, bases, affixes, uniques, warnings);
+            var inst = FromSavedItem(dto, bases, affixes, uniques, components, monsterInfrequents, warnings);
             if (inst != null) inventory.TryAddItem(inst);
+        }
+
+        if (currencyStashOut != null)
+        {
+            currencyStashOut.Clear();
+            foreach (var kv in model.CurrencyCounts)
+            {
+                if (Enum.TryParse<CurrencyOrbType>(kv.Key, ignoreCase: true, out var orbType))
+                    currencyStashOut[orbType] = Math.Max(0, kv.Value);
+                else
+                    warnings.Add($"Unknown currency orb {kv.Key} skipped on load.");
+            }
+        }
+
+        if (componentStashOut != null)
+        {
+            componentStashOut.Clear();
+            foreach (var kv in model.ComponentCounts)
+            {
+                if (components == null || components.ContainsKey(kv.Key))
+                    componentStashOut[kv.Key] = Math.Max(0, kv.Value);
+                else
+                    warnings.Add($"Unknown component {kv.Key} skipped on load.");
+            }
         }
 
         tree.RestoreAllocated(validPassives, player);
@@ -187,6 +225,8 @@ public sealed partial class SaveManager
             ItemLevel = item.ItemLevel,
             DisplayName = item.DisplayName,
             UniqueId = item.UniqueId,
+            AttachedComponentId = item.AttachedComponentId,
+            MonsterInfrequentId = item.MonsterInfrequentId,
             Prefixes = item.Prefixes.Select(p => new SavedAffixDto(p.AffixId, p.TierNumber, p.Modifier.Value)).ToList(),
             Suffixes = item.Suffixes.Select(s => new SavedAffixDto(s.AffixId, s.TierNumber, s.Modifier.Value)).ToList()
         };
@@ -196,6 +236,8 @@ public sealed partial class SaveManager
         IReadOnlyDictionary<string, BaseItemData> bases,
         IReadOnlyDictionary<string, AffixData> affixes,
         IReadOnlyDictionary<string, UniqueItemData> uniques,
+        IReadOnlyDictionary<string, ItemComponentData>? components,
+        IReadOnlyDictionary<string, MonsterInfrequentData>? monsterInfrequents,
         List<string> warnings)
     {
         if (!bases.TryGetValue(dto.BaseItemId, out var baseItem))
@@ -204,14 +246,32 @@ public sealed partial class SaveManager
             return null;
         }
 
+        MonsterInfrequentData? miDef = null;
+        if (!string.IsNullOrEmpty(dto.MonsterInfrequentId))
+        {
+            if (monsterInfrequents == null || !monsterInfrequents.TryGetValue(dto.MonsterInfrequentId, out miDef))
+                warnings.Add($"Missing Monster Infrequent {dto.MonsterInfrequentId} stripped.");
+        }
+
         var inst = new ItemInstance
         {
             BaseItem = baseItem,
             Rarity = dto.Rarity,
             ItemLevel = dto.ItemLevel,
             DisplayName = string.IsNullOrEmpty(dto.DisplayName) ? baseItem.Name : dto.DisplayName,
-            UniqueId = dto.UniqueId
+            UniqueId = dto.UniqueId,
+            IsMonsterInfrequent = !string.IsNullOrEmpty(dto.MonsterInfrequentId),
+            MonsterInfrequentId = dto.MonsterInfrequentId,
+            FlavorText = miDef?.FlavorText ?? string.Empty
         };
+
+        if (miDef != null)
+        {
+            for (int i = 0; i < miDef.ImplicitModifiers.Count; i++)
+            {
+                inst.MonsterInfrequentModifiers.Add(miDef.ImplicitModifiers[i] with { Id = $"MI_{miDef.Id}_{i}" });
+            }
+        }
 
         if (!string.IsNullOrEmpty(dto.UniqueId))
         {
@@ -223,25 +283,38 @@ public sealed partial class SaveManager
             {
                 warnings.Add($"Missing unique {dto.UniqueId} stripped.");
             }
-            return inst;
+        }
+        else
+        {
+            foreach (var p in dto.Prefixes)
+            {
+                if (affixes.TryGetValue(p.AffixId, out var afx))
+                {
+                    inst.Prefixes.Add(new RolledAffixInstance(afx.Id, afx.DisplayName, AffixSlotKind.Prefix, afx.Scope, p.TierNumber, afx.ModifierTemplate with { Value = p.Value }));
+                }
+                else warnings.Add($"Missing affix {p.AffixId} stripped.");
+            }
+
+            foreach (var s in dto.Suffixes)
+            {
+                if (affixes.TryGetValue(s.AffixId, out var afx))
+                {
+                    inst.Suffixes.Add(new RolledAffixInstance(afx.Id, afx.DisplayName, AffixSlotKind.Suffix, afx.Scope, s.TierNumber, afx.ModifierTemplate with { Value = s.Value }));
+                }
+                else warnings.Add($"Missing affix {s.AffixId} stripped.");
+            }
         }
 
-        foreach (var p in dto.Prefixes)
+        if (!string.IsNullOrEmpty(dto.AttachedComponentId))
         {
-            if (affixes.TryGetValue(p.AffixId, out var afx))
+            if (components != null && components.TryGetValue(dto.AttachedComponentId, out var cmp))
             {
-                inst.Prefixes.Add(new RolledAffixInstance(afx.Id, afx.DisplayName, AffixSlotKind.Prefix, afx.Scope, p.TierNumber, afx.ModifierTemplate with { Value = p.Value }));
+                HybridCraftingAndComponentSystem.AttachComponent(inst, cmp);
             }
-            else warnings.Add($"Missing affix {p.AffixId} stripped.");
-        }
-
-        foreach (var s in dto.Suffixes)
-        {
-            if (affixes.TryGetValue(s.AffixId, out var afx))
+            else
             {
-                inst.Suffixes.Add(new RolledAffixInstance(afx.Id, afx.DisplayName, AffixSlotKind.Suffix, afx.Scope, s.TierNumber, afx.ModifierTemplate with { Value = s.Value }));
+                warnings.Add($"Missing component {dto.AttachedComponentId} stripped.");
             }
-            else warnings.Add($"Missing affix {s.AffixId} stripped.");
         }
 
         return inst;

@@ -64,6 +64,8 @@ public sealed partial class GameSessionController
     public List<SkillVisualPing> VisualPings { get; } = [];
     public HashSet<string> UnlockedLoreIds { get; } = new(StringComparer.Ordinal);
     public HashSet<string> UnlockedWaypointIds { get; } = new(StringComparer.Ordinal);
+    public Dictionary<CurrencyOrbType, int> CurrencyStash { get; } = new();
+    public Dictionary<string, int> ComponentStash { get; } = new(StringComparer.Ordinal);
     public bool IsCampaignCompleted => WorldMap.CompletedActIds.Contains("ACT03");
     public Dictionary<int, (string SkillId, List<string> SupportIds)> SkillBar { get; } = new();
     public System.Numerics.Vector2? MoveTargetWorld { get; set; }
@@ -117,6 +119,7 @@ public sealed partial class GameSessionController
         SkillBar[3] = ("SKL004", ["SUP006", "SUP011"]);
         SkillBar[4] = ("SKL002", ["SUP011"]);
 
+        SeedStarterCraftingResources();
         EnterArea("AR01", 1);
     }
 

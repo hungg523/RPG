@@ -49,6 +49,7 @@ public sealed partial class GameSessionController
         UnlockedLoreIds.Clear();
         UnlockedWaypointIds.Clear();
         WorldMap.ResetCampaignProgress(initialTierUnlocked: 1);
+        SeedStarterCraftingResources();
 
         if (!trueLevel1Starter)
         {
@@ -211,17 +212,19 @@ public sealed partial class GameSessionController
             obj.IsActivated = true;
             Progression.GrantBonusPassivePoints(1);
             Player.RestoreFullResources();
+            GrantRandomOrbAndComponent(orbCount: 2, componentCount: 1);
             var reward = AffixAndLootGenerator.GenerateItem(
                 bases[Rng.NextInt(0, bases.Count)], ItemRarity.Rare, Math.Max(1, WorldMap.MinimumLootItemLevel), affixes, Rng);
             GroundLoot.Add(new GroundLootEntry(reward, obj.Position + new Vector2(0.9f, 0.4f)));
             RecordAudioVfx("SFX_LEVEL_UP");
-            LastStatusToast = $"Devotion Shrine cleansed! +1 Devotion Point ({Progression.TotalPassivePointsEarned} total).";
+            LastStatusToast = $"Devotion Shrine cleansed! +1 Devotion Point ({Progression.TotalPassivePointsEarned} total) & +Orbs/Component.";
             return true;
         }
 
         if (obj.Kind == MapInteractiveKind.TreasureTrove)
         {
             obj.IsActivated = true;
+            GrantRandomOrbAndComponent(orbCount: 2, componentCount: 1);
             for (int i = 0; i < 2; i++)
             {
                 var rareItem = AffixAndLootGenerator.GenerateItem(

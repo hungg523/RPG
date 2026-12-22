@@ -16,6 +16,8 @@ public sealed record SavedItemDto
     public int ItemLevel { get; init; }
     public string DisplayName { get; init; } = string.Empty;
     public string? UniqueId { get; init; }
+    public string? AttachedComponentId { get; init; }
+    public string? MonsterInfrequentId { get; init; }
     public List<SavedAffixDto> Prefixes { get; init; } = [];
     public List<SavedAffixDto> Suffixes { get; init; } = [];
 }
@@ -36,11 +38,14 @@ public sealed class SaveModel
     public int Intelligence { get; set; } = 10;
 
     public List<string> PassiveNodeIds { get; set; } = [];
+    public int BonusPassivePoints { get; set; }
     public List<string> UnlockedSkillIds { get; set; } = [];
     public List<string> UnlockedSupportIds { get; set; } = [];
     public List<SavedSkillSlotDto> SkillBar { get; set; } = [];
     public Dictionary<ItemSlot, SavedItemDto> Equipment { get; set; } = new();
     public List<SavedItemDto> Inventory { get; set; } = [];
+    public Dictionary<string, int> CurrencyCounts { get; set; } = new();
+    public Dictionary<string, int> ComponentCounts { get; set; } = new();
 
     public string CurrentAreaId { get; set; } = "AR01";
     public int HighestEndgameTierUnlocked { get; set; } = 4;

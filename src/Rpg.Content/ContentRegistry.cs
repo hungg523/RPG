@@ -59,6 +59,15 @@ public sealed class ContentRegistry
     /// <summary>Core expansion & Endgame maps (AR04-AR14) separate from Slice-only L4 3-area count check.</summary>
     public Dictionary<string, MapData> CoreMapExtensions { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Socketable item components authored in the original catalog.</summary>
+    public Dictionary<string, ItemComponentData> Components { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Hybrid PoE-style Currency Crafting Orbs.</summary>
+    public Dictionary<string, CurrencyOrbData> CraftingOrbs { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Monster Infrequents (MI) target-farmable from specific elites &amp; bosses.</summary>
+    public Dictionary<string, MonsterInfrequentData> MonsterInfrequents { get; } = new(StringComparer.Ordinal);
+
     public Dictionary<string, MonsterData> GetCombinedMonsters()
     {
         var merged = new Dictionary<string, MonsterData>(Monsters, StringComparer.Ordinal);
