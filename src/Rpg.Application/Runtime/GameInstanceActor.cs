@@ -137,7 +137,7 @@ public sealed class GameInstanceActor : IAsyncDisposable
         }, ct);
 
     public Task GrantPartyShareAsync(CooperativeKillEvent kill, CancellationToken ct = default)
-        => ExecuteAsync(session => { session.GrantXpWithEventBonus((long)Math.Max(1, Math.Round(kill.XpReward * 1.15))); if (kill.IsBoss) session.WorldMap.KilledBossIds.Add(kill.MonsterTemplateId); MarkDirty(); return true; }, ct);
+        => ExecuteAsync(session => { session.GrantXpWithEventBonus((long)Math.Max(1, Math.Round(kill.XpReward * 1.15))); if (kill.IsBoss) session.WorldMap.KilledBossIds.Add(kill.MonsterTemplateId); session.RecordPartyKillQuestCredit(kill.MonsterTemplateId, kill.IsBoss); MarkDirty(); return true; }, ct);
 
     public void StartLoop(
         Func<WorldTickSnapshot, Task> onTickSnapshot,

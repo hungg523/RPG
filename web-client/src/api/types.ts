@@ -233,6 +233,32 @@ export interface InventoryAndBuildSnapshot {
   currentEndgameTier: number;
   highestTierUnlocked: number;
   lastStatusToast: string;
+  quests?: QuestSnapshotDto[];
+  npcQuestMarkers?: Record<string, string>;
+}
+
+export interface QuestObjectiveSnapshotDto {
+  id: string;
+  description: string;
+  currentCount: number;
+  requiredCount: number;
+  optional: boolean;
+  completed: boolean;
+}
+
+export interface QuestSnapshotDto {
+  id: string;
+  actId: string;
+  category: string;
+  title: string;
+  summary: string;
+  status: string;
+  giverNpcId?: string | null;
+  turnInNpcId?: string | null;
+  targetAreaId?: string | null;
+  objectives: QuestObjectiveSnapshotDto[];
+  rewardXp: number;
+  rewardFlameDust: number;
 }
 
 export interface EnterWorldResponse {

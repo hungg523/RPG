@@ -1,0 +1,206 @@
+using System.Text.Json;
+using Rpg.Core.Common;
+using Rpg.Core.World;
+
+namespace Rpg.Content;
+
+/// <summary>
+/// Seeds canonical data-driven NPCs (aligned with docs/27) and the Act I-III + Endgame quest DAG.
+/// </summary>
+public static class QuestCatalogFactory
+{
+    public static void PopulateNpcsAndQuests(ContentRegistry reg)
+    {
+        if (reg.Npcs.Count == 0)
+        {
+            foreach (var npc in NpcCatalog.DefaultNpcs)
+            {
+                if (npc.Id == "NPC_ROOK")
+                {
+                    var lines = npc.Lines.ToList();
+                    lines.Add(new NpcDialogueLine(
+                        "ROK_3",
+                        "V2",
+                        "The Answering Flame fell mid-hymn. Proceed beneath the waterline — the Sunken Crypt and Drowned Ossuary answer no gate seal.",
+                        UnlockCondition: "flag:B02_DEFEATED"));
+                    reg.Npcs[npc.Id] = npc with { Lines = lines };
+                }
+                else
+                {
+                    reg.Npcs[npc.Id] = npc;
+                }
+            }
+        }
+
+        if (reg.Quests.Count > 0) return;
+
+        AddQuest(reg, "QST_PROLOGUE_01", "ACT01", QuestCategory.Main,
+            "Prologue: Ashen Fields",
+            "Cross the smoldering Ashen Fields and reach Hearthfall Sanctuary.",
+            minLevel: 1, prereqs: [], reqFlags: [],
+            giverNpc: null, turnInNpc: "NPC_ODVAR", autoAccept: true,
+            steps:
+            [
+                new QuestStepDef("STP_PRO_1", "loc.qst.pro01.step1", "AR01",
+                [
+                    RegObj("OBJ_PRO_CACHE", QuestObjectiveKind.InteractProp, "SUPPLY_CACHE", 1, optional: true, "Open the Wayfarer Supply Cache"),
+                    RegObj("OBJ_PRO_HUB", QuestObjectiveKind.EnterArea, "AR04", 1, optional: false, "Reach Hearthfall Sanctuary (AR04)")
+                ])
+            ],
+            rewards: new QuestRewardDef(Xp: 120, FlameDust: 50, UnlockWaypointIds: ["AR04", "AR05"], SetFlags: ["PROLOGUE_DONE"]));
+
+        AddQuest(reg, "QST_ACT1_01", "ACT01", QuestCategory.Main,
+            "The Glass March",
+            "Intercept Furnace-Speaker Vael along the eastbound ember-tithe road and reach Cinderwatch Bastion.",
+            minLevel: 1, prereqs: ["QST_PROLOGUE_01"], reqFlags: [],
+            giverNpc: "NPC_ODVAR", turnInNpc: "NPC_ODVAR", autoAccept: false,
+            steps:
+            [
+                new QuestStepDef("STP_A1_01", "loc.qst.a1_01.step1", "AR05",
+                [
+                    RegObj("OBJ_A1_SB01", QuestObjectiveKind.KillBoss, "SB01", 1, false, "Defeat Furnace-Speaker Vael (AR05)"),
+                    RegObj("OBJ_A1_AR06", QuestObjectiveKind.EnterArea, "AR06", 1, false, "Reach Cinderwatch Bastion (AR06)")
+                ])
+            ],
+            rewards: new QuestRewardDef(Xp: 260, FlameDust: 100, UnlockWaypointIds: ["AR06"], SetFlags: ["ACT1_ROAD_CLEARED"]));
+
+        AddQuest(reg, "QST_ACT1_02", "ACT01", QuestCategory.Main,
+            "The Answering Flame",
+            "Silently defeat B02 The Answering Flame inside Cinderwatch Bastion and report to Captain Ilyen Rook.",
+            minLevel: 1, prereqs: ["QST_ACT1_01"], reqFlags: [],
+            giverNpc: "NPC_ODVAR", turnInNpc: "NPC_ROOK", autoAccept: true,
+            steps:
+            [
+                new QuestStepDef("STP_A1_02", "loc.qst.a1_02.step1", "AR06",
+                [
+                    RegObj("OBJ_A1_B02", QuestObjectiveKind.KillBoss, "B02", 1, false, "Slay B02 The Answering Flame (AR06)", ["B02_DEFEATED"])
+                ])
+            ],
+            rewards: new QuestRewardDef(Xp: 500, FlameDust: 150, PassivePoints: 1, UnlockWaypointIds: ["AR07"], SetFlags: ["ACT1_COMPLETE"]));
+
+        AddQuest(reg, "QST_ACT2_01", "ACT02", QuestCategory.Main,
+            "Beneath the Waterline",
+            "Recover Ilvara's marginalia, clear Kennel-Master Vorn in AR02, and defeat B03 The Ossuary King in AR07.",
+            minLevel: 1, prereqs: ["QST_ACT1_02"], reqFlags: [],
+            giverNpc: "NPC_ROOK", turnInNpc: "NPC_ROOK", autoAccept: false,
+            steps:
+            [
+                new QuestStepDef("STP_A2_01", "loc.qst.a2_01.step1", "AR02",
+                [
+                    RegObj("OBJ_A2_ILVARA", QuestObjectiveKind.TalkNpc, "NPC_ILVARA_LECTERN", 1, false, "Inspect Ilvara's Marginalia (AR02)"),
+                    RegObj("OBJ_A2_SB02", QuestObjectiveKind.KillBoss, "SB02", 1, false, "Slay Kennel-Master Vorn (AR02)")
+                ]),
+                new QuestStepDef("STP_A2_02", "loc.qst.a2_01.step2", "AR07",
+                [
+                    RegObj("OBJ_A2_B03", QuestObjectiveKind.KillBoss, "B03", 1, false, "Slay B03 The Ossuary King (AR07)", ["B03_DEFEATED"])
+                ])
+            ],
+            rewards: new QuestRewardDef(Xp: 900, FlameDust: 250, PassivePoints: 1, UnlockWaypointIds: ["AR08"], SetFlags: ["ACT2_COMPLETE"]));
+
+        AddQuest(reg, "QST_ACT3_01", "ACT03", QuestCategory.Main,
+            "The Bound Gate",
+            "Cross the Pass of Spears (AR08) and free Draeven, The Warlord (B01), inside the Keep.",
+            minLevel: 1, prereqs: ["QST_ACT2_01"], reqFlags: [],
+            giverNpc: "NPC_ROOK", turnInNpc: "NPC_ODVAR", autoAccept: false,
+            steps:
+            [
+                new QuestStepDef("STP_A3_01", "loc.qst.a3_01.step1", "AR08",
+                [
+                    RegObj("OBJ_A3_AR08", QuestObjectiveKind.EnterArea, "AR08", 1, false, "Cross the Pass of Spears (AR08)"),
+                    RegObj("OBJ_A3_B01", QuestObjectiveKind.KillBoss, "B01", 1, false, "Defeat B01 The Warlord (AR03)", ["B01_DEFEATED"])
+                ])
+            ],
+            rewards: new QuestRewardDef(Xp: 1500, FlameDust: 400, PassivePoints: 2, UnlockActId: "ACT03", SetFlags: ["ACT3_COMPLETE"]));
+
+        AddQuest(reg, "QST_ENDGAME_01", "ACT03", QuestCategory.Main,
+            "Resonance Sites",
+            "Enter Ashglass Caldera (AR09) via the Resonance Dial and defeat B04 The Cinder-Stuck.",
+            minLevel: 1, prereqs: ["QST_ACT3_01"], reqFlags: [],
+            giverNpc: "NPC_ASSAYER", turnInNpc: "NPC_ASSAYER", autoAccept: false,
+            steps:
+            [
+                new QuestStepDef("STP_END_01", "loc.qst.end01.step1", "AR09",
+                [
+                    RegObj("OBJ_END_B04", QuestObjectiveKind.KillBoss, "B04", 1, false, "Defeat B04 The Cinder-Stuck (AR09)")
+                ])
+            ],
+            rewards: new QuestRewardDef(Xp: 2000, FlameDust: 600, DropTableId: DropTableCatalogFactory.IdCurrencyPool, SetFlags: ["ENDGAME_INITIATED"]));
+
+        AddQuest(reg, "QST_SIDE_CRUCIBLE", "ACT01", QuestCategory.Side,
+            "Ash Crucible Trial",
+            "Reforge or upgrade any piece of gear using a crafting currency for Cinder-Smith Tarek.",
+            minLevel: 1, prereqs: [], reqFlags: [],
+            giverNpc: "NPC_SMITH", turnInNpc: "NPC_SMITH", autoAccept: false,
+            steps:
+            [
+                new QuestStepDef("STP_SIDE_01", "loc.qst.side01.step1", "AR04",
+                [
+                    RegObj("OBJ_SIDE_CRAFT", QuestObjectiveKind.CraftItem, "ANY", 1, false, "Craft or reforge an item")
+                ])
+            ],
+            rewards: new QuestRewardDef(Xp: 150, FlameDust: 50, DropTableId: DropTableCatalogFactory.IdComponentPool));
+
+        LoadVietnameseQuestLocale();
+    }
+
+    private static void LoadVietnameseQuestLocale()
+    {
+        string[] candidates =
+        [
+            Path.Combine(Directory.GetCurrentDirectory(), "data", "locales", "quests_vi.json"),
+            Path.Combine(AppContext.BaseDirectory, "data", "locales", "quests_vi.json")
+        ];
+        string? file = candidates.FirstOrDefault(File.Exists);
+        if (file == null)
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            for (int i = 0; i < 6 && dir != null; i++, dir = dir.Parent)
+            {
+                string probe = Path.Combine(dir.FullName, "data", "locales", "quests_vi.json");
+                if (File.Exists(probe)) { file = probe; break; }
+            }
+        }
+        if (file == null) return;
+        var entries = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(file));
+        if (entries != null) Loc.RegisterLocaleRange("vi", entries);
+    }
+
+    private static QuestObjectiveDef RegObj(
+        string id,
+        QuestObjectiveKind kind,
+        string refId,
+        int count,
+        bool optional,
+        string enDesc,
+        IReadOnlyList<string>? onCompleteFlags = null)
+    {
+        string key = $"loc.qst.obj.{id.ToLowerInvariant()}";
+        Loc.Register(key, enDesc);
+        return new QuestObjectiveDef(id, kind, refId, count, optional, key, onCompleteFlags);
+    }
+
+    private static void AddQuest(
+        ContentRegistry reg,
+        string id,
+        string actId,
+        QuestCategory category,
+        string enTitle,
+        string enSummary,
+        int minLevel,
+        IReadOnlyList<string> prereqs,
+        IReadOnlyList<string> reqFlags,
+        string? giverNpc,
+        string? turnInNpc,
+        bool autoAccept,
+        IReadOnlyList<QuestStepDef> steps,
+        QuestRewardDef rewards)
+    {
+        string tKey = $"loc.qst.{id.ToLowerInvariant()}.title";
+        string sKey = $"loc.qst.{id.ToLowerInvariant()}.summary";
+        Loc.Register(tKey, enTitle);
+        Loc.Register(sKey, enSummary);
+        reg.Quests[id] = new QuestDefinition(
+            id, actId, category, tKey, sKey, minLevel, prereqs, reqFlags,
+            giverNpc, turnInNpc, autoAccept, steps, rewards);
+    }
+}

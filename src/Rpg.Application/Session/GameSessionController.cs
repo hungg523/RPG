@@ -112,6 +112,7 @@ public sealed partial class GameSessionController
         FishboneTree = new FishboneSkillTree(Catalog.FishboneNodes.Count > 0 ? Catalog.FishboneNodes.Values : null);
         Achievements = new AchievementTracker(Catalog.Achievements.Values);
         Achievements.RegisterHandlers(Events, WorldMap, Player);
+        InitializeQuestEngine();
         AttachWave2Systems();
         RegisterAudioVfxObservers();
 
@@ -223,6 +224,8 @@ public sealed partial class GameSessionController
 
         UnlockedWaypointIds.Add(areaId);
         if (areaId == "AR04") UnlockedWaypointIds.UnionWith(["AR02", "AR05"]);
+        foreach (var grant in Quests.RecordProgress(QuestObjectiveKind.EnterArea, areaId, 1, playerLevel: Progression.Level))
+            ApplyQuestRewards(grant);
 
         foreach (var lore in Catalog.LoreEntries.Values)
         {

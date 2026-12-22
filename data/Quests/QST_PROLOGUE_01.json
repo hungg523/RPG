@@ -1,0 +1,56 @@
+{
+  "id": "QST_PROLOGUE_01",
+  "actId": "ACT01",
+  "category": "Main",
+  "titleKey": "loc.qst.qst_prologue_01.title",
+  "summaryKey": "loc.qst.qst_prologue_01.summary",
+  "minLevel": 1,
+  "prerequisiteQuestIds": [],
+  "requiredFlags": [],
+  "giverNpcId": null,
+  "turnInNpcId": "NPC_ODVAR",
+  "autoAccept": true,
+  "steps": [
+    {
+      "id": "STP_PRO_1",
+      "objectiveKey": "loc.qst.pro01.step1",
+      "targetAreaId": "AR01",
+      "objectives": [
+        {
+          "id": "OBJ_PRO_CACHE",
+          "kind": "InteractProp",
+          "refId": "SUPPLY_CACHE",
+          "requiredCount": 1,
+          "optional": true,
+          "descriptionKey": "loc.qst.obj.obj_pro_cache",
+          "onCompleteFlags": null
+        },
+        {
+          "id": "OBJ_PRO_HUB",
+          "kind": "EnterArea",
+          "refId": "AR04",
+          "requiredCount": 1,
+          "optional": false,
+          "descriptionKey": "loc.qst.obj.obj_pro_hub",
+          "onCompleteFlags": null
+        }
+      ]
+    }
+  ],
+  "rewards": {
+    "xp": 120,
+    "flameDust": 50,
+    "dropTableId": null,
+    "passivePoints": 0,
+    "unlockWaypointIds": [
+      "AR04",
+      "AR05"
+    ],
+    "unlockActId": null,
+    "setFlags": [
+      "PROLOGUE_DONE"
+    ]
+  },
+  "repeatablePolicy": "None",
+  "liveEventCode": null
+}

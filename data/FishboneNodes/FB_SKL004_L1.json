@@ -1,0 +1,38 @@
+{
+  "id": "FB_SKL004_L1",
+  "coreSkillId": "SKL004",
+  "name": "Numbing Haze",
+  "description": "\u002B12% Reduced Mana Cost \u0026 \u002B12% DoT per rank.",
+  "lane": "LowerBranch",
+  "columnIndex": 2,
+  "uiGridX": 220,
+  "uiGridY": 536,
+  "parentNodeId": "FB_SKL004_M1",
+  "exclusiveWithNodeId": "",
+  "maxRank": 3,
+  "addedProjectilesPerRank": 0,
+  "addedPiercePerRank": 0,
+  "areaRadiusBonusPerRank": 0,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": null,
+  "modifiersPerRank": [
+    {
+      "id": "COST",
+      "type": "ResourceCost",
+      "mode": "Reduced",
+      "appliesTo": "Mana",
+      "value": 0.12,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "DOT",
+      "type": "DamageOverTime",
+      "mode": "Increased",
+      "appliesTo": "All",
+      "value": 0.12,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

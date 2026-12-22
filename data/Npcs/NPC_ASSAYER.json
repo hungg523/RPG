@@ -1,0 +1,26 @@
+{
+  "id": "NPC_ASSAYER",
+  "name": "Master Assayer Halv",
+  "title": "Lantern-Weighing Guild",
+  "faction": "Hearthfall",
+  "areaId": "AR04",
+  "worldX": -0.4,
+  "worldY": -2.5,
+  "role": "CrystalAssayer",
+  "quickActionScreen": "Market",
+  "spriteId": "NPC_ASSAYER",
+  "lines": [
+    {
+      "id": "ASY_1",
+      "voiceCode": "V3",
+      "text": "Drops like rain, cools the skin, swallows tallow, rings like pin. Bring pure Flame Crystal \u2014 dead Old Kingdom gold buys nothing here.",
+      "unlockCondition": null
+    },
+    {
+      "id": "ASY_2",
+      "voiceCode": "V0",
+      "text": "Every escrow trade and Shared Stash deposit is stamped twice in chalk and iron. One hundred Flame Dust equal one Flame Crystal.",
+      "unlockCondition": null
+    }
+  ]
+}

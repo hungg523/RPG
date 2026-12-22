@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL001_L3",
+  "coreSkillId": "SKL001",
+  "name": "Abyssal Brimstone",
+  "description": "Transmuter: Converts Fireball to Chaos, \u002B40% DoT Multiplier, \u002B1 Projectile (excl. Rimefire).",
+  "lane": "LowerBranch",
+  "columnIndex": 4,
+  "uiGridX": 480,
+  "uiGridY": 276,
+  "parentNodeId": "FB_SKL001_L2",
+  "exclusiveWithNodeId": "FB_SKL001_U3",
+  "maxRank": 1,
+  "addedProjectilesPerRank": 1,
+  "addedPiercePerRank": 0,
+  "areaRadiusBonusPerRank": 0,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": "Chaos",
+  "modifiersPerRank": [
+    {
+      "id": "DOTM",
+      "type": "DamageOverTimeMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Chaos",
+      "value": 0.4,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

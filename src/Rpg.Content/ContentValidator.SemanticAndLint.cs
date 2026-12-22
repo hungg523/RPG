@@ -125,6 +125,47 @@ public static partial class ContentValidator
                 DetectDropTableCycle(dtId, reg.DropTables, visitState, [], errors);
             }
         }
+
+        // Quests PrerequisiteQuestIds DAG cycle detection
+        var qState = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var qId in reg.Quests.Keys.OrderBy(k => k, StringComparer.Ordinal))
+        {
+            if (qState.GetValueOrDefault(qId) == 0)
+            {
+                DetectQuestCycle(qId, reg.Quests, qState, [], errors);
+            }
+        }
+    }
+
+    private static void DetectQuestCycle(
+        string questId,
+        IReadOnlyDictionary<string, QuestDefinition> quests,
+        Dictionary<string, int> state,
+        List<string> stack,
+        List<string> errors)
+    {
+        state[questId] = 1;
+        stack.Add(questId);
+        if (quests.TryGetValue(questId, out var q))
+        {
+            foreach (string prereq in q.PrerequisiteQuestIds)
+            {
+                if (!quests.ContainsKey(prereq)) continue;
+                int st = state.GetValueOrDefault(prereq);
+                if (st == 1)
+                {
+                    int startIdx = stack.IndexOf(prereq);
+                    string cycle = string.Join(" -> ", stack.Skip(Math.Max(0, startIdx)).Append(prereq));
+                    errors.Add($"Quest prerequisite cycle detected: {cycle}.");
+                }
+                else if (st == 0)
+                {
+                    DetectQuestCycle(prereq, quests, state, stack, errors);
+                }
+            }
+        }
+        stack.RemoveAt(stack.Count - 1);
+        state[questId] = 2;
     }
 
     private static void DetectDropTableCycle(

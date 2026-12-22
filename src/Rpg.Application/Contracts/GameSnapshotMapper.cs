@@ -271,6 +271,36 @@ public static class GameSnapshotMapper
             d.BlockChance,
             resistances);
 
+        var quests = session.Quests.Catalog.Values
+            .OrderBy(q => q.Category == Rpg.Core.World.QuestCategory.Main ? 0 : 1)
+            .ThenBy(q => q.Id, StringComparer.Ordinal)
+            .Select(q =>
+            {
+                session.Quests.States.TryGetValue(q.Id, out var st);
+                int stepIdx = st?.CurrentStepIndex ?? 0;
+                var step = stepIdx < q.Steps.Count ? q.Steps[stepIdx] : q.Steps.LastOrDefault();
+                var objs = (step?.Objectives ?? [])
+                    .Select(o =>
+                    {
+                        int cur = st?.ObjectiveCounts.GetValueOrDefault(o.Id, 0) ?? 0;
+                        string desc = !string.IsNullOrEmpty(o.DescriptionKey) ? Loc.Key(o.DescriptionKey) : $"{o.Kind}: {o.RefId}";
+                        return new QuestObjectiveSnapshotDto(o.Id, desc, cur, o.RequiredCount, o.Optional, cur >= o.RequiredCount);
+                    })
+                    .ToList();
+                return new QuestSnapshotDto(
+                    q.Id, q.ActId, q.Category.ToString(), Loc.Key(q.TitleKey), Loc.Key(q.SummaryKey),
+                    (st?.Status ?? Rpg.Core.World.QuestStatus.Locked).ToString(),
+                    q.GiverNpcId, q.TurnInNpcId, step?.TargetAreaId, objs, q.Rewards.Xp, q.Rewards.FlameDust);
+            })
+            .ToList();
+
+        var npcMarkers = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var npcId in session.Catalog.Npcs.Keys)
+        {
+            string? marker = session.Quests.GetNpcMarker(npcId);
+            if (!string.IsNullOrEmpty(marker)) npcMarkers[npcId] = marker;
+        }
+
         return new InventoryAndBuildSnapshot(
             CharacterId: characterId,
             CharacterName: session.Player.Name,
@@ -296,7 +326,9 @@ public static class GameSnapshotMapper
             CurrentAreaId: session.WorldMap.CurrentArea?.Id ?? "AR01",
             CurrentEndgameTier: session.WorldMap.CurrentEndgameTier,
             HighestTierUnlocked: session.WorldMap.HighestTierUnlocked,
-            LastStatusToast: session.LastStatusToast);
+            LastStatusToast: session.LastStatusToast,
+            Quests: quests,
+            NpcQuestMarkers: npcMarkers);
     }
 
     private static ItemSummaryDto MapItem(GameSessionController session, ItemInstance item, int gridX, int gridY)

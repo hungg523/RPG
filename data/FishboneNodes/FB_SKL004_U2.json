@@ -1,0 +1,38 @@
+{
+  "id": "FB_SKL004_U2",
+  "coreSkillId": "SKL004",
+  "name": "Blight Burst",
+  "description": "\u002B15% Damage \u0026 \u002B5% Critical Chance per rank.",
+  "lane": "UpperBranch",
+  "columnIndex": 3,
+  "uiGridX": 350,
+  "uiGridY": 384,
+  "parentNodeId": "FB_SKL004_U1",
+  "exclusiveWithNodeId": "",
+  "maxRank": 3,
+  "addedProjectilesPerRank": 0,
+  "addedPiercePerRank": 0,
+  "areaRadiusBonusPerRank": 0,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": null,
+  "modifiersPerRank": [
+    {
+      "id": "DMG",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "All",
+      "value": 0.15,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "CRIT",
+      "type": "CriticalChance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 5,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL006_U3",
+  "coreSkillId": "SKL006",
+  "name": "Iron Tempest",
+  "description": "Transmuter: Converts Arcane Lash to Physical, \u002B1 Pierce, \u002B35% Physical Damage (excl. Solar Flame).",
+  "lane": "UpperBranch",
+  "columnIndex": 4,
+  "uiGridX": 480,
+  "uiGridY": 644,
+  "parentNodeId": "FB_SKL006_U2",
+  "exclusiveWithNodeId": "FB_SKL006_L3",
+  "maxRank": 1,
+  "addedProjectilesPerRank": 0,
+  "addedPiercePerRank": 1,
+  "areaRadiusBonusPerRank": 0,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": "Physical",
+  "modifiersPerRank": [
+    {
+      "id": "PHYS",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Physical",
+      "value": 0.35,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

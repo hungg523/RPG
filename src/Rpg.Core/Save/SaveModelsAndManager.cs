@@ -23,6 +23,7 @@ public sealed record SavedItemDto
 }
 
 public sealed record SavedSkillSlotDto(int SlotIndex, string SkillId, List<string> SupportIds);
+public sealed record SavedQuestStateDto(string QuestId, string Status, int CurrentStepIndex, Dictionary<string, int> ObjectiveCounts);
 
 public sealed record SaveRngStateDto(ulong Seed, ulong S0, ulong S1, ulong S2, ulong S3);
 
@@ -72,6 +73,8 @@ public sealed class SaveModel
     public Dictionary<string, int> MaterialMasteryXp { get; set; } = new();
     public int HighestSpireFloor { get; set; }
     public Dictionary<string, List<string>> ExploredZoneFog { get; set; } = new();
+    public List<string> StoryFlags { get; set; } = [];
+    public List<SavedQuestStateDto> QuestStates { get; set; } = [];
 }
 
 public sealed record SaveSlotMeta(int Slot, string CharacterName, int Level, double PlaytimeSeconds, string AreaId, DateTimeOffset SavedAt);

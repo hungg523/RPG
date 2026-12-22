@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL004_M2",
+  "coreSkillId": "SKL004",
+  "name": "Creeping Fog",
+  "description": "\u002B0.7m Cloud Radius per rank.",
+  "lane": "CenterTrunk",
+  "columnIndex": 2,
+  "uiGridX": 290,
+  "uiGridY": 460,
+  "parentNodeId": "FB_SKL004_M1",
+  "exclusiveWithNodeId": "",
+  "maxRank": 3,
+  "addedProjectilesPerRank": 0,
+  "addedPiercePerRank": 0,
+  "areaRadiusBonusPerRank": 0.7,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": null,
+  "modifiersPerRank": [
+    {
+      "id": "AOE",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Area",
+      "value": 0.1,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

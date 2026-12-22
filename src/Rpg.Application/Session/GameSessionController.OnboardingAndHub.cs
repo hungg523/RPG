@@ -124,6 +124,9 @@ public sealed partial class GameSessionController
             if (Vector2.DistanceSquared(worldPos, cachePos) <= rSq)
             {
                 IntroSupplyCacheOpened = true;
+                Events.Publish(new Rpg.Core.Events.CombatEvent(Rpg.Core.Events.CombatEventKind.PropInteracted, Player.Id, Guid.Empty, RefId: "SUPPLY_CACHE"));
+                foreach (var grant in Quests.RecordProgress(QuestObjectiveKind.InteractProp, "SUPPLY_CACHE", 1, playerLevel: Progression.Level))
+                    ApplyQuestRewards(grant);
                 var affixes = Catalog.Affixes.Values.ToList();
                 var armor = AffixAndLootGenerator.GenerateItem(Catalog.BaseItems["BASE010"], ItemRarity.Rare, 2, affixes, Rng);
                 var charm = AffixAndLootGenerator.GenerateItem(Catalog.BaseItems["BASE019"], ItemRarity.Magic, 2, affixes, Rng);
@@ -254,17 +257,5 @@ public sealed partial class GameSessionController
     }
 
     public string GetActiveQuestObjectiveText()
-    {
-        string areaId = WorldMap.CurrentArea?.Id ?? "AR01";
-        return areaId switch
-        {
-            "AR01" => $"PROLOGUE: ASHEN FIELDS\n• {(IntroSupplyCacheOpened ? "[Done]" : "[Optional]")} Open Supply Cache (6, 2)\n• Clear Thralls & use Exit -> AR04 Hub",
-            "AR04" => "HUB: HEARTHFALL SANCTUARY\n• Wellspring (-4,2.5) | Stash (0,-3.5) | Obelisk (4.5,2.5)\n• Advance Act I: AR05 Glass March -> AR06 Bastion",
-            "AR05" => "ACT I (MAP 1/2): THE GLASS MARCH\n• Cross fallglass trenches & avoid Ember Vents\n• Reach Eastern Gate -> AR06 Cinderwatch Bastion",
-            "AR06" => $"ACT I BOSS (MAP 2/2): CINDERWATCH BASTION\n• {(WorldMap.KilledBossIds.Contains("B02") ? "[Done]" : "[Active]")} Slay B02 The High Cantor\n• Take Bastion Portal -> AR04 / Act II",
-            "AR02" or "AR07" => "ACT II: BENEATH THE WATERLINE\n• Clear Sunken Crypt (AR02) & Ossuary Boss B03 (AR07)",
-            "AR08" or "AR03" => "ACT III: THE BOUND GATE\n• Cross Pass of Spears (AR08) & slay B01 Warlord (AR03)",
-            _ => $"ENDGAME RESONANCE: {areaId} (T{WorldMap.CurrentEndgameTier})\n• Slay Guardian ({WorldMap.CurrentArea?.BossId ?? "Boss"})"
-        };
-    }
+        => Quests.GetTrackedObjectiveText(WorldMap.CurrentArea?.Id ?? "AR01");
 }

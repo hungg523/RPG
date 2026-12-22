@@ -262,6 +262,12 @@ export const api = {
   getLocale: (lang: "en" | "vi") => request<LocaleResponse>(`/api/v1/locale/${lang}`),
   listNpcs: (areaId?: string) =>
     request<NpcDto[]>(`/api/v1/npcs${areaId ? `?areaId=${encodeURIComponent(areaId)}` : ""}`),
+  talkToNpc: (instanceId: string, npcId: string) =>
+    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/npcs/${encodeURIComponent(npcId)}/talk`, { method: "POST" }),
+  acceptQuest: (instanceId: string, questId: string) =>
+    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/quests/${encodeURIComponent(questId)}/accept`, { method: "POST" }),
+  turnInQuest: (instanceId: string, questId: string) =>
+    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/quests/${encodeURIComponent(questId)}/turn-in`, { method: "POST" }),
 
   getMyParty: (instanceId?: string) =>
     request<PartyStateDto>(`/api/v1/party/me${instanceId ? `?instanceId=${encodeURIComponent(instanceId)}` : ""}`),

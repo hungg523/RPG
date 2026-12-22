@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL001_L1",
+  "coreSkillId": "SKL001",
+  "name": "Scorching Wake",
+  "description": "\u002B18% DoT Damage \u0026 \u002B0.5m AoE Radius per rank.",
+  "lane": "LowerBranch",
+  "columnIndex": 2,
+  "uiGridX": 220,
+  "uiGridY": 276,
+  "parentNodeId": "FB_SKL001_M1",
+  "exclusiveWithNodeId": "",
+  "maxRank": 3,
+  "addedProjectilesPerRank": 0,
+  "addedPiercePerRank": 0,
+  "areaRadiusBonusPerRank": 0.5,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": null,
+  "modifiersPerRank": [
+    {
+      "id": "DOT",
+      "type": "DamageOverTime",
+      "mode": "Increased",
+      "appliesTo": "All",
+      "value": 0.18,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

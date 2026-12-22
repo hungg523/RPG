@@ -217,6 +217,22 @@ public static class InstanceEndpoints
                 return (true, s.LastStatusToast);
             }, ct));
 
+        group.MapPost("/{instanceId:guid}/npcs/{npcId}/talk", (
+            Guid instanceId, string npcId, ClaimsPrincipal user, GameInstanceManager m, CancellationToken ct) =>
+            RunBuildAction(instanceId, user, m, s =>
+            {
+                var r = s.TalkToNpc(npcId);
+                return (r.Success, r.Message);
+            }, ct));
+
+        group.MapPost("/{instanceId:guid}/quests/{questId}/accept", (
+            Guid instanceId, string questId, ClaimsPrincipal user, GameInstanceManager m, CancellationToken ct) =>
+            RunBuildAction(instanceId, user, m, s => s.AcceptQuest(questId), ct));
+
+        group.MapPost("/{instanceId:guid}/quests/{questId}/turn-in", (
+            Guid instanceId, string questId, ClaimsPrincipal user, GameInstanceManager m, CancellationToken ct) =>
+            RunBuildAction(instanceId, user, m, s => s.TurnInQuest(questId), ct));
+
         return group;
     }
 

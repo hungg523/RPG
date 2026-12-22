@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL004_M1",
+  "coreSkillId": "SKL004",
+  "name": "Dense Miasma",
+  "description": "\u002B14% Chaos \u0026 DoT Damage per rank.",
+  "lane": "CenterTrunk",
+  "columnIndex": 1,
+  "uiGridX": 160,
+  "uiGridY": 460,
+  "parentNodeId": "",
+  "exclusiveWithNodeId": "",
+  "maxRank": 5,
+  "addedProjectilesPerRank": 0,
+  "addedPiercePerRank": 0,
+  "areaRadiusBonusPerRank": 0,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": null,
+  "modifiersPerRank": [
+    {
+      "id": "DMG",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Chaos",
+      "value": 0.14,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

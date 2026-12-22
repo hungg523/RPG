@@ -39,6 +39,8 @@ public static partial class ContentValidator
     private static readonly Regex DropTableIdRx = GeneratedDropTableRegex();
     private static readonly Regex CurrencyIdRx = GeneratedCurrencyRegex();
     private static readonly Regex BossEncounterIdRx = GeneratedBossEncounterRegex();
+    private static readonly Regex QuestIdRx = GeneratedQuestRegex();
+    private static readonly Regex NpcIdRx = GeneratedNpcRegex();
 
     public static ContentValidationReport Validate(ContentRegistry reg, bool strictSliceCounts = true)
     {
@@ -189,6 +191,16 @@ public static partial class ContentValidator
                     errors.Add($"BossEncounter {enc.Id} phase {phase.Phase} telegraph {phase.TelegraphSeconds}s < 0.6s.");
             }
         }
+        foreach (var npc in reg.Npcs.Values)
+        {
+            if (!NpcIdRx.IsMatch(npc.Id)) errors.Add($"Invalid NPC ID: {npc.Id}");
+        }
+        foreach (var q in reg.Quests.Values)
+        {
+            if (!QuestIdRx.IsMatch(q.Id)) errors.Add($"Invalid Quest ID: {q.Id}");
+            if (q.Steps.Count == 0 || q.Steps.Any(s => s.Objectives.Count == 0))
+                errors.Add($"Quest {q.Id} must have >= 1 step with >= 1 objective.");
+        }
     }
 
     private static void ValidateL2(ContentRegistry reg, List<string> errors)
@@ -337,6 +349,35 @@ public static partial class ContentValidator
                     errors.Add($"BossEncounter {enc.Id} phase {phase.Phase} add monster {phase.AddMonsterId} missing.");
             }
         }
+
+        foreach (var q in reg.Quests.Values)
+        {
+            if (!string.IsNullOrEmpty(q.GiverNpcId) && !reg.Npcs.ContainsKey(q.GiverNpcId))
+                errors.Add($"Quest {q.Id} giver NPC {q.GiverNpcId} missing.");
+            if (!string.IsNullOrEmpty(q.TurnInNpcId) && !reg.Npcs.ContainsKey(q.TurnInNpcId))
+                errors.Add($"Quest {q.Id} turn-in NPC {q.TurnInNpcId} missing.");
+            foreach (string prereq in q.PrerequisiteQuestIds)
+            {
+                if (!reg.Quests.ContainsKey(prereq))
+                    errors.Add($"Quest {q.Id} prerequisite quest {prereq} missing.");
+            }
+            if (!string.IsNullOrEmpty(q.Rewards.DropTableId) && !reg.DropTables.ContainsKey(q.Rewards.DropTableId))
+                errors.Add($"Quest {q.Id} reward DropTable {q.Rewards.DropTableId} missing.");
+            foreach (var step in q.Steps)
+            {
+                if (!string.IsNullOrEmpty(step.TargetAreaId) &&
+                    !reg.Maps.ContainsKey(step.TargetAreaId) &&
+                    !reg.CoreMapExtensions.ContainsKey(step.TargetAreaId))
+                    errors.Add($"Quest {q.Id} step {step.Id} area {step.TargetAreaId} missing.");
+                foreach (var obj in step.Objectives)
+                {
+                    if (obj.Kind is Rpg.Core.World.QuestObjectiveKind.KillBoss or Rpg.Core.World.QuestObjectiveKind.KillMonster &&
+                        !obj.RefId.Equals("ANY", StringComparison.OrdinalIgnoreCase) &&
+                        !combinedMonsters.ContainsKey(obj.RefId))
+                        errors.Add($"Quest {q.Id} objective {obj.Id} monster {obj.RefId} missing.");
+                }
+            }
+        }
     }
 
     [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?SKL[0-9]{3}$")] private static partial Regex GeneratedSkillRegex();
@@ -359,4 +400,6 @@ public static partial class ContentValidator
     [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?DRP_[A-Z0-9_]+$")] private static partial Regex GeneratedDropTableRegex();
     [GeneratedRegex(@"^CUR_[A-Z0-9_]+$")] private static partial Regex GeneratedCurrencyRegex();
     [GeneratedRegex(@"^ENC_[A-Z0-9_]+$")] private static partial Regex GeneratedBossEncounterRegex();
+    [GeneratedRegex(@"^QST_[A-Z0-9_]+$")] private static partial Regex GeneratedQuestRegex();
+    [GeneratedRegex(@"^NPC_[A-Z0-9_]+$")] private static partial Regex GeneratedNpcRegex();
 }

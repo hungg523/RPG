@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL001_L2",
+  "coreSkillId": "SKL001",
+  "name": "Cinder Penetration",
+  "description": "\u002B6% Resistance Penetration per rank.",
+  "lane": "LowerBranch",
+  "columnIndex": 3,
+  "uiGridX": 350,
+  "uiGridY": 276,
+  "parentNodeId": "FB_SKL001_L1",
+  "exclusiveWithNodeId": "",
+  "maxRank": 3,
+  "addedProjectilesPerRank": 0,
+  "addedPiercePerRank": 0,
+  "areaRadiusBonusPerRank": 0,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": null,
+  "modifiersPerRank": [
+    {
+      "id": "PEN",
+      "type": "ResistancePenetration",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 6,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

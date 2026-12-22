@@ -1,0 +1,38 @@
+{
+  "id": "FB_SKL004_M4",
+  "coreSkillId": "SKL004",
+  "name": "Pandemic Apex",
+  "description": "Apex Trunk: \u002B1.5m Radius, \u002B45% More DoT, \u002B15% Resistance Penetration.",
+  "lane": "CenterTrunk",
+  "columnIndex": 4,
+  "uiGridX": 550,
+  "uiGridY": 460,
+  "parentNodeId": "FB_SKL004_M3",
+  "exclusiveWithNodeId": "",
+  "maxRank": 1,
+  "addedProjectilesPerRank": 0,
+  "addedPiercePerRank": 0,
+  "areaRadiusBonusPerRank": 1.5,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": null,
+  "modifiersPerRank": [
+    {
+      "id": "APEX",
+      "type": "DamageOverTime",
+      "mode": "More",
+      "appliesTo": "All",
+      "value": 0.45,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "PEN",
+      "type": "ResistancePenetration",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 15,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL001_M2",
+  "coreSkillId": "SKL001",
+  "name": "Split Salvo",
+  "description": "\u002B1 Projectile \u0026 8% Reduced Mana Cost per rank.",
+  "lane": "CenterTrunk",
+  "columnIndex": 2,
+  "uiGridX": 290,
+  "uiGridY": 200,
+  "parentNodeId": "FB_SKL001_M1",
+  "exclusiveWithNodeId": "",
+  "maxRank": 3,
+  "addedProjectilesPerRank": 1,
+  "addedPiercePerRank": 0,
+  "areaRadiusBonusPerRank": 0,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": null,
+  "modifiersPerRank": [
+    {
+      "id": "COST",
+      "type": "ResourceCost",
+      "mode": "Reduced",
+      "appliesTo": "Mana",
+      "value": 0.08,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

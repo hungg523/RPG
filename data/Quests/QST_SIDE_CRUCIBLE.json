@@ -1,0 +1,42 @@
+{
+  "id": "QST_SIDE_CRUCIBLE",
+  "actId": "ACT01",
+  "category": "Side",
+  "titleKey": "loc.qst.qst_side_crucible.title",
+  "summaryKey": "loc.qst.qst_side_crucible.summary",
+  "minLevel": 1,
+  "prerequisiteQuestIds": [],
+  "requiredFlags": [],
+  "giverNpcId": "NPC_SMITH",
+  "turnInNpcId": "NPC_SMITH",
+  "autoAccept": false,
+  "steps": [
+    {
+      "id": "STP_SIDE_01",
+      "objectiveKey": "loc.qst.side01.step1",
+      "targetAreaId": "AR04",
+      "objectives": [
+        {
+          "id": "OBJ_SIDE_CRAFT",
+          "kind": "CraftItem",
+          "refId": "ANY",
+          "requiredCount": 1,
+          "optional": false,
+          "descriptionKey": "loc.qst.obj.obj_side_craft",
+          "onCompleteFlags": null
+        }
+      ]
+    }
+  ],
+  "rewards": {
+    "xp": 150,
+    "flameDust": 50,
+    "dropTableId": "DRP_COMPONENT_POOL",
+    "passivePoints": 0,
+    "unlockWaypointIds": null,
+    "unlockActId": null,
+    "setFlags": null
+  },
+  "repeatablePolicy": "None",
+  "liveEventCode": null
+}

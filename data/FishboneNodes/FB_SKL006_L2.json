@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL006_L2",
+  "coreSkillId": "SKL006",
+  "name": "Searing Arc",
+  "description": "\u002B20% DoT Damage per rank.",
+  "lane": "LowerBranch",
+  "columnIndex": 3,
+  "uiGridX": 350,
+  "uiGridY": 796,
+  "parentNodeId": "FB_SKL006_L1",
+  "exclusiveWithNodeId": "",
+  "maxRank": 3,
+  "addedProjectilesPerRank": 0,
+  "addedPiercePerRank": 0,
+  "areaRadiusBonusPerRank": 0,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": null,
+  "modifiersPerRank": [
+    {
+      "id": "DOT",
+      "type": "DamageOverTime",
+      "mode": "Increased",
+      "appliesTo": "All",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

@@ -341,6 +341,8 @@ public sealed partial class GameSessionController
                 WorldMap.CurrentBossController?.Tick(m, 0f, Events);
                 WorldMap.OnBossKilled(m.Template.Id, Player);
                 ApplyBossEncounterOnKillEffects(m.Template.Id);
+                foreach (var grant in Quests.RecordProgress(QuestObjectiveKind.KillBoss, m.Template.Id, 1, m.Template.Tags, Progression.Level))
+                    ApplyQuestRewards(grant);
                 var gemPool = Catalog.Skills.Keys.Concat(Catalog.Supports.Keys).ToList();
                 var bossCtx = new ResolvedDropContext(
                     m.Template.Id, "Boss", areaLevel, WorldMap.CurrentEndgameTier,
@@ -353,6 +355,13 @@ public sealed partial class GameSessionController
 
             SpawnSystem.OnMonsterKilled(m, Clock);
             bool isMiniBoss = m.Template.Id.StartsWith("SB", StringComparison.OrdinalIgnoreCase);
+            foreach (var grant in Quests.RecordProgress(isMiniBoss ? QuestObjectiveKind.KillBoss : QuestObjectiveKind.KillMonster, m.Template.Id, 1, m.Template.Tags, Progression.Level))
+                ApplyQuestRewards(grant);
+            if (m.Template.Tags.Count > 0)
+            {
+                foreach (var grant in Quests.RecordProgress(QuestObjectiveKind.KillByTag, m.Template.Id, 1, m.Template.Tags, Progression.Level))
+                    ApplyQuestRewards(grant);
+            }
             string rankTableId = isMiniBoss
                 ? Rpg.Content.DropTableCatalogFactory.IdMonsterMiniBoss
                 : m.Template.Kind == CombatantKind.EliteMonster

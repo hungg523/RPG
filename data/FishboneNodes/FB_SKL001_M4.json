@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL001_M4",
+  "coreSkillId": "SKL001",
+  "name": "Meteor Barrage",
+  "description": "Apex Trunk: \u002B2 Projectiles, \u002B1 Pierce, \u002B1.2m Blast Radius, \u002B35% More Damage.",
+  "lane": "CenterTrunk",
+  "columnIndex": 4,
+  "uiGridX": 550,
+  "uiGridY": 200,
+  "parentNodeId": "FB_SKL001_M3",
+  "exclusiveWithNodeId": "",
+  "maxRank": 1,
+  "addedProjectilesPerRank": 2,
+  "addedPiercePerRank": 1,
+  "areaRadiusBonusPerRank": 1.2,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": null,
+  "modifiersPerRank": [
+    {
+      "id": "APEX",
+      "type": "DamageMultiplier",
+      "mode": "More",
+      "appliesTo": "All",
+      "value": 0.35,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

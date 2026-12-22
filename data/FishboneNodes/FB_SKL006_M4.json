@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL006_M4",
+  "coreSkillId": "SKL006",
+  "name": "Stormcleaver",
+  "description": "Apex Trunk: \u002B2 Storm Wave Projectiles, \u002B2 Pierce, \u002B35% More Damage.",
+  "lane": "CenterTrunk",
+  "columnIndex": 4,
+  "uiGridX": 550,
+  "uiGridY": 720,
+  "parentNodeId": "FB_SKL006_M3",
+  "exclusiveWithNodeId": "",
+  "maxRank": 1,
+  "addedProjectilesPerRank": 2,
+  "addedPiercePerRank": 2,
+  "areaRadiusBonusPerRank": 0,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": null,
+  "modifiersPerRank": [
+    {
+      "id": "APEX",
+      "type": "DamageMultiplier",
+      "mode": "More",
+      "appliesTo": "All",
+      "value": 0.35,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

@@ -168,6 +168,28 @@ public sealed record DerivedStatsDto(
     float BlockChance,
     IReadOnlyDictionary<string, float> Resistances);
 
+public sealed record QuestObjectiveSnapshotDto(
+    string Id,
+    string Description,
+    int CurrentCount,
+    int RequiredCount,
+    bool Optional,
+    bool Completed);
+
+public sealed record QuestSnapshotDto(
+    string Id,
+    string ActId,
+    string Category,
+    string Title,
+    string Summary,
+    string Status,
+    string? GiverNpcId,
+    string? TurnInNpcId,
+    string? TargetAreaId,
+    IReadOnlyList<QuestObjectiveSnapshotDto> Objectives,
+    long RewardXp,
+    long RewardFlameDust);
+
 public sealed record InventoryAndBuildSnapshot(
     Guid CharacterId,
     string CharacterName,
@@ -193,4 +215,6 @@ public sealed record InventoryAndBuildSnapshot(
     string CurrentAreaId,
     int CurrentEndgameTier,
     int HighestTierUnlocked,
-    string LastStatusToast);
+    string LastStatusToast,
+    IReadOnlyList<QuestSnapshotDto>? Quests = null,
+    IReadOnlyDictionary<string, string>? NpcQuestMarkers = null);

@@ -1,0 +1,32 @@
+{
+  "id": "NPC_ROOK",
+  "name": "Captain Ilyen Rook",
+  "title": "Keeper of Accounts",
+  "faction": "Wardens",
+  "areaId": "AR04",
+  "worldX": 2.8,
+  "worldY": 0.6,
+  "role": "WardenArchivist",
+  "quickActionScreen": "Lore",
+  "spriteId": "NPC_ROOK",
+  "lines": [
+    {
+      "id": "ROK_1",
+      "voiceCode": "V2",
+      "text": "After-action summary stands unchanged: gate shut at the fourth bell. Columns inside were counted. Those beyond the bend were not.",
+      "unlockCondition": null
+    },
+    {
+      "id": "ROK_2",
+      "voiceCode": "V2",
+      "text": "The Emberwake shard bound inside the Keep was never meant to survive in a pack. Report whatever resonates at the dial.",
+      "unlockCondition": null
+    },
+    {
+      "id": "ROK_3",
+      "voiceCode": "V2",
+      "text": "The Answering Flame fell mid-hymn. Proceed beneath the waterline \u2014 the Sunken Crypt and Drowned Ossuary answer no gate seal.",
+      "unlockCondition": "flag:B02_DEFEATED"
+    }
+  ]
+}
