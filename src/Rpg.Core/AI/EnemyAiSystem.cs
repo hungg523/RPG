@@ -35,6 +35,10 @@ public sealed partial class EnemyAiSystem
                     var prev = monster.State;
                     monster.State = MonsterAiState.Dead;
                     monster.DeadAtSeconds = clock.ElapsedSeconds;
+                    if (monster.Template.Kind == CombatantKind.Boss)
+                    {
+                        bossController?.Tick(monster, dt, events);
+                    }
                     intents.Add(new AiIntent(monster.Combatant.Id, AiIntentKind.StateTransitionIntent, monster.Combatant.Position, FromState: prev, ToState: MonsterAiState.Dead));
                 }
                 continue;

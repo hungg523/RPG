@@ -167,6 +167,33 @@ public partial class MapScreen : UiScreenBase
         _tierBox.AddChild(new Label { Text = $"Active Environmental Hazards: {session.HazardSystem.Zones.Count}" });
         _tierBox.AddChild(new Label { Text = $"Live Monster Packs in Sector: {session.ActiveMonsters.Count}" });
 
+        if (world.CurrentMapInstance is { } proc)
+        {
+            int shrinesOpen = proc.Interactives.Count(o => o.Kind == Core.World.MapInteractiveKind.DevotionShrine && !o.IsActivated);
+            float kb = proc.EstimateMemoryBytes() / 1024f;
+            var procLbl = new Label
+            {
+                Text = $"Procedural Instance: Seed 0x{proc.Seed:X8} | Layout: {proc.Layout}\nWalkable Tiles: {proc.CountWalkableTiles()} | Shrines Active: {shrinesOpen} | RAM: ~{kb:F1} KB",
+                AutowrapMode = TextServer.AutowrapMode.Word
+            };
+            procLbl.AddThemeColorOverride("font_color", UiDesignTokens.BeneficialTeal.Lightened(0.2f));
+            _tierBox.AddChild(procLbl);
+
+            var rerollBtn = new Button
+            {
+                Text = $"Open New Procedural Instance ({currentAreaId}) [PoE Map Device]",
+                CustomMinimumSize = new Vector2(540, 38),
+                FocusMode = FocusModeEnum.None
+            };
+            UiDesignTokens.ApplyBeveledButtonTheme(rerollBtn, UiDesignTokens.BeneficialTeal);
+            rerollBtn.Pressed += () =>
+            {
+                session.OpenNewMapInstance(currentAreaId, currentAreaId == "AR04" ? 1 : _selectedTier);
+                OnSessionBound(session);
+            };
+            _tierBox.AddChild(rerollBtn);
+        }
+
         foreach (var c in _modsBox.GetChildren()) c.QueueFree();
         AddHeader(_modsBox, $"{Loc.Key("loc.ui.map.affix_header")} ({world.ActiveMapModifiers.Count} / {RuntimeConfig.MaxMapModifiers})");
         if (world.ActiveMapModifiers.Count == 0)

@@ -2,6 +2,7 @@ using Godot;
 using Rpg.Core.Common;
 using Rpg.Core.Skills;
 using Rpg.Core.Stats;
+using Rpg.Core.World;
 using Rpg.Godot.Adapters;
 using Rpg.Godot.UI.Common;
 using Rpg.Godot.World;
@@ -323,7 +324,60 @@ public partial class HudScreen : UiScreenBase
         UiDesignTokens.DrawCornerBrackets(_minimapRadar, rect, UiDesignTokens.BorderGold, 10f, 1.8f);
 
         if (Session == null) return;
-        const float mapScale = 2.6f;
+        const float mapScale = 2.8f;
+
+        // Draw explored procedural tiles with Fog-of-War (`Explored` grid)
+        if (Session.WorldMap.CurrentMapInstance is { } mapInst)
+        {
+            float cellPx = mapScale;
+            for (int gx = 0; gx < mapInst.Width; gx++)
+            {
+                for (int gy = 0; gy < mapInst.Height; gy++)
+                {
+                    if (!mapInst.Explored[gx, gy]) continue;
+                    var t = mapInst.Tiles[gx, gy];
+                    if (t == MapTileType.Void) continue;
+
+                    var cellWorld = mapInst.GridToWorldCenter(gx, gy);
+                    var rel = cellWorld - Session.Player.Position;
+                    var pt = center + new Vector2(rel.X * mapScale, rel.Y * mapScale);
+                    if (!rect.HasPoint(pt)) continue;
+
+                    Color tileCol = t switch
+                    {
+                        MapTileType.Wall => UiDesignTokens.BorderSubtle with { A = 0.80f },
+                        MapTileType.SecretWall => UiDesignTokens.InteractableGold with { A = 0.85f },
+                        MapTileType.BossDoor => Session.WorldMap.IsBossDoorLocked
+                            ? UiDesignTokens.TelegraphDanger with { A = 0.85f }
+                            : UiDesignTokens.BeneficialTeal with { A = 0.65f },
+                        MapTileType.HazardWater => UiDesignTokens.ResourceMana.Darkened(0.4f) with { A = 0.6f },
+                        _ => new Color(0.26f, 0.25f, 0.28f, 0.65f)
+                    };
+                    _minimapRadar.DrawRect(new Rect2(pt - new Vector2(cellPx * 0.5f, cellPx * 0.5f), new Vector2(cellPx + 0.5f, cellPx + 0.5f)), tileCol, true);
+                }
+            }
+
+            foreach (var obj in mapInst.Interactives)
+            {
+                if (obj.IsActivated) continue;
+                var (ogx, ogy) = mapInst.WorldToGrid(obj.Position);
+                if (!mapInst.InBounds(ogx, ogy) || !mapInst.Explored[ogx, ogy]) continue;
+                var rel = obj.Position - Session.Player.Position;
+                var pt = center + new Vector2(rel.X * mapScale, rel.Y * mapScale);
+                if (!rect.HasPoint(pt)) continue;
+                Color iconCol = obj.Kind == MapInteractiveKind.DevotionShrine
+                    ? UiDesignTokens.ResourceEnergyShield
+                    : UiDesignTokens.InteractableGold;
+                _minimapRadar.DrawCircle(pt, 3.6f, iconCol);
+            }
+
+            var exitRel = mapInst.ExitPortalPosition - Session.Player.Position;
+            var exitPt = center + new Vector2(exitRel.X * mapScale, exitRel.Y * mapScale);
+            if (rect.HasPoint(exitPt))
+            {
+                _minimapRadar.DrawArc(exitPt, 4.5f, 0f, MathF.Tau, 12, UiDesignTokens.InteractableGold, 2.0f);
+            }
+        }
 
         foreach (var hz in Session.HazardSystem.Zones)
         {

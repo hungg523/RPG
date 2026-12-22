@@ -1,6 +1,8 @@
 using System.Numerics;
+using Rpg.Core.AI;
 using Rpg.Core.Common;
 using Rpg.Core.Items;
+using Rpg.Core.World;
 
 namespace Rpg.Godot.Adapters;
 
@@ -146,6 +148,90 @@ public sealed partial class GameSessionController
                 LastStatusToast = "Activated Hearthfall Riftgate Obelisk.";
                 return true;
             }
+        }
+
+        // Procedural Map Interactive Objects: Secret Walls, Desecrated Devotion Shrines, Treasure Troves
+        if (WorldMap.CurrentMapInstance is { } mapInst)
+        {
+            if (mapInst.TryBreakSecretWallAt(worldPos, radiusMeters + 0.6f))
+            {
+                RecordAudioVfx("SFX_HIT_PHYS");
+                LastStatusToast = "Collapsed secret ruin wall! Hidden chamber revealed.";
+                return true;
+            }
+
+            var targetObj = mapInst.Interactives.FirstOrDefault(o =>
+                o.Kind != MapInteractiveKind.SecretBarrier &&
+                !o.IsActivated &&
+                Vector2.DistanceSquared(o.Position, worldPos) <= rSq);
+            if (targetObj != null)
+            {
+                return ActivateProceduralInteractive(targetObj);
+            }
+        }
+
+        return false;
+    }
+
+    private bool ActivateProceduralInteractive(MapInteractiveObject obj)
+    {
+        var affixes = Catalog.Affixes.Values.ToList();
+        var bases = Catalog.BaseItems.Values.ToList();
+
+        if (obj.Kind == MapInteractiveKind.DevotionShrine)
+        {
+            if (obj.IsCorruptedShrine && !obj.GuardingWaveSpawned)
+            {
+                obj.GuardingWaveSpawned = true;
+                var monsters = Catalog.GetCombinedMonsters();
+                var guardTemplate = monsters.TryGetValue("MON004", out var elite) ? elite : monsters["MON001"];
+                int lvl = Math.Max(1, WorldMap.EffectiveMonsterLevel);
+                var mapMods = WorldMap.BuildSummedMonsterModifiers();
+                for (int i = 0; i < 3; i++)
+                {
+                    float ang = i * (MathF.Tau / 3f);
+                    var offset = new Vector2(MathF.Cos(ang) * 2.4f, MathF.Sin(ang) * 2.4f);
+                    ActiveMonsters.Add(MonsterEntity.CreateScaled(
+                        guardTemplate, lvl, obj.Position + offset, 9000 + i, mapMods));
+                }
+                RecordAudioVfx("SFX_BOSS_PHASE");
+                LastStatusToast = "Corrupted Devotion Shrine awakened guardians! Slay them to purify it.";
+                return true;
+            }
+
+            bool guardsNearbyAlive = ActiveMonsters.Any(m =>
+                m.Combatant.IsAlive &&
+                Vector2.DistanceSquared(m.Combatant.Position, obj.Position) <= 100f);
+            if (obj.IsCorruptedShrine && guardsNearbyAlive)
+            {
+                LastStatusToast = "Defeat nearby Shrine Guardians first to cleanse the Devotion Shrine!";
+                return false;
+            }
+
+            obj.IsActivated = true;
+            Progression.GrantBonusPassivePoints(1);
+            Player.RestoreFullResources();
+            var reward = AffixAndLootGenerator.GenerateItem(
+                bases[Rng.NextInt(0, bases.Count)], ItemRarity.Rare, Math.Max(1, WorldMap.MinimumLootItemLevel), affixes, Rng);
+            GroundLoot.Add(new GroundLootEntry(reward, obj.Position + new Vector2(0.9f, 0.4f)));
+            RecordAudioVfx("SFX_LEVEL_UP");
+            LastStatusToast = $"Devotion Shrine cleansed! +1 Devotion Point ({Progression.TotalPassivePointsEarned} total).";
+            return true;
+        }
+
+        if (obj.Kind == MapInteractiveKind.TreasureTrove)
+        {
+            obj.IsActivated = true;
+            for (int i = 0; i < 2; i++)
+            {
+                var rareItem = AffixAndLootGenerator.GenerateItem(
+                    bases[Rng.NextInt(0, bases.Count)], ItemRarity.Rare, Math.Max(2, WorldMap.MinimumLootItemLevel + 2), affixes, Rng);
+                GroundLoot.Add(new GroundLootEntry(rareItem, obj.Position + new Vector2((i - 0.5f) * 1.1f, 0.4f)));
+            }
+            Progression.GrantExperience(80, Player, Events);
+            RecordAudioVfx("SFX_LOOT_DROP");
+            LastStatusToast = "Unlocked Ancient Treasure Trove!";
+            return true;
         }
 
         return false;

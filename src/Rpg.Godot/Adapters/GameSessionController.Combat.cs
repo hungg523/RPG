@@ -136,16 +136,21 @@ public sealed partial class GameSessionController
 
             if (MoveTargetWorld.HasValue && Player.IsAlive && !Player.IsStunned && !Player.IsFrozen)
             {
-                var toDest = MoveTargetWorld.Value - Player.Position;
+                var prevPos = Player.Position;
+                var toDest = MoveTargetWorld.Value - prevPos;
                 float step = Player.BaseMoveSpeed * dt;
-                if (toDest.Length() <= step)
+                var candidate = toDest.Length() <= step
+                    ? MoveTargetWorld.Value
+                    : prevPos + System.Numerics.Vector2.Normalize(toDest) * step;
+
+                var resolved = ResolveMapMovement(prevPos, candidate);
+                Player.Position = resolved;
+                WorldMap.CurrentMapInstance?.RevealAround(Player.Position);
+
+                bool blockedCompletely = System.Numerics.Vector2.DistanceSquared(resolved, prevPos) < 0.00001f;
+                if (toDest.Length() <= step || blockedCompletely)
                 {
-                    Player.Position = ClampArenaPosition(MoveTargetWorld.Value);
                     MoveTargetWorld = null;
-                }
-                else
-                {
-                    Player.Position = ClampArenaPosition(Player.Position + System.Numerics.Vector2.Normalize(toDest) * step);
                 }
             }
 
@@ -181,6 +186,7 @@ public sealed partial class GameSessionController
 
             DoTs.Tick(dt, combatantMap, Events);
             HazardSystem.Tick(dt, Clock, Player, Catalog.StatusEffects, DoTs, Rng);
+            HandleDefeatedMonsters();
 
             var intents = EnemyAi.Tick(dt, Clock, Player, ActiveMonsters, Rng, Events, bossController: WorldMap.CurrentBossController);
             foreach (var intent in intents)
@@ -329,6 +335,15 @@ public sealed partial class GameSessionController
                 }
             }
         }
+    }
+
+    private System.Numerics.Vector2 ResolveMapMovement(System.Numerics.Vector2 from, System.Numerics.Vector2 to)
+    {
+        if (WorldMap.CurrentMapInstance != null)
+        {
+            return WorldMap.CurrentMapInstance.ResolveMovement(from, to, WorldMap.IsBossDoorLocked);
+        }
+        return ClampArenaPosition(to);
     }
 
     private static System.Numerics.Vector2 ClampArenaPosition(System.Numerics.Vector2 pos)

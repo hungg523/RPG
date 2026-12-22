@@ -1,4 +1,6 @@
+using System.Buffers.Binary;
 using System.Collections.Concurrent;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Godot;
@@ -92,6 +94,33 @@ public static class AssetRegistry
         return new AssetManifest("1.0", entries);
     }
 
+    public static readonly string[] ProceduralAreaTilesetIds =
+    [
+        "AR05", "AR06", "AR07", "AR08", "AR09",
+        "AR10", "AR11", "AR12", "AR13", "AR14"
+    ];
+
+    public static readonly string[] ProceduralStructuralTileIds =
+    [
+        "TILE_FLOOR_ALT_FIELDS", "TILE_FLOOR_ALT_CRYPT", "TILE_FLOOR_ALT_KEEP",
+        "TILE_WALL_STONE", "TILE_WALL_BRICK", "TILE_SECRET_WALL",
+        "TILE_BRIDGE", "TILE_WATER", "TILE_BOSS_DOOR", "TILE_SHRINE"
+    ];
+
+    public static IReadOnlyList<AssetSlotEntry> BuildProceduralTilesetEntries()
+    {
+        var entries = new List<AssetSlotEntry>(ProceduralAreaTilesetIds.Length + ProceduralStructuralTileIds.Length);
+        foreach (string areaId in ProceduralAreaTilesetIds)
+        {
+            entries.Add(new AssetSlotEntry(areaId, AssetCategory.Tileset, $"res://assets/tilesets/tileset_{areaId}.png", "Procedural Area Biome Floor Tileset"));
+        }
+        foreach (string tileId in ProceduralStructuralTileIds)
+        {
+            entries.Add(new AssetSlotEntry(tileId, AssetCategory.Tileset, $"res://assets/tilesets/tileset_{tileId}.png", "Procedural Structural Tile Texture"));
+        }
+        return entries;
+    }
+
     public static string ResolveResPath(string assetId)
     {
         if (string.IsNullOrWhiteSpace(assetId)) return string.Empty;
@@ -106,7 +135,11 @@ public static class AssetRegistry
         {
             return $"res://assets/sprites/combatants/{assetId}.png";
         }
-        if (assetId.StartsWith("AR", StringComparison.OrdinalIgnoreCase)) return $"res://assets/tilesets/tileset_{assetId}.png";
+        if (assetId.StartsWith("AR", StringComparison.OrdinalIgnoreCase) ||
+            assetId.StartsWith("TILE_", StringComparison.OrdinalIgnoreCase))
+        {
+            return $"res://assets/tilesets/tileset_{assetId}.png";
+        }
         if (assetId.StartsWith("UI_", StringComparison.OrdinalIgnoreCase)) return $"res://assets/ui/{assetId}.png";
         if (assetId.StartsWith("SFX_", StringComparison.OrdinalIgnoreCase)) return $"res://assets/audio/{assetId}.wav";
         return $"res://assets/{assetId}.png";
@@ -164,16 +197,72 @@ public static class AssetRegistry
         }
 
         string path = ResolveResPath(sfxId);
-        if (!ResourceLoader.Exists(path))
+        AudioStream? loaded = ResourceLoader.Exists(path) ? ResourceLoader.Load<AudioStream>(path) : null;
+        if (loaded == null)
         {
-            AudioCache[sfxId] = null;
-            return false;
+            string globalPath = ProjectSettings.GlobalizePath(path);
+            if (File.Exists(globalPath))
+            {
+                loaded = TryLoadWavFromFile(globalPath);
+            }
         }
 
-        var loaded = ResourceLoader.Load<AudioStream>(path);
         AudioCache[sfxId] = loaded;
         stream = loaded;
         return stream != null;
+    }
+
+    private static AudioStreamWav? TryLoadWavFromFile(string filePath)
+    {
+        byte[] bytes = File.ReadAllBytes(filePath);
+        if (bytes.Length < 44 ||
+            Encoding.ASCII.GetString(bytes, 0, 4) != "RIFF" ||
+            Encoding.ASCII.GetString(bytes, 8, 4) != "WAVE")
+        {
+            return null;
+        }
+
+        short audioFormat = 0;
+        short channels = 1;
+        int sampleRate = 22050;
+        short bitsPerSample = 16;
+        byte[]? pcmData = null;
+
+        int pos = 12;
+        while (pos + 8 <= bytes.Length)
+        {
+            string chunkId = Encoding.ASCII.GetString(bytes, pos, 4);
+            int chunkSize = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(pos + 4, 4));
+            int payloadStart = pos + 8;
+            if (chunkSize < 0 || payloadStart + chunkSize > bytes.Length) break;
+
+            if (chunkId == "fmt " && chunkSize >= 16)
+            {
+                audioFormat = BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(payloadStart, 2));
+                channels = BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(payloadStart + 2, 2));
+                sampleRate = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(payloadStart + 4, 4));
+                bitsPerSample = BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(payloadStart + 14, 2));
+            }
+            else if (chunkId == "data")
+            {
+                pcmData = bytes.AsSpan(payloadStart, chunkSize).ToArray();
+            }
+
+            pos = payloadStart + chunkSize + (chunkSize & 1);
+        }
+
+        if (audioFormat != 1 || pcmData == null || (bitsPerSample != 8 && bitsPerSample != 16))
+        {
+            return null;
+        }
+
+        return new AudioStreamWav
+        {
+            Format = bitsPerSample == 8 ? AudioStreamWav.FormatEnum.Format8Bits : AudioStreamWav.FormatEnum.Format16Bits,
+            MixRate = sampleRate,
+            Stereo = channels >= 2,
+            Data = pcmData
+        };
     }
 
     public static void ClearCaches()
@@ -198,7 +287,16 @@ public static class AssetRegistry
 
         var manifest = BuildCanonicalManifest(catalog);
         File.WriteAllText(Path.Combine(assetsDir, "asset_manifest.json"), JsonSerializer.Serialize(manifest, JsonOptions));
-        ProceduralAssetExporter.ExportAllAssets(catalog, assetsDir);
+
+        var allTilesetEntries = manifest.Entries
+            .Where(e => e.Category == AssetCategory.Tileset)
+            .Concat(BuildProceduralTilesetEntries())
+            .ToList();
+        var tilesetManifest = new AssetManifest("1.0-tilesets", allTilesetEntries);
+        File.WriteAllText(Path.Combine(assetsDir, "tilesets", "tileset_manifest.json"), JsonSerializer.Serialize(tilesetManifest, JsonOptions));
+
+        ProceduralAssetExporter.ExportAllAssets(catalog, assetsDir, overwriteExisting: false);
+        ProceduralAssetExporter.ExportProceduralTilesets(assetsDir, overwriteExisting: false);
         File.WriteAllText(
             Path.Combine(assetsDir, "README_ASSETS.md"),
             "# Drop-In Asset Pipeline\n\n" +

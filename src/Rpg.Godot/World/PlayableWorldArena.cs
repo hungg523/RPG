@@ -139,40 +139,86 @@ public partial class PlayableWorldArena : Control
         int minV = (int)MathF.Floor(camWorld.Y) - 18;
         int maxV = minV + 36;
 
-        string tileAssetId = tileset switch
+        string fallbackTileAssetId = tileset switch
         {
             "crypt" => "AR02",
             "keep" => "AR03",
             "hub" => "AR04",
             _ => "AR01"
         };
-        AssetRegistry.TryLoadTexture2D(tileAssetId, out var tileTex);
+        if (!AssetRegistry.TryLoadTexture2D(areaId, out var floorTex) || floorTex == null)
+        {
+            AssetRegistry.TryLoadTexture2D(fallbackTileAssetId, out floorTex);
+        }
+
+        string altFloorId = tileset switch
+        {
+            "crypt" => "TILE_FLOOR_ALT_CRYPT",
+            "keep" => "TILE_FLOOR_ALT_KEEP",
+            _ => "TILE_FLOOR_ALT_FIELDS"
+        };
+        AssetRegistry.TryLoadTexture2D(altFloorId, out var floorAltTex);
+        AssetRegistry.TryLoadTexture2D("TILE_BRIDGE", out var bridgeTex);
+        AssetRegistry.TryLoadTexture2D("TILE_WATER", out var waterTex);
+        AssetRegistry.TryLoadTexture2D("TILE_BOSS_DOOR", out var bossDoorTex);
+        AssetRegistry.TryLoadTexture2D("TILE_SECRET_WALL", out var secretWallTex);
+        string wallTexId = tileset is "crypt" or "keep" or "hub" ? "TILE_WALL_BRICK" : "TILE_WALL_STONE";
+        AssetRegistry.TryLoadTexture2D(wallTexId, out var wallTex);
+        Vector2[] isoUvs = [new(0f, 0f), new(1f, 0f), new(1f, 1f), new(0f, 1f)];
+
+        var mapInst = _session.WorldMap.CurrentMapInstance;
+        bool bossLocked = _session.WorldMap.IsBossDoorLocked;
 
         for (int u = minU; u <= maxU; u++)
         {
             for (int v = minV; v <= maxV; v++)
             {
+                var tileType = mapInst != null
+                    ? mapInst.GetTileAtWorld(new System.Numerics.Vector2(u + 0.5f, v + 0.5f))
+                    : MapTileType.Floor;
+
+                if (tileType == MapTileType.Void) continue;
+
                 var p0 = WorldToScreen(new System.Numerics.Vector2(u, v), camWorld);
                 var p1 = WorldToScreen(new System.Numerics.Vector2(u + 1, v), camWorld);
                 var p2 = WorldToScreen(new System.Numerics.Vector2(u + 1, v + 1), camWorld);
                 var p3 = WorldToScreen(new System.Numerics.Vector2(u, v + 1), camWorld);
 
-                bool isWaterCrypt = tileset == "crypt" && Math.Abs(v) >= 6 && Math.Abs(v) <= 8;
-                bool isCarpetKeep = tileset == "keep" && Math.Abs(v) <= 1 && u >= -2 && u <= 58;
-                bool isFurrow = tileset == "fields" && ((u + v * 2) % 7 == 0);
-                bool isHearthWarm = tileset == "hub" && Math.Abs(u) <= 5 && Math.Abs(v) <= 4;
+                bool isWaterCrypt = tileType == MapTileType.HazardWater || (mapInst == null && tileset == "crypt" && Math.Abs(v) >= 6 && Math.Abs(v) <= 8);
+                bool isBridge = tileType == MapTileType.Bridge;
+                bool isBossDoorFloor = tileType == MapTileType.BossDoor;
+                bool isCarpetKeep = tileset == "keep" && Math.Abs(v) <= 1 && u >= 14 && u <= 58;
+                bool isFurrow = tileset == "fields" && ((u + v * 2) % 7 == 0) && tileType == MapTileType.Floor;
+                bool isHearthWarm = tileset == "hub" && Math.Abs(u - 3) <= 5 && Math.Abs(v) <= 4;
 
                 Color tileCol = palette.Floor;
-                if (isWaterCrypt) tileCol = palette.Floor.Darkened(0.55f);
+                if (tileType is MapTileType.Wall or MapTileType.SecretWall) tileCol = palette.Wall.Darkened(0.30f);
+                else if (isWaterCrypt) tileCol = palette.Floor.Darkened(0.62f);
+                else if (isBridge) tileCol = UiDesignTokens.BorderGold.Darkened(0.45f);
+                else if (isBossDoorFloor) tileCol = bossLocked ? UiDesignTokens.TelegraphDanger.Darkened(0.35f) : UiDesignTokens.BeneficialTeal.Darkened(0.45f);
                 else if (isCarpetKeep) tileCol = UiDesignTokens.ResourceHealth.Darkened(0.45f);
                 else if (isHearthWarm) tileCol = palette.Floor.Lightened(0.12f);
                 else if ((u + v) % 2 == 0) tileCol = palette.Floor.Darkened(0.08f);
 
                 DrawColoredPolygon([p0, p1, p2, p3], tileCol);
-                if (tileTex != null && (u & 1) == 0 && (v & 1) == 0)
+                bool useAltFloor = floorAltTex != null && ((u * 31 + v * 17) & 7) < 2;
+                Texture2D? activeTex = tileType switch
                 {
-                    var center = (p0 + p2) * 0.5f;
-                    DrawTextureRect(tileTex, new Rect2(center - new Vector2(22, 11), new Vector2(44, 22)), false, new Color(1f, 1f, 1f, 0.24f));
+                    MapTileType.Wall => wallTex,
+                    MapTileType.SecretWall => secretWallTex ?? wallTex,
+                    MapTileType.Bridge => bridgeTex ?? floorTex,
+                    MapTileType.BossDoor => bossDoorTex ?? wallTex,
+                    MapTileType.HazardWater => waterTex ?? floorTex,
+                    _ when isWaterCrypt => waterTex ?? floorTex,
+                    _ => useAltFloor ? floorAltTex : floorTex
+                };
+                if (activeTex != null)
+                {
+                    float alpha = tileType is MapTileType.Wall or MapTileType.SecretWall ? 0.52f : 0.42f;
+                    Color uvTint = isBossDoorFloor
+                        ? (bossLocked ? new Color(1f, 0.52f, 0.52f, 0.62f) : new Color(0.55f, 1f, 0.88f, 0.55f))
+                        : new Color(0.92f, 0.90f, 0.88f, alpha);
+                    DrawPolygon([p0, p1, p2, p3], [uvTint, uvTint, uvTint, uvTint], isoUvs, activeTex);
                 }
                 DrawPolyline([p0, p1, p2, p3, p0], palette.Wall.Darkened(0.25f) with { A = 0.25f }, 1.0f);
 

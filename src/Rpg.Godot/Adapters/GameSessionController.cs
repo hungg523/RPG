@@ -199,10 +199,29 @@ public sealed partial class GameSessionController
         return true;
     }
 
+    /// <summary>Opens a fresh PoE-style procedural Map Instance (new RNG seed, terrain, shrines, and modifiers).</summary>
+    public bool OpenNewMapInstance(string? areaId = null, int? tier = null)
+    {
+        string targetId = string.IsNullOrWhiteSpace(areaId) ? (WorldMap.CurrentArea?.Id ?? "AR01") : areaId;
+        if (!UnlockedWaypointIds.Contains(targetId) &&
+            !Catalog.Maps.ContainsKey(targetId) &&
+            !Catalog.CoreMapExtensions.ContainsKey(targetId))
+        {
+            return false;
+        }
+        int effectiveTier = tier ?? WorldMap.CurrentEndgameTier;
+        EnterArea(targetId, effectiveTier);
+        LastStatusToast = $"Opened new procedural instance of {targetId} (Seed 0x{WorldMap.CurrentAreaSeed:X8})";
+        return true;
+    }
+
     public System.Numerics.Vector2? GetExitPortalWorldPosition()
     {
         var map = WorldMap.CurrentArea;
         if (map == null || map.Exits.Count == 0) return null;
+        if (WorldMap.CurrentMapInstance != null)
+            return WorldMap.CurrentMapInstance.ExitPortalPosition;
+
         return map.SpawnPoints.Count > 0
             ? map.SpawnPoints[^1] + new System.Numerics.Vector2(5f, 0f)
             : new System.Numerics.Vector2(10f, 0f);

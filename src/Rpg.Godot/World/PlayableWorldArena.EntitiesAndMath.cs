@@ -205,7 +205,7 @@ public partial class PlayableWorldArena : Control
         return new System.Numerics.Vector2(camWorld.X + dx, camWorld.Y + dy);
     }
 
-    private void DrawIsoPillar(System.Numerics.Vector2 worldPos, Color col, System.Numerics.Vector2 cam, float heightPx)
+    private void DrawIsoPillar(System.Numerics.Vector2 worldPos, Color col, System.Numerics.Vector2 cam, float heightPx, Texture2D? surfaceTex = null)
     {
         var b = WorldToScreen(worldPos, cam);
         Vector2 top = b - new Vector2(0, heightPx);
@@ -215,6 +215,16 @@ public partial class PlayableWorldArena : Control
         DrawColoredPolygon(leftFace, col.Darkened(0.18f));
         DrawColoredPolygon(rightFace, col.Darkened(0.34f));
         DrawColoredPolygon(roof, col.Lightened(0.16f));
+        if (surfaceTex != null)
+        {
+            Vector2[] uvs = [new(0f, 0f), new(1f, 0f), new(1f, 1f), new(0f, 1f)];
+            Color leftTint = new(0.75f, 0.75f, 0.78f, 0.55f);
+            Color rightTint = new(0.55f, 0.55f, 0.60f, 0.55f);
+            Color roofTint = new(0.95f, 0.95f, 0.95f, 0.60f);
+            DrawPolygon(leftFace, [leftTint, leftTint, leftTint, leftTint], uvs, surfaceTex);
+            DrawPolygon(rightFace, [rightTint, rightTint, rightTint, rightTint], uvs, surfaceTex);
+            DrawPolygon(roof, [roofTint, roofTint, roofTint, roofTint], uvs, surfaceTex);
+        }
         DrawPolyline([roof[0], roof[1], roof[2], roof[3], roof[0]], col.Lightened(0.32f), 1.2f);
         DrawLine(b, top, col.Lightened(0.24f), 1.2f);
     }

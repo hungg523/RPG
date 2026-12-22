@@ -14,7 +14,7 @@ public static class ProceduralAssetExporter
     private const int SampleRate = 22050;
     private static readonly uint[] Crc32Table = BuildCrc32Table();
 
-    public static void ExportAllAssets(ContentRegistry catalog, string assetsDir)
+    public static void ExportAllAssets(ContentRegistry catalog, string assetsDir, bool overwriteExisting = true)
     {
         var manifest = AssetRegistry.BuildCanonicalManifest(catalog);
         foreach (var entry in manifest.Entries)
@@ -23,6 +23,7 @@ public static class ProceduralAssetExporter
                 ? entry.ResPath["res://assets/".Length..].Replace('/', Path.DirectorySeparatorChar)
                 : entry.AssetId;
             string fullPath = Path.Combine(assetsDir, relative);
+            if (!overwriteExisting && File.Exists(fullPath)) continue;
             string? dir = Path.GetDirectoryName(fullPath);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 
@@ -43,6 +44,23 @@ public static class ProceduralAssetExporter
                 byte[] rgba = RenderCategoryPixels(entry.AssetId, entry.Category, size);
                 WriteRgbaPng(fullPath, size, size, rgba);
             }
+        }
+    }
+
+    public static void ExportProceduralTilesets(string assetsDir, bool overwriteExisting = true)
+    {
+        foreach (var entry in AssetRegistry.BuildProceduralTilesetEntries())
+        {
+            string relative = entry.ResPath.StartsWith("res://assets/", StringComparison.OrdinalIgnoreCase)
+                ? entry.ResPath["res://assets/".Length..].Replace('/', Path.DirectorySeparatorChar)
+                : entry.AssetId;
+            string fullPath = Path.Combine(assetsDir, relative);
+            if (!overwriteExisting && File.Exists(fullPath)) continue;
+            string? dir = Path.GetDirectoryName(fullPath);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+
+            byte[] rgba = RenderCategoryPixels(entry.AssetId, AssetCategory.Tileset, 128);
+            WriteRgbaPng(fullPath, 128, 128, rgba);
         }
     }
 

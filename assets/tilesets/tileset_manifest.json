@@ -1,0 +1,149 @@
+{
+  "version": "1.0-tilesets",
+  "entries": [
+    {
+      "assetId": "AR01",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR01.png",
+      "notes": "Isometric 2:1 Floor/Prop Tileset"
+    },
+    {
+      "assetId": "AR02",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR02.png",
+      "notes": "Isometric 2:1 Floor/Prop Tileset"
+    },
+    {
+      "assetId": "AR03",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR03.png",
+      "notes": "Isometric 2:1 Floor/Prop Tileset"
+    },
+    {
+      "assetId": "AR04",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR04.png",
+      "notes": "Isometric 2:1 Floor/Prop Tileset"
+    },
+    {
+      "assetId": "AR05",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR05.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "AR06",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR06.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "AR07",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR07.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "AR08",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR08.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "AR09",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR09.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "AR10",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR10.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "AR11",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR11.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "AR12",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR12.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "AR13",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR13.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "AR14",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR14.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "TILE_FLOOR_ALT_FIELDS",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_FLOOR_ALT_FIELDS.png",
+      "notes": "Procedural Structural Tile Texture"
+    },
+    {
+      "assetId": "TILE_FLOOR_ALT_CRYPT",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_FLOOR_ALT_CRYPT.png",
+      "notes": "Procedural Structural Tile Texture"
+    },
+    {
+      "assetId": "TILE_FLOOR_ALT_KEEP",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_FLOOR_ALT_KEEP.png",
+      "notes": "Procedural Structural Tile Texture"
+    },
+    {
+      "assetId": "TILE_WALL_STONE",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_WALL_STONE.png",
+      "notes": "Procedural Structural Tile Texture"
+    },
+    {
+      "assetId": "TILE_WALL_BRICK",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_WALL_BRICK.png",
+      "notes": "Procedural Structural Tile Texture"
+    },
+    {
+      "assetId": "TILE_SECRET_WALL",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_SECRET_WALL.png",
+      "notes": "Procedural Structural Tile Texture"
+    },
+    {
+      "assetId": "TILE_BRIDGE",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_BRIDGE.png",
+      "notes": "Procedural Structural Tile Texture"
+    },
+    {
+      "assetId": "TILE_WATER",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_WATER.png",
+      "notes": "Procedural Structural Tile Texture"
+    },
+    {
+      "assetId": "TILE_BOSS_DOOR",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_BOSS_DOOR.png",
+      "notes": "Procedural Structural Tile Texture"
+    },
+    {
+      "assetId": "TILE_SHRINE",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_SHRINE.png",
+      "notes": "Procedural Structural Tile Texture"
+    }
+  ]
+}

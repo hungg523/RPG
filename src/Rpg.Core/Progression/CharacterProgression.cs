@@ -21,8 +21,16 @@ public sealed class CharacterProgression
     public List<string> UnlockedSupportIds { get; } = [];
     public List<string> ActiveSpecializations { get; } = [];
 
-    public int TotalPassivePointsEarned => GetPassivePointsForLevel(Level);
+    /// <summary>Bonus passive / devotion points earned from Devotion Shrines (`AR01..AR14`).</summary>
+    public int BonusPassivePoints { get; private set; }
+
+    public int TotalPassivePointsEarned => GetPassivePointsForLevel(Level) + BonusPassivePoints;
     public int SpecializationPointsEarned => Math.Max(0, Level - 10);
+
+    public void GrantBonusPassivePoints(int count = 1)
+    {
+        if (count > 0) BonusPassivePoints += count;
+    }
 
     /// <summary>Formula: round(100 * L^1.8) per `12` §1.2 [D-P07].</summary>
     public static long XpForNextLevel(int level)
@@ -105,7 +113,7 @@ public sealed class CharacterProgression
         return true;
     }
 
-    public void RestoreState(int level, long experienceTotal, int unspentAttr, int str, int dex, int intl, Combatant character)
+    public void RestoreState(int level, long experienceTotal, int unspentAttr, int str, int dex, int intl, Combatant character, int bonusPassivePoints = 0)
     {
         Level = Math.Clamp(level, 1, RuntimeConfig.MaxLevel);
         ExperienceTotal = Math.Max(0, experienceTotal);
@@ -113,6 +121,7 @@ public sealed class CharacterProgression
         AllocatedStrength = str;
         AllocatedDexterity = dex;
         AllocatedIntelligence = intl;
+        BonusPassivePoints = Math.Max(0, bonusPassivePoints);
         character.Level = Level;
         character.Attributes = new AttributeSet(str, dex, intl);
         character.RecomputeStats();

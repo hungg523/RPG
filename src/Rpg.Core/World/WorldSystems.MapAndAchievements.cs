@@ -15,10 +15,13 @@ namespace Rpg.Core.World;
 public sealed partial class WorldMapManager
 {
     public MapData? CurrentArea { get; private set; }
+    public GeneratedMapInstance? CurrentMapInstance { get; private set; }
+    public ulong CurrentAreaSeed { get; private set; }
     public int CurrentEndgameTier { get; private set; } = 1;
     public int HighestTierUnlocked { get; private set; } = 4; // `16` §5.1: slice unlocks T1-T4 for testing
     public Vector2 ActiveCheckpoint { get; private set; }
     public bool TookDamageInCurrentArea { get; set; }
+    public bool IsBossDoorLocked => CurrentBossController is { AreArenaDoorsLocked: true, IsBossDefeated: false };
 
     public HashSet<string> ClearedAreaIds { get; } = new(StringComparer.Ordinal);
     public HashSet<string> CompletedActIds { get; } = new(StringComparer.Ordinal);
@@ -65,7 +68,11 @@ public sealed partial class WorldMapManager
 
         // Fresh area seed drawn from persistent RNG stream (`16` §6, Test W13)
         ulong areaSeed = (uint)masterRng.NextInt(1, int.MaxValue) | ((ulong)(uint)masterRng.NextInt(1, int.MaxValue) << 32);
+        CurrentAreaSeed = areaSeed;
         var areaRng = new SeededRng(areaSeed);
+
+        CurrentMapInstance = ProceduralMapGenerator.Generate(map, areaSeed);
+        CurrentMapInstance.RevealAround(player.Position);
 
         RollOrApplyMapModifiers(map, player, mapModPool, areaRng, explicitModifiers);
 
