@@ -15,9 +15,6 @@ Thumbs.db
 .vs/
 .idea/
 
-# Z-Plugin Local Project Directives
-.project-rule.md
-
 # Web client & SQLite runtime DB
 web-client/node_modules/
 web-client/dist/
