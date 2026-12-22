@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Play, Plus, Trash2, LogOut, RefreshCw, Swords } from "lucide-react";
+import { Play, Plus, Trash2, LogOut, RefreshCw, Swords, Shield } from "lucide-react";
 import { api, ApiError } from "../api/client";
 import type { CharacterSummaryDto, ChannelSummaryDto, EnterWorldResponse, UserProfileDto } from "../api/types";
 import { getImageUrlForAsset } from "../game/assetLoader";
@@ -7,12 +7,16 @@ import { getImageUrlForAsset } from "../game/assetLoader";
 interface Props {
   user: UserProfileDto;
   onEnterWorld: (session: EnterWorldResponse) => void;
+  onOpenAdmin?: () => void;
   onLogout: () => void;
 }
 
-const ARCHETYPES = [{ id: "ASSASSIN", label: "Shadow", detail: "Crit & Bleed" }, { id: "VANGUARD", label: "Iron", detail: "Melee & Guard" }, { id: "ARCANIST", label: "Elemental", detail: "Spell & AoE" }] as const;
+const APPEARANCES = [
+  { id: "ASHWALKER_MALE", label: "Male Ashwalker", detail: "Classless · Fallglass Gems" },
+  { id: "ASHWALKER_FEMALE", label: "Female Ashwalker", detail: "Classless · Fallglass Gems" },
+] as const;
 
-export function CharacterSelectScreen({ user, onEnterWorld, onLogout }: Props) {
+export function CharacterSelectScreen({ user, onEnterWorld, onOpenAdmin, onLogout }: Props) {
   const [characters, setCharacters] = useState<CharacterSummaryDto[]>([]);
   const [channels, setChannels] = useState<ChannelSummaryDto[]>([]);
   const [selectedChannelId, setSelectedChannelId] = useState("");
@@ -21,7 +25,7 @@ export function CharacterSelectScreen({ user, onEnterWorld, onLogout }: Props) {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const [name, setName] = useState("");
-  const [archetype, setArchetype] = useState<string>("ASSASSIN");
+  const [archetype, setArchetype] = useState<string>("ASHWALKER_MALE");
   const [sandbox, setSandbox] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -101,6 +105,12 @@ export function CharacterSelectScreen({ user, onEnterWorld, onLogout }: Props) {
             </div>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
+            {onOpenAdmin && user.role === "Admin" && (
+              <button type="button" className="btn" onClick={onOpenAdmin}>
+                <Shield size={15} />
+                Admin Ops
+              </button>
+            )}
             <button type="button" className="btn" onClick={() => void loadCharacters()}>
               <RefreshCw size={15} />
               Refresh
@@ -197,9 +207,31 @@ export function CharacterSelectScreen({ user, onEnterWorld, onLogout }: Props) {
             </div>
 
             <div>
-              <span className="field-label">Starting Archetype</span>
-              <div className="archetype-grid" role="group" aria-label="Starting archetype">
-                {ARCHETYPES.map(({ id, label, detail }) => <button key={id} type="button" aria-pressed={archetype === id} className={`archetype-card ${archetype === id ? "active" : ""}`} onClick={() => setArchetype(id)}><img src={getImageUrlForAsset("combatant", `HERO_${id}`)} alt={id} style={{ width: 38, height: 38, objectFit: "contain" }} /><strong>{id}</strong><span>{label} / {detail}</span></button>)}
+              <span className="field-label">Appearance (Classless Ashwalker)</span>
+              <div className="archetype-grid" role="group" aria-label="Character appearance">
+                {APPEARANCES.map(({ id, label, detail }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={archetype === id}
+                    className={`archetype-card ${archetype === id ? "active" : ""}`}
+                    onClick={() => setArchetype(id)}
+                  >
+                    <img
+                      src={getImageUrlForAsset("combatant", id === "ASHWALKER_FEMALE" ? "HERO_ASHWALKER_FEMALE" : "HERO_ASHWALKER_MALE")}
+                      onError={(e) => {
+                        e.currentTarget.src = getImageUrlForAsset("combatant", "HERO_ASHWALKER");
+                      }}
+                      alt={label}
+                      style={{ width: 38, height: 38, objectFit: "contain" }}
+                    />
+                    <strong>{label}</strong>
+                    <span>{detail}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="muted" style={{ fontSize: 11, marginTop: 6 }}>
+                No preset class. All skills are Fallglass Gems unlocked & linked freely via attributes.
               </div>
             </div>
 

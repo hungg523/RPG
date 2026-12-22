@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
 import { api, clearTokens, getAccessToken } from "./api/client";
 import type { CatalogResponse, EnterWorldResponse, UserProfileDto } from "./api/types";
+import { AdminConsoleScreen } from "./components/AdminConsoleScreen";
 import { AuthScreen } from "./components/AuthScreen";
 import { CharacterSelectScreen } from "./components/CharacterSelectScreen";
 import { GameView } from "./components/GameView";
+import "./styles/admin.css";
 
 export function App() {
   const [booting, setBooting] = useState(true);
   const [user, setUser] = useState<UserProfileDto | null>(null);
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
   const [activeSession, setActiveSession] = useState<EnterWorldResponse | null>(null);
+  const [showAdmin, setShowAdmin] = useState(() => window.location.pathname === "/admin");
 
   useEffect(() => {
     let cancelled = false;
@@ -62,6 +65,20 @@ export function App() {
     );
   }
 
+  if (showAdmin) {
+    return (
+      <AdminConsoleScreen
+        user={user}
+        onBack={() => {
+          setShowAdmin(false);
+          if (window.location.pathname === "/admin") {
+            window.history.replaceState(null, "", "/");
+          }
+        }}
+      />
+    );
+  }
+
   if (activeSession) {
     return (
       <GameView
@@ -77,9 +94,16 @@ export function App() {
     <CharacterSelectScreen
       user={user}
       onEnterWorld={(session) => setActiveSession(session)}
+      onOpenAdmin={() => {
+        setShowAdmin(true);
+        if (window.location.pathname !== "/admin") {
+          window.history.replaceState(null, "", "/admin");
+        }
+      }}
       onLogout={async () => {
         await api.logout();
         setUser(null);
+        setShowAdmin(false);
       }}
     />
   );

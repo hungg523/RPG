@@ -49,7 +49,7 @@ public sealed class PartyModule : IRpgApiModule
     public string ModuleId => "party"; public string Version => "1.0.0"; public int Order => 40;
     public IReadOnlyList<string> OwnedTablePrefixes => ["pt_"]; public IReadOnlyList<string> Dependencies => ["world-runtime"];
     public void RegisterServices(IServiceCollection services, IConfiguration configuration)
-    { services.AddSingleton<PartyDirectory>(); services.AddSingleton<PartyCombatCoordinator>(); }
+    { services.AddSingleton<PartyDirectory>(); services.AddSingleton<SharedZoneRegistry>(); services.AddSingleton<PartyCombatCoordinator>(); }
     public void MapEndpoints(IEndpointRouteBuilder app) => app.MapPartyEndpoints();
 }
 

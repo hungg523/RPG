@@ -14,31 +14,32 @@ namespace Rpg.Api.Services;
 /// </summary>
 public sealed class PartyCombatCoordinator
 {
-    private readonly record struct LeaderMonsterSnapshot(string AreaId, IReadOnlyList<MonsterTickDto> Monsters);
-
     private readonly PartyDirectory _parties;
     private readonly GameInstanceManager _instances;
     private readonly IHubContext<GameHub> _hubContext;
-    private readonly ConcurrentDictionary<Guid, LeaderMonsterSnapshot> _leaderMonstersCache = new();
+    private readonly SharedZoneRegistry _sharedZones;
 
     public PartyCombatCoordinator(
         PartyDirectory parties,
         GameInstanceManager instances,
-        IHubContext<GameHub> hubContext)
+        IHubContext<GameHub> hubContext,
+        SharedZoneRegistry? sharedZones = null)
     {
         _parties = parties;
         _instances = instances;
         _hubContext = hubContext;
+        _sharedZones = sharedZones ?? new SharedZoneRegistry();
     }
 
     public PartyDirectory Directory => _parties;
+    public SharedZoneRegistry SharedZones => _sharedZones;
 
     public void PublishLeaderMonsters(Guid characterId, string areaId, IReadOnlyList<MonsterTickDto> monsters)
     {
         var party = _parties.GetPartyForCharacter(characterId);
         if (party != null && party.LeaderCharacterId == characterId)
         {
-            _leaderMonstersCache[characterId] = new LeaderMonsterSnapshot(areaId, monsters);
+            _sharedZones.TryPublishMonsters(party.PartyId, party.ChannelId, areaId, characterId, monsters, out _);
         }
     }
 
@@ -50,10 +51,7 @@ public sealed class PartyCombatCoordinator
         var leader = party.Members.FirstOrDefault(m => m.CharacterId == party.LeaderCharacterId);
         if (leader == null || !leader.AreaId.Equals(areaId, StringComparison.OrdinalIgnoreCase)) return null;
 
-        return _leaderMonstersCache.TryGetValue(party.LeaderCharacterId, out var snap) &&
-               snap.AreaId.Equals(areaId, StringComparison.OrdinalIgnoreCase)
-            ? snap.Monsters
-            : null;
+        return _sharedZones.GetMonsters(party.PartyId, party.ChannelId, areaId, party.LeaderCharacterId)?.Monsters;
     }
 
     public void UpdateMemberVitals(Guid characterId, string areaId, float health, float maxHealth, bool isAlive, int level)
@@ -84,7 +82,8 @@ public sealed class PartyCombatCoordinator
         GameInstanceActor casterActor,
         int slotIndex,
         float? targetX,
-        float? targetY)
+        float? targetY,
+        bool standStill = false)
     {
         var party = _parties.GetPartyForCharacter(casterActor.CharacterId);
         if (party == null || party.LeaderCharacterId == casterActor.CharacterId)
@@ -94,7 +93,7 @@ public sealed class PartyCombatCoordinator
                 System.Numerics.Vector2? target = targetX.HasValue && targetY.HasValue
                     ? new System.Numerics.Vector2(targetX.Value, targetY.Value)
                     : null;
-                session.CastSlotSkillAtTarget(slotIndex, target);
+                session.CastSlotSkillAtTarget(slotIndex, target, standStill);
             });
             return;
         }
@@ -108,7 +107,7 @@ public sealed class PartyCombatCoordinator
                 System.Numerics.Vector2? target = targetX.HasValue && targetY.HasValue
                     ? new System.Numerics.Vector2(targetX.Value, targetY.Value)
                     : null;
-                session.CastSlotSkillAtTarget(slotIndex, target);
+                session.CastSlotSkillAtTarget(slotIndex, target, standStill);
             });
             return;
         }
@@ -127,7 +126,7 @@ public sealed class PartyCombatCoordinator
                 : session.Player.Position + new System.Numerics.Vector2(3f, 0f);
 
             // Execute local mana/cooldown/ping bookkeeping via CastSlotSkillAtTarget
-            var localRes = session.CastSlotSkillAtTarget(slotIndex, aim);
+            var localRes = session.CastSlotSkillAtTarget(slotIndex, aim, standStill);
             if (!localRes.Success)
                 return (CanShare: false, AreaId: areaId, Name: session.Player.Name, BaseDmg: 0f, DmgType: "Physical", AimX: aim.X, AimY: aim.Y, Radius: 2.5f);
 
@@ -154,7 +153,7 @@ public sealed class PartyCombatCoordinator
             casterActor.CharacterId,
             castInfo.Name);
 
-        // Step 3: Distribute shared XP (+15% bonus) & boss kill credit to party members in same area
+        // Step 3: Distribute shared XP (+15% bonus + LiveEvent multiplier) & boss kill credit to nearby party members in same area
         if (hitResult.Kills.Count > 0)
         {
             foreach (var member in party.Members)
@@ -162,9 +161,13 @@ public sealed class PartyCombatCoordinator
                 if (!member.AreaId.Equals(castInfo.AreaId, StringComparison.OrdinalIgnoreCase)) continue;
                 var memberActor = _instances.GetActorByCharacterId(member.CharacterId);
                 if (memberActor == null) continue;
+                var memberPos = await memberActor.ExecuteAsync(s => s.Player.Position);
                 foreach (var kill in hitResult.Kills)
                 {
-                    await memberActor.GrantPartyShareAsync(kill);
+                    if (kill.IsBoss || SharedZoneRegistry.IsWithinShareRadius(kill.Position, memberPos))
+                    {
+                        await memberActor.GrantPartyShareAsync(kill);
+                    }
                 }
             }
         }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.SignalR;
 using Rpg.Api.Hubs;
 using Rpg.Application.Channels;
 using Rpg.Application.Contracts;
+using Rpg.Application.Modules;
 using Rpg.Application.Runtime;
 using Rpg.Application.Session;
 
@@ -44,6 +45,7 @@ public sealed class GameInstanceManager : IHostedService
     private readonly ChannelDirectory _channels;
     private readonly IHubContext<GameHub> _hubContext;
     private readonly ILogger<GameInstanceManager> _logger;
+    private readonly ILiveEventModifierProvider? _liveEvents;
     private readonly CancellationTokenSource _cts = new();
     private Task? _sweepTask;
 
@@ -65,12 +67,14 @@ public sealed class GameInstanceManager : IHostedService
         CharacterPersistenceService persistence,
         ChannelDirectory channels,
         IHubContext<GameHub> hubContext,
-        ILogger<GameInstanceManager> logger)
+        ILogger<GameInstanceManager> logger,
+        ILiveEventModifierProvider? liveEvents = null)
     {
         _persistence = persistence;
         _channels = channels;
         _hubContext = hubContext;
         _logger = logger;
+        _liveEvents = liveEvents;
     }
 
     public Task StartAsync(CancellationToken cancellationToken)
@@ -170,7 +174,9 @@ public sealed class GameInstanceManager : IHostedService
 
         var session = new GameSessionController(rec.SaveModel.RngState.Seed, initializeStarterLoadout: false)
         {
-            ChannelAreaSeedResolver = areaId => ChannelDirectory.GetSharedAreaSeed(joinedDef!.Id, areaId)
+            ChannelAreaSeedResolver = areaId => ChannelDirectory.GetSharedAreaSeed(joinedDef!.Id, areaId),
+            XpEventMultiplierResolver = _liveEvents is null ? null : _liveEvents.GetXpMultiplier,
+            ComponentDropMultiplierResolver = _liveEvents is null ? null : _liveEvents.GetComponentDropMultiplier
         };
         session.LoadFromSaveModel(rec.SaveModel, rec.Archetype);
 
