@@ -8,6 +8,7 @@ import type {
   EnterWorldResponse,
   InventoryAndBuildSnapshot,
   MapTerrainSnapshot,
+  NpcDto,
   WorldTickSnapshot,
   ChannelChatMessageDto,
   PartyDto,
@@ -21,7 +22,7 @@ import {
   updateGameSettings,
   type GameSettings,
 } from "../game/gameSettings";
-import { createRenderState, getCameraCenter, renderArena, screenToWorld } from "../game/isoRenderer";
+import { createRenderState, findNpcAtWorld, getCameraCenter, renderArena, screenToWorld } from "../game/isoRenderer";
 import { evaluateGroundLoot } from "../game/lootFilter";
 import { renderMinimap } from "../game/minimapRenderer";
 import { playAudioEventsDelta } from "../game/soundEngine";
@@ -30,6 +31,7 @@ import { CharacterDrawer } from "./CharacterDrawer";
 import { ContextMenu, type ContextMenuState } from "./ContextMenu";
 import { InventoryDrawer } from "./InventoryDrawer";
 import { MapDrawer } from "./MapDrawer";
+import { NpcDialogueModal } from "./NpcDialogueModal";
 import { PartyHud } from "./PartyHud";
 import { SettingsDrawer } from "./SettingsDrawer";
 import { SocialEconomyDrawer } from "./SocialEconomyDrawer";
@@ -66,6 +68,10 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
   const [ctxMenu, setCtxMenu] = useState<ContextMenuState | null>(null);
   const [party, setParty] = useState<PartyDto | null>(null);
   const [pendingInvites, setPendingInvites] = useState<PartyInviteDto[]>([]);
+  const [areaNpcs, setAreaNpcs] = useState<NpcDto[]>([]);
+  const [activeNpc, setActiveNpc] = useState<NpcDto | null>(null);
+  const [hoveringNpc, setHoveringNpc] = useState(false);
+  const npcsRef = useRef<NpcDto[]>([]);
   const prevAudioRef = useRef<string[]>(initialSession.worldTick.recentAudioVfx ?? []);
   const chatOpenRef = useRef(false);
   const lastUiCommitMsRef = useRef(0);
@@ -107,6 +113,23 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
   useEffect(() => {
     terrainRef.current = terrain;
   }, [terrain]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setActiveNpc(null);
+    void api.listNpcs(terrain.areaId)
+      .then((list) => {
+        if (cancelled) return;
+        npcsRef.current = list;
+        setAreaNpcs(list);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        npcsRef.current = [];
+        setAreaNpcs([]);
+      });
+    return () => { cancelled = true; };
+  }, [terrain.areaId]);
 
   const refreshBuild = useCallback(async () => {
     try {
@@ -234,7 +257,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
         const ctx = canvas.getContext("2d");
         if (ctx) {
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          renderArena(ctx, w, h, dt, elapsed, terrainRef.current, tickRef.current, renderStateRef.current, cfg);
+          renderArena(ctx, w, h, dt, elapsed, terrainRef.current, tickRef.current, renderStateRef.current, cfg, npcsRef.current);
         }
       }
 
@@ -378,11 +401,18 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
       <canvas
         ref={canvasRef}
         className="arena-canvas"
+        style={hoveringNpc ? { cursor: "pointer" } : undefined}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
-          isDraggingMoveRef.current = settingsRef.current.holdLmbMove;
           const w = pointerToWorld(e.clientX, e.clientY);
           if (w) {
+            const clickedNpc = findNpcAtWorld(w, npcsRef.current);
+            if (clickedNpc) {
+              isDraggingMoveRef.current = false;
+              setActiveNpc(clickedNpc);
+              return;
+            }
+            isDraggingMoveRef.current = settingsRef.current.holdLmbMove;
             lastDragMoveMsRef.current = performance.now();
             hubRef.current?.moveTo(w.x, w.y);
           }
@@ -392,6 +422,8 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
           renderStateRef.current.pointerScreen = { x: e.clientX - rect.left, y: e.clientY - rect.top };
           const w = pointerToWorld(e.clientX, e.clientY);
           renderStateRef.current.hoverWorld = w;
+          const nextHoverNpc = Boolean(w && findNpcAtWorld(w, npcsRef.current));
+          setHoveringNpc((prev) => (prev === nextHoverNpc ? prev : nextHoverNpc));
           if (isDraggingMoveRef.current && settingsRef.current.holdLmbMove && w && performance.now() - lastDragMoveMsRef.current >= 85) {
             lastDragMoveMsRef.current = performance.now();
             hubRef.current?.moveTo(w.x, w.y);
@@ -876,6 +908,43 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
               Respawn at Checkpoint
             </button>
           </div>
+        </div>
+      )}
+      {activeNpc && (
+        <NpcDialogueModal
+          npc={activeNpc}
+          onClose={() => setActiveNpc(null)}
+          onQuickAction={(screen) => {
+            if (screen === "Map") {
+              setMapTab("atlas");
+              setDrawer("map");
+            } else if (screen === "Market") {
+              void refreshBuild();
+              setDrawer("economy");
+            } else if (screen === "Inventory") {
+              void refreshBuild();
+              setDrawer("inventory");
+            } else {
+              void refreshBuild();
+              setCharTab("stats");
+              setDrawer("character");
+            }
+          }}
+        />
+      )}
+      {areaNpcs.length > 0 && (
+        <div className="panel" aria-label="Area NPCs" style={{ position: "fixed", right: 16, bottom: 16, padding: "6px 8px", display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end", maxWidth: 280, zIndex: 9 }}>
+          {areaNpcs.map((npc) => (
+            <button
+              key={npc.id}
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setActiveNpc(npc)}
+              title={`${npc.name} — ${npc.title}`}
+            >
+              {npc.name.split(" ").slice(-1)[0]}
+            </button>
+          ))}
         </div>
       )}
       <ContextMenu menu={ctxMenu} onClose={() => setCtxMenu(null)} />

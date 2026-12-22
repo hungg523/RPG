@@ -1,5 +1,5 @@
-import type { MapTerrainSnapshot, Vec2Dto, WorldTickSnapshot } from "../api/types";
-import { getCombatantImage, getHeroSheetImage, getHeroSpriteImage, getItemImage, getPropImage, getTilesetImage } from "./assetLoader";
+import type { MapTerrainSnapshot, NpcDto, Vec2Dto, WorldTickSnapshot } from "../api/types";
+import { getCombatantImage, getHeroSheetImage, getHeroSpriteImage, getItemImage, getNpcSpriteImage, getPropImage, getTilesetImage } from "./assetLoader";
 import { getGameSettings, type GameSettings } from "./gameSettings";
 import { evaluateGroundLoot } from "./lootFilter";
 
@@ -163,6 +163,19 @@ function drawDiamond(
   }
 }
 
+export function findNpcAtWorld(world: Vec2Dto, npcs: readonly NpcDto[], radius = 1.65): NpcDto | null {
+  let best: NpcDto | null = null;
+  let bestDist = radius;
+  for (const npc of npcs) {
+    const dist = Math.hypot(world.x - npc.worldX, world.y - npc.worldY);
+    if (dist <= bestDist) {
+      bestDist = dist;
+      best = npc;
+    }
+  }
+  return best;
+}
+
 export function renderArena(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -172,7 +185,8 @@ export function renderArena(
   terrain: MapTerrainSnapshot | null,
   tick: WorldTickSnapshot | null,
   state: RenderState,
-  settingsOverride?: GameSettings
+  settingsOverride?: GameSettings,
+  npcs: readonly NpcDto[] = []
 ): void {
   const settings = settingsOverride ?? getGameSettings();
   const zoom = settings.cameraZoom;
@@ -714,6 +728,67 @@ export function renderArena(
     ctx.fillStyle = "#8cd9f5";
     ctx.textAlign = "center";
     ctx.fillText(oName, oScreen.x, oScreen.y + 18 * zoom + 12);
+  }
+
+  // Interactive canonical NPCs
+  if (npcs.length > 0) {
+    const hoveredNpc = state.hoverWorld ? findNpcAtWorld(state.hoverWorld, npcs) : null;
+    for (const npc of npcs) {
+      const nScreen = w2s({ x: npc.worldX, y: npc.worldY }, cam);
+      const isHovered = hoveredNpc?.id === npc.id;
+      const isHostileFaction = npc.faction === "Ashen Choir";
+      const ringColor = isHostileFaction ? "#e06d53" : "#e8c36a";
+
+      if (settings.showShadows) {
+        ctx.beginPath();
+        ctx.ellipse(nScreen.x, nScreen.y + 11 * zoom, 15 * zoom, 6 * zoom, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0,0,0,0.46)";
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(nScreen.x, nScreen.y, (isHovered ? 23 : 19) * zoom, 0, Math.PI * 2);
+      ctx.fillStyle = isHovered
+        ? (isHostileFaction ? "rgba(224,109,83,0.28)" : "rgba(232,195,106,0.28)")
+        : "rgba(232,195,106,0.14)";
+      ctx.fill();
+      ctx.strokeStyle = ringColor;
+      ctx.lineWidth = isHovered ? 2.4 : 1.4;
+      ctx.stroke();
+
+      const npcImg = getNpcSpriteImage(npc.spriteId);
+      if (npcImg) {
+        const size = 46 * zoom;
+        ctx.drawImage(npcImg, nScreen.x - size / 2, nScreen.y - size * 0.66, size, size);
+      } else {
+        ctx.beginPath();
+        ctx.arc(nScreen.x, nScreen.y - 6 * zoom, 11 * zoom, 0, Math.PI * 2);
+        ctx.fillStyle = isHostileFaction ? "#b5483a" : "#c8a24f";
+        ctx.fill();
+      }
+
+      // Interaction diamond marker above NPC
+      const markerY = nScreen.y - 34 * zoom + Math.sin(elapsed * 3.5 + npc.worldX) * 2;
+      ctx.beginPath();
+      ctx.moveTo(nScreen.x, markerY - 5);
+      ctx.lineTo(nScreen.x + 4, markerY);
+      ctx.lineTo(nScreen.x, markerY + 5);
+      ctx.lineTo(nScreen.x - 4, markerY);
+      ctx.closePath();
+      ctx.fillStyle = isHovered ? "#fff2c2" : ringColor;
+      ctx.fill();
+
+      ctx.font = isHovered ? "700 11px Segoe UI, sans-serif" : "600 11px Segoe UI, sans-serif";
+      const tag = npc.quickActionScreen ? `${npc.name} [${npc.quickActionScreen}]` : npc.name;
+      const boxW = Math.max(84, Math.ceil(ctx.measureText(tag).width) + 14);
+      ctx.fillStyle = isHovered ? "rgba(28,22,14,0.95)" : "rgba(14,12,11,0.82)";
+      ctx.fillRect(nScreen.x - boxW / 2, nScreen.y + 17 * zoom, boxW, 17);
+      ctx.strokeStyle = isHovered ? ringColor : "rgba(232,195,106,0.35)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(nScreen.x - boxW / 2, nScreen.y + 17 * zoom, boxW, 17);
+      ctx.fillStyle = isHovered ? "#fff2c2" : ringColor;
+      ctx.textAlign = "center";
+      ctx.fillText(tag, nScreen.x, nScreen.y + 17 * zoom + 12);
+    }
   }
 
   // Player Hero
