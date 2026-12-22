@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Rpg.Api.Auth;
 using Rpg.Api.Data;
 using Rpg.Api.Hubs;
@@ -83,12 +84,57 @@ public sealed class LiveEventService : ILiveEventModifierProvider
     }
 }
 
+public sealed class LiveEventsCacheRefresher : IHostedService
+{
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(30);
+    private readonly LiveEventService _service;
+    private readonly CancellationTokenSource _cts = new();
+    private Task? _loopTask;
+
+    public LiveEventsCacheRefresher(LiveEventService service) => _service = service;
+
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        try { await _service.RefreshCacheAsync(cancellationToken).ConfigureAwait(false); }
+        catch (Exception) { /* DB may not be migrated yet in early startup; periodic tick retries. */ }
+        _loopTask = Task.Run(RunLoopAsync);
+    }
+
+    public async Task StopAsync(CancellationToken cancellationToken)
+    {
+        _cts.Cancel();
+        if (_loopTask != null)
+        {
+            try { await _loopTask.ConfigureAwait(false); } catch (OperationCanceledException) { }
+        }
+        _cts.Dispose();
+    }
+
+    private async Task RunLoopAsync()
+    {
+        using var timer = new PeriodicTimer(RefreshInterval);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_cts.Token).ConfigureAwait(false))
+            {
+                try { await _service.RefreshCacheAsync(_cts.Token).ConfigureAwait(false); }
+                catch (Exception) { /* Keep last known good snapshot. */ }
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+}
+
 public sealed class LiveEventsModule : IRpgApiModule
 {
     public string ModuleId => "live-events"; public string Version => "1.0.0"; public int Order => 100;
     public IReadOnlyList<string> OwnedTablePrefixes => ["ev_"]; public IReadOnlyList<string> Dependencies => ["identity", "world-runtime"];
     public void RegisterServices(IServiceCollection services, IConfiguration configuration)
-    { services.AddSingleton<LiveEventService>(); services.AddSingleton<ILiveEventModifierProvider>(sp => sp.GetRequiredService<LiveEventService>()); }
+    {
+        services.AddSingleton<LiveEventService>();
+        services.AddSingleton<ILiveEventModifierProvider>(sp => sp.GetRequiredService<LiveEventService>());
+        services.AddHostedService<LiveEventsCacheRefresher>();
+    }
     public void MapEndpoints(IEndpointRouteBuilder app)
     {
         app.MapGet("/api/v1/events/active", async (LiveEventService s, CancellationToken ct) => Results.Ok(await s.ListEventsAsync(true, ct)));

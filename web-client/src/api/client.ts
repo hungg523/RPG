@@ -11,6 +11,7 @@ import type {
   LeaderboardEntryDto,
   LocaleResponse,
   MarketListingDto,
+  NpcDto,
   PartyDto,
   PartyInviteDto,
   PartyStateDto,
@@ -18,6 +19,11 @@ import type {
   StashItemDto,
   SwitchChannelResponse,
   UserProfileDto,
+  LiveEventDto,
+  CreateLiveEventRequest,
+  DeepHealthDto,
+  EconomyAuditLogDto,
+  DevPromoteSelfResult,
 } from "./types";
 
 const ACCESS_KEY = "ashwalker_access_token";
@@ -254,6 +260,8 @@ export const api = {
     }),
 
   getLocale: (lang: "en" | "vi") => request<LocaleResponse>(`/api/v1/locale/${lang}`),
+  listNpcs: (areaId?: string) =>
+    request<NpcDto[]>(`/api/v1/npcs${areaId ? `?areaId=${encodeURIComponent(areaId)}` : ""}`),
 
   getMyParty: (instanceId?: string) =>
     request<PartyStateDto>(`/api/v1/party/me${instanceId ? `?instanceId=${encodeURIComponent(instanceId)}` : ""}`),
@@ -304,4 +312,15 @@ export const api = {
     }),
   claimMarketPayouts: (instanceId: string) =>
     request<EconomyActionResult>(`/api/v1/instances/${instanceId}/market/claim-payouts`, { method: "POST" }),
+
+  getActiveEvents: () => request<LiveEventDto[]>("/api/v1/events/active"),
+  listAdminEvents: (activeOnly = false) => request<LiveEventDto[]>(`/api/v1/admin/events?activeOnly=${activeOnly}`),
+  createLiveEvent: (body: CreateLiveEventRequest) => request<LiveEventDto>("/api/v1/admin/events", { method: "POST", body: JSON.stringify(body) }),
+  toggleLiveEvent: (id: string, isActive: boolean) => request<void>(`/api/v1/admin/events/${encodeURIComponent(id)}/toggle`, { method: "PATCH", body: JSON.stringify({ isActive }) }),
+  announceSystem: (title: string, message: string) => request<void>("/api/v1/admin/events/announce", { method: "POST", body: JSON.stringify({ title, message }) }),
+  getDeepHealth: () => request<DeepHealthDto>("/api/v1/admin/health/deep"),
+  checkpointDb: () => request<void>("/api/v1/admin/db/checkpoint", { method: "POST" }),
+  auditSaves: () => request<import("./types").AuditSavesResult | import("./types").AuditSavesResult["issues"]>("/api/v1/admin/db/audit-saves"),
+  getEconomyAudit: (limit = 100) => request<EconomyAuditLogDto[]>(`/api/v1/admin/economy/audit?limit=${limit}`),
+  devPromoteSelf: () => request<DevPromoteSelfResult>("/api/v1/admin/dev/promote-self", { method: "POST" }),
 };

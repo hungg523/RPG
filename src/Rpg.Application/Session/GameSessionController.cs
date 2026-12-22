@@ -111,6 +111,7 @@ public sealed partial class GameSessionController
         FishboneTree = new FishboneSkillTree(Catalog.FishboneNodes.Count > 0 ? Catalog.FishboneNodes.Values : null);
         Achievements = new AchievementTracker(Catalog.Achievements.Values);
         Achievements.RegisterHandlers(Events, WorldMap, Player);
+        AttachWave2Systems();
         RegisterAudioVfxObservers();
 
         if (initializeStarterLoadout)

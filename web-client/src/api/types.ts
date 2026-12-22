@@ -416,3 +416,32 @@ export interface LocaleResponse {
   locale: string;
   entries: Record<string, string>;
 }
+
+export interface NpcDialogueLineDto {
+  id: string;
+  voiceCode: string;
+  text: string;
+  unlockCondition?: string | null;
+}
+
+export interface NpcDto {
+  id: string;
+  name: string;
+  title: string;
+  faction: string;
+  areaId: string;
+  worldX: number;
+  worldY: number;
+  role: string;
+  quickActionScreen?: string | null;
+  spriteId: string;
+  lines: NpcDialogueLineDto[];
+}
+
+export interface LiveEventDto { id: string; code: string; title: string; description: string; eventType: LiveEventType; modifierValue: number; startsAtUtc: string | null; endsAtUtc: string | null; isActive: boolean; }
+export type LiveEventType = "BonusXp" | "BonusComponentDrop" | "SpireSurge" | "BossInvasion" | "Announcement";
+export interface CreateLiveEventRequest { code: string; title: string; description: string; eventType: LiveEventType; modifierValue: number; startsAtUtc?: string; endsAtUtc?: string; isActive: boolean; }
+export interface DeepHealthDto { canConnect: boolean; dbConnected: boolean; quickCheck: string; databaseBytes: number; walBytes: number; users: number; characters: number; activeMarketListings: number; pendingPayouts: number; liveEvents: number; economyAuditLogs: number; hub: { activeConnections: number; rejectedRateLimit: number; rejectedInvalidPayload: number }; instances: { activeInstances: number; totalConnectedClients: number; avgTickMs: number; maxTickMs: number; totalDroppedBroadcasts: number }; modules: string[]; workingSetMb: number; uptimeSeconds: number; }
+export interface EconomyAuditLogDto { id: string; actionType: string; actorUserId: string; targetCharacterId: string | null; resourceId: string | null; details: string; createdAtUtc: string; }
+export interface AuditSavesResult { totalCharacters: number; healthyCount: number; issueCount: number; issues: Array<{ characterId?: string; characterName?: string; issue?: string; [key: string]: unknown }>; }
+export interface DevPromoteSelfResult { userId: string; role: string; message: string; }
