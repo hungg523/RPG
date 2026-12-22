@@ -215,3 +215,9 @@ npm --prefix web-client run build
 - **Authoritative Design Index**: [`docs/00_Index_and_Decision_Log.md`](docs/00_Index_and_Decision_Log.md) — index of specs `00`–`26` plus cross-cutting decision logs (`D-C##`, etc.).
 - **Engineering Rules & IP Policy**: [`.project-rule.md`](.project-rule.md) — architecture boundaries, determinism rules, verification gates, and agent directives.
 - **Commit Convention**: Follow **Conventional Commits** (`<type>(<scope>): <imperative lowercase English subject>`) with explicit targeted staging (`git add <paths>`). Never commit `bin/`, `obj/`, `.godot/`, `web-client/node_modules/`, `web-client/dist/`, `web-client/.vite/`, `*.tsbuildinfo`, or `*.db*` files.
+
+---
+
+## License
+
+This project is licensed under the **MIT License** — see [`LICENSE`](LICENSE) for details.
