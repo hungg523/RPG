@@ -1,0 +1,11 @@
+{
+  "hardZero": {
+    "godot-in-core": 0,
+    "unseeded-random-in-core": 0,
+    "wallclock-in-core": 0,
+    "async-in-combat-core": 0
+  },
+  "budget": {
+    "hardcoded-vi-strings": 321
+  }
+}

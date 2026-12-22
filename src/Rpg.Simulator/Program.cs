@@ -10,6 +10,9 @@ static int PrintHelp()
     Console.WriteLine("  --export-data         Export JSON schemas (`schemas/`) and canonical Slice data (`data/`)");
     Console.WriteLine("  --validate            Run L1 Schema, L2 CrossRef, L3 Semantic & L4 Lint validation");
     Console.WriteLine("  --sim                 Run 60Hz deterministic balance benchmarks (`report.json`)");
+    Console.WriteLine("  --perf-probe          Run deterministic SHA-256 logic fingerprint & tick latency probe");
+    Console.WriteLine("  --record              Save perf-probe baseline (`tests/perf-baseline.json`)");
+    Console.WriteLine("  --compare             Compare perf-probe run against saved baseline");
     Console.WriteLine("  --export-ui-layouts   Export all 10 UI layout manifests (`screenshots/layouts/`)");
     return 0;
 }
@@ -20,6 +23,9 @@ bool runAll = args.Length == 0;
 bool doExportData = runAll || args.Contains("--export-data");
 bool doValidate = runAll || args.Contains("--validate");
 bool doSim = runAll || args.Contains("--sim");
+bool doPerfProbe = args.Contains("--perf-probe");
+bool doRecord = args.Contains("--record");
+bool doCompare = args.Contains("--compare");
 bool doExportUi = runAll || args.Contains("--export-ui-layouts");
 
 string repoRoot = Directory.GetCurrentDirectory();
@@ -71,6 +77,26 @@ if (doSim)
         Console.WriteLine($"  - [{(s.Passed ? "PASS" : "FAIL")}] {s.ScenarioId} ({s.Archetype}): TTK={s.TtkSeconds}s DPS={s.EffectiveDps} DoT%={s.DotSharePercent}% Peaks={s.PeakConcurrentDots} EHP={s.PlayerEhp} ({s.Notes})");
     }
     if (!simReport.AllBenchmarksPassed) exitCode = 1;
+}
+
+if (doPerfProbe)
+{
+    var probeReport = PerfProbeRunner.Run(catalog, seed: 42UL, iterations: 3, maxTickMsBudget: 1.0);
+    string baselinePath = Path.Combine(repoRoot, "tests", "perf-baseline.json");
+    Console.WriteLine($"[PerfProbe] SHA256={probeReport.OverallLogicSha256} P95TickMs={probeReport.OverallP95TickMs:F4}ms LatencyPassed={probeReport.LatencyPassed}");
+    if (!probeReport.LatencyPassed) exitCode = 1;
+    if (doRecord)
+    {
+        PerfProbeRunner.SaveBaseline(baselinePath, probeReport);
+        Console.WriteLine($"[PerfProbe] Recorded baseline -> {baselinePath}");
+    }
+    if (doCompare)
+    {
+        var (passed, diffs) = PerfProbeRunner.CompareBaseline(baselinePath, probeReport);
+        Console.WriteLine($"[PerfProbe] Compare Passed={passed}");
+        foreach (var d in diffs) Console.WriteLine($"  DIFF: {d}");
+        if (!passed) exitCode = 1;
+    }
 }
 
 if (doExportUi)

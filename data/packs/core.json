@@ -1,0 +1,8 @@
+{
+  "packId": "core",
+  "contentVersion": "1.11.0",
+  "kind": "core",
+  "dependencies": [],
+  "idPrefixes": ["SKL", "SUP", "STE", "TRG", "PNS", "BASE", "AFX", "UNI", "MON", "B", "SB", "MM", "LT", "AR", "ACT", "MOD", "HZ", "ACH", "LRE"],
+  "localeDomains": ["core", "items", "world", "ui"]
+}
