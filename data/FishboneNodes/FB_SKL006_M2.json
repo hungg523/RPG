@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL006_M2",
+  "coreSkillId": "SKL006",
+  "name": "Arcing Reach",
+  "description": "\u002B0.6m Sweep Reach \u0026 \u002B1 Pierce per rank.",
+  "lane": "CenterTrunk",
+  "columnIndex": 2,
+  "uiGridX": 290,
+  "uiGridY": 720,
+  "parentNodeId": "FB_SKL006_M1",
+  "exclusiveWithNodeId": "",
+  "maxRank": 3,
+  "addedProjectilesPerRank": 0,
+  "addedPiercePerRank": 1,
+  "areaRadiusBonusPerRank": 0.6,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": null,
+  "modifiersPerRank": [
+    {
+      "id": "AOE",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Area",
+      "value": 0.08,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

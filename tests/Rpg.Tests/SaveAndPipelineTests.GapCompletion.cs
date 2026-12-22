@@ -173,10 +173,15 @@ public sealed partial class SaveAndPipelineTests
             Assert.Equal("Map", obeliskNav);
             Assert.Contains("AR05", starter.UnlockedWaypointIds);
 
+            Assert.True(starter.TurnInQuest("QST_PROLOGUE_01", "NPC_ODVAR").Success);
+            Assert.True(starter.AcceptQuest("QST_ACT1_01").Success);
             starter.EnterArea("AR05", tier: 1);
-            Assert.Contains("GLASS MARCH", starter.GetActiveQuestObjectiveText());
+            Assert.Contains("Glass March", starter.GetActiveQuestObjectiveText(), StringComparison.OrdinalIgnoreCase);
+            starter.Quests.RecordProgress(Rpg.Core.World.QuestObjectiveKind.KillBoss, "SB01", 1, playerLevel: starter.Progression.Level);
             starter.EnterArea("AR06", tier: 1);
+            Assert.True(starter.TurnInQuest("QST_ACT1_01", "NPC_ODVAR").Success);
             Assert.Contains("B02", starter.GetActiveQuestObjectiveText());
+            Assert.Contains("The Answering Flame", starter.GetActiveQuestObjectiveText());
 
             string[] uiKeys =
             [

@@ -60,7 +60,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
   const [chatScope, setChatScope] = useState<"Channel" | "Area">("Channel");
   const [chatText, setChatText] = useState("");
   const [mapTab, setMapTab] = useState<"atlas" | "channels">("atlas");
-  const [charTab, setCharTab] = useState<"stats" | "passives" | "fishbone" | "skills">("stats");
+  const [charTab, setCharTab] = useState<"stats" | "passives" | "fishbone" | "skills" | "quests">("stats");
   const [lang, setLang] = useState<UiLang>(() => getSavedLang());
   const [settings, setSettings] = useState<GameSettings>(() => getGameSettings());
   const [fps, setFps] = useState(60);
@@ -72,6 +72,11 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
   const [activeNpc, setActiveNpc] = useState<NpcDto | null>(null);
   const [hoveringNpc, setHoveringNpc] = useState(false);
   const npcsRef = useRef<NpcDto[]>([]);
+  const npcMarkersRef = useRef<Record<string, string> | undefined>(build.npcQuestMarkers);
+
+  useEffect(() => {
+    npcMarkersRef.current = build.npcQuestMarkers;
+  }, [build.npcQuestMarkers]);
   const prevAudioRef = useRef<string[]>(initialSession.worldTick.recentAudioVfx ?? []);
   const chatOpenRef = useRef(false);
   const lastUiCommitMsRef = useRef(0);
@@ -257,7 +262,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
         const ctx = canvas.getContext("2d");
         if (ctx) {
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          renderArena(ctx, w, h, dt, elapsed, terrainRef.current, tickRef.current, renderStateRef.current, cfg, npcsRef.current);
+          renderArena(ctx, w, h, dt, elapsed, terrainRef.current, tickRef.current, renderStateRef.current, cfg, npcsRef.current, npcMarkersRef.current);
         }
       }
 
@@ -913,6 +918,12 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
       {activeNpc && (
         <NpcDialogueModal
           npc={activeNpc}
+          instanceId={instanceId}
+          build={build}
+          onBuildUpdated={(next, msg) => {
+            setBuild(next);
+            setToast(msg);
+          }}
           onClose={() => setActiveNpc(null)}
           onQuickAction={(screen) => {
             if (screen === "Map") {
@@ -926,7 +937,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
               setDrawer("inventory");
             } else {
               void refreshBuild();
-              setCharTab("stats");
+              setCharTab(screen === "Lore" ? "quests" : "stats");
               setDrawer("character");
             }
           }}

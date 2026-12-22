@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL001_U3",
+  "coreSkillId": "SKL001",
+  "name": "Rimefire Transmuter",
+  "description": "Transmuter: Converts Fireball to Cold, \u002B1 Pierce, \u002B25% Cold Damage (excl. Abyssal Brimstone).",
+  "lane": "UpperBranch",
+  "columnIndex": 4,
+  "uiGridX": 480,
+  "uiGridY": 124,
+  "parentNodeId": "FB_SKL001_U2",
+  "exclusiveWithNodeId": "FB_SKL001_L3",
+  "maxRank": 1,
+  "addedProjectilesPerRank": 0,
+  "addedPiercePerRank": 1,
+  "areaRadiusBonusPerRank": 0,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": "Cold",
+  "modifiersPerRank": [
+    {
+      "id": "COLD",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Cold",
+      "value": 0.25,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

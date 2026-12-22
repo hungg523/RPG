@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL004_L3",
+  "coreSkillId": "SKL004",
+  "name": "Bitter Frost Mist",
+  "description": "Transmuter: Converts Poison Cloud to Cold, \u002B12% CDR, \u002B35% Cold Damage (excl. Vitriol).",
+  "lane": "LowerBranch",
+  "columnIndex": 4,
+  "uiGridX": 480,
+  "uiGridY": 536,
+  "parentNodeId": "FB_SKL004_L2",
+  "exclusiveWithNodeId": "FB_SKL004_U3",
+  "maxRank": 1,
+  "addedProjectilesPerRank": 0,
+  "addedPiercePerRank": 0,
+  "areaRadiusBonusPerRank": 0,
+  "cooldownReductionPerRank": 0.12,
+  "convertedDamageType": "Cold",
+  "modifiersPerRank": [
+    {
+      "id": "COLD",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Cold",
+      "value": 0.35,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

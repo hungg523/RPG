@@ -83,6 +83,12 @@ public sealed class ContentRegistry
     /// <summary>Boss encounter phase scripts and on-kill progression effects (ENC_*).</summary>
     public Dictionary<string, BossEncounterData> BossEncounters { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Canonical data-driven quests (QST_*).</summary>
+    public Dictionary<string, QuestDefinition> Quests { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Canonical data-driven NPCs (NPC_*).</summary>
+    public Dictionary<string, NpcDefinition> Npcs { get; } = new(StringComparer.Ordinal);
+
     public Dictionary<string, MonsterData> GetCombinedMonsters()
     {
         var merged = new Dictionary<string, MonsterData>(Monsters, StringComparer.Ordinal);
@@ -114,5 +120,7 @@ public sealed class ContentRegistry
         foreach (var id in LoreEntries.Keys) yield return id;
         foreach (var id in DropTables.Keys) yield return id;
         foreach (var id in BossEncounters.Keys) yield return id;
+        foreach (var id in Quests.Keys) yield return id;
+        foreach (var id in Npcs.Keys) yield return id;
     }
 }

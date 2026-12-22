@@ -1,0 +1,26 @@
+{
+  "id": "NPC_CORVIN",
+  "name": "High Cantor Corvin",
+  "title": "Voice of the Second Baptism",
+  "faction": "Ashen Choir",
+  "areaId": "AR06",
+  "worldX": 4,
+  "worldY": -2,
+  "role": "ChoirCommander",
+  "quickActionScreen": null,
+  "spriteId": "NPC_CORVIN",
+  "lines": [
+    {
+      "id": "CRV_1",
+      "voiceCode": "V1",
+      "text": "Do not close your shutter against the warm sky. The eastbound wagons have already left; sing louder, Rapt, until the last unbeliever is warm.",
+      "unlockCondition": null
+    },
+    {
+      "id": "CRV_2",
+      "voiceCode": "V1",
+      "text": "I stood at the outer lamp and listened to nothing answering me \u2014 no, hold the stair, while the Hymn crosses the water.",
+      "unlockCondition": null
+    }
+  ]
+}

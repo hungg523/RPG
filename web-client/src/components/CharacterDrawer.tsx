@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, Plus, Activity, GitBranch, Network, Swords } from "lucide-react";
+import { X, Plus, Activity, GitBranch, Network, Swords, ScrollText } from "lucide-react";
 import { api, ApiError } from "../api/client";
 import type { CatalogResponse, InventoryAndBuildSnapshot } from "../api/types";
 import { FishboneTreeGraph, PassiveTreeGraph, SkillBarCustomizer } from "./SkillTreeGraph";
@@ -12,11 +12,11 @@ interface Props {
   onBuildUpdated: (build: InventoryAndBuildSnapshot, toast: string) => void;
   onClose: () => void;
   lang?: UiLang;
-  initialTab?: "stats" | "passives" | "fishbone" | "skills";
+  initialTab?: "stats" | "passives" | "fishbone" | "skills" | "quests";
 }
 
 export function CharacterDrawer({ instanceId, build, catalog, onBuildUpdated, onClose, lang = "en", initialTab = "stats" }: Props) {
-  const [tab, setTab] = useState<"stats" | "passives" | "fishbone" | "skills">(initialTab);
+  const [tab, setTab] = useState<"stats" | "passives" | "fishbone" | "skills" | "quests">(initialTab);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,6 +39,7 @@ export function CharacterDrawer({ instanceId, build, catalog, onBuildUpdated, on
     { id: "passives" as const, icon: GitBranch, label: t(lang, "passives") },
     { id: "fishbone" as const, icon: Network, label: t(lang, "fishbone") },
     { id: "skills" as const, icon: Swords, label: t(lang, "skills") },
+    { id: "quests" as const, icon: ScrollText, label: "Quests" },
   ];
 
   return (
@@ -161,6 +162,42 @@ export function CharacterDrawer({ instanceId, build, catalog, onBuildUpdated, on
             catalog && <FishboneTreeGraph nodes={catalog.fishboneNodes} ranks={build.fishboneNodeRanks} busy={busy} onRankUp={(id) => void run(() => api.allocateFishbone(instanceId, id))} onRefund={(id) => void run(() => api.refundFishbone(instanceId, id))} />
           )}
           {tab === "skills" && catalog && <SkillBarCustomizer instanceId={instanceId} build={build} catalog={catalog} busy={busy} onBuildUpdated={(updated, toast) => onBuildUpdated(updated, toast)} onError={setError} />}
+          {tab === "quests" && (
+            <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <div className="field-label" style={{ margin: 0 }}>Quest Journal</div>
+              {(!build.quests || build.quests.length === 0) ? (
+                <div className="muted">No quests available yet.</div>
+              ) : (
+                <div className="node-list">
+                  {build.quests.map((q) => (
+                    <div key={q.id} className="node-card" style={{ flexDirection: "column", alignItems: "stretch", gap: 6 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                        <strong style={{ fontSize: 12, color: q.status === "Completed" ? "var(--text-secondary)" : "var(--text-gold)" }}>
+                          {q.title}
+                        </strong>
+                        <span className="badge">{q.status}</span>
+                      </div>
+                      <div className="muted" style={{ fontSize: 11 }}>{q.summary}</div>
+                      {q.objectives.map((obj) => (
+                        <div key={obj.id} className="tabular" style={{ display: "flex", justifyContent: "space-between", fontSize: 11 }}>
+                          <span>{obj.optional ? "[Optional] " : ""}{obj.description}</span>
+                          <span style={{ color: obj.completed ? "var(--text-gold)" : "var(--text-secondary)" }}>
+                            {obj.currentCount}/{obj.requiredCount}
+                          </span>
+                        </div>
+                      ))}
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 10 }}>
+                        <span className="muted tabular">Reward: +{q.rewardXp} XP{q.rewardFlameDust > 0 ? ` · ${q.rewardFlameDust} Dust` : ""}</span>
+                        {q.status === "Available" && !q.giverNpcId && (
+                          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void run(() => api.acceptQuest(instanceId, q.id))}>Accept</button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
         </div>
       </div>
     </div>

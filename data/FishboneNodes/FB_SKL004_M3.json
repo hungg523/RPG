@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL004_M3",
+  "coreSkillId": "SKL004",
+  "name": "Plague Haste",
+  "description": "\u002B10% Cooldown Reduction \u0026 \u002B8% Spell Speed per rank.",
+  "lane": "CenterTrunk",
+  "columnIndex": 3,
+  "uiGridX": 420,
+  "uiGridY": 460,
+  "parentNodeId": "FB_SKL004_M2",
+  "exclusiveWithNodeId": "",
+  "maxRank": 3,
+  "addedProjectilesPerRank": 0,
+  "addedPiercePerRank": 0,
+  "areaRadiusBonusPerRank": 0,
+  "cooldownReductionPerRank": 0.1,
+  "convertedDamageType": null,
+  "modifiersPerRank": [
+    {
+      "id": "SPD",
+      "type": "SpellSpeed",
+      "mode": "Increased",
+      "appliesTo": "Spell",
+      "value": 0.08,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "id": "QST_ACT1_01",
+  "actId": "ACT01",
+  "category": "Main",
+  "titleKey": "loc.qst.qst_act1_01.title",
+  "summaryKey": "loc.qst.qst_act1_01.summary",
+  "minLevel": 1,
+  "prerequisiteQuestIds": [
+    "QST_PROLOGUE_01"
+  ],
+  "requiredFlags": [],
+  "giverNpcId": "NPC_ODVAR",
+  "turnInNpcId": "NPC_ODVAR",
+  "autoAccept": false,
+  "steps": [
+    {
+      "id": "STP_A1_01",
+      "objectiveKey": "loc.qst.a1_01.step1",
+      "targetAreaId": "AR05",
+      "objectives": [
+        {
+          "id": "OBJ_A1_SB01",
+          "kind": "KillBoss",
+          "refId": "SB01",
+          "requiredCount": 1,
+          "optional": false,
+          "descriptionKey": "loc.qst.obj.obj_a1_sb01",
+          "onCompleteFlags": null
+        },
+        {
+          "id": "OBJ_A1_AR06",
+          "kind": "EnterArea",
+          "refId": "AR06",
+          "requiredCount": 1,
+          "optional": false,
+          "descriptionKey": "loc.qst.obj.obj_a1_ar06",
+          "onCompleteFlags": null
+        }
+      ]
+    }
+  ],
+  "rewards": {
+    "xp": 260,
+    "flameDust": 100,
+    "dropTableId": null,
+    "passivePoints": 0,
+    "unlockWaypointIds": [
+      "AR06"
+    ],
+    "unlockActId": null,
+    "setFlags": [
+      "ACT1_ROAD_CLEARED"
+    ]
+  },
+  "repeatablePolicy": "None",
+  "liveEventCode": null
+}

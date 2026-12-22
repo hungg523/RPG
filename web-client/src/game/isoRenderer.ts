@@ -186,7 +186,8 @@ export function renderArena(
   tick: WorldTickSnapshot | null,
   state: RenderState,
   settingsOverride?: GameSettings,
-  npcs: readonly NpcDto[] = []
+  npcs: readonly NpcDto[] = [],
+  npcQuestMarkers?: Readonly<Record<string, string>>
 ): void {
   const settings = settingsOverride ?? getGameSettings();
   const zoom = settings.cameraZoom;
@@ -766,16 +767,26 @@ export function renderArena(
         ctx.fill();
       }
 
-      // Interaction diamond marker above NPC
-      const markerY = nScreen.y - 34 * zoom + Math.sin(elapsed * 3.5 + npc.worldX) * 2;
-      ctx.beginPath();
-      ctx.moveTo(nScreen.x, markerY - 5);
-      ctx.lineTo(nScreen.x + 4, markerY);
-      ctx.lineTo(nScreen.x, markerY + 5);
-      ctx.lineTo(nScreen.x - 4, markerY);
-      ctx.closePath();
-      ctx.fillStyle = isHovered ? "#fff2c2" : ringColor;
-      ctx.fill();
+      // Interaction / quest marker (! Available, ? TurnIn, or diamond) above NPC
+      const markerY = nScreen.y - 35 * zoom + Math.sin(elapsed * 3.5 + npc.worldX) * 2;
+      const qMarker = npcQuestMarkers?.[npc.id];
+      if (qMarker === "TurnIn" || qMarker === "Available") {
+        ctx.font = "800 16px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#0e0c0b";
+        ctx.fillText(qMarker === "TurnIn" ? "?" : "!", nScreen.x + 1, markerY + 5);
+        ctx.fillStyle = qMarker === "TurnIn" ? "#ffd166" : "#f5b841";
+        ctx.fillText(qMarker === "TurnIn" ? "?" : "!", nScreen.x, markerY + 4);
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(nScreen.x, markerY - 5);
+        ctx.lineTo(nScreen.x + 4, markerY);
+        ctx.lineTo(nScreen.x, markerY + 5);
+        ctx.lineTo(nScreen.x - 4, markerY);
+        ctx.closePath();
+        ctx.fillStyle = isHovered ? "#fff2c2" : ringColor;
+        ctx.fill();
+      }
 
       ctx.font = isHovered ? "700 11px Segoe UI, sans-serif" : "600 11px Segoe UI, sans-serif";
       const tag = npc.quickActionScreen ? `${npc.name} [${npc.quickActionScreen}]` : npc.name;

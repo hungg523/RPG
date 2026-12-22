@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL006_M3",
+  "coreSkillId": "SKL006",
+  "name": "Tempest Surge",
+  "description": "\u002B8% Critical Chance \u0026 \u002B8% Cooldown Reduction per rank.",
+  "lane": "CenterTrunk",
+  "columnIndex": 3,
+  "uiGridX": 420,
+  "uiGridY": 720,
+  "parentNodeId": "FB_SKL006_M2",
+  "exclusiveWithNodeId": "",
+  "maxRank": 3,
+  "addedProjectilesPerRank": 0,
+  "addedPiercePerRank": 0,
+  "areaRadiusBonusPerRank": 0,
+  "cooldownReductionPerRank": 0.08,
+  "convertedDamageType": null,
+  "modifiersPerRank": [
+    {
+      "id": "CRIT",
+      "type": "CriticalChance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 8,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

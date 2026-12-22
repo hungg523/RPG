@@ -128,14 +128,19 @@ public static class CatalogEndpoints
                 Components = components,
                 Currencies = currencies,
                 CanonicalCurrencies = FlameCrystalEconomy.All.Select(c => new { c.Id, c.DisplayName, c.SubunitValue, c.IsPrimaryTradeUnit }).ToList(),
-                Npcs = NpcCatalog.DefaultNpcs
+                Npcs = catalog.Npcs.Count > 0 ? catalog.Npcs.Values.OrderBy(n => n.Id, StringComparer.Ordinal).ToList() : NpcCatalog.DefaultNpcs,
+                Quests = catalog.Quests.Values.OrderBy(q => q.Id, StringComparer.Ordinal).Select(q => new { q.Id, q.ActId, Category = q.Category.ToString(), Title = Loc.Key(q.TitleKey), q.GiverNpcId, q.TurnInNpcId }).ToList()
             });
         });
 
-        group.MapGet("/npcs", (string? areaId, HttpResponse response) =>
+        group.MapGet("/npcs", (ContentRegistry catalog, string? areaId, HttpResponse response) =>
         {
             response.Headers.CacheControl = "public, max-age=300";
-            return Results.Ok(NpcCatalog.GetByArea(areaId));
+            IReadOnlyList<NpcDefinition> source = catalog.Npcs.Count > 0
+                ? catalog.Npcs.Values.OrderBy(n => n.Id, StringComparer.Ordinal).ToList()
+                : NpcCatalog.DefaultNpcs;
+            if (string.IsNullOrWhiteSpace(areaId)) return Results.Ok(source);
+            return Results.Ok(source.Where(n => n.AreaId.Equals(areaId.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray());
         });
 
         group.MapGet("/locale/{lang}", (string lang, HttpResponse response) =>

@@ -1,0 +1,26 @@
+{
+  "id": "NPC_ODVAR",
+  "name": "Reeve Odvar Stenn",
+  "title": "Keeper of Bells \u0026 Doors",
+  "faction": "Hearthfall",
+  "areaId": "AR04",
+  "worldX": -2.5,
+  "worldY": 0.8,
+  "role": "HubGuide",
+  "quickActionScreen": "Map",
+  "spriteId": "NPC_ODVAR",
+  "lines": [
+    {
+      "id": "ODV_1",
+      "voiceCode": "V3",
+      "text": "One Flame Crystal pays the wick till dawn, two patch the frame \u2014 bar your bolt before the bell and never shout a vanished name.",
+      "unlockCondition": null
+    },
+    {
+      "id": "ODV_2",
+      "voiceCode": "V3",
+      "text": "Hearthfall counts doors, never heroes. Step east along the Glass March when the ash settles low enough to see the wagons.",
+      "unlockCondition": null
+    }
+  ]
+}

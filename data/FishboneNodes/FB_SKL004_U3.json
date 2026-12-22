@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL004_U3",
+  "coreSkillId": "SKL004",
+  "name": "Vitriol Alchemy",
+  "description": "Transmuter: Converts Poison Cloud to Acid, \u002B0.8m Radius, \u002B30% Acid Damage (excl. Bitter Frost).",
+  "lane": "UpperBranch",
+  "columnIndex": 4,
+  "uiGridX": 480,
+  "uiGridY": 384,
+  "parentNodeId": "FB_SKL004_U2",
+  "exclusiveWithNodeId": "FB_SKL004_L3",
+  "maxRank": 1,
+  "addedProjectilesPerRank": 0,
+  "addedPiercePerRank": 0,
+  "areaRadiusBonusPerRank": 0.8,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": "Acid",
+  "modifiersPerRank": [
+    {
+      "id": "ACID",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Acid",
+      "value": 0.3,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

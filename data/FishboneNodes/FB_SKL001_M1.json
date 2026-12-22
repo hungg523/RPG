@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL001_M1",
+  "coreSkillId": "SKL001",
+  "name": "Volatile Core",
+  "description": "\u002B12% Fire \u0026 All Damage per rank.",
+  "lane": "CenterTrunk",
+  "columnIndex": 1,
+  "uiGridX": 160,
+  "uiGridY": 200,
+  "parentNodeId": "",
+  "exclusiveWithNodeId": "",
+  "maxRank": 5,
+  "addedProjectilesPerRank": 0,
+  "addedPiercePerRank": 0,
+  "areaRadiusBonusPerRank": 0,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": null,
+  "modifiersPerRank": [
+    {
+      "id": "DMG",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "All",
+      "value": 0.12,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

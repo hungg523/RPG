@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL004_U1",
+  "coreSkillId": "SKL004",
+  "name": "Caustic Fumes",
+  "description": "\u002B8% Resistance Penetration per rank.",
+  "lane": "UpperBranch",
+  "columnIndex": 2,
+  "uiGridX": 220,
+  "uiGridY": 384,
+  "parentNodeId": "FB_SKL004_M1",
+  "exclusiveWithNodeId": "",
+  "maxRank": 3,
+  "addedProjectilesPerRank": 0,
+  "addedPiercePerRank": 0,
+  "areaRadiusBonusPerRank": 0,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": null,
+  "modifiersPerRank": [
+    {
+      "id": "PEN",
+      "type": "ResistancePenetration",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 8,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

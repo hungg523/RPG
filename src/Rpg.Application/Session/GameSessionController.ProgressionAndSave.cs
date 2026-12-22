@@ -114,7 +114,7 @@ public sealed partial class GameSessionController
         var model = SaveManager.CaptureState(
             Player, Progression, PassiveTree, Equipment, Inventory,
             slots, WorldMap, Achievements, UnlockedLoreIds, Rng, Clock, UiScalePercent,
-            CurrencyStash, ComponentStash, FishboneTree);
+            CurrencyStash, ComponentStash, FishboneTree, StoryFlags, CaptureQuestStates());
         model.UnlockedWaypointIds = UnlockedWaypointIds.OrderBy(x => x, StringComparer.Ordinal).ToList();
         return model;
     }
@@ -168,6 +168,7 @@ public sealed partial class GameSessionController
         {
             UnlockedWaypointIds.UnionWith(model.UnlockedWaypointIds);
         }
+        RestoreQuestStates(model);
         UiScalePercent = model.UiScalePercent;
         Rng = restoredRng;
         EnterArea(model.CurrentAreaId, Math.Max(1, Math.Min(WorldMap.HighestTierUnlocked, 1)));

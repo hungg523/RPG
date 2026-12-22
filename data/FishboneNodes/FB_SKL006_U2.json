@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL006_U2",
+  "coreSkillId": "SKL006",
+  "name": "Sundering Sweep",
+  "description": "\u002B8% Resistance Penetration per rank.",
+  "lane": "UpperBranch",
+  "columnIndex": 3,
+  "uiGridX": 350,
+  "uiGridY": 644,
+  "parentNodeId": "FB_SKL006_U1",
+  "exclusiveWithNodeId": "",
+  "maxRank": 3,
+  "addedProjectilesPerRank": 0,
+  "addedPiercePerRank": 0,
+  "areaRadiusBonusPerRank": 0,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": null,
+  "modifiersPerRank": [
+    {
+      "id": "PEN",
+      "type": "ResistancePenetration",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 8,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

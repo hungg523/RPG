@@ -190,6 +190,17 @@ public static class ContentJsonSerializer
             id = new { type = "string", pattern = "^ENC_[A-Z0-9_]+$" },
             enrageSeconds = new { type = "number", minimum = 1 }
         });
+
+        WriteSchema(schemasDir, "QuestDefinition.json", "QuestDefinition", ["id", "actId", "category", "titleKey", "steps", "rewards"], new
+        {
+            id = new { type = "string", pattern = "^QST_[A-Z0-9_]+$" },
+            category = new { @enum = new[] { "Main", "Side", "Bounty", "Event" } }
+        });
+
+        WriteSchema(schemasDir, "NpcDefinition.json", "NpcDefinition", ["id", "name", "areaId", "lines"], new
+        {
+            id = new { type = "string", pattern = "^NPC_[A-Z0-9_]+$" }
+        });
     }
 
     public static void ExportCatalogToDirectory(ContentRegistry reg, string dataDir)
@@ -218,6 +229,9 @@ public static class ContentJsonSerializer
         WriteCollection(dataDir, "Components", reg.Components, x => x.Id);
         WriteCollection(dataDir, "AshmarkedRelics", reg.MonsterInfrequents, x => x.Id);
         WriteCollection(dataDir, "BossEncounters", reg.BossEncounters, x => x.Id);
+        WriteCollection(dataDir, "Quests", reg.Quests, x => x.Id);
+        WriteCollection(dataDir, "Npcs", reg.Npcs, x => x.Id);
+        WriteCollection(dataDir, "FishboneNodes", reg.FishboneNodes, x => x.Id);
         string rulesDir = Path.Combine(dataDir, "Rules");
         Directory.CreateDirectory(rulesDir);
         File.WriteAllText(Path.Combine(rulesDir, "item_rules.json"), JsonSerializer.Serialize(reg.ItemRules, JsonOptions));
@@ -270,6 +284,9 @@ public static class ContentJsonSerializer
         ReadCollection<ItemComponentData>(dataDir, "Components", x => reg.Components[x.Id] = x);
         ReadCollection<MonsterInfrequentData>(dataDir, "AshmarkedRelics", x => reg.MonsterInfrequents[x.Id] = x);
         ReadCollection<BossEncounterData>(dataDir, "BossEncounters", x => reg.BossEncounters[x.Id] = x);
+        ReadCollection<QuestDefinition>(dataDir, "Quests", x => reg.Quests[x.Id] = x);
+        ReadCollection<NpcDefinition>(dataDir, "Npcs", x => reg.Npcs[x.Id] = x);
+        ReadCollection<FishboneNodeData>(dataDir, "FishboneNodes", x => reg.FishboneNodes[x.Id] = x);
         string itemRulesFile = Path.Combine(dataDir, "Rules", "item_rules.json");
         if (File.Exists(itemRulesFile))
         {
@@ -279,9 +296,13 @@ public static class ContentJsonSerializer
         CatalogExtensionFactory.PopulateCatalogExtensions(reg);
         DropTableCatalogFactory.PopulateDropTablesAndCurrencies(reg);
         BossEncounterCatalogFactory.PopulateBossEncounters(reg);
-        foreach (var fb in FishboneSkillTree.CreateCanonicalCatalog())
+        QuestCatalogFactory.PopulateNpcsAndQuests(reg);
+        if (reg.FishboneNodes.Count == 0)
         {
-            reg.FishboneNodes[fb.Id] = fb;
+            foreach (var fb in FishboneSkillTree.CreateCanonicalCatalog())
+            {
+                reg.FishboneNodes[fb.Id] = fb;
+            }
         }
         return reg;
     }

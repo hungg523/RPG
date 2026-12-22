@@ -1,0 +1,119 @@
+using Rpg.Content;
+using Rpg.Core.Common;
+using Rpg.Core.Events;
+using Rpg.Core.Items;
+using Rpg.Core.Save;
+using Rpg.Core.World;
+
+namespace Rpg.Application.Session;
+
+public sealed partial class GameSessionController
+{
+    public QuestEngine Quests { get; private set; } = null!;
+
+    private void InitializeQuestEngine()
+    {
+        Quests = new QuestEngine(Catalog.Quests, StoryFlags);
+        Quests.InitializeAndEvaluateAutoAccepts(Progression.Level);
+    }
+
+    public (bool Success, string Message, IReadOnlyList<NpcDialogueLine> Lines) TalkToNpc(string npcId)
+    {
+        if (string.IsNullOrWhiteSpace(npcId))
+            return (false, "Invalid NPC ID.", []);
+
+        NpcDefinition? npc = Catalog.Npcs.TryGetValue(npcId, out var fromCat)
+            ? fromCat
+            : NpcCatalog.DefaultNpcs.FirstOrDefault(n => n.Id.Equals(npcId, StringComparison.OrdinalIgnoreCase));
+        if (npc == null)
+            return (false, $"NPC '{npcId}' not found.", []);
+
+        Events.Publish(new CombatEvent(CombatEventKind.NpcTalked, Player.Id, Guid.Empty, RefId: npc.Id));
+        var completed = Quests.RecordProgress(QuestObjectiveKind.TalkNpc, npc.Id, 1, playerLevel: Progression.Level);
+        foreach (var grant in completed)
+            ApplyQuestRewards(grant);
+
+        var unlockedLines = npc.Lines.Where(l => Quests.EvaluateCondition(l.UnlockCondition)).ToList();
+        LastStatusToast = completed.Count > 0
+            ? $"Quest completed: {completed[0].Title}"
+            : $"Spoke with {npc.Name}.";
+        return (true, LastStatusToast, unlockedLines);
+    }
+
+    public (bool Success, string Message) AcceptQuest(string questId)
+    {
+        bool ok = Quests.AcceptQuest(questId, Progression.Level);
+        if (!ok)
+        {
+            LastStatusToast = $"Cannot accept quest '{questId}'.";
+            return (false, LastStatusToast);
+        }
+        string title = Catalog.Quests.TryGetValue(questId, out var def) ? Loc.Key(def.TitleKey) : questId;
+        LastStatusToast = $"Accepted quest: {title}";
+        return (true, LastStatusToast);
+    }
+
+    public (bool Success, string Message) TurnInQuest(string questId, string? npcId = null)
+    {
+        var grant = Quests.TurnInQuest(questId, npcId, Progression.Level);
+        if (grant == null)
+        {
+            LastStatusToast = $"Quest '{questId}' is not ready to turn in.";
+            return (false, LastStatusToast);
+        }
+        ApplyQuestRewards(grant);
+        Events.Publish(new CombatEvent(CombatEventKind.QuestCompleted, Player.Id, Guid.Empty, RefId: grant.QuestId));
+        LastStatusToast = $"Completed quest: {grant.Title} (+{grant.Rewards.Xp} XP)";
+        return (true, LastStatusToast);
+    }
+
+    public void RecordPartyKillQuestCredit(string monsterTemplateId, bool isBoss)
+    {
+        if (string.IsNullOrWhiteSpace(monsterTemplateId)) return;
+        var kind = isBoss ? QuestObjectiveKind.KillBoss : QuestObjectiveKind.KillMonster;
+        var completed = Quests.RecordProgress(kind, monsterTemplateId, 1, playerLevel: Progression.Level);
+        foreach (var grant in completed)
+            ApplyQuestRewards(grant);
+    }
+
+    private void ApplyQuestRewards(QuestRewardGrant grant)
+    {
+        var r = grant.Rewards;
+        if (r.Xp > 0) GrantXpWithEventBonus(r.Xp);
+        if (r.PassivePoints > 0) Progression.GrantBonusPassivePoints(r.PassivePoints);
+        if (r.UnlockWaypointIds is { Count: > 0 }) UnlockedWaypointIds.UnionWith(r.UnlockWaypointIds);
+        if (!string.IsNullOrWhiteSpace(r.UnlockActId)) WorldMap.CompletedActIds.Add(r.UnlockActId);
+        if (r.FlameDust > 0)
+        {
+            int dustTokens = (int)Math.Min(int.MaxValue, Math.Max(1L, r.FlameDust / 25));
+            CurrencyStash[CurrencyOrbType.Chaos] = CurrencyStash.GetValueOrDefault(CurrencyOrbType.Chaos, 0) + dustTokens;
+        }
+        if (!string.IsNullOrWhiteSpace(r.DropTableId) && Catalog.DropTables.ContainsKey(r.DropTableId))
+        {
+            var ctx = new ResolvedDropContext(
+                grant.QuestId, "QuestReward", Math.Max(1, WorldMap.EffectiveMonsterLevel),
+                WorldMap.CurrentEndgameTier, IsFirstKill: true, AllowMythic: WorldMap.EffectiveMonsterLevel >= 12);
+            var drop = DropTableResolver.ResolveTable(r.DropTableId, Catalog.DropTables, ctx, Rng);
+            foreach (var (orb, count) in drop.Currencies)
+                CurrencyStash[orb] = CurrencyStash.GetValueOrDefault(orb, 0) + count;
+            foreach (var (cid, count) in drop.Components)
+                ComponentStash[cid] = ComponentStash.GetValueOrDefault(cid, 0) + count;
+        }
+        Quests.InitializeAndEvaluateAutoAccepts(Progression.Level);
+    }
+
+    private List<SavedQuestStateDto> CaptureQuestStates()
+        => Quests.CaptureRaw()
+            .Select(s => new SavedQuestStateDto(s.QuestId, s.Status, s.StepIndex, s.Counts))
+            .ToList();
+
+    private void RestoreQuestStates(SaveModel model)
+    {
+        StoryFlags.Clear();
+        Quests.States.Clear();
+        var raw = (model.QuestStates ?? [])
+            .Select(s => (s.QuestId, s.Status, s.CurrentStepIndex, s.ObjectiveCounts))
+            .ToList();
+        Quests.RestoreRaw(model.StoryFlags, raw, Progression.Level);
+    }
+}

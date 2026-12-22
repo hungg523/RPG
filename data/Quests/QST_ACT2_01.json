@@ -1,0 +1,75 @@
+{
+  "id": "QST_ACT2_01",
+  "actId": "ACT02",
+  "category": "Main",
+  "titleKey": "loc.qst.qst_act2_01.title",
+  "summaryKey": "loc.qst.qst_act2_01.summary",
+  "minLevel": 1,
+  "prerequisiteQuestIds": [
+    "QST_ACT1_02"
+  ],
+  "requiredFlags": [],
+  "giverNpcId": "NPC_ROOK",
+  "turnInNpcId": "NPC_ROOK",
+  "autoAccept": false,
+  "steps": [
+    {
+      "id": "STP_A2_01",
+      "objectiveKey": "loc.qst.a2_01.step1",
+      "targetAreaId": "AR02",
+      "objectives": [
+        {
+          "id": "OBJ_A2_ILVARA",
+          "kind": "TalkNpc",
+          "refId": "NPC_ILVARA_LECTERN",
+          "requiredCount": 1,
+          "optional": false,
+          "descriptionKey": "loc.qst.obj.obj_a2_ilvara",
+          "onCompleteFlags": null
+        },
+        {
+          "id": "OBJ_A2_SB02",
+          "kind": "KillBoss",
+          "refId": "SB02",
+          "requiredCount": 1,
+          "optional": false,
+          "descriptionKey": "loc.qst.obj.obj_a2_sb02",
+          "onCompleteFlags": null
+        }
+      ]
+    },
+    {
+      "id": "STP_A2_02",
+      "objectiveKey": "loc.qst.a2_01.step2",
+      "targetAreaId": "AR07",
+      "objectives": [
+        {
+          "id": "OBJ_A2_B03",
+          "kind": "KillBoss",
+          "refId": "B03",
+          "requiredCount": 1,
+          "optional": false,
+          "descriptionKey": "loc.qst.obj.obj_a2_b03",
+          "onCompleteFlags": [
+            "B03_DEFEATED"
+          ]
+        }
+      ]
+    }
+  ],
+  "rewards": {
+    "xp": 900,
+    "flameDust": 250,
+    "dropTableId": null,
+    "passivePoints": 1,
+    "unlockWaypointIds": [
+      "AR08"
+    ],
+    "unlockActId": null,
+    "setFlags": [
+      "ACT2_COMPLETE"
+    ]
+  },
+  "repeatablePolicy": "None",
+  "liveEventCode": null
+}

@@ -63,7 +63,9 @@ public sealed partial class SaveManager
         float uiScalePercent = 100f,
         IReadOnlyDictionary<CurrencyOrbType, int>? currencyStash = null,
         IReadOnlyDictionary<string, int>? componentStash = null,
-        FishboneSkillTree? fishboneTree = null)
+        FishboneSkillTree? fishboneTree = null,
+        IReadOnlyCollection<string>? storyFlags = null,
+        IReadOnlyList<SavedQuestStateDto>? questStates = null)
     {
         var state = rng.GetState();
         var model = new SaveModel
@@ -101,7 +103,9 @@ public sealed partial class SaveManager
             RngState = new SaveRngStateDto(rng.Seed, state.S0, state.S1, state.S2, state.S3),
             GameClockSeconds = clock.ElapsedSeconds,
             TickCount = clock.TickCount,
-            PlaytimeSeconds = clock.ElapsedSeconds
+            PlaytimeSeconds = clock.ElapsedSeconds,
+            StoryFlags = storyFlags != null ? storyFlags.OrderBy(x => x, StringComparer.Ordinal).ToList() : [],
+            QuestStates = questStates != null ? questStates.ToList() : []
         };
 
         foreach (var kv in equipment.EquippedItems)

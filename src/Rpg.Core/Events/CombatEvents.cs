@@ -15,7 +15,11 @@ public enum CombatEventKind
     AreaEntered,
     ItemEquipped,
     LevelUp,
-    AchievementUnlocked
+    AchievementUnlocked,
+    NpcTalked,
+    PropInteracted,
+    ItemCrafted,
+    QuestCompleted
 }
 
 public sealed record CombatEvent(

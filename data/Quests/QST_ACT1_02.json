@@ -1,0 +1,50 @@
+{
+  "id": "QST_ACT1_02",
+  "actId": "ACT01",
+  "category": "Main",
+  "titleKey": "loc.qst.qst_act1_02.title",
+  "summaryKey": "loc.qst.qst_act1_02.summary",
+  "minLevel": 1,
+  "prerequisiteQuestIds": [
+    "QST_ACT1_01"
+  ],
+  "requiredFlags": [],
+  "giverNpcId": "NPC_ODVAR",
+  "turnInNpcId": "NPC_ROOK",
+  "autoAccept": true,
+  "steps": [
+    {
+      "id": "STP_A1_02",
+      "objectiveKey": "loc.qst.a1_02.step1",
+      "targetAreaId": "AR06",
+      "objectives": [
+        {
+          "id": "OBJ_A1_B02",
+          "kind": "KillBoss",
+          "refId": "B02",
+          "requiredCount": 1,
+          "optional": false,
+          "descriptionKey": "loc.qst.obj.obj_a1_b02",
+          "onCompleteFlags": [
+            "B02_DEFEATED"
+          ]
+        }
+      ]
+    }
+  ],
+  "rewards": {
+    "xp": 500,
+    "flameDust": 150,
+    "dropTableId": null,
+    "passivePoints": 1,
+    "unlockWaypointIds": [
+      "AR07"
+    ],
+    "unlockActId": null,
+    "setFlags": [
+      "ACT1_COMPLETE"
+    ]
+  },
+  "repeatablePolicy": "None",
+  "liveEventCode": null
+}

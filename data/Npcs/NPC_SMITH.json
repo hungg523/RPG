@@ -1,0 +1,26 @@
+{
+  "id": "NPC_SMITH",
+  "name": "Cinder-Smith Tarek",
+  "title": "Ash Crucible Keeper",
+  "faction": "Hearthfall",
+  "areaId": "AR04",
+  "worldX": 2,
+  "worldY": -2.4,
+  "role": "CrucibleSmith",
+  "quickActionScreen": "Inventory",
+  "spriteId": "NPC_SMITH",
+  "lines": [
+    {
+      "id": "SMT_1",
+      "voiceCode": "V0",
+      "text": "Feed broken gear into the Ash Crucible. Metal remembers its grain when warmed by Flame Crystal, yielding dust, sand, and lost blueprints.",
+      "unlockCondition": null
+    },
+    {
+      "id": "SMT_2",
+      "voiceCode": "V0",
+      "text": "Ashmarked Relics keep their carrier-bound traits through reforging. Unique relics will not soften \u2014 they are fixed memories of AF 0.",
+      "unlockCondition": null
+    }
+  ]
+}

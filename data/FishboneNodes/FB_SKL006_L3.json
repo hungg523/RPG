@@ -1,0 +1,29 @@
+{
+  "id": "FB_SKL006_L3",
+  "coreSkillId": "SKL006",
+  "name": "Solar Flame Lash",
+  "description": "Transmuter: Converts Arcane Lash to Fire, \u002B1.0m Reach, \u002B35% Fire Damage (excl. Iron Tempest).",
+  "lane": "LowerBranch",
+  "columnIndex": 4,
+  "uiGridX": 480,
+  "uiGridY": 796,
+  "parentNodeId": "FB_SKL006_L2",
+  "exclusiveWithNodeId": "FB_SKL006_U3",
+  "maxRank": 1,
+  "addedProjectilesPerRank": 0,
+  "addedPiercePerRank": 0,
+  "areaRadiusBonusPerRank": 1,
+  "cooldownReductionPerRank": 0,
+  "convertedDamageType": "Fire",
+  "modifiersPerRank": [
+    {
+      "id": "FIRE",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Fire",
+      "value": 0.35,
+      "priority": 0,
+      "description": ""
+    }
+  ]
+}

@@ -176,6 +176,9 @@ public sealed partial class GameSessionController
         }
 
         RecordAudioVfx("SFX_EQUIP");
+        Events.Publish(new Rpg.Core.Events.CombatEvent(Rpg.Core.Events.CombatEventKind.ItemCrafted, Player.Id, Guid.Empty, RefId: orb.ToString()));
+        foreach (var grant in Quests.RecordProgress(Rpg.Core.World.QuestObjectiveKind.CraftItem, orb.ToString(), 1, playerLevel: Progression.Level))
+            ApplyQuestRewards(grant);
         LastStatusToast = result.Message;
         return result;
     }
@@ -217,6 +220,9 @@ public sealed partial class GameSessionController
         }
 
         RecordAudioVfx("SFX_EQUIP");
+        Events.Publish(new Rpg.Core.Events.CombatEvent(Rpg.Core.Events.CombatEventKind.ItemCrafted, Player.Id, Guid.Empty, RefId: componentId));
+        foreach (var grant in Quests.RecordProgress(Rpg.Core.World.QuestObjectiveKind.CraftItem, componentId, 1, playerLevel: Progression.Level))
+            ApplyQuestRewards(grant);
         LastStatusToast = result.Message;
         return result;
     }
