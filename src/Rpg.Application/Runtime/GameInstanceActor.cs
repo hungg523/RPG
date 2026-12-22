@@ -22,9 +22,10 @@ public sealed class GameInstanceActor : IAsyncDisposable
     public Func<string, Task>? OnMilestoneReached { get; set; }
     private readonly GameSessionController _session;
     private readonly Channel<Func<GameSessionController, Task>> _channel;
-    private readonly Channel<WorldTickSnapshot> _tickBroadcastChannel = Channel.CreateBounded<WorldTickSnapshot>(new BoundedChannelOptions(1) { SingleReader = true, SingleWriter = false, FullMode = BoundedChannelFullMode.DropOldest });
     private readonly Channel<MapTerrainSnapshot> _mapBroadcastChannel = Channel.CreateBounded<MapTerrainSnapshot>(new BoundedChannelOptions(16) { SingleReader = true, SingleWriter = false, FullMode = BoundedChannelFullMode.DropOldest });
     private readonly Channel<string> _milestoneChannel = Channel.CreateBounded<string>(new BoundedChannelOptions(8) { SingleReader = true, SingleWriter = false, FullMode = BoundedChannelFullMode.DropOldest });
+    private readonly SemaphoreSlim _broadcastSignal = new(0, 1);
+    private WorldTickSnapshot? _pendingTick;
     private readonly CancellationTokenSource _cts = new();
     private Task? _consumerTask;
     private Task? _tickTask;
@@ -35,6 +36,8 @@ public sealed class GameInstanceActor : IAsyncDisposable
     private double _maxTickDurationMs;
     private int _connectedClients;
     private int _isDirty;
+    private long _mutationVersion;
+    private int _persistedRowVersion = 1;
     private long _tickCounter;
     private ulong _lastBroadcastAreaSeed;
     private int _lastObservedLevel;
@@ -55,6 +58,12 @@ public sealed class GameInstanceActor : IAsyncDisposable
     public string ChannelName => Volatile.Read(ref _channelName);
     public int ConnectedClients => Volatile.Read(ref _connectedClients);
     public bool IsDirty => Volatile.Read(ref _isDirty) == 1;
+    public long MutationVersion => Volatile.Read(ref _mutationVersion);
+    public int PersistedRowVersion
+    {
+        get => Volatile.Read(ref _persistedRowVersion);
+        set => Volatile.Write(ref _persistedRowVersion, value);
+    }
     public DateTimeOffset LastActivityUtc => new(Interlocked.Read(ref _lastActivityTicks), TimeSpan.Zero);
     public double LastTickDurationMs => Volatile.Read(ref _lastTickDurationMs);
     public double MaxTickDurationMs => Volatile.Read(ref _maxTickDurationMs);
@@ -163,8 +172,19 @@ public sealed class GameInstanceActor : IAsyncDisposable
         TouchActivity();
     }
 
-    public void MarkDirty() => Interlocked.Exchange(ref _isDirty, 1);
-    public void MarkSaved() => Interlocked.Exchange(ref _isDirty, 0);
+    public void MarkDirty()
+    {
+        Interlocked.Increment(ref _mutationVersion);
+        Interlocked.Exchange(ref _isDirty, 1);
+    }
+
+    public void MarkSaved(long? capturedVersion = null)
+    {
+        if (capturedVersion == null || Volatile.Read(ref _mutationVersion) == capturedVersion.Value)
+        {
+            Interlocked.Exchange(ref _isDirty, 0);
+        }
+    }
 
     public void EnqueueCommand(Action<GameSessionController> work)
     {
@@ -305,19 +325,41 @@ public sealed class GameInstanceActor : IAsyncDisposable
 
     private void TryWriteTick(WorldTickSnapshot snapshot)
     {
-        if (_tickBroadcastChannel.Reader.Count > 0) Interlocked.Increment(ref _droppedBroadcasts);
-        _tickBroadcastChannel.Writer.TryWrite(snapshot);
+        if (Interlocked.Exchange(ref _pendingTick, snapshot) != null)
+            Interlocked.Increment(ref _droppedBroadcasts);
+        SignalBroadcast();
     }
-    private void TryWriteMap(MapTerrainSnapshot snapshot) => _mapBroadcastChannel.Writer.TryWrite(snapshot);
+
+    private void TryWriteMap(MapTerrainSnapshot snapshot)
+    {
+        _mapBroadcastChannel.Writer.TryWrite(snapshot);
+        SignalBroadcast();
+    }
+
+    private void SignalBroadcast()
+    {
+        try
+        {
+            if (_broadcastSignal.CurrentCount == 0) _broadcastSignal.Release();
+        }
+        catch (SemaphoreFullException)
+        {
+            // Already signaled; coalesced wakeup is sufficient.
+        }
+    }
+
     private async Task RunBroadcastAsync(Func<WorldTickSnapshot, Task> onTickSnapshot, Func<MapTerrainSnapshot, Task> onMapChanged)
     {
         try
         {
             while (!_cts.IsCancellationRequested)
             {
-                while (_mapBroadcastChannel.Reader.TryRead(out var map)) await onMapChanged(map).ConfigureAwait(false);
-                if (_tickBroadcastChannel.Reader.TryRead(out var tick)) { await onTickSnapshot(tick).ConfigureAwait(false); continue; }
-                await Task.WhenAny(_tickBroadcastChannel.Reader.WaitToReadAsync(_cts.Token).AsTask(), _mapBroadcastChannel.Reader.WaitToReadAsync(_cts.Token).AsTask()).ConfigureAwait(false);
+                await _broadcastSignal.WaitAsync(_cts.Token).ConfigureAwait(false);
+                while (_mapBroadcastChannel.Reader.TryRead(out var map))
+                    await onMapChanged(map).ConfigureAwait(false);
+                var tick = Interlocked.Exchange(ref _pendingTick, null);
+                if (tick != null)
+                    await onTickSnapshot(tick).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) { }
@@ -332,7 +374,10 @@ public sealed class GameInstanceActor : IAsyncDisposable
     {
         _cts.Cancel();
         _channel.Writer.TryComplete();
-        _tickBroadcastChannel.Writer.TryComplete(); _mapBroadcastChannel.Writer.TryComplete(); _milestoneChannel.Writer.TryComplete();
+        _mapBroadcastChannel.Writer.TryComplete();
+        _milestoneChannel.Writer.TryComplete();
+        try { if (_broadcastTask != null) await _broadcastTask.ConfigureAwait(false); } catch { }
+        _broadcastSignal.Dispose();
         try
         {
             if (_tickTask != null) await _tickTask.ConfigureAwait(false);

@@ -149,6 +149,7 @@ public sealed class MonsterEntity
 
         var combatant = new Combatant(template.Name, template.Kind, level)
         {
+            ContentId = template.Id,
             BaseHealthOverride = template.MaxHealth * hpScale,
             BaseManaOverride = 100f,
             BaseMoveSpeed = template.MoveSpeedMeters,

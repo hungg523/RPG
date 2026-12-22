@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
@@ -129,16 +130,21 @@ builder.Services.AddRateLimiter(options =>
             _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 
-// CORS (allows configured origins, localhost, and RFC1918 private LAN IPv4 subnets)
+// CORS (configured origins always allowed; localhost & RFC1918 LAN only in Development)
 string[] allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
     ?? ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:5174", "http://127.0.0.1:5174"];
+bool isDevEnv = builder.Environment.IsDevelopment();
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
-        policy.SetIsOriginAllowed(origin => IsAllowedOrigin(origin, allowedOrigins))
+        policy.SetIsOriginAllowed(origin => IsAllowedOrigin(origin, allowedOrigins, isDevEnv))
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials());
+});
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
 });
 
 // OpenAPI / Swagger
@@ -178,15 +184,19 @@ using (var scope = app.Services.CreateScope())
     await db.EnsureDatabaseReadyAsync();
 }
 
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
-app.UseSwagger();
-app.UseSwaggerUI();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
 app.UseCors();
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 // Serve shared PNG/WAV assets from repo root `/assets`
@@ -229,10 +239,11 @@ static string? ResolveAssetsDirectory(string? configured, string contentRoot)
     return null;
 }
 
-static bool IsAllowedOrigin(string origin, string[] configuredOrigins)
+static bool IsAllowedOrigin(string origin, string[] configuredOrigins, bool allowDevWildcards)
 {
     if (string.IsNullOrWhiteSpace(origin)) return false;
     if (configuredOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase)) return true;
+    if (!allowDevWildcards) return false;
     if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri)) return false;
     if (uri.Scheme is not ("http" or "https")) return false;
     if (uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || uri.Host == "127.0.0.1")

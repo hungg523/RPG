@@ -25,7 +25,11 @@ public sealed class CharactersModule : IRpgApiModule
 {
     public string ModuleId => "characters"; public string Version => "1.0.0"; public int Order => 20;
     public IReadOnlyList<string> OwnedTablePrefixes => ["ch_"]; public IReadOnlyList<string> Dependencies => ["identity"];
-    public void RegisterServices(IServiceCollection services, IConfiguration configuration) => services.AddSingleton<CharacterPersistenceService>();
+    public void RegisterServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton<CharacterWriteCoordinator>();
+        services.AddSingleton<CharacterPersistenceService>();
+    }
     public void MapEndpoints(IEndpointRouteBuilder app) => app.MapCharacterEndpoints();
 }
 

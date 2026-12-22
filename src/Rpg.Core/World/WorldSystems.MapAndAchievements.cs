@@ -227,10 +227,11 @@ public sealed partial class AchievementTracker
     {
         events.RegisterHandler(new TriggerHandlerEntry("ACH_KILL", CombatEventKind.OnKill, 900, (ev, _, _) =>
         {
-            IncrementAndEvaluate("MonsterKilled", ev.RefId, 1, world, ev.SourceId);
-            if (!string.IsNullOrEmpty(ev.RefId) && (ev.RefId.StartsWith("B", StringComparison.Ordinal) || ev.RefId.StartsWith("SB", StringComparison.Ordinal)))
+            string mobId = !string.IsNullOrEmpty(ev.MonsterId) ? ev.MonsterId : ev.RefId;
+            IncrementAndEvaluate("MonsterKilled", mobId, 1, world, ev.SourceId);
+            if (!string.IsNullOrEmpty(mobId) && (mobId.StartsWith("B", StringComparison.Ordinal) || mobId.StartsWith("SB", StringComparison.Ordinal)))
             {
-                IncrementAndEvaluate("BossKilled", ev.RefId, 1, world, ev.SourceId);
+                IncrementAndEvaluate("BossKilled", mobId, 1, world, ev.SourceId);
             }
         }));
 

@@ -40,7 +40,7 @@ public sealed class GameInstanceManager : IHostedService
     private readonly ConcurrentDictionary<Guid, GameInstanceActor> _instances = new();
     private readonly ConcurrentDictionary<Guid, Guid> _characterToInstance = new();
     private readonly ConcurrentDictionary<Guid, DateTimeOffset> _lastCheckpointUtc = new();
-    private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _enterWorldLocks = new();
+    private readonly CharacterWriteCoordinator _writeCoordinator;
     private readonly CharacterPersistenceService _persistence;
     private readonly ChannelDirectory _channels;
     private readonly IHubContext<GameHub> _hubContext;
@@ -68,13 +68,15 @@ public sealed class GameInstanceManager : IHostedService
         ChannelDirectory channels,
         IHubContext<GameHub> hubContext,
         ILogger<GameInstanceManager> logger,
-        ILiveEventModifierProvider? liveEvents = null)
+        ILiveEventModifierProvider? liveEvents = null,
+        CharacterWriteCoordinator? writeCoordinator = null)
     {
         _persistence = persistence;
         _channels = channels;
         _hubContext = hubContext;
         _logger = logger;
         _liveEvents = liveEvents;
+        _writeCoordinator = writeCoordinator ?? new CharacterWriteCoordinator();
     }
 
     public Task StartAsync(CancellationToken cancellationToken)
@@ -91,10 +93,11 @@ public sealed class GameInstanceManager : IHostedService
             try { await _sweepTask.ConfigureAwait(false); } catch { }
         }
 
-        foreach (var kv in _instances.ToArray())
-        {
-            await SaveAndEvictAsync(kv.Key, cancellationToken).ConfigureAwait(false);
-        }
+        await Parallel.ForEachAsync(
+            _instances.Keys.ToArray(),
+            new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = cancellationToken },
+            async (id, token) => await SaveAndEvictAsync(id, token).ConfigureAwait(false))
+            .ConfigureAwait(false);
         _cts.Dispose();
     }
 
@@ -104,10 +107,8 @@ public sealed class GameInstanceManager : IHostedService
         string? requestedChannelId = null,
         CancellationToken ct = default)
     {
-        var gate = _enterWorldLocks.GetOrAdd(characterId, static _ => new SemaphoreSlim(1, 1));
-        await gate.WaitAsync(ct);
-        try { return await EnterWorldCoreAsync(userId, characterId, requestedChannelId, ct); }
-        finally { gate.Release(); }
+        await using var gate = await _writeCoordinator.AcquireCharacterAsync(characterId, ct);
+        return await EnterWorldCoreAsync(userId, characterId, requestedChannelId, ct);
     }
 
     private async Task<ServiceResult<EnterWorldResponse>> EnterWorldCoreAsync(
@@ -183,6 +184,7 @@ public sealed class GameInstanceManager : IHostedService
         var instanceId = Guid.NewGuid();
         var actor = new GameInstanceActor(instanceId, userId, characterId, session, rec.Archetype, _channels, joinedDef!.Id, joinedDef.Name)
         {
+            PersistedRowVersion = rec.RowVersion,
             PartyMonstersProvider = (cid, area) => PartyMonstersProvider?.Invoke(cid, area),
             OnVitalsUpdated = (cid, area, hp, maxHp, alive, lvl) => OnMemberVitalsUpdated?.Invoke(cid, area, hp, maxHp, alive, lvl),
             OnMilestoneReached = reason => CheckpointSaveAsync(instanceId, reason, forceImmediate: reason != "loot", _cts.Token)
@@ -209,7 +211,7 @@ public sealed class GameInstanceManager : IHostedService
         if (!rec.LastChannelId.Equals(joinedDef.Id, StringComparison.OrdinalIgnoreCase))
         {
             actor.MarkDirty();
-            await SaveInstanceAsync(instanceId, ct);
+            await SaveInstanceCoreAsync(actor, ct);
         }
 
         var summary = _channels.GetChannelSummary(joinedDef.Id)!;
@@ -298,9 +300,20 @@ public sealed class GameInstanceManager : IHostedService
     public async Task<bool> SaveInstanceAsync(Guid instanceId, CancellationToken ct = default)
     {
         if (!_instances.TryGetValue(instanceId, out var actor)) return false;
-        var payload = await actor.ExecuteAsync(s => (Model: s.CaptureSaveModel(), Archetype: s.ActiveBuildArchetype), ct);
-        bool saved = await _persistence.SaveCharacterStateAsync(actor.CharacterId, payload.Model, payload.Archetype, actor.ChannelId, ct);
-        if (saved) actor.MarkSaved();
+        await using var gate = await _writeCoordinator.AcquireCharacterAsync(actor.CharacterId, ct);
+        return await SaveInstanceCoreAsync(actor, ct).ConfigureAwait(false);
+    }
+
+    private async Task<bool> SaveInstanceCoreAsync(GameInstanceActor actor, CancellationToken ct)
+    {
+        var payload = await actor.ExecuteAsync(
+            s => (Model: s.CaptureSaveModel(), Archetype: s.ActiveBuildArchetype, Version: actor.MutationVersion), ct);
+        int expectedVer = actor.PersistedRowVersion;
+        bool saved = await _persistence.SaveCharacterStateCoreAsync(
+            actor.CharacterId, payload.Model, payload.Archetype, actor.ChannelId, ct,
+            expectedRowVersion: expectedVer,
+            onSavedRowVersion: nextVer => actor.PersistedRowVersion = nextVer);
+        if (saved) actor.MarkSaved(payload.Version);
         return saved;
     }
 
@@ -314,28 +327,52 @@ public sealed class GameInstanceManager : IHostedService
     }
 
     public async Task SaveCharacterIfActiveAsync(Guid characterId, CancellationToken ct = default)
+        => await EvictCharacterIfActiveAsync(characterId, saveBeforeEvict: true, ct).ConfigureAwait(false);
+
+    public async Task EvictCharacterIfActiveAsync(Guid characterId, bool saveBeforeEvict, CancellationToken ct = default)
     {
         if (_characterToInstance.TryGetValue(characterId, out var instanceId))
         {
-            await SaveAndEvictAsync(instanceId, ct).ConfigureAwait(false);
+            await SaveAndEvictAsync(instanceId, ct, saveBeforeEvict).ConfigureAwait(false);
         }
     }
 
-    private async Task SaveAndEvictAsync(Guid instanceId, CancellationToken ct)
+    private async Task SaveAndEvictAsync(Guid instanceId, CancellationToken ct, bool saveBeforeEvict = true)
     {
         _lastCheckpointUtc.TryRemove(instanceId, out _);
+        if (!_instances.TryGetValue(instanceId, out var peekActor)) return;
+        await using var gate = await _writeCoordinator.AcquireCharacterAsync(peekActor.CharacterId, ct).ConfigureAwait(false);
         if (!_instances.TryRemove(instanceId, out var actor)) return;
         _characterToInstance.TryRemove(actor.CharacterId, out _);
         _channels.LeaveChannel(actor.CharacterId);
 
         try
         {
-            var payload = await actor.ExecuteAsync(s => (Model: s.CaptureSaveModel(), Archetype: s.ActiveBuildArchetype), ct);
-            await _persistence.SaveCharacterStateAsync(actor.CharacterId, payload.Model, payload.Archetype, actor.ChannelId, ct);
+            if (saveBeforeEvict && actor.IsDirty)
+            {
+                var payload = await actor.ExecuteAsync(
+                    s => (Model: s.CaptureSaveModel(), Archetype: s.ActiveBuildArchetype, Version: actor.MutationVersion), ct);
+                bool saved = await _persistence.SaveCharacterStateCoreAsync(
+                    actor.CharacterId, payload.Model, payload.Archetype, actor.ChannelId, ct,
+                    expectedRowVersion: actor.PersistedRowVersion,
+                    onSavedRowVersion: nextVer => actor.PersistedRowVersion = nextVer);
+                if (saved) actor.MarkSaved(payload.Version);
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // Expected during forced host shutdown.
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to save instance {InstanceId} during eviction.", instanceId);
+            try
+            {
+                _logger.LogWarning(ex, "Failed to save instance {InstanceId} during eviction.", instanceId);
+            }
+            catch (ObjectDisposedException)
+            {
+                // Logger provider (e.g. Windows EventLog) may already be disposed during host teardown.
+            }
         }
         finally
         {

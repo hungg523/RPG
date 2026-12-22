@@ -25,7 +25,8 @@ public sealed record LoadedCharacterRecord(
     string Name,
     string Archetype,
     string LastChannelId,
-    SaveModel SaveModel);
+    SaveModel SaveModel,
+    int RowVersion = 1);
 
 public sealed record ServiceResult<T>(bool Success, T? Value, int StatusCode, string ErrorMessage = "");
 public sealed record CharacterSaveAuditEntryDto(Guid CharacterId, string CharacterName, int HardErrors, int Warnings, IReadOnlyList<string> Codes);
@@ -40,11 +41,14 @@ public sealed class CharacterPersistenceService
     };
 
     private readonly IDbContextFactory<RpgDbContext> _dbFactory;
-    private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _saveLocks = new();
+    private readonly CharacterWriteCoordinator _writeCoordinator;
 
-    public CharacterPersistenceService(IDbContextFactory<RpgDbContext> dbFactory)
+    public CharacterPersistenceService(
+        IDbContextFactory<RpgDbContext> dbFactory,
+        CharacterWriteCoordinator? writeCoordinator = null)
     {
         _dbFactory = dbFactory;
+        _writeCoordinator = writeCoordinator ?? new CharacterWriteCoordinator();
     }
 
     public async Task<IReadOnlyList<CharacterSummaryDto>> ListCharactersAsync(Guid userId, CancellationToken ct = default)
@@ -112,15 +116,35 @@ public sealed class CharacterPersistenceService
         };
 
         db.Characters.Add(entity);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            return new(false, null, 409, $"You already have a character named '{name}'.");
+        }
 
         var dto = new CharacterSummaryDto(
             entity.Id, entity.Name, entity.Archetype, entity.Level, entity.CurrentAreaId, entity.LastChannelId, entity.PlaytimeSeconds, entity.UpdatedAtUtc);
         return new(true, dto, 201);
     }
 
+    public async Task<ServiceResult<bool>> VerifyOwnershipAsync(Guid userId, Guid characterId, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        var ownerId = await db.Characters.AsNoTracking()
+            .Where(c => c.Id == characterId)
+            .Select(c => (Guid?)c.UserId)
+            .FirstOrDefaultAsync(ct);
+        if (ownerId == null) return new(false, false, 404, "Character not found.");
+        if (ownerId.Value != userId) return new(false, false, 403, "You do not own this character.");
+        return new(true, true, 200);
+    }
+
     public async Task<ServiceResult<bool>> DeleteCharacterAsync(Guid userId, Guid characterId, CancellationToken ct = default)
     {
+        await using var gate = await _writeCoordinator.AcquireCharacterAsync(characterId, ct);
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
         var entity = await db.Characters.FirstOrDefaultAsync(c => c.Id == characterId, ct);
         if (entity == null) return new(false, false, 404, "Character not found.");
@@ -151,7 +175,7 @@ public sealed class CharacterPersistenceService
             return new(false, null, 500, $"Character save invariant errors: {JsonSerializer.Serialize(issueSummary, JsonOptions)}");
         }
 
-        return new(true, new LoadedCharacterRecord(entity.Id, entity.UserId, entity.Name, entity.Archetype, entity.LastChannelId, model), 200);
+        return new(true, new LoadedCharacterRecord(entity.Id, entity.UserId, entity.Name, entity.Archetype, entity.LastChannelId, model, entity.RowVersion), 200);
     }
 
     public async Task<bool> SaveCharacterStateAsync(
@@ -159,46 +183,63 @@ public sealed class CharacterPersistenceService
         SaveModel saveModel,
         string archetype,
         string? lastChannelId = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        int? expectedRowVersion = null,
+        Action<int>? onSavedRowVersion = null)
     {
         var report = SaveInvariantRunner.Run(saveModel, autoRepair: true);
         if (report.HasHardErrors) return false;
 
-        var gate = _saveLocks.GetOrAdd(characterId, static _ => new SemaphoreSlim(1, 1));
-        await gate.WaitAsync(ct);
-        try
+        await using var gate = await _writeCoordinator.AcquireCharacterAsync(characterId, ct);
+        return await SaveCharacterStateCoreAsync(characterId, saveModel, archetype, lastChannelId, ct, expectedRowVersion, onSavedRowVersion);
+    }
+
+    internal async Task<bool> SaveCharacterStateCoreAsync(
+        Guid characterId,
+        SaveModel saveModel,
+        string archetype,
+        string? lastChannelId,
+        CancellationToken ct,
+        int? expectedRowVersion,
+        Action<int>? onSavedRowVersion)
+    {
+        for (int attempt = 0; attempt < (expectedRowVersion.HasValue ? 1 : 2); attempt++)
         {
-            for (int attempt = 0; attempt < 2; attempt++)
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            var entity = await db.Characters.FirstOrDefaultAsync(c => c.Id == characterId, ct);
+            if (entity == null) return false;
+
+            if (expectedRowVersion.HasValue && entity.RowVersion != expectedRowVersion.Value)
+                return false;
+
+            entity.Level = saveModel.Level;
+            entity.Archetype = archetype;
+            entity.CurrentAreaId = saveModel.CurrentAreaId;
+            if (!string.IsNullOrWhiteSpace(lastChannelId))
+                entity.LastChannelId = lastChannelId.Trim().ToLowerInvariant();
+            entity.BossKillsCount = saveModel.KilledBossIds.Count;
+            entity.HighestEndgameTier = Math.Max(1, saveModel.HighestEndgameTierUnlocked);
+            entity.PlaytimeSeconds = saveModel.PlaytimeSeconds;
+            entity.SavePayloadJson = JsonSerializer.Serialize(saveModel, JsonOptions);
+            entity.RowVersion += 1;
+            entity.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+            try
             {
-                await using var db = await _dbFactory.CreateDbContextAsync(ct);
-                var entity = await db.Characters.FirstOrDefaultAsync(c => c.Id == characterId, ct);
-                if (entity == null) return false;
-
-                entity.Level = saveModel.Level;
-                entity.Archetype = archetype;
-                entity.CurrentAreaId = saveModel.CurrentAreaId;
-                if (!string.IsNullOrWhiteSpace(lastChannelId))
-                    entity.LastChannelId = lastChannelId.Trim().ToLowerInvariant();
-                entity.BossKillsCount = saveModel.KilledBossIds.Count;
-                entity.HighestEndgameTier = Math.Max(1, saveModel.HighestEndgameTierUnlocked);
-                entity.PlaytimeSeconds = saveModel.PlaytimeSeconds;
-                entity.SavePayloadJson = JsonSerializer.Serialize(saveModel, JsonOptions);
-                entity.RowVersion += 1;
-                entity.UpdatedAtUtc = DateTimeOffset.UtcNow;
-
-                try
-                {
-                    await db.SaveChangesAsync(ct);
-                    return true;
-                }
-                catch (DbUpdateConcurrencyException) when (attempt == 0)
-                {
-                    // The next iteration loads the latest row and retries once.
-                }
+                await db.SaveChangesAsync(ct);
+                onSavedRowVersion?.Invoke(entity.RowVersion);
+                return true;
             }
-            return false;
+            catch (DbUpdateConcurrencyException) when (!expectedRowVersion.HasValue && attempt == 0)
+            {
+                // Unversioned caller retries once against latest row.
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return false;
+            }
         }
-        finally { gate.Release(); }
+        return false;
     }
 
     public async Task<CharacterSaveAuditSummaryDto> AuditAllCharacterSavesAsync(CancellationToken ct = default)

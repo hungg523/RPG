@@ -39,9 +39,10 @@ public sealed class GameHub : Hub
         if (!owned.Success || owned.Value == null)
             throw new HubException(owned.ErrorMessage);
 
-        if (Context.Items.TryGetValue(InstanceKey, out var prevObj) && prevObj is Guid prevId && prevId != instanceId)
+        bool alreadyJoinedSame = Context.Items.TryGetValue(InstanceKey, out var prevObj) && prevObj is Guid prevId && prevId == instanceId;
+        if (prevObj is Guid otherId && otherId != instanceId)
         {
-            await LeaveInstance(prevId);
+            await LeaveInstance(otherId);
         }
 
         var actor = owned.Value;
@@ -50,7 +51,10 @@ public sealed class GameHub : Hub
         await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(instanceId));
         await Groups.AddToGroupAsync(Context.ConnectionId, ChannelGroupName(actor.ChannelId));
         await Groups.AddToGroupAsync(Context.ConnectionId, UserGroupName(userId));
-        actor.OnClientConnected();
+        if (!alreadyJoinedSame)
+        {
+            actor.OnClientConnected();
+        }
 
         var initial = await actor.ExecuteAsync(session => actor.BuildCurrentSnapshots(session, includeExplored: true));
         await Clients.Caller.SendAsync("MapTerrain", initial.Map);
@@ -95,6 +99,9 @@ public sealed class GameHub : Hub
 
     public async Task LeaveInstance(Guid instanceId)
     {
+        if (!Context.Items.TryGetValue(InstanceKey, out var activeObj) || activeObj is not Guid activeId || activeId != instanceId)
+            return;
+
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName(instanceId));
         if (Context.Items.TryGetValue(ChannelKey, out var chObj) && chObj is string chId && !string.IsNullOrWhiteSpace(chId))
         {
@@ -159,7 +166,7 @@ public sealed class GameHub : Hub
         });
     }
 
-    public async Task QuickInteract(Guid instanceId, string minLootRarity = "Common")
+    public async Task QuickInteract(Guid instanceId, string minLootRarity = "Common", string? lootFilterMode = null)
     {
         if (Context.User == null || !Context.User.TryGetUserId(out var userId)) return;
         var owned = _instances.GetOwnedActor(userId, instanceId);
@@ -172,7 +179,7 @@ public sealed class GameHub : Hub
         var navScreen = await owned.Value.ExecuteAsync(session =>
         {
             string? nav = null;
-            if (!session.TryPickupNearestLoot(Rpg.Core.Common.RuntimeConfig.GroundLootPickupRangeMeters, parsedRarity) &&
+            if (!session.TryPickupNearestLoot(Rpg.Core.Common.RuntimeConfig.GroundLootPickupRangeMeters, parsedRarity, lootFilterMode) &&
                 !session.TryInteractWorldObjectAt(session.Player.Position, out nav, Rpg.Core.Common.RuntimeConfig.WorldInteractRangeMeters))
             {
                 session.TryUseExitPortalAt(session.Player.Position, Rpg.Core.Common.RuntimeConfig.WorldInteractRangeMeters);

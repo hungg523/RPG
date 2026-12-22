@@ -97,7 +97,11 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
 
   useEffect(() => {
     void api.listPendingPayouts().then((items) => setPendingPayoutCount(items.length)).catch(() => {});
-  }, []);
+    void api.getMyParty(instanceId).then((st) => {
+      setParty(st.party);
+      setPendingInvites(st.pendingInvites ?? []);
+    }).catch(() => {});
+  }, [instanceId]);
 
   function toggleChat() {
     setChatOpen((open) => {
@@ -276,7 +280,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
         });
         if (hasNearby) {
           lastAutoPickupMsRef.current = now;
-          hubRef.current.quickInteract(cfg.autoPickupFilter === "rare" ? "Rare" : "Common");
+          hubRef.current.quickInteract(cfg.autoPickupFilter === "rare" ? "Rare" : "Common", cfg.autoPickupFilter);
         }
       }
 
@@ -491,7 +495,8 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
           pendingInvites={pendingInvites}
           otherPlayers={tick.otherPlayers ?? []}
           onPartyChanged={(next) => setParty(next)}
-          onWarped={() => void refreshBuild()}
+          onInviteResolved={(id) => setPendingInvites((prev) => prev.filter((i) => i.inviteId !== id))}
+          onWarped={(res) => void handleChannelSwitched(res)}
           onToast={setToast}
         />
       </div>

@@ -137,11 +137,11 @@ public sealed class LiveEventsModule : IRpgApiModule
     }
     public void MapEndpoints(IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/v1/events/active", async (LiveEventService s, CancellationToken ct) => Results.Ok(await s.ListEventsAsync(true, ct)));
-        var admin = app.MapGroup("/api/v1/admin/events").RequireAuthorization(p => p.RequireRole("Admin"));
+        app.MapGet("/api/v1/events/active", (LiveEventService s) => Results.Ok(s.GetActiveEventsSnapshot())).RequireRateLimiting("api");
+        var admin = app.MapGroup("/api/v1/admin/events").RequireAuthorization(p => p.RequireRole("Admin")).RequireRateLimiting("api");
         admin.MapGet("", async (bool? activeOnly, LiveEventService s, CancellationToken ct) => Results.Ok(await s.ListEventsAsync(activeOnly ?? false, ct)));
         admin.MapPost("", async (CreateLiveEventRequest req, ClaimsPrincipal user, LiveEventService s, CancellationToken ct) => Results.Ok(await s.CreateEventAsync(req, user.GetRequiredUserId(), ct)));
         admin.MapPatch("/{id:guid}/toggle", async (Guid id, ToggleLiveEventRequest req, LiveEventService s, CancellationToken ct) => await s.ToggleEventAsync(id, req.IsActive, ct) ? Results.NoContent() : Results.NotFound());
-        admin.MapPost("/announce", async (SystemAnnouncementRequest req, ClaimsPrincipal user, LiveEventService s, CancellationToken ct) => { await s.BroadcastAnnouncementAsync(req, user.GetRequiredUserId(), ct); return Results.Accepted(); });
+        admin.MapPost("/announce", async (SystemAnnouncementRequest req, ClaimsPrincipal user, LiveEventService s, CancellationToken ct) => { await s.BroadcastAnnouncementAsync(req, user.GetRequiredUserId(), ct); return Results.Accepted(value: new { status = "accepted" }); });
     }
 }

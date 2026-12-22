@@ -53,7 +53,8 @@ public sealed class BestiaryMasteryTracker
 
     public void HandleEvent(CombatEvent ev)
     {
-        if (ev.Kind == CombatEventKind.OnKill) RecordKill(ev.RefId);
+        if (ev.Kind == CombatEventKind.OnKill)
+            RecordKill(!string.IsNullOrEmpty(ev.MonsterId) ? ev.MonsterId : ev.RefId);
     }
 
     public IDisposable AttachToEventBus(EventBus events)

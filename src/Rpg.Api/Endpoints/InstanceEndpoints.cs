@@ -22,6 +22,7 @@ public sealed record WaypointRequest(string AreaId, int Tier = 1);
 public sealed record NewMapInstanceRequest(string? AreaId = null, int? Tier = null);
 
 public sealed record ActionBuildResponse(bool Success, string Message, InventoryAndBuildSnapshot Build);
+public sealed record TalkNpcResponse(bool Success, string Message, InventoryAndBuildSnapshot Build, IReadOnlyList<Rpg.Core.World.NpcDialogueLine> Lines);
 public sealed record ActionWorldResponse(bool Success, string Message, MapTerrainSnapshot MapTerrain, WorldTickSnapshot WorldTick, InventoryAndBuildSnapshot Build);
 
 public static class InstanceEndpoints
@@ -217,13 +218,28 @@ public static class InstanceEndpoints
                 return (true, s.LastStatusToast);
             }, ct));
 
-        group.MapPost("/{instanceId:guid}/npcs/{npcId}/talk", (
+        group.MapPost("/{instanceId:guid}/npcs/{npcId}/talk", async (
             Guid instanceId, string npcId, ClaimsPrincipal user, GameInstanceManager m, CancellationToken ct) =>
-            RunBuildAction(instanceId, user, m, s =>
+        {
+            var owned = m.GetOwnedActor(user.GetRequiredUserId(), instanceId);
+            if (!owned.Success || owned.Value == null)
+                return Results.Problem(title: "Instance error", detail: owned.ErrorMessage, statusCode: owned.StatusCode);
+
+            var actor = owned.Value;
+            var result = await actor.ExecuteAsync(s =>
             {
                 var r = s.TalkToNpc(npcId);
-                return (r.Success, r.Message);
-            }, ct));
+                if (r.Success) actor.MarkDirty();
+                return new TalkNpcResponse(r.Success, r.Message, GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId), r.Lines);
+            }, ct);
+
+            if (result.Success)
+            {
+                await m.CheckpointSaveAsync(instanceId, "build_action", forceImmediate: true, ct);
+                return Results.Ok(result);
+            }
+            return Results.Problem(title: "Action rejected", detail: result.Message, statusCode: 400);
+        });
 
         group.MapPost("/{instanceId:guid}/quests/{questId}/accept", (
             Guid instanceId, string questId, ClaimsPrincipal user, GameInstanceManager m, CancellationToken ct) =>

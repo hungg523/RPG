@@ -160,6 +160,8 @@ public sealed class InventoryGrid
         return false;
     }
 
+    public void AddOverflowItem(ItemInstance item) => _overflow.Add(item);
+
     public bool RemoveItem(Guid instanceId)
     {
         var placed = _items.FirstOrDefault(p => p.Item.InstanceId == instanceId);

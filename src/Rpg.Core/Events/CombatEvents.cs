@@ -32,4 +32,5 @@ public sealed record CombatEvent(
     bool IsDotKill = false,
     string StatusId = "",
     string RefId = "",
-    int Phase = 0);
+    int Phase = 0,
+    string MonsterId = "");

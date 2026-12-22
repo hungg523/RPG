@@ -34,8 +34,8 @@ public sealed partial class AuthService
             return new AuthOperationResult(false, null, 400, "Username must be 3-24 characters using letters, digits, or underscore.");
         if (!IsValidEmail(email))
             return new AuthOperationResult(false, null, 400, "Please provide a valid email address.");
-        if (password.Length < 8)
-            return new AuthOperationResult(false, null, 400, "Password must be at least 8 characters.");
+        if (password.Length < 8 || password.Length > 128)
+            return new AuthOperationResult(false, null, 400, "Password must be between 8 and 128 characters.");
 
         string normUser = username.ToUpperInvariant();
         string normEmail = email.ToUpperInvariant();
@@ -105,7 +105,12 @@ public sealed partial class AuthService
         if (tokenRow == null || tokenRow.RevokedAtUtc != null || tokenRow.ExpiresAtUtc <= now)
             return new AuthOperationResult(false, null, 401, "Refresh token is invalid or expired.");
 
-        tokenRow.RevokedAtUtc = now;
+        int revoked = await _db.RefreshTokens
+            .Where(t => t.Id == tokenRow.Id && t.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAtUtc, (DateTimeOffset?)now), ct);
+        if (revoked != 1)
+            return new AuthOperationResult(false, null, 401, "Refresh token is invalid or expired.");
+
         var response = await IssueTokensAsync(tokenRow.User, ct);
         return new AuthOperationResult(true, response, 200);
     }

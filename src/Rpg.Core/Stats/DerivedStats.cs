@@ -112,16 +112,15 @@ public static class StatCalculator
         float atkSpeedMult = MathF.Max(0.1f, ModifierEngine.Aggregate(1f, modifiers, ModifierType.AttackSpeed, "Attack", "All"));
         float spellSpeedMult = MathF.Max(0.1f, ModifierEngine.Aggregate(1f, modifiers, ModifierType.SpellSpeed, "Spell", "All"));
 
-        float cdrNet = ModifierEngine.SumValues(modifiers, ModifierType.CooldownReduction, "Cooldown", "All");
-        float cdrFraction = Math.Clamp(MathF.Abs(cdrNet) > 0 ? Math.Clamp(-cdrNet, 0f, 0.75f) : 0f, 0f, 0.75f);
-        // Support both Reduced (negative sum from ModifierEngine.SumValues) and positive Increased-CDR conventions cleanly:
         float cdrTotal = 0f;
         foreach (var mod in modifiers)
         {
-            if (mod.Type == ModifierType.CooldownReduction)
-                cdrTotal += mod.Value;
+            if (mod.Type != ModifierType.CooldownReduction) continue;
+            if (!ModifierEngine.MatchesCategory(mod.AppliesTo, ["Cooldown", "All"])) continue;
+            // Both positive Added/Increased CDR and Reduced cooldown represent cooldown reduction fraction.
+            cdrTotal += mod.Mode == ModifierMode.More ? mod.Value : MathF.Abs(mod.Value) * (mod.Mode == ModifierMode.Less ? -1f : 1f);
         }
-        cdrFraction = Math.Clamp(cdrTotal, 0f, 0.75f);
+        float cdrFraction = Math.Clamp(cdrTotal, 0f, 0.75f);
 
         float costMult = MathF.Max(0.1f, ModifierEngine.Aggregate(1f, modifiers, ModifierType.ResourceCost, "Mana", "ResourceCost", "All"));
 

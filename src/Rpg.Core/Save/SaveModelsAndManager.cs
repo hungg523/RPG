@@ -46,6 +46,7 @@ public sealed class SaveModel
     public List<SavedSkillSlotDto> SkillBar { get; set; } = [];
     public Dictionary<ItemSlot, SavedItemDto> Equipment { get; set; } = new();
     public List<SavedItemDto> Inventory { get; set; } = [];
+    public List<SavedItemDto> OverflowInventory { get; set; } = [];
     public Dictionary<string, int> CurrencyCounts { get; set; } = new();
     public Dictionary<string, int> ComponentCounts { get; set; } = new();
 

@@ -14,17 +14,22 @@ interface Props {
 
 export function NpcDialogueModal({ npc, instanceId, build, onBuildUpdated, onClose, onQuickAction }: Props) {
   const [lineIndex, setLineIndex] = useState(0);
+  const [lines, setLines] = useState(() => npc.lines.filter((l) => !l.unlockCondition));
   const [busy, setBusy] = useState(false);
   const [questError, setQuestError] = useState<string | null>(null);
-  const current = npc.lines[lineIndex] ?? npc.lines[0];
-  const hasNext = npc.lines.length > 1;
+  const current = lines[lineIndex] ?? lines[0];
+  const hasNext = lines.length > 1;
 
   useEffect(() => {
-    if (!instanceId || !onBuildUpdated) return;
+    setLineIndex(0);
+    setLines(npc.lines.filter((l) => !l.unlockCondition));
+    if (!instanceId) return;
     let cancelled = false;
     void api.talkToNpc(instanceId, npc.id)
       .then((res) => {
-        if (!cancelled && res.build) onBuildUpdated(res.build, res.message);
+        if (cancelled) return;
+        if (Array.isArray(res.lines)) setLines(res.lines);
+        if (res.build && onBuildUpdated) onBuildUpdated(res.build, res.message);
       })
       .catch(() => {});
     return () => { cancelled = true; };
@@ -91,7 +96,7 @@ export function NpcDialogueModal({ npc, instanceId, build, onBuildUpdated, onClo
           <div style={{ padding: "10px 12px", background: "var(--bg-canvas)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)", fontSize: 13, lineHeight: 1.5, color: "var(--text-primary)" }}>
             <div className="muted tabular" style={{ fontSize: 10, marginBottom: 4 }}>
               <MessageSquare size={11} style={{ verticalAlign: "middle", marginRight: 4 }} />
-              {current.voiceCode} · {lineIndex + 1}/{npc.lines.length}
+              {current.voiceCode} · {lineIndex + 1}/{lines.length}
             </div>
             {current.text}
           </div>
@@ -130,7 +135,7 @@ export function NpcDialogueModal({ npc, instanceId, build, onBuildUpdated, onClo
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
           {hasNext ? (
-            <button type="button" className="btn" onClick={() => setLineIndex((i) => (i + 1) % npc.lines.length)}>
+            <button type="button" className="btn" onClick={() => setLineIndex((i) => (i + 1) % lines.length)}>
               Next Line
             </button>
           ) : (

@@ -483,5 +483,24 @@ export interface EconomyAuditLogDto {
 }
 export interface EconomyCurrencyBreakdownDto { canonicalId: string; displayName: string; listingCount: number; volumeUnits: number; burnedUnits: number; volumeFlameDust: number; burnedFlameDust: number; }
 export interface EconomySummaryDto { activeListings: number; soldListings: number; pendingPayouts: number; burnFeePercent: number; totalVolumeFlameDust: number; totalBurnedFlameDust: number; totalVolumeFormatted: string; totalBurnedFormatted: string; byCurrency: EconomyCurrencyBreakdownDto[]; }
-export interface AuditSavesResult { totalCharacters: number; healthyCount: number; issueCount: number; issues: Array<{ characterId?: string; characterName?: string; issue?: string; [key: string]: unknown }>; }
+export interface TalkNpcResponse {
+  success: boolean;
+  message: string;
+  build: InventoryAndBuildSnapshot;
+  lines: NpcDialogueLineDto[];
+}
+export interface CharacterSaveAuditEntryDto {
+  characterId: string;
+  characterName: string;
+  hardErrors: number;
+  warnings: number;
+  codes: string[];
+}
+export interface AuditSavesResult {
+  totalScanned: number;
+  cleanCount: number;
+  hardErrorCount: number;
+  warningCount: number;
+  issues: CharacterSaveAuditEntryDto[];
+}
 export interface DevPromoteSelfResult { userId: string; role: string; message: string; }

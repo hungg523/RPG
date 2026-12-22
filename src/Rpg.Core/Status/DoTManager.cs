@@ -185,7 +185,9 @@ public sealed class DoTManager
                         totalTickDamage,
                         earliestDoT.DamageType,
                         IsDotKill: true,
-                        StatusId: earliestDoT.StatusId), killer, target);
+                        StatusId: earliestDoT.StatusId,
+                        RefId: target.ContentId,
+                        MonsterId: target.ContentId), killer, target);
                 }
             }
 

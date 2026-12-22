@@ -88,7 +88,9 @@ public static class SkillComposer
         float supCdr = mutation?.CooldownReductionPercent ?? 0f;
         foreach (var m in allMods)
         {
-            if (m.Type == ModifierType.CooldownReduction) supCdr += m.Value;
+            if (m.Type != ModifierType.CooldownReduction) continue;
+            if (!ModifierEngine.MatchesCategory(m.AppliesTo, ["Cooldown", "All", skill.Id])) continue;
+            supCdr += m.Mode == ModifierMode.Less ? -MathF.Abs(m.Value) : MathF.Abs(m.Value);
         }
         float cdrFactor = Math.Clamp(1f - Math.Clamp(supCdr, 0f, 0.75f), 0.25f, 1.0f);
         float effectiveCooldown = MathF.Round(skill.Cooldown * cdrFactor, 3);

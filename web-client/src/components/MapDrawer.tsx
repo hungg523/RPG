@@ -151,7 +151,8 @@ export function MapDrawer({
     setBusy(true);
     setError(null);
     try {
-      await api.warpToLeader(instanceId);
+      const res = await api.warpToLeader(instanceId);
+      onChannelSwitched?.(res);
       onWarped?.();
       onClose();
     } catch (err) {

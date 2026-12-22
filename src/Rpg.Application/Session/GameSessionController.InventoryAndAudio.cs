@@ -50,15 +50,24 @@ public sealed partial class GameSessionController
         return true;
     }
 
-    public bool TryPickupNearestLoot(float rangeMeters = RuntimeConfig.GroundLootPickupRangeMeters, ItemRarity minRarity = ItemRarity.Common)
+    public bool TryPickupNearestLoot(float rangeMeters = RuntimeConfig.GroundLootPickupRangeMeters, ItemRarity minRarity = ItemRarity.Common, string? lootFilterMode = null)
     {
         if (GroundLoot.Count == 0) return false;
         float rSq = rangeMeters * rangeMeters;
         int bestIdx = -1;
         float bestDistSq = float.MaxValue;
+        bool currencyOnly = string.Equals(lootFilterMode, "currency", StringComparison.OrdinalIgnoreCase);
         for (int i = 0; i < GroundLoot.Count; i++)
         {
-            if (GroundLoot[i].Item.Rarity < minRarity) continue;
+            var item = GroundLoot[i].Item;
+            if (currencyOnly)
+            {
+                if (!IsPriorityLoot(item)) continue;
+            }
+            else if (item.Rarity < minRarity)
+            {
+                continue;
+            }
             float dSq = System.Numerics.Vector2.DistanceSquared(GroundLoot[i].WorldPosition, Player.Position);
             if (dSq <= rSq && dSq < bestDistSq)
             {
@@ -76,6 +85,27 @@ public sealed partial class GameSessionController
             ? $"Picked up {entry.Item.DisplayName}"
             : $"Picked up {entry.Item.DisplayName} -> Overflow Tray";
         return true;
+    }
+
+    private static bool IsPriorityLoot(ItemInstance item)
+    {
+        if (item.Rarity == ItemRarity.Unique || !string.IsNullOrEmpty(item.UniqueId)) return true;
+        if (item.IsMonsterInfrequent || !string.IsNullOrEmpty(item.MonsterInfrequentId)) return true;
+        if (!string.IsNullOrEmpty(item.AttachedComponentId)) return true;
+        string name = (item.DisplayName ?? string.Empty).ToUpperInvariant();
+        string baseId = (item.BaseItem.Id ?? string.Empty).ToUpperInvariant();
+        return baseId.StartsWith("CUR_", StringComparison.Ordinal) ||
+               baseId.StartsWith("CMP", StringComparison.Ordinal) ||
+               name.Contains("FLAME CRYSTAL", StringComparison.Ordinal) ||
+               name.Contains("FLAME DUST", StringComparison.Ordinal) ||
+               name.Contains("FLAME SAND", StringComparison.Ordinal) ||
+               name.Contains("SOVEREIGN FLAME CORE", StringComparison.Ordinal) ||
+               name.Contains("KINDLING MARK", StringComparison.Ordinal) ||
+               name.Contains("CINDERWAKE", StringComparison.Ordinal) ||
+               name.Contains("ASHEN SEAL", StringComparison.Ordinal) ||
+               name.Contains("FURNACE BLOOM", StringComparison.Ordinal) ||
+               name.Contains("SUNDERING EMBER", StringComparison.Ordinal) ||
+               name.Contains("SOVEREIGN BRAND", StringComparison.Ordinal);
     }
 
     public EquipValidationResult EquipFromInventory(Guid itemInstanceId)
@@ -338,24 +368,31 @@ public sealed partial class GameSessionController
         }
     }
 
+    private static readonly HashSet<string> AllowedFlaskNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Life", "Mana", "Quicksilver", "Amethyst", "Granite", "Diamond", "Utility"
+    };
+
     public Dictionary<string, double> FlaskCooldownUntil { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public bool TryUseUtilityFlask(string flaskName, float cooldownSeconds = 8.0f)
     {
         if (string.IsNullOrWhiteSpace(flaskName) || !Player.IsAlive) return false;
+        string normalized = flaskName.Trim();
+        if (!AllowedFlaskNames.Contains(normalized)) return false;
 
-        if (FlaskCooldownUntil.TryGetValue(flaskName, out double readyAt) && Clock.ElapsedSeconds < readyAt)
+        if (FlaskCooldownUntil.TryGetValue(normalized, out double readyAt) && Clock.ElapsedSeconds < readyAt)
         {
             double rem = readyAt - Clock.ElapsedSeconds;
-            LastStatusToast = $"{flaskName} Flask on cooldown ({rem:F1}s)";
+            LastStatusToast = $"{normalized} Flask on cooldown ({rem:F1}s)";
             return false;
         }
 
         DoTs.ClearTarget(Player.Id);
         Player.SetStatusModifiers([]);
         Player.RestoreFullResources();
-        FlaskCooldownUntil[flaskName] = Clock.ElapsedSeconds + cooldownSeconds;
-        LastStatusToast = $"[{flaskName} Flask Active — Cleansed & Restored ({cooldownSeconds:F0}s CD)]";
+        FlaskCooldownUntil[normalized] = Clock.ElapsedSeconds + MathF.Max(0.5f, cooldownSeconds);
+        LastStatusToast = $"[{normalized} Flask Active — Cleansed & Restored ({cooldownSeconds:F0}s CD)]";
         return true;
     }
 }

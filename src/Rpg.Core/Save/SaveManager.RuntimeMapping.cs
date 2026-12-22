@@ -118,6 +118,11 @@ public sealed partial class SaveManager
             model.Inventory.Add(ToSavedItem(placed.Item));
         }
 
+        foreach (var overflow in inventory.OverflowItems)
+        {
+            model.OverflowInventory.Add(ToSavedItem(overflow));
+        }
+
         return model;
     }
 
@@ -141,15 +146,25 @@ public sealed partial class SaveManager
         IReadOnlyDictionary<string, MonsterInfrequentData>? monsterInfrequents = null,
         Dictionary<CurrencyOrbType, int>? currencyStashOut = null,
         Dictionary<string, int>? componentStashOut = null,
-        FishboneSkillTree? fishboneTree = null)
+        FishboneSkillTree? fishboneTree = null,
+        IReadOnlyDictionary<string, Rpg.Core.Skills.SupportData>? supports = null,
+        Dictionary<string, int>? canonicalCurrencyStashOut = null)
     {
         var warnings = ClampUnvalidatedFields(model);
         progression.RestoreState(model.Level, model.ExperienceTotal, model.UnspentAttributePoints, model.Strength, model.Dexterity, model.Intelligence, player, model.BonusPassivePoints);
 
-        foreach (var s in model.UnlockedSkillIds)
+        progression.UnlockedSkillIds.Clear();
+        foreach (var s in model.UnlockedSkillIds.Distinct(StringComparer.Ordinal))
         {
             if (skills.ContainsKey(s)) progression.UnlockedSkillIds.Add(s);
             else warnings.Add($"Deleted skill ID {s} skipped on load.");
+        }
+
+        progression.UnlockedSupportIds.Clear();
+        foreach (var supId in model.UnlockedSupportIds.Distinct(StringComparer.Ordinal))
+        {
+            if (supports == null || supports.ContainsKey(supId)) progression.UnlockedSupportIds.Add(supId);
+            else warnings.Add($"Deleted support ID {supId} skipped on load.");
         }
 
         restoredSkillBar = [];
@@ -160,7 +175,15 @@ public sealed partial class SaveManager
                 warnings.Add($"Skill bar slot {slot.SlotIndex} cleared (missing skill {slot.SkillId}).");
                 continue;
             }
-            restoredSkillBar.Add(slot);
+            List<string> validSupports = supports == null
+                ? slot.SupportIds.ToList()
+                : slot.SupportIds.Where(sid =>
+                {
+                    if (supports.ContainsKey(sid)) return true;
+                    warnings.Add($"Missing support {sid} stripped from skill slot {slot.SlotIndex}.");
+                    return false;
+                }).ToList();
+            restoredSkillBar.Add(slot with { SupportIds = validSupports });
         }
 
         var validPassives = new List<string>();
@@ -174,11 +197,21 @@ public sealed partial class SaveManager
         player.Level = progression.Level;
         player.Attributes = new AttributeSet(progression.AllocatedStrength, progression.AllocatedDexterity, progression.AllocatedIntelligence);
 
-        // Rebuild equipment from item content definitions (`13` §4.3)
-        foreach (var kv in model.Equipment)
+        // Restore passives and fishbone BEFORE equipping gear so stat prerequisites are active.
+        tree.RestoreAllocated(validPassives, player);
+        fishboneTree?.RestoreRanks(model.FishboneNodeRanks);
+
+        // Rebuild equipment deterministically: MainHand before OffHand/Quiver (`14` §5.2).
+        foreach (var kv in model.Equipment.OrderBy(e => e.Key == ItemSlot.MainHand ? 0 : e.Key is ItemSlot.OffHand or ItemSlot.Quiver ? 2 : 1))
         {
             var inst = FromSavedItem(kv.Value, bases, affixes, uniques, components, monsterInfrequents, warnings);
-            if (inst != null) equipment.TryEquip(inst, player, explicitRingSlot: kv.Key);
+            if (inst == null) continue;
+            var equipRes = equipment.TryEquip(inst, player, explicitRingSlot: kv.Key);
+            if (!equipRes.Success)
+            {
+                warnings.Add($"Equipped item {inst.DisplayName} moved to inventory on load ({equipRes.Reason}).");
+                inventory.TryAddItem(inst);
+            }
         }
 
         foreach (var dto in model.Inventory)
@@ -187,15 +220,37 @@ public sealed partial class SaveManager
             if (inst != null) inventory.TryAddItem(inst);
         }
 
+        foreach (var dto in model.OverflowInventory)
+        {
+            var inst = FromSavedItem(dto, bases, affixes, uniques, components, monsterInfrequents, warnings);
+            if (inst != null) inventory.AddOverflowItem(inst);
+        }
+
+        if (canonicalCurrencyStashOut != null)
+            canonicalCurrencyStashOut.Clear();
+
         if (currencyStashOut != null)
         {
             currencyStashOut.Clear();
             foreach (var kv in model.CurrencyCounts)
             {
+                int val = Math.Max(0, kv.Value);
                 if (CurrencyAliasResolver.TryResolveLegacyOrb(kv.Key, out var orbType))
-                    currencyStashOut[orbType] = currencyStashOut.GetValueOrDefault(orbType, 0) + Math.Max(0, kv.Value);
+                    currencyStashOut[orbType] = currencyStashOut.GetValueOrDefault(orbType, 0) + val;
+                else if (CurrencyAliasResolver.TryResolveCanonicalId(kv.Key, out string canonicalId))
+                    AddOrAccumulate(canonicalCurrencyStashOut, canonicalId, val);
                 else
-                    warnings.Add($"Unknown currency orb {kv.Key} skipped on load.");
+                    warnings.Add($"Unknown currency {kv.Key} skipped on load.");
+            }
+        }
+        else if (canonicalCurrencyStashOut != null)
+        {
+            foreach (var kv in model.CurrencyCounts)
+            {
+                if (CurrencyAliasResolver.TryResolveCanonicalId(kv.Key, out string canonicalId))
+                    AddOrAccumulate(canonicalCurrencyStashOut, canonicalId, Math.Max(0, kv.Value));
+                else
+                    warnings.Add($"Unknown currency {kv.Key} skipped on load.");
             }
         }
 
@@ -211,8 +266,6 @@ public sealed partial class SaveManager
             }
         }
 
-        tree.RestoreAllocated(validPassives, player);
-        fishboneTree?.RestoreRanks(model.FishboneNodeRanks);
         equipment.SyncModifiersToCharacter(player);
         player.RestoreFullResources();
 
@@ -345,6 +398,12 @@ public sealed partial class SaveManager
             table[i] = c;
         }
         return table;
+    }
+
+    private static void AddOrAccumulate(Dictionary<string, int>? dict, string key, int delta)
+    {
+        if (dict == null) return;
+        dict[key] = dict.GetValueOrDefault(key, 0) + delta;
     }
 
     public static uint ComputeCrc32(ReadOnlySpan<byte> data)

@@ -19,6 +19,7 @@ public class Combatant : ICombatant
     private readonly Dictionary<DamageType, float> _baseResistances = new();
 
     public Guid Id { get; init; } = Guid.NewGuid();
+    public string ContentId { get; set; } = string.Empty;
     public string Name { get; set; }
     public CombatantKind Kind { get; set; }
     public int Level { get; set; } = 1;

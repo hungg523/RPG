@@ -217,6 +217,9 @@ public sealed class SkillExecutor
             result.SpawnedSummonIds.Add(skill.SummonId);
         }
 
+        // Apply self-targeted effects once per cast even if zero enemies are in range.
+        ApplySkillEffects(caster, caster, skill, composed, baseHit, clock, dotManager, statusCatalog, result, selfOnly: true);
+
         int hitLoops = Math.Max(1, skill.MultihitCount);
         foreach (var target in selectedTargets)
         {
@@ -253,26 +256,26 @@ public sealed class SkillExecutor
                             bool wasAlive = target.IsAlive;
                             target.ApplyDamage(hit.FinalDamage);
 
-                            events.Publish(new CombatEvent(CombatEventKind.OnHit, caster.Id, target.Id, hit.FinalDamage, hit.Type, hit.IsCritical, RefId: skill.Id), caster, target);
+                            events.Publish(new CombatEvent(CombatEventKind.OnHit, caster.Id, target.Id, hit.FinalDamage, hit.Type, hit.IsCritical, RefId: skill.Id, MonsterId: target.ContentId), caster, target);
                             if (hit.IsCritical)
                             {
-                                events.Publish(new CombatEvent(CombatEventKind.OnCritical, caster.Id, target.Id, hit.FinalDamage, hit.Type, true, RefId: skill.Id), caster, target);
+                                events.Publish(new CombatEvent(CombatEventKind.OnCritical, caster.Id, target.Id, hit.FinalDamage, hit.Type, true, RefId: skill.Id, MonsterId: target.ContentId), caster, target);
                             }
-                            events.Publish(new CombatEvent(CombatEventKind.OnDamageTaken, target.Id, caster.Id, hit.FinalDamage, hit.Type), target, caster);
+                            events.Publish(new CombatEvent(CombatEventKind.OnDamageTaken, target.Id, caster.Id, hit.FinalDamage, hit.Type, MonsterId: target.ContentId), target, caster);
 
                             if (wasAlive && !target.IsAlive)
                             {
-                                events.Publish(new CombatEvent(CombatEventKind.OnKill, caster.Id, target.Id, hit.FinalDamage, hit.Type, RefId: skill.Id), caster, target);
+                                events.Publish(new CombatEvent(CombatEventKind.OnKill, caster.Id, target.Id, hit.FinalDamage, hit.Type, RefId: skill.Id, MonsterId: target.ContentId), caster, target);
                             }
                         }
                     }
                 }
             }
 
-            // Apply authored skill effects (`ApplyStatus`, `Damage`, `Summon`) on live targets
+            // Apply authored target-scoped skill effects on live targets
             if (target.IsAlive)
             {
-                ApplySkillEffects(caster, target, skill, composed, preModBaseForEffects, clock, dotManager, statusCatalog, result);
+                ApplySkillEffects(caster, target, skill, composed, preModBaseForEffects, clock, dotManager, statusCatalog, result, selfOnly: false);
             }
         }
 
@@ -289,10 +292,14 @@ public sealed class SkillExecutor
         GameClock clock,
         DoTManager dotManager,
         IReadOnlyDictionary<string, StatusEffectDefinition> statusCatalog,
-        SkillExecutionResult result)
+        SkillExecutionResult result,
+        bool selfOnly)
     {
         foreach (var eff in skill.Effects)
         {
+            bool isSelfEffect = eff.Target == EffectTarget.Self || eff.Kind == EffectKind.Summon;
+            if (isSelfEffect != selfOnly) continue;
+
             if (eff.Kind == EffectKind.Summon && !string.IsNullOrEmpty(eff.MonsterId))
             {
                 result.SpawnedSummonIds.Add(eff.MonsterId);

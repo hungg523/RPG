@@ -49,7 +49,11 @@ public static class CharacterEndpoints
             CancellationToken ct) =>
         {
             var userId = user.GetRequiredUserId();
-            await instances.SaveCharacterIfActiveAsync(characterId, ct);
+            var ownership = await service.VerifyOwnershipAsync(userId, characterId, ct);
+            if (!ownership.Success)
+                return Results.Problem(title: "Delete failed", detail: ownership.ErrorMessage, statusCode: ownership.StatusCode);
+
+            await instances.EvictCharacterIfActiveAsync(characterId, saveBeforeEvict: false, ct);
             var res = await service.DeleteCharacterAsync(userId, characterId, ct);
             return res.Success
                 ? Results.NoContent()

@@ -21,7 +21,7 @@ public sealed class AdminOpsModule : IRpgApiModule
     public void RegisterServices(IServiceCollection services, IConfiguration configuration) { }
     public void MapEndpoints(IEndpointRouteBuilder app)
     {
-        var admin = app.MapGroup("/api/v1/admin").RequireAuthorization(p => p.RequireRole("Admin"));
+        var admin = app.MapGroup("/api/v1/admin").RequireAuthorization(p => p.RequireRole("Admin")).RequireRateLimiting("api");
         admin.MapGet("/health/deep", async (IDbContextFactory<RpgDbContext> factory, GameHubGuardFilter guard, GameInstanceManager instances, RpgApiModuleRegistry registry, CancellationToken ct) =>
         {
             await using var db = await factory.CreateDbContextAsync(ct);
@@ -52,7 +52,7 @@ public sealed class AdminOpsModule : IRpgApiModule
                 hub = guard.GetMetrics(), instances = instances.GetHealthSummary(), modules = registry.OrderedModules.Select(m => m.ModuleId),
                 workingSetMb = process.WorkingSet64 / 1024d / 1024d, uptimeSeconds = (DateTime.UtcNow - process.StartTime.ToUniversalTime()).TotalSeconds });
         });
-        admin.MapPost("/db/checkpoint", async (IDbContextFactory<RpgDbContext> factory, CancellationToken ct) => { await using var db = await factory.CreateDbContextAsync(ct); if (!db.Database.IsSqlite()) return Results.BadRequest(new { error = "SQLite only." }); await db.Database.ExecuteSqlRawAsync("PRAGMA wal_checkpoint(TRUNCATE);", ct); return Results.Ok(); });
+        admin.MapPost("/db/checkpoint", async (IDbContextFactory<RpgDbContext> factory, CancellationToken ct) => { await using var db = await factory.CreateDbContextAsync(ct); if (!db.Database.IsSqlite()) return Results.BadRequest(new { error = "SQLite only." }); await db.Database.ExecuteSqlRawAsync("PRAGMA wal_checkpoint(TRUNCATE);", ct); return Results.Ok(new { status = "ok" }); });
         admin.MapGet("/db/audit-saves", async (CharacterPersistenceService service, CancellationToken ct) => Results.Ok(await service.AuditAllCharacterSavesAsync(ct)));
         admin.MapGet("/economy/summary", async (SocialEconomyService svc, CancellationToken ct) =>
             Results.Ok(await svc.GetEconomySummaryAsync(ct)));

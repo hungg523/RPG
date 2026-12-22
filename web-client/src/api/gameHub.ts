@@ -1,5 +1,5 @@
 import * as signalR from "@microsoft/signalr";
-import { getAccessToken } from "./client";
+import { getAccessToken, getValidAccessToken } from "./client";
 import type { ChannelChatMessageDto, MapTerrainSnapshot, PartyDto, PartyInviteDto, WorldTickSnapshot } from "./types";
 
 export interface GameHubHandlers {
@@ -15,14 +15,18 @@ export interface GameHubHandlers {
 export class GameHubClient {
   private connection: signalR.HubConnection | null = null;
   private instanceId: string | null = null;
+  private connectGen = 0;
+  private disposed = false;
   public lastPingMs = 0;
   private lastPingAtMs = 0;
 
   async connect(instanceId: string, handlers: GameHubHandlers): Promise<void> {
+    const gen = ++this.connectGen;
+    this.disposed = false;
     this.instanceId = instanceId;
     const connection = new signalR.HubConnectionBuilder()
       .withUrl("/hubs/game", {
-        accessTokenFactory: () => getAccessToken() ?? "",
+        accessTokenFactory: async () => (await getValidAccessToken()) ?? getAccessToken() ?? "",
       })
       .withAutomaticReconnect()
       .configureLogging(signalR.LogLevel.Warning)
@@ -37,21 +41,31 @@ export class GameHubClient {
 
     connection.onreconnecting(() => handlers.onConnectionChanged(false));
     connection.onreconnected(async () => {
+      if (this.disposed || this.connectGen !== gen) return;
       handlers.onConnectionChanged(true);
       if (this.instanceId) {
         try {
           await connection.invoke("JoinInstance", this.instanceId);
         } catch {
-          // handled by reconnect UI
+          handlers.onConnectionChanged(false);
         }
       }
     });
     connection.onclose(() => handlers.onConnectionChanged(false));
 
-    await connection.start();
-    await connection.invoke("JoinInstance", instanceId);
-    handlers.onConnectionChanged(true);
     this.connection = connection;
+    await connection.start();
+    if (this.disposed || this.connectGen !== gen) {
+      await connection.stop().catch(() => {});
+      return;
+    }
+    await connection.invoke("JoinInstance", instanceId);
+    if (this.disposed || this.connectGen !== gen) {
+      await connection.invoke("LeaveInstance", instanceId).catch(() => {});
+      await connection.stop().catch(() => {});
+      return;
+    }
+    handlers.onConnectionChanged(true);
   }
 
   moveTo(x: number, y: number): void {
@@ -82,11 +96,11 @@ export class GameHubClient {
       .catch(() => {});
   }
 
-  quickInteract(minLootRarity: "Common" | "Magic" | "Rare" | "Unique" = "Common"): void {
+  quickInteract(minLootRarity: "Common" | "Magic" | "Rare" | "Unique" = "Common", lootFilterMode?: string): void {
     if (!this.connection || !this.instanceId) return;
     if (this.connection.state !== signalR.HubConnectionState.Connected) return;
     const sent = performance.now();
-    void this.connection.invoke("QuickInteract", this.instanceId, minLootRarity)
+    void this.connection.invoke("QuickInteract", this.instanceId, minLootRarity, lootFilterMode ?? null)
       .then(() => { this.lastPingMs = Math.round(performance.now() - sent); })
       .catch(() => {});
   }
@@ -125,6 +139,8 @@ export class GameHubClient {
   }
 
   async disconnect(): Promise<void> {
+    this.disposed = true;
+    this.connectGen++;
     const conn = this.connection;
     const instId = this.instanceId;
     this.connection = null;

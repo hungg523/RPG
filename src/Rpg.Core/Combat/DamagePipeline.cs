@@ -112,7 +112,12 @@ public static class DamagePipeline
             var chType = (DamageType)ch;
             float res = Math.Clamp(defender.GetResistance(chType), capMin, capMax);
             float maxPen = chType == DamageType.Physical ? RuntimeConfig.PhysicalPenetrationMax : RuntimeConfig.ElementalPenetrationMax;
-            float pen = Math.Clamp(attacker.GetPenetration(chType), 0f, maxPen);
+            float extraPen = 0f;
+            if (request.ExtraModifiers.Count > 0)
+            {
+                extraPen = ModifierEngine.Aggregate(0f, request.ExtraModifiers, ModifierType.ResistancePenetration, chType.ToString(), "All");
+            }
+            float pen = Math.Clamp(attacker.GetPenetration(chType) + extraPen, 0f, maxPen);
             float effRes = Math.Clamp(res - pen, capMin, capMax);
 
             float mitigated = portion * (100f / (100f + effRes));
@@ -129,12 +134,39 @@ public static class DamagePipeline
         float damage = totalPostResist;
 
         // 7. Critical Strike BEFORE Block (`11` §4.4, §9 step 8, [X40])
-        float effCrit = Math.Clamp(attacker.CritChance * (1f - Math.Clamp(defender.CritAvoidance, 0f, 1f)), 0f, 100f);
+        float extraCritAdded = 0f;
+        float extraCritInc = 0f;
+        float extraCritMore = 1f;
+        float extraCritMult = 0f;
+        if (request.ExtraModifiers.Count > 0)
+        {
+            foreach (var mod in request.ExtraModifiers)
+            {
+                if (mod.Type == ModifierType.CriticalChance && ModifierEngine.MatchesCategory(mod.AppliesTo, categoryTags))
+                {
+                    float vPercent = mod.Value <= 1f && mod.Mode == ModifierMode.Added ? mod.Value * 100f : mod.Value;
+                    switch (mod.Mode)
+                    {
+                        case ModifierMode.Added: extraCritAdded += vPercent; break;
+                        case ModifierMode.Increased: extraCritInc += mod.Value; break;
+                        case ModifierMode.Reduced: extraCritInc -= mod.Value; break;
+                        case ModifierMode.More: extraCritMore *= 1f + mod.Value; break;
+                        case ModifierMode.Less: extraCritMore *= MathF.Max(0f, 1f - mod.Value); break;
+                    }
+                }
+                else if (mod.Type == ModifierType.CriticalMultiplier && ModifierEngine.MatchesCategory(mod.AppliesTo, categoryTags))
+                {
+                    extraCritMult += mod.Mode is ModifierMode.Reduced or ModifierMode.Less ? -mod.Value : mod.Value;
+                }
+            }
+        }
+        float rawCritChance = Math.Clamp((attacker.CritChance + extraCritAdded) * MathF.Max(0f, 1f + extraCritInc) * extraCritMore, 0f, 100f);
+        float effCrit = Math.Clamp(rawCritChance * (1f - Math.Clamp(defender.CritAvoidance, 0f, 1f)), 0f, 100f);
         bool isCrit = effCrit > 0f && rng.NextFloat() * 100f < effCrit;
         float appliedCritMult = 1.0f;
         if (isCrit)
         {
-            appliedCritMult = MathF.Max(1.0f, attacker.CritMultiplier);
+            appliedCritMult = MathF.Max(1.0f, attacker.CritMultiplier + extraCritMult);
             damage *= appliedCritMult;
         }
 

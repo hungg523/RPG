@@ -139,7 +139,8 @@ public sealed partial class GameSessionController
             model, Player, Progression, PassiveTree, Equipment, Inventory, WorldMap, Achievements, Clock,
             Catalog.BaseItems, Catalog.Affixes, Catalog.UniqueItems, Catalog.Skills,
             out var restoredSlots, out var restoredRng,
-            Catalog.Components, Catalog.MonsterInfrequents, CurrencyStash, ComponentStash, FishboneTree);
+            Catalog.Components, Catalog.MonsterInfrequents, CurrencyStash, ComponentStash, FishboneTree,
+            supports: Catalog.Supports);
 
         SkillBar.Clear();
         foreach (var s in restoredSlots) SkillBar[s.SlotIndex] = (s.SkillId, s.SupportIds);
@@ -171,7 +172,7 @@ public sealed partial class GameSessionController
         RestoreQuestStates(model);
         UiScalePercent = model.UiScalePercent;
         Rng = restoredRng;
-        EnterArea(model.CurrentAreaId, Math.Max(1, Math.Min(WorldMap.HighestTierUnlocked, 1)));
+        EnterArea(model.CurrentAreaId, Math.Max(1, WorldMap.HighestTierUnlocked));
         Player.RestoreFullResources();
         return warnings;
     }
@@ -231,19 +232,7 @@ public sealed partial class GameSessionController
         var load = SaveManager.LoadFromFile(path);
         if (!load.Success || load.Model == null) return load;
 
-        SaveManager.ApplyToRuntime(
-            load.Model, Player, Progression, PassiveTree, Equipment, Inventory, WorldMap, Achievements, Clock,
-            Catalog.BaseItems, Catalog.Affixes, Catalog.UniqueItems, Catalog.Skills,
-            out var restoredSlots, out var restoredRng,
-            Catalog.Components, Catalog.MonsterInfrequents, CurrencyStash, ComponentStash, FishboneTree);
-
-        SkillBar.Clear();
-        foreach (var s in restoredSlots) SkillBar[s.SlotIndex] = (s.SkillId, s.SupportIds);
-        UnlockedLoreIds.Clear();
-        foreach (var l in load.Model.UnlockedLoreIds) UnlockedLoreIds.Add(l);
-        RestoreWaypointsFromWorldState(load.Model.CurrentAreaId);
-        UiScalePercent = load.Model.UiScalePercent;
-        Rng = restoredRng;
+        LoadFromSaveModel(load.Model);
         return load;
     }
 

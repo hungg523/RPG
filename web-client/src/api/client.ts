@@ -59,6 +59,28 @@ export function clearTokens(): void {
 
 let refreshInFlight: Promise<boolean> | null = null;
 
+function isTokenExpiringSoon(token: string | null, skewSeconds = 60): boolean {
+  if (!token) return true;
+  const parts = token.split(".");
+  if (parts.length !== 3) return false;
+  try {
+    const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded)) as { exp?: number };
+    if (typeof payload.exp !== "number") return false;
+    return payload.exp * 1000 <= Date.now() + skewSeconds * 1000;
+  } catch {
+    return false;
+  }
+}
+
+export async function getValidAccessToken(): Promise<string | null> {
+  const token = getAccessToken();
+  if (token && !isTokenExpiringSoon(token)) return token;
+  const ok = await tryRefreshTokens();
+  return ok ? getAccessToken() : null;
+}
+
 async function tryRefreshTokens(): Promise<boolean> {
   const refreshToken = localStorage.getItem(REFRESH_KEY);
   if (!refreshToken) return false;
@@ -122,10 +144,14 @@ async function request<T>(
     throw new ApiError(message, res.status);
   }
 
-  if (res.status === 204) {
+  if (res.status === 204 || res.status === 205 || res.headers.get("content-length") === "0") {
     return undefined as T;
   }
-  return (await res.json()) as T;
+  const text = await res.text();
+  if (!text) {
+    return undefined as T;
+  }
+  return JSON.parse(text) as T;
 }
 
 export const api = {
@@ -263,7 +289,7 @@ export const api = {
   listNpcs: (areaId?: string) =>
     request<NpcDto[]>(`/api/v1/npcs${areaId ? `?areaId=${encodeURIComponent(areaId)}` : ""}`),
   talkToNpc: (instanceId: string, npcId: string) =>
-    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/npcs/${encodeURIComponent(npcId)}/talk`, { method: "POST" }),
+    request<import("./types").TalkNpcResponse>(`/api/v1/instances/${instanceId}/npcs/${encodeURIComponent(npcId)}/talk`, { method: "POST" }),
   acceptQuest: (instanceId: string, questId: string) =>
     request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/quests/${encodeURIComponent(questId)}/accept`, { method: "POST" }),
   turnInQuest: (instanceId: string, questId: string) =>
@@ -326,7 +352,7 @@ export const api = {
   announceSystem: (title: string, message: string) => request<void>("/api/v1/admin/events/announce", { method: "POST", body: JSON.stringify({ title, message }) }),
   getDeepHealth: () => request<DeepHealthDto>("/api/v1/admin/health/deep"),
   checkpointDb: () => request<void>("/api/v1/admin/db/checkpoint", { method: "POST" }),
-  auditSaves: () => request<import("./types").AuditSavesResult | import("./types").AuditSavesResult["issues"]>("/api/v1/admin/db/audit-saves"),
+  auditSaves: () => request<import("./types").AuditSavesResult>("/api/v1/admin/db/audit-saves"),
   getEconomySummary: () => request<import("./types").EconomySummaryDto>("/api/v1/admin/economy/summary"),
   getEconomyAudit: (limit = 100) => request<EconomyAuditLogDto[]>(`/api/v1/admin/economy/audit?limit=${limit}`),
   devPromoteSelf: () => request<DevPromoteSelfResult>("/api/v1/admin/dev/promote-self", { method: "POST" }),

@@ -21,7 +21,12 @@ public sealed class GameHubGuardFilter : IHubFilter
 
     public async Task OnDisconnectedAsync(Hub hub, Exception? exception, Func<Hub, Exception?, Task> next)
     {
-        Interlocked.Exchange(ref _activeConnections, Math.Max(0, Interlocked.Read(ref _activeConnections) - 1));
+        long prev;
+        do
+        {
+            prev = Interlocked.Read(ref _activeConnections);
+            if (prev <= 0) break;
+        } while (Interlocked.CompareExchange(ref _activeConnections, prev - 1, prev) != prev);
         var id = hub.Context.ConnectionId;
         foreach (var key in _windows.Keys.Where(k => k.ConnectionId == id)) _windows.TryRemove(key, out _);
         await next(hub, exception).ConfigureAwait(false);
