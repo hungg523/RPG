@@ -3,6 +3,7 @@ import { LayoutGrid, List, Sparkles, Wrench, X } from "lucide-react";
 import { api, ApiError } from "../api/client";
 import type { CatalogResponse, InventoryAndBuildSnapshot, ItemSummaryDto } from "../api/types";
 import { getImageUrlForAsset } from "../game/assetLoader";
+import { getCurrencyDisplayName, getCurrencyIconId } from "../game/currencyDisplay";
 import { t, type UiLang } from "../i18n/uiText";
 import { ContextMenu, type ContextMenuState } from "./ContextMenu";
 
@@ -159,7 +160,7 @@ export function InventoryDrawer({
         entries.push({
           kind: "action",
           id: `orb-${orb}`,
-          label: `${t(lang, "ctxQuickCraft")}: ${orb}`,
+          label: `${t(lang, "ctxQuickCraft")}: ${getCurrencyDisplayName(orb)}`,
           shortcut: `×${count}`,
           disabled: busy,
           onSelect: () => {
@@ -281,14 +282,14 @@ export function InventoryDrawer({
 
           <div className="inv-orb-bar" aria-label={t(lang, "currencyOrbs")}>
             {Object.entries(build.currencyStash).map(([orb, count]) => (
-              <div key={orb} className="inv-orb-cell" title={`${orb}: ${count}`}>
+              <div key={orb} className="inv-orb-cell" title={`${getCurrencyDisplayName(orb)}: ${count}`}>
                 <div style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0 }}>
                   <img
-                    src={getImageUrlForAsset("currency", orb)}
+                    src={getImageUrlForAsset("currency", getCurrencyIconId(orb))}
                     alt=""
                     style={{ width: 16, height: 16, objectFit: "contain", flexShrink: 0 }}
                   />
-                  <span>{orb}</span>
+                  <span>{getCurrencyDisplayName(orb)}</span>
                 </div>
                 <strong className="tabular">{count}</strong>
               </div>
@@ -540,12 +541,12 @@ export function InventoryDrawer({
                         >
                           <span style={{ display: "inline-flex", alignItems: "center", gap: 4, minWidth: 0 }}>
                             <img
-                              src={getImageUrlForAsset("currency", orb)}
+                              src={getImageUrlForAsset("currency", getCurrencyIconId(orb))}
                               alt=""
                               style={{ width: 15, height: 15, objectFit: "contain", flexShrink: 0 }}
                             />
                             <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                              {orb}
+                              {getCurrencyDisplayName(orb)}
                             </span>
                           </span>
                           <span>({count})</span>

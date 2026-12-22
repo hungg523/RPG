@@ -188,8 +188,8 @@ public sealed partial class SaveManager
             currencyStashOut.Clear();
             foreach (var kv in model.CurrencyCounts)
             {
-                if (Enum.TryParse<CurrencyOrbType>(kv.Key, ignoreCase: true, out var orbType))
-                    currencyStashOut[orbType] = Math.Max(0, kv.Value);
+                if (CurrencyAliasResolver.TryResolveLegacyOrb(kv.Key, out var orbType))
+                    currencyStashOut[orbType] = currencyStashOut.GetValueOrDefault(orbType, 0) + Math.Max(0, kv.Value);
                 else
                     warnings.Add($"Unknown currency orb {kv.Key} skipped on load.");
             }

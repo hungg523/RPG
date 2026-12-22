@@ -442,6 +442,20 @@ export interface LiveEventDto { id: string; code: string; title: string; descrip
 export type LiveEventType = "BonusXp" | "BonusComponentDrop" | "SpireSurge" | "BossInvasion" | "Announcement";
 export interface CreateLiveEventRequest { code: string; title: string; description: string; eventType: LiveEventType; modifierValue: number; startsAtUtc?: string; endsAtUtc?: string; isActive: boolean; }
 export interface DeepHealthDto { canConnect: boolean; dbConnected: boolean; quickCheck: string; databaseBytes: number; walBytes: number; users: number; characters: number; activeMarketListings: number; pendingPayouts: number; liveEvents: number; economyAuditLogs: number; hub: { activeConnections: number; rejectedRateLimit: number; rejectedInvalidPayload: number }; instances: { activeInstances: number; totalConnectedClients: number; avgTickMs: number; maxTickMs: number; totalDroppedBroadcasts: number }; modules: string[]; workingSetMb: number; uptimeSeconds: number; }
-export interface EconomyAuditLogDto { id: string; actionType: string; actorUserId: string; targetCharacterId: string | null; resourceId: string | null; details: string; createdAtUtc: string; }
+export interface EconomyAuditLogDto {
+  id: string;
+  actionType: string;
+  actorUserId: string;
+  counterpartyUserId?: string | null;
+  characterId?: string | null;
+  itemInstanceId?: string | null;
+  itemDisplayName: string;
+  orbType?: string | null;
+  orbDelta: number;
+  referenceId?: string | null;
+  createdAtUtc: string;
+}
+export interface EconomyCurrencyBreakdownDto { canonicalId: string; displayName: string; listingCount: number; volumeUnits: number; burnedUnits: number; volumeFlameDust: number; burnedFlameDust: number; }
+export interface EconomySummaryDto { activeListings: number; soldListings: number; pendingPayouts: number; burnFeePercent: number; totalVolumeFlameDust: number; totalBurnedFlameDust: number; totalVolumeFormatted: string; totalBurnedFormatted: string; byCurrency: EconomyCurrencyBreakdownDto[]; }
 export interface AuditSavesResult { totalCharacters: number; healthyCount: number; issueCount: number; issues: Array<{ characterId?: string; characterName?: string; issue?: string; [key: string]: unknown }>; }
 export interface DevPromoteSelfResult { userId: string; role: string; message: string; }

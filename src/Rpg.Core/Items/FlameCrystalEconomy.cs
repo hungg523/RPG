@@ -52,6 +52,21 @@ public static class FlameCrystalEconomy
         return Math.Max(0L, (grossDustSubunits * feePercent + 99) / 100);
     }
 
+    public static long ComputeMarketNetPayout(long grossAmount, int feePercent = DefaultMarketBurnFeePercent)
+    {
+        if (grossAmount <= 0) return 0L;
+        long burn = ComputeMarketBurnFee(grossAmount, feePercent);
+        if (burn >= grossAmount) return grossAmount;
+        return grossAmount - burn;
+    }
+
+    public static long GetSubunitValue(string? rawKey)
+    {
+        if (!CurrencyAliasResolver.TryResolveCanonicalId(rawKey, out string id)) return 0L;
+        var def = All.FirstOrDefault(c => c.Id == id);
+        return def?.SubunitValue ?? 0L;
+    }
+
     public static string FormatFlameCrystals(long dustSubunits)
     {
         if (dustSubunits >= SovereignCoreSubunit && dustSubunits % SovereignCoreSubunit == 0)

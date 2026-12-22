@@ -321,6 +321,7 @@ export const api = {
   getDeepHealth: () => request<DeepHealthDto>("/api/v1/admin/health/deep"),
   checkpointDb: () => request<void>("/api/v1/admin/db/checkpoint", { method: "POST" }),
   auditSaves: () => request<import("./types").AuditSavesResult | import("./types").AuditSavesResult["issues"]>("/api/v1/admin/db/audit-saves"),
+  getEconomySummary: () => request<import("./types").EconomySummaryDto>("/api/v1/admin/economy/summary"),
   getEconomyAudit: (limit = 100) => request<EconomyAuditLogDto[]>(`/api/v1/admin/economy/audit?limit=${limit}`),
   devPromoteSelf: () => request<DevPromoteSelfResult>("/api/v1/admin/dev/promote-self", { method: "POST" }),
 };

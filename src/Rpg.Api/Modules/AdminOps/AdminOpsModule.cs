@@ -54,6 +54,8 @@ public sealed class AdminOpsModule : IRpgApiModule
         });
         admin.MapPost("/db/checkpoint", async (IDbContextFactory<RpgDbContext> factory, CancellationToken ct) => { await using var db = await factory.CreateDbContextAsync(ct); if (!db.Database.IsSqlite()) return Results.BadRequest(new { error = "SQLite only." }); await db.Database.ExecuteSqlRawAsync("PRAGMA wal_checkpoint(TRUNCATE);", ct); return Results.Ok(); });
         admin.MapGet("/db/audit-saves", async (CharacterPersistenceService service, CancellationToken ct) => Results.Ok(await service.AuditAllCharacterSavesAsync(ct)));
+        admin.MapGet("/economy/summary", async (SocialEconomyService svc, CancellationToken ct) =>
+            Results.Ok(await svc.GetEconomySummaryAsync(ct)));
         admin.MapGet("/economy/audit", async (int? limit, IDbContextFactory<RpgDbContext> factory, CancellationToken ct) =>
         {
             await using var db = await factory.CreateDbContextAsync(ct);
