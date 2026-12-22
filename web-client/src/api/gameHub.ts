@@ -15,6 +15,8 @@ export interface GameHubHandlers {
 export class GameHubClient {
   private connection: signalR.HubConnection | null = null;
   private instanceId: string | null = null;
+  public lastPingMs = 0;
+  private lastPingAtMs = 0;
 
   async connect(instanceId: string, handlers: GameHubHandlers): Promise<void> {
     this.instanceId = instanceId;
@@ -55,7 +57,38 @@ export class GameHubClient {
   moveTo(x: number, y: number): void {
     if (!this.connection || !this.instanceId) return;
     if (this.connection.state !== signalR.HubConnectionState.Connected) return;
-    void this.connection.invoke("MoveTo", this.instanceId, x, y).catch(() => {});
+    const sent = performance.now();
+    this.lastPingAtMs = sent;
+    void this.connection.invoke("MoveTo", this.instanceId, x, y)
+      .then(() => {
+        if (this.lastPingAtMs === sent) {
+          this.lastPingMs = Math.round(performance.now() - sent);
+        }
+      })
+      .catch(() => {});
+  }
+
+  forceMove(x: number, y: number): void {
+    if (!this.connection || !this.instanceId) return;
+    if (this.connection.state !== signalR.HubConnectionState.Connected) return;
+    const sent = performance.now();
+    this.lastPingAtMs = sent;
+    void this.connection.invoke("ForceMove", this.instanceId, x, y)
+      .then(() => {
+        if (this.lastPingAtMs === sent) {
+          this.lastPingMs = Math.round(performance.now() - sent);
+        }
+      })
+      .catch(() => {});
+  }
+
+  quickInteract(minLootRarity: "Common" | "Magic" | "Rare" | "Unique" = "Common"): void {
+    if (!this.connection || !this.instanceId) return;
+    if (this.connection.state !== signalR.HubConnectionState.Connected) return;
+    const sent = performance.now();
+    void this.connection.invoke("QuickInteract", this.instanceId, minLootRarity)
+      .then(() => { this.lastPingMs = Math.round(performance.now() - sent); })
+      .catch(() => {});
   }
 
   async syncChannelGroup(): Promise<void> { if (this.connection && this.instanceId && this.connection.state === signalR.HubConnectionState.Connected) await this.connection.invoke("SyncChannelGroup", this.instanceId); }
@@ -64,7 +97,19 @@ export class GameHubClient {
   castSkill(slotIndex: number, targetX: number | null, targetY: number | null): void {
     if (!this.connection || !this.instanceId) return;
     if (this.connection.state !== signalR.HubConnectionState.Connected) return;
-    void this.connection.invoke("CastSkill", this.instanceId, slotIndex, targetX, targetY).catch(() => {});
+    const sent = performance.now();
+    void this.connection.invoke("CastSkill", this.instanceId, slotIndex, targetX, targetY)
+      .then(() => { this.lastPingMs = Math.round(performance.now() - sent); })
+      .catch(() => {});
+  }
+
+  castSkillWithOptions(slotIndex: number, targetX: number | null, targetY: number | null, standStill: boolean): void {
+    if (!this.connection || !this.instanceId) return;
+    if (this.connection.state !== signalR.HubConnectionState.Connected) return;
+    const sent = performance.now();
+    void this.connection.invoke("CastSkillWithOptions", this.instanceId, slotIndex, targetX, targetY, standStill)
+      .then(() => { this.lastPingMs = Math.round(performance.now() - sent); })
+      .catch(() => {});
   }
 
   useFlask(flaskName: string): void {

@@ -20,6 +20,7 @@ import type {
 } from "../api/types";
 import { getImageUrlForAsset } from "../game/assetLoader";
 import { t, type UiLang } from "../i18n/uiText";
+import { ContextMenu, type ContextMenuState } from "./ContextMenu";
 import { WorldAtlasGraph, type AtlasFilter } from "./WorldAtlasGraph";
 
 interface Props {
@@ -60,6 +61,7 @@ export function MapDrawer({
   const [previewFailed, setPreviewFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [ctxMenu, setCtxMenu] = useState<ContextMenuState | null>(null);
 
   const loadChannels = useCallback(async () => {
     try {
@@ -345,6 +347,49 @@ export function MapDrawer({
                   searchTerm={searchTerm}
                   lang={lang}
                   onSelectArea={setSelectedAreaId}
+                  onNodeContextMenu={(areaId, clientX, clientY) => {
+                    setSelectedAreaId(areaId);
+                    const nodeMap = maps.find((m) => m.id === areaId);
+                    const unlocked = build.unlockedWaypointIds.includes(areaId);
+                    setCtxMenu({
+                      x: clientX,
+                      y: clientY,
+                      title: nodeMap ? `${nodeMap.id} · ${nodeMap.name}` : areaId,
+                      entries: [
+                        {
+                          kind: "action",
+                          id: "travel",
+                          label: unlocked ? t(lang, "travelShared") : t(lang, "locked"),
+                          icon: unlocked ? <Compass size={13} /> : <Lock size={13} />,
+                          disabled: busy || !unlocked,
+                          onSelect: () => void travel(areaId),
+                        },
+                        {
+                          kind: "action",
+                          id: "private",
+                          label: t(lang, "openPrivate"),
+                          icon: <RefreshCw size={13} />,
+                          disabled: busy || !unlocked,
+                          onSelect: () => void newInstance(areaId),
+                        },
+                        { kind: "separator", id: "sep" },
+                        {
+                          kind: "action",
+                          id: "hub",
+                          label: t(lang, "returnToHub"),
+                          icon: <Home size={13} />,
+                          disabled: busy || build.currentAreaId === "AR04" || !hubUnlocked,
+                          onSelect: () => void travel("AR04"),
+                        },
+                        {
+                          kind: "action",
+                          id: "inspect",
+                          label: t(lang, "mapDetails"),
+                          onSelect: () => setSelectedAreaId(areaId),
+                        },
+                      ],
+                    });
+                  }}
                 />
 
                 <aside className="atlas-inspector" aria-label={t(lang, "mapDetails")}>
@@ -501,6 +546,7 @@ export function MapDrawer({
           )}
         </div>
       </div>
+      <ContextMenu menu={ctxMenu} onClose={() => setCtxMenu(null)} />
     </div>
   );
 }
