@@ -1,0 +1,42 @@
+{
+  "id": "CMP005",
+  "name": "Serrated Fang",
+  "applicableSlots": [
+    "MainHand"
+  ],
+  "modifiers": [
+    {
+      "id": "CMP005_PHYS",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Physical",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "CMP005_AS",
+      "type": "AttackSpeed",
+      "mode": "Increased",
+      "appliesTo": "Attack",
+      "value": 0.08,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "description": "Jagged trophy adding \u002B2 Pierce across Core Skills.",
+  "targetCoreSkillIds": [
+    "SKL001",
+    "SKL004",
+    "SKL006"
+  ],
+  "addedProjectiles": 0,
+  "addedPierceCount": 2,
+  "areaRadiusBonus": 0,
+  "cooldownReductionPercent": 0,
+  "convertedDamageType": null,
+  "tier": 2,
+  "dropWeight": 20,
+  "minAreaLevel": 6,
+  "forgeCostDust": 25
+}

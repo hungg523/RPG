@@ -102,4 +102,50 @@ public sealed class DropTableAndContentNormalizationTests
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
         }
     }
+
+    [Fact]
+    public void Phase2_ComponentsRelicsAndItemRules_RoundTripAndDriveCrafting()
+    {
+        var original = SliceCatalogFactory.CreateSliceCatalog();
+        string tempDir = Path.Combine(Path.GetTempPath(), $"arpg_p2_test_{Guid.NewGuid():N}");
+        try
+        {
+            ContentJsonSerializer.ExportCatalogToDirectory(original, tempDir);
+            Assert.True(File.Exists(Path.Combine(tempDir, "Rules", "item_rules.json")));
+            Assert.True(Directory.GetFiles(Path.Combine(tempDir, "Components"), "*.json").Length >= 8);
+            Assert.True(Directory.GetFiles(Path.Combine(tempDir, "AshmarkedRelics"), "*.json").Length >= 6);
+
+            var reloaded = ContentJsonSerializer.LoadFromDirectory(tempDir);
+            Assert.Equal(original.Components.Count, reloaded.Components.Count);
+            Assert.Equal(original.MonsterInfrequents.Count, reloaded.MonsterInfrequents.Count);
+            Assert.Equal(6, reloaded.ItemRules.CraftingRules.Count);
+            Assert.Equal(4, reloaded.Components["CMP007"].Tier);
+
+            // Ashen Seal (Regal) rule enforces T1-T2 upgrade window from data
+            var regalRule = reloaded.ItemRules.CraftingRules.Single(r => r.OrbType == CurrencyOrbType.Regal);
+            Assert.Equal(1, regalRule.MinTier);
+            Assert.Equal(2, regalRule.MaxTier);
+
+            // Custom crafting rule overrides affix counts without changing C# code
+            var baseItem = reloaded.BaseItems.Values.First();
+            var affixes = reloaded.Affixes.Values.ToList();
+            var commonItem = AffixAndLootGenerator.GenerateItem(baseItem, ItemRarity.Common, 50, affixes, new SeededRng(10));
+            var customRules = new[]
+            {
+                new CraftingOrbRuleDef(
+                    FlameCrystalEconomy.IdKindlingMark, CurrencyOrbType.Transmutation, "Custom Mark",
+                    "Custom rule test", ItemRarity.Common, ItemRarity.Magic, ClearExistingAffixes: true,
+                    TargetPrefixes: 2, TargetSuffixes: 2, AddSingleAffixCount: 0, MinTier: 1, MaxTier: 2)
+            };
+            var res = HybridCraftingAndComponentSystem.ApplyCurrencyOrb(commonItem, CurrencyOrbType.Transmutation, affixes, new SeededRng(20), customRules);
+            Assert.True(res.Success);
+            Assert.Contains("Custom Mark", res.Message);
+            Assert.Equal(ItemRarity.Magic, commonItem.Rarity);
+            Assert.True(commonItem.Prefixes.Count >= 2 && commonItem.Suffixes.Count >= 2);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
+    }
 }

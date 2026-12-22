@@ -1,0 +1,129 @@
+{
+  "rarityRules": [
+    {
+      "rarity": "Common",
+      "prefixes": 2,
+      "suffixes": 1,
+      "minTier": 4,
+      "maxTier": 4
+    },
+    {
+      "rarity": "Magic",
+      "prefixes": 3,
+      "suffixes": 1,
+      "minTier": 3,
+      "maxTier": 4
+    },
+    {
+      "rarity": "Rare",
+      "prefixes": 2,
+      "suffixes": 2,
+      "minTier": 1,
+      "maxTier": 2
+    }
+  ],
+  "craftingRules": [
+    {
+      "canonicalId": "CUR_KINDLING_MARK",
+      "orbType": "Transmutation",
+      "displayName": "Kindling Mark",
+      "description": "Upgrades Common gear to Magic (1P \u002B 1S affixes, T2-T4).",
+      "requiredRarity": "Common",
+      "resultRarity": "Magic",
+      "clearExistingAffixes": true,
+      "targetPrefixes": 1,
+      "targetSuffixes": 1,
+      "addSingleAffixCount": 0,
+      "minTier": 2,
+      "maxTier": 4,
+      "maxRareAffixesPerSide": 3,
+      "preserveAshmarkedRelic": true,
+      "preserveComponent": true
+    },
+    {
+      "canonicalId": "CUR_CINDERWAKE_SPARK",
+      "orbType": "Alteration",
+      "displayName": "Cinderwake Spark",
+      "description": "Reforges all affixes on a Magic item (1P \u002B 1S, T2-T4).",
+      "requiredRarity": "Magic",
+      "resultRarity": "Magic",
+      "clearExistingAffixes": true,
+      "targetPrefixes": 1,
+      "targetSuffixes": 1,
+      "addSingleAffixCount": 0,
+      "minTier": 2,
+      "maxTier": 4,
+      "maxRareAffixesPerSide": 3,
+      "preserveAshmarkedRelic": true,
+      "preserveComponent": true
+    },
+    {
+      "canonicalId": "CUR_ASHEN_SEAL",
+      "orbType": "Regal",
+      "displayName": "Ashen Seal",
+      "description": "Upgrades Magic gear to Rare and adds 1 T1-T2 affix.",
+      "requiredRarity": "Magic",
+      "resultRarity": "Rare",
+      "clearExistingAffixes": false,
+      "targetPrefixes": 0,
+      "targetSuffixes": 0,
+      "addSingleAffixCount": 1,
+      "minTier": 1,
+      "maxTier": 2,
+      "maxRareAffixesPerSide": 3,
+      "preserveAshmarkedRelic": true,
+      "preserveComponent": true
+    },
+    {
+      "canonicalId": "CUR_FURNACE_BLOOM",
+      "orbType": "Alchemy",
+      "displayName": "Furnace Bloom",
+      "description": "Upgrades Common gear directly to Rare (2P \u002B 2S, T1-T3).",
+      "requiredRarity": "Common",
+      "resultRarity": "Rare",
+      "clearExistingAffixes": true,
+      "targetPrefixes": 2,
+      "targetSuffixes": 2,
+      "addSingleAffixCount": 0,
+      "minTier": 1,
+      "maxTier": 3,
+      "maxRareAffixesPerSide": 3,
+      "preserveAshmarkedRelic": true,
+      "preserveComponent": true
+    },
+    {
+      "canonicalId": "CUR_SUNDERING_EMBER",
+      "orbType": "Chaos",
+      "displayName": "Sundering Ember",
+      "description": "Reforges all Rare affixes (preserves Ashmarked Relic implicits \u0026 socketed Component).",
+      "requiredRarity": "Rare",
+      "resultRarity": "Rare",
+      "clearExistingAffixes": true,
+      "targetPrefixes": 2,
+      "targetSuffixes": 2,
+      "addSingleAffixCount": 0,
+      "minTier": 1,
+      "maxTier": 3,
+      "maxRareAffixesPerSide": 3,
+      "preserveAshmarkedRelic": true,
+      "preserveComponent": true
+    },
+    {
+      "canonicalId": "CUR_SOVEREIGN_BRAND",
+      "orbType": "Exalted",
+      "displayName": "Sovereign Brand",
+      "description": "Augments a Rare item with 1 extra T1-T2 affix (up to 3P \u002B 3S).",
+      "requiredRarity": "Rare",
+      "resultRarity": "Rare",
+      "clearExistingAffixes": false,
+      "targetPrefixes": 0,
+      "targetSuffixes": 0,
+      "addSingleAffixCount": 1,
+      "minTier": 1,
+      "maxTier": 2,
+      "maxRareAffixesPerSide": 3,
+      "preserveAshmarkedRelic": true,
+      "preserveComponent": true
+    }
+  ]
+}

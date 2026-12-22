@@ -104,6 +104,18 @@ public static partial class ContentValidator
             }
         }
 
+        // ItemRules validation: every CurrencyOrbType must have a crafting rule with valid tier bounds
+        foreach (var orb in Enum.GetValues<CurrencyOrbType>())
+        {
+            if (!reg.ItemRules.CraftingRules.Any(r => r.OrbType == orb))
+                errors.Add($"ItemRules missing crafting rule for {orb}.");
+        }
+        foreach (var rule in reg.ItemRules.CraftingRules)
+        {
+            if (rule.MinTier > rule.MaxTier || rule.MinTier < 1 || rule.MaxTier > 4)
+                errors.Add($"CraftingRule {rule.CanonicalId} has invalid tier window [{rule.MinTier}, {rule.MaxTier}].");
+        }
+
         // DropTables TableRef DAG cycle detection (DFS with active recursion stack)
         var visitState = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var dtId in reg.DropTables.Keys.OrderBy(k => k, StringComparer.Ordinal))

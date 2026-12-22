@@ -209,6 +209,11 @@ public static class ContentJsonSerializer
         WriteCollection(dataDir, "Lore", reg.LoreEntries, x => x.Id);
         WriteCollection(dataDir, "DropTables", reg.DropTables, x => x.Id);
         WriteCollection(dataDir, "Currencies", reg.Currencies, x => x.Id);
+        WriteCollection(dataDir, "Components", reg.Components, x => x.Id);
+        WriteCollection(dataDir, "AshmarkedRelics", reg.MonsterInfrequents, x => x.Id);
+        string rulesDir = Path.Combine(dataDir, "Rules");
+        Directory.CreateDirectory(rulesDir);
+        File.WriteAllText(Path.Combine(rulesDir, "item_rules.json"), JsonSerializer.Serialize(reg.ItemRules, JsonOptions));
 
         File.WriteAllText(
             Path.Combine(dataDir, "locale_en.json"),
@@ -255,6 +260,14 @@ public static class ContentJsonSerializer
         ReadCollection<LoreEntryData>(dataDir, "Lore", x => reg.LoreEntries[x.Id] = x);
         ReadCollection<DropTableV2>(dataDir, "DropTables", x => reg.DropTables[x.Id] = x);
         ReadCollection<CanonicalCurrencyDef>(dataDir, "Currencies", x => reg.Currencies[x.Id] = x);
+        ReadCollection<ItemComponentData>(dataDir, "Components", x => reg.Components[x.Id] = x);
+        ReadCollection<MonsterInfrequentData>(dataDir, "AshmarkedRelics", x => reg.MonsterInfrequents[x.Id] = x);
+        string itemRulesFile = Path.Combine(dataDir, "Rules", "item_rules.json");
+        if (File.Exists(itemRulesFile))
+        {
+            var parsedRules = JsonSerializer.Deserialize<ItemRulesPack>(File.ReadAllText(itemRulesFile), JsonOptions);
+            if (parsedRules != null) reg.ItemRules = parsedRules;
+        }
         CatalogExtensionFactory.PopulateCatalogExtensions(reg);
         DropTableCatalogFactory.PopulateDropTablesAndCurrencies(reg);
         foreach (var fb in FishboneSkillTree.CreateCanonicalCatalog())

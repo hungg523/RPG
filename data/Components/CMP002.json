@@ -1,0 +1,45 @@
+{
+  "id": "CMP002",
+  "name": "Slagplate Carapace",
+  "applicableSlots": [
+    "Helm",
+    "Chest",
+    "Gloves",
+    "Boots"
+  ],
+  "modifiers": [
+    {
+      "id": "CMP002_FRES",
+      "type": "FireResistance",
+      "mode": "Added",
+      "appliesTo": "Fire",
+      "value": 20,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "CMP002_PRES",
+      "type": "PhysicalResistance",
+      "mode": "Added",
+      "appliesTo": "Physical",
+      "value": 8,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "description": "Hardens armor \u0026 \u002B0.8m AoE / \u002B8% CDR (Gem Socket -\u003E Core Skills).",
+  "targetCoreSkillIds": [
+    "SKL001",
+    "SKL004",
+    "SKL006"
+  ],
+  "addedProjectiles": 0,
+  "addedPierceCount": 0,
+  "areaRadiusBonus": 0.8,
+  "cooldownReductionPercent": 0.08,
+  "convertedDamageType": null,
+  "tier": 1,
+  "dropWeight": 75,
+  "minAreaLevel": 1,
+  "forgeCostDust": 5
+}

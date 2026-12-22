@@ -77,6 +77,9 @@ public sealed class ContentRegistry
     /// <summary>Canonical Flame Crystal economy currency definitions (CUR_*).</summary>
     public Dictionary<string, CanonicalCurrencyDef> Currencies { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Data-driven rarity affix rules and currency crafting rules loaded from data/Rules/item_rules.json.</summary>
+    public ItemRulesPack ItemRules { get; set; } = ItemRulesCatalog.CreateDefault();
+
     public Dictionary<string, MonsterData> GetCombinedMonsters()
     {
         var merged = new Dictionary<string, MonsterData>(Monsters, StringComparer.Ordinal);

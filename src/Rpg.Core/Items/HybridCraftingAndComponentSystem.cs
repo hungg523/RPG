@@ -16,86 +16,81 @@ public static class HybridCraftingAndComponentSystem
     public const int MaxRarePrefixes = 3;
     public const int MaxRareSuffixes = 3;
 
-    public static (bool CanApply, string Reason) CanApplyOrb(ItemInstance item, CurrencyOrbType orb)
+    public static (bool CanApply, string Reason) CanApplyOrb(
+        ItemInstance item,
+        CurrencyOrbType orb,
+        IReadOnlyList<CraftingOrbRuleDef>? rules = null)
     {
         if (item.Rarity == ItemRarity.Unique)
-            return (false, "Cannot craft Unique items with Currency Orbs.");
+            return (false, "Cannot craft Unique items with crafting currencies.");
 
-        return orb switch
+        var rule = ResolveRule(orb, rules);
+        if (rule == null)
+            return (false, "Unsupported crafting currency.");
+
+        if (item.Rarity != rule.RequiredRarity)
+            return (false, $"{rule.DisplayName} requires a {rule.RequiredRarity} item.");
+
+        if (rule.AddSingleAffixCount > 0 && !rule.ClearExistingAffixes && rule.ResultRarity == ItemRarity.Rare)
         {
-            CurrencyOrbType.Transmutation => item.Rarity == ItemRarity.Common
-                ? (true, string.Empty)
-                : (false, "Orb of Transmutation requires a Common item."),
-            CurrencyOrbType.Alteration => item.Rarity == ItemRarity.Magic
-                ? (true, string.Empty)
-                : (false, "Orb of Alteration requires a Magic item."),
-            CurrencyOrbType.Regal => item.Rarity == ItemRarity.Magic
-                ? (true, string.Empty)
-                : (false, "Regal Orb requires a Magic item."),
-            CurrencyOrbType.Alchemy => item.Rarity == ItemRarity.Common
-                ? (true, string.Empty)
-                : (false, "Orb of Alchemy requires a Common item."),
-            CurrencyOrbType.Chaos => item.Rarity == ItemRarity.Rare
-                ? (true, string.Empty)
-                : (false, "Chaos Orb requires a Rare item."),
-            CurrencyOrbType.Exalted => item.Rarity != ItemRarity.Rare
-                ? (false, "Exalted Orb requires a Rare item.")
-                : (item.Prefixes.Count < MaxRarePrefixes || item.Suffixes.Count < MaxRareSuffixes)
-                    ? (true, string.Empty)
-                    : (false, "Item already has maximum Rare affixes (3 Prefixes + 3 Suffixes)."),
-            _ => (false, "Unsupported Currency Orb.")
-        };
+            if (item.Prefixes.Count >= rule.MaxRareAffixesPerSide && item.Suffixes.Count >= rule.MaxRareAffixesPerSide)
+                return (false, $"Item already has maximum Rare affixes ({rule.MaxRareAffixesPerSide} Prefixes + {rule.MaxRareAffixesPerSide} Suffixes).");
+        }
+        return (true, string.Empty);
     }
 
     public static CraftingActionResult ApplyCurrencyOrb(
         ItemInstance item,
         CurrencyOrbType orb,
         IReadOnlyList<AffixData> affixPool,
-        SeededRng rng)
+        SeededRng rng,
+        IReadOnlyList<CraftingOrbRuleDef>? rules = null)
     {
-        var (canApply, reason) = CanApplyOrb(item, orb);
+        var (canApply, reason) = CanApplyOrb(item, orb, rules);
         if (!canApply)
             return new CraftingActionResult(false, reason);
 
+        var rule = ResolveRule(orb, rules)!;
         var usedStatGroups = BuildUsedStatGroups(item, affixPool);
 
-        switch (orb)
+        if (rule.ClearExistingAffixes)
         {
-            case CurrencyOrbType.Transmutation:
-            case CurrencyOrbType.Alteration:
-                item.Prefixes.Clear();
-                item.Suffixes.Clear();
-                usedStatGroups.Clear();
-                item.Rarity = ItemRarity.Magic;
-                RollMultipleAffixes(item, affixPool, AffixSlotKind.Prefix, 1, 2, 4, usedStatGroups, rng);
-                RollMultipleAffixes(item, affixPool, AffixSlotKind.Suffix, 1, 2, 4, usedStatGroups, rng);
-                break;
+            item.Prefixes.Clear();
+            item.Suffixes.Clear();
+            usedStatGroups.Clear();
+            item.Rarity = rule.ResultRarity;
+            RollMultipleAffixes(item, affixPool, AffixSlotKind.Prefix, rule.TargetPrefixes, rule.MinTier, rule.MaxTier, usedStatGroups, rng);
+            RollMultipleAffixes(item, affixPool, AffixSlotKind.Suffix, rule.TargetSuffixes, rule.MinTier, rule.MaxTier, usedStatGroups, rng);
+        }
+        else
+        {
+            item.Rarity = rule.ResultRarity;
+            for (int i = 0; i < rule.AddSingleAffixCount; i++)
+            {
+                if (!TryRollIntoOpenRareSlot(item, affixPool, rule.MinTier, rule.MaxTier, usedStatGroups, rng))
+                    return new CraftingActionResult(false, $"No eligible open affix available for {rule.DisplayName}.");
+            }
+        }
 
-            case CurrencyOrbType.Regal:
-                item.Rarity = ItemRarity.Rare;
-                if (!TryRollIntoOpenRareSlot(item, affixPool, 1, 2, usedStatGroups, rng))
-                    return new CraftingActionResult(false, "No eligible affix available for Regal upgrade.");
-                break;
-
-            case CurrencyOrbType.Alchemy:
-            case CurrencyOrbType.Chaos:
-                item.Prefixes.Clear();
-                item.Suffixes.Clear();
-                usedStatGroups.Clear();
-                item.Rarity = ItemRarity.Rare;
-                RollMultipleAffixes(item, affixPool, AffixSlotKind.Prefix, 2, 1, 3, usedStatGroups, rng);
-                RollMultipleAffixes(item, affixPool, AffixSlotKind.Suffix, 2, 1, 3, usedStatGroups, rng);
-                break;
-
-            case CurrencyOrbType.Exalted:
-                if (!TryRollIntoOpenRareSlot(item, affixPool, 1, 2, usedStatGroups, rng))
-                    return new CraftingActionResult(false, "No open Prefix/Suffix or eligible affix available for Exalted Orb.");
-                break;
+        if (!rule.PreserveAshmarkedRelic)
+        {
+            item.IsMonsterInfrequent = false;
+            item.MonsterInfrequentId = null;
+            item.MonsterInfrequentModifiers.Clear();
+        }
+        if (!rule.PreserveComponent)
+        {
+            item.AttachedComponentId = null;
+            item.AttachedComponentName = null;
+            item.ComponentModifiers.Clear();
         }
 
         item.DisplayName = BuildDisplayName(item);
-        return new CraftingActionResult(true, $"Applied {orb} Orb -> {item.DisplayName} [{item.Rarity}].");
+        return new CraftingActionResult(true, $"Applied {rule.DisplayName} -> {item.DisplayName} [{item.Rarity}].");
     }
+
+    private static CraftingOrbRuleDef? ResolveRule(CurrencyOrbType orb, IReadOnlyList<CraftingOrbRuleDef>? rules)
+        => (rules ?? ItemRulesCatalog.CreateDefault().CraftingRules).FirstOrDefault(r => r.OrbType == orb);
 
     public static bool CanAttachComponent(ItemInstance item, ItemComponentData component)
     {

@@ -139,8 +139,8 @@ public static class InstanceEndpoints
             Guid instanceId, ClaimsPrincipal user, [FromBody] CraftOrbRequest req, GameInstanceManager m, CancellationToken ct) =>
             RunBuildAction(instanceId, user, m, s =>
             {
-                if (!Enum.TryParse<CurrencyOrbType>(req.OrbType, ignoreCase: true, out var orb))
-                    return (false, $"Invalid currency orb '{req.OrbType}'.");
+                if (!CurrencyAliasResolver.TryResolveLegacyOrb(req.OrbType, out var orb))
+                    return (false, $"Invalid currency '{req.OrbType}'.");
                 var r = s.CraftItemWithOrb(req.ItemInstanceId, orb);
                 return (r.Success, r.Message);
             }, ct));

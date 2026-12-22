@@ -1,0 +1,43 @@
+{
+  "id": "CMP003",
+  "name": "Hallowed Marrow",
+  "applicableSlots": [
+    "Helm",
+    "Chest"
+  ],
+  "modifiers": [
+    {
+      "id": "CMP003_CRES",
+      "type": "ChaosResistance",
+      "mode": "Added",
+      "appliesTo": "Chaos",
+      "value": 18,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "CMP003_HP",
+      "type": "Health",
+      "mode": "Added",
+      "appliesTo": "Health",
+      "value": 36,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "description": "Purified relic converting Core Skills to Chaos \u0026 \u002B1 Pierce.",
+  "targetCoreSkillIds": [
+    "SKL001",
+    "SKL004",
+    "SKL006"
+  ],
+  "addedProjectiles": 0,
+  "addedPierceCount": 1,
+  "areaRadiusBonus": 0,
+  "cooldownReductionPercent": 0,
+  "convertedDamageType": "Chaos",
+  "tier": 1,
+  "dropWeight": 75,
+  "minAreaLevel": 1,
+  "forgeCostDust": 8
+}
