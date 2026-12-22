@@ -60,6 +60,26 @@ public sealed record EconomyActionResult(
     int StatusCode,
     InventoryAndBuildSnapshot? Build = null);
 
+public sealed record EconomyCurrencyBreakdownDto(
+    string CanonicalId,
+    string DisplayName,
+    int ListingCount,
+    long VolumeUnits,
+    long BurnedUnits,
+    long VolumeFlameDust,
+    long BurnedFlameDust);
+
+public sealed record EconomySummaryDto(
+    int ActiveListings,
+    int SoldListings,
+    int PendingPayouts,
+    int BurnFeePercent,
+    long TotalVolumeFlameDust,
+    long TotalBurnedFlameDust,
+    string TotalVolumeFormatted,
+    string TotalBurnedFormatted,
+    IReadOnlyList<EconomyCurrencyBreakdownDto> ByCurrency);
+
 public sealed class SocialEconomyService
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -315,9 +335,11 @@ public sealed class SocialEconomyService
         CancellationToken ct = default)
     {
         if (priceAmount <= 0 || priceAmount > 9999)
-            return new(false, "Price must be between 1 and 9999 orbs.", 400);
-        if (!Enum.TryParse<CurrencyOrbType>(orbType, ignoreCase: true, out var orb))
-            return new(false, $"Invalid currency orb '{orbType}'.", 400);
+            return new(false, "Price must be between 1 and 9999 units.", 400);
+        if (!CurrencyAliasResolver.TryResolveCanonicalId(orbType, out string canonicalId) ||
+            !CurrencyAliasResolver.TryResolveLegacyOrb(canonicalId, out var orb))
+            return new(false, $"Invalid currency '{orbType}'.", 400);
+        string displayName = CurrencyAliasResolver.GetDisplayName(canonicalId);
 
         var owned = _instances.GetOwnedActor(userId, instanceId);
         if (!owned.Success || owned.Value == null)
@@ -359,7 +381,7 @@ public sealed class SocialEconomyService
                 Rarity = removed.Item.Rarity.ToString(),
                 ItemLevel = removed.Item.ItemLevel,
                 SavedItemJson = JsonSerializer.Serialize(removed.Dto, JsonOptions),
-                PriceOrbType = orb.ToString(),
+                PriceOrbType = canonicalId,
                 PriceAmount = priceAmount,
                 Status = "Active",
                 CreatedAtUtc = DateTimeOffset.UtcNow
@@ -367,7 +389,7 @@ public sealed class SocialEconomyService
             db.EconomyAuditLogs.Add(NewAuditLog(
                 "MarketList", userId, removed.Item.DisplayName,
                 characterId: actor.CharacterId, itemInstanceId: itemInstanceId,
-                orbType: orb.ToString(), referenceId: listingId));
+                orbType: canonicalId, referenceId: listingId));
 
             await PersistActorCharacterInTransactionAsync(db, actor, ct);
             await db.SaveChangesAsync(ct);
@@ -380,7 +402,7 @@ public sealed class SocialEconomyService
             throw;
         }
 
-        return new(true, $"Listed {removed.Item.DisplayName} for {priceAmount} {orb}.", 201, removed.Build);
+        return new(true, $"Listed {removed.Item.DisplayName} for {priceAmount} {displayName}.", 201, removed.Build);
     }
 
     public async Task<EconomyActionResult> BuyMarketListingAsync(
@@ -405,8 +427,12 @@ public sealed class SocialEconomyService
         if (listing == null) return new(false, "Listing not found.", 404);
         if (listing.Status != "Active") return new(false, "Listing is no longer active.", 409);
         if (listing.SellerUserId == userId) return new(false, "You cannot buy your own listing.", 400);
-        if (!Enum.TryParse<CurrencyOrbType>(listing.PriceOrbType, ignoreCase: true, out var orb))
+        if (!CurrencyAliasResolver.TryResolveCanonicalId(listing.PriceOrbType, out string canonicalId) ||
+            !CurrencyAliasResolver.TryResolveLegacyOrb(canonicalId, out var orb))
             return new(false, "Listing currency is invalid.", 500);
+        string currencyDisplay = CurrencyAliasResolver.GetDisplayName(canonicalId);
+        int netPayout = (int)FlameCrystalEconomy.ComputeMarketNetPayout(listing.PriceAmount, FlameCrystalEconomy.DefaultMarketBurnFeePercent);
+        int burnFee = Math.Max(0, listing.PriceAmount - netPayout);
 
         var dto = JsonSerializer.Deserialize<SavedItemDto>(listing.SavedItemJson, JsonOptions);
         if (dto == null) return new(false, "Corrupt listing item data.", 500);
@@ -428,7 +454,7 @@ public sealed class SocialEconomyService
         {
             int balance = s.CurrencyStash.GetValueOrDefault(orb, 0);
             if (balance < listing.PriceAmount)
-                return (Ok: false, Msg: $"Need {listing.PriceAmount} {orb} (have {balance}).", Build: (InventoryAndBuildSnapshot?)null, Item: (ItemInstance?)null);
+                return (Ok: false, Msg: $"Need {listing.PriceAmount} {currencyDisplay} (have {balance}).", Build: (InventoryAndBuildSnapshot?)null, Item: (ItemInstance?)null);
 
             var warnings = new List<string>();
             var inst = SaveManager.FromSavedItem(
@@ -440,7 +466,8 @@ public sealed class SocialEconomyService
             s.CurrencyStash[orb] = balance - listing.PriceAmount;
             s.Inventory.TryAddItem(inst);
             actor.MarkDirty();
-            return (Ok: true, Msg: $"Purchased {listing.DisplayName} for {listing.PriceAmount} {orb}.", Build: GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId), Item: (ItemInstance?)inst);
+            string burnNote = burnFee > 0 ? $" (burn fee: {burnFee})" : string.Empty;
+            return (Ok: true, Msg: $"Purchased {listing.DisplayName} for {listing.PriceAmount} {currencyDisplay}{burnNote}.", Build: GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId), Item: (ItemInstance?)inst);
         }, ct);
 
         if (!purchase.Ok)
@@ -455,16 +482,25 @@ public sealed class SocialEconomyService
             {
                 Id = Guid.NewGuid(),
                 UserId = listing.SellerUserId,
-                OrbType = orb.ToString(),
-                Amount = listing.PriceAmount,
-                SourceDescription = $"Sold {listing.DisplayName}",
+                OrbType = canonicalId,
+                Amount = netPayout,
+                SourceDescription = burnFee > 0
+                    ? $"Sold {listing.DisplayName} (net after {burnFee} burn)"
+                    : $"Sold {listing.DisplayName}",
                 CreatedAtUtc = now
             });
             db.EconomyAuditLogs.Add(NewAuditLog(
                 "MarketBuy", userId, listing.DisplayName,
                 characterId: actor.CharacterId, itemInstanceId: purchase.Item?.InstanceId,
-                counterpartyUserId: listing.SellerUserId, orbType: orb.ToString(),
+                counterpartyUserId: listing.SellerUserId, orbType: canonicalId,
                 orbDelta: -listing.PriceAmount, referenceId: listingId));
+            if (burnFee > 0)
+            {
+                db.EconomyAuditLogs.Add(NewAuditLog(
+                    "MarketBurn", userId, $"3% Market Burn ({listing.DisplayName})",
+                    characterId: actor.CharacterId, counterpartyUserId: listing.SellerUserId,
+                    orbType: canonicalId, orbDelta: -burnFee, referenceId: listingId));
+            }
 
             await PersistActorCharacterInTransactionAsync(db, actor, ct);
             await db.SaveChangesAsync(ct);
@@ -597,7 +633,7 @@ public sealed class SocialEconomyService
         {
             foreach (var p in pending)
             {
-                if (Enum.TryParse<CurrencyOrbType>(p.OrbType, ignoreCase: true, out var orb))
+                if (CurrencyAliasResolver.TryResolveLegacyOrb(p.OrbType, out var orb))
                 {
                     s.CurrencyStash[orb] = s.CurrencyStash.GetValueOrDefault(orb, 0) + p.Amount;
                 }
@@ -628,6 +664,62 @@ public sealed class SocialEconomyService
         }
 
         return new(true, $"Claimed {pending.Count} market payout(s).", 200, build);
+    }
+
+    public async Task<EconomySummaryDto> GetEconomySummaryAsync(CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        var listings = await db.MarketListings.AsNoTracking().Select(x => new { x.Status, x.PriceOrbType, x.PriceAmount }).ToListAsync(ct);
+        int pendingPayouts = await db.PendingCurrencyPayouts.AsNoTracking().CountAsync(x => x.ClaimedAtUtc == null, ct);
+        var burns = await db.EconomyAuditLogs.AsNoTracking()
+            .Where(x => x.ActionType == "MarketBurn" && x.OrbType != null)
+            .Select(x => new { OrbType = x.OrbType!, x.OrbDelta })
+            .ToListAsync(ct);
+
+        var volumeById = new Dictionary<string, (int Count, long Units, long Burned)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var l in listings.Where(x => x.Status == "Sold"))
+        {
+            string id = CurrencyAliasResolver.TryResolveCanonicalId(l.PriceOrbType, out string resolved) ? resolved : l.PriceOrbType;
+            var cur = volumeById.GetValueOrDefault(id);
+            volumeById[id] = (cur.Count + 1, cur.Units + l.PriceAmount, cur.Burned);
+        }
+        foreach (var b in burns)
+        {
+            string id = CurrencyAliasResolver.TryResolveCanonicalId(b.OrbType, out string resolved) ? resolved : b.OrbType;
+            var cur = volumeById.GetValueOrDefault(id);
+            volumeById[id] = (cur.Count, cur.Units, cur.Burned + Math.Abs((long)b.OrbDelta));
+        }
+
+        long totalVolDust = 0;
+        long totalBurnDust = 0;
+        var breakdown = new List<EconomyCurrencyBreakdownDto>();
+        foreach (var (id, stats) in volumeById.OrderByDescending(kv => kv.Value.Units))
+        {
+            long unitDust = Math.Max(1L, FlameCrystalEconomy.GetSubunitValue(id));
+            long volDust = stats.Units * unitDust;
+            long burnDust = stats.Burned * unitDust;
+            totalVolDust += volDust;
+            totalBurnDust += burnDust;
+            breakdown.Add(new EconomyCurrencyBreakdownDto(
+                id,
+                CurrencyAliasResolver.GetDisplayName(id),
+                stats.Count,
+                stats.Units,
+                stats.Burned,
+                volDust,
+                burnDust));
+        }
+
+        return new EconomySummaryDto(
+            listings.Count(x => x.Status == "Active"),
+            listings.Count(x => x.Status == "Sold"),
+            pendingPayouts,
+            FlameCrystalEconomy.DefaultMarketBurnFeePercent,
+            totalVolDust,
+            totalBurnDust,
+            FlameCrystalEconomy.FormatFlameCrystals(totalVolDust),
+            FlameCrystalEconomy.FormatFlameCrystals(totalBurnDust),
+            breakdown);
     }
 
     public async Task<IReadOnlyList<EconomyAuditLogDto>> GetRecentAuditLogsAsync(int limit = 100, CancellationToken ct = default)
@@ -740,7 +832,7 @@ public sealed class SocialEconomyService
         {
             foreach (var p in payouts)
             {
-                if (Enum.TryParse<CurrencyOrbType>(p.OrbType, ignoreCase: true, out var orb))
+                if (CurrencyAliasResolver.TryResolveLegacyOrb(p.OrbType, out var orb))
                 {
                     s.CurrencyStash[orb] = Math.Max(0, s.CurrencyStash.GetValueOrDefault(orb, 0) - p.Amount);
                 }

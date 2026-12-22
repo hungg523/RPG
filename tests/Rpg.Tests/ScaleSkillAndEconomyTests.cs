@@ -22,6 +22,10 @@ public sealed class ScaleSkillAndEconomyTests
         Assert.Equal("1.25 FC", FlameCrystalEconomy.FormatFlameCrystals(125));
         Assert.Equal("2 Core", FlameCrystalEconomy.FormatFlameCrystals(20_000));
         Assert.Equal(3L, FlameCrystalEconomy.ComputeMarketBurnFee(100, 3));
+        Assert.Equal(97L, FlameCrystalEconomy.ComputeMarketNetPayout(100, 3));
+        Assert.Equal(1L, FlameCrystalEconomy.ComputeMarketNetPayout(1, 3));
+        Assert.Equal(25L, FlameCrystalEconomy.GetSubunitValue("CUR_SUNDERING_EMBER"));
+        Assert.Equal(25L, FlameCrystalEconomy.GetSubunitValue("Chaos"));
 
         string[] legacy = ["Transmutation", "Alteration", "Regal", "Alchemy", "Chaos", "Exalted"];
         foreach (string name in legacy)

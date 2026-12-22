@@ -10,6 +10,15 @@ import type {
   StashItemDto,
 } from "../api/types";
 import { getImageUrlForAsset } from "../game/assetLoader";
+import {
+  CANONICAL_CRAFTING_CURRENCIES,
+  MARKET_BURN_FEE_PERCENT,
+  computeMarketBurnFee,
+  formatCurrencyAsFc,
+  getCurrencyBalance,
+  getCurrencyDisplayName,
+  getCurrencyIconId,
+} from "../game/currencyDisplay";
 import { t, type UiLang } from "../i18n/uiText";
 
 type TabKey = "leaderboard" | "stash" | "market";
@@ -24,7 +33,6 @@ interface Props {
   onClose: () => void;
 }
 
-const ORB_TYPES = ["Transmutation", "Alteration", "Regal", "Alchemy", "Chaos", "Exalted"] as const;
 const RARITIES = ["All", "Common", "Magic", "Rare", "Unique"] as const;
 const SLOTS = ["All", "MainHand", "OffHand", "Helm", "Chest", "Gloves", "Boots", "Amulet", "RingLeft", "Quiver"] as const;
 const STASH_CAPACITY = 50;
@@ -54,7 +62,7 @@ export function SocialEconomyDrawer({
   const [searchTerm, setSearchTerm] = useState<string>("");
 
   const [listingItem, setListingItem] = useState<ItemSummaryDto | null>(null);
-  const [listingOrb, setListingOrb] = useState<string>("Chaos");
+  const [listingOrb, setListingOrb] = useState<string>("CUR_SUNDERING_EMBER");
   const [listingPrice, setListingPrice] = useState<number>(1);
 
   const loadLeaderboard = useCallback(async () => {
@@ -351,8 +359,11 @@ export function SocialEconomyDrawer({
                 <div className="node-list">
                   {listings.map((l) => {
                     const isMine = l.sellerUserId === myUserId;
-                    const myBalance = build.currencyStash[l.priceOrbType] ?? 0;
+                    const myBalance = getCurrencyBalance(build.currencyStash, l.priceOrbType);
                     const canAfford = myBalance >= l.priceAmount;
+                    const currencyLabel = getCurrencyDisplayName(l.priceOrbType);
+                    const currencyIcon = getCurrencyIconId(l.priceOrbType);
+                    const fcHint = formatCurrencyAsFc(l.priceOrbType, l.priceAmount);
                     return (
                       <div key={l.id} className="node-card">
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -367,7 +378,7 @@ export function SocialEconomyDrawer({
                           </div>
                         </div>
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                          <span className="badge tabular"><img src={getImageUrlForAsset("currency", l.priceOrbType)} alt="" style={{ width: 14, height: 14, objectFit: "contain", verticalAlign: "middle", marginRight: 4 }} />{l.priceAmount} {l.priceOrbType}</span>
+                          <span className="badge tabular" title={fcHint ? `≈ ${fcHint}` : undefined}><img src={getImageUrlForAsset("currency", currencyIcon)} alt="" style={{ width: 14, height: 14, objectFit: "contain", verticalAlign: "middle", marginRight: 4 }} />{l.priceAmount} {currencyLabel}{fcHint ? ` (${fcHint})` : ""}</span>
                           {isMine ? (
                             <button
                               type="button"
@@ -383,7 +394,7 @@ export function SocialEconomyDrawer({
                               type="button"
                               className="btn btn-primary"
                               disabled={busy || !canAfford}
-                              title={!canAfford ? `${t(lang, "insufficientOrbs")} (${myBalance}/${l.priceAmount} ${l.priceOrbType})` : t(lang, "buy")}
+                              title={!canAfford ? `${t(lang, "insufficientOrbs")} (${myBalance}/${l.priceAmount} ${currencyLabel})` : t(lang, "buy")}
                               onClick={() => void runEconomyAction(() => api.buyMarketListing(instanceId, l.id), loadMarket)}
                             >
                               <ShoppingBag size={13} />
@@ -414,8 +425,10 @@ export function SocialEconomyDrawer({
                       </option>
                     ))}
                   </select>
-                  <select className="input" aria-label="Select currency orb" style={{ width: 130 }} value={listingOrb} onChange={(e) => setListingOrb(e.target.value)}>
-                    {ORB_TYPES.map((o) => <option key={o} value={o}>{o}</option>)}
+                  <select className="input" aria-label="Select currency" style={{ width: 156 }} value={listingOrb} onChange={(e) => setListingOrb(e.target.value)}>
+                    {CANONICAL_CRAFTING_CURRENCIES.map((c) => (
+                      <option key={c.canonicalId} value={c.canonicalId}>{c.displayName}</option>
+                    ))}
                   </select>
                   <input
                     className="input tabular"
@@ -445,6 +458,9 @@ export function SocialEconomyDrawer({
                   >
                     {t(lang, "listForSale")}
                   </button>
+                </div>
+                <div className="muted tabular" style={{ fontSize: 11 }}>
+                  Flame Crystal equiv: {formatCurrencyAsFc(listingOrb, listingPrice)} · {MARKET_BURN_FEE_PERCENT}% market burn fee (est. {computeMarketBurnFee(listingPrice)} {getCurrencyDisplayName(listingOrb)})
                 </div>
               </div>
             </section>
