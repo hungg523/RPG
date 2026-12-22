@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0.0",
+  "sheetFormat": {
+    "width": 1024,
+    "height": 1024,
+    "cols": 4,
+    "rows": 4,
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "animations": {
+      "idle": { "row": 0, "frames": 4, "fps": 5, "loop": true },
+      "run": { "row": 1, "frames": 4, "fps": 10, "loop": true },
+      "attack": { "row": 2, "frames": 4, "fps": 12, "loop": false },
+      "castHit": { "row": 3, "frames": 4, "fps": 9, "loop": false }
+    }
+  },
+  "sheets": {
+    "ASHWALKER_MALE": "/assets/sprites/sheets/HERO_ASHWALKER_MALE_SHEET.png",
+    "ASHWALKER_FEMALE": "/assets/sprites/sheets/HERO_ASHWALKER_FEMALE_SHEET.png",
+    "ASSASSIN": "/assets/sprites/sheets/HERO_ASSASSIN_SHEET.png",
+    "VANGUARD": "/assets/sprites/sheets/HERO_VANGUARD_SHEET.png",
+    "ARCANIST": "/assets/sprites/sheets/HERO_ARCANIST_SHEET.png"
+  }
+}
