@@ -65,6 +65,7 @@ public sealed partial class GameSessionController
     public List<SkillVisualPing> VisualPings { get; } = [];
     public HashSet<string> UnlockedLoreIds { get; } = new(StringComparer.Ordinal);
     public HashSet<string> UnlockedWaypointIds { get; } = new(StringComparer.Ordinal);
+    public HashSet<string> StoryFlags { get; } = new(StringComparer.Ordinal);
     public Dictionary<CurrencyOrbType, int> CurrencyStash { get; } = new();
     public Dictionary<string, int> ComponentStash { get; } = new(StringComparer.Ordinal);
     public bool IsCampaignCompleted => WorldMap.CompletedActIds.Contains("ACT03");

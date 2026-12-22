@@ -80,7 +80,7 @@ public sealed partial class SpawnSystem
                 }
 
                 IReadOnlyList<MonsterModData>? eliteMods = tmpl.Kind == CombatantKind.EliteMonster
-                    ? MonsterModRoller.RollForElite(eliteModPool, areaRng, 2)
+                    ? MonsterModRoller.RollForElite(eliteModPool, areaRng, 2, tmpl.Tags, monsterLevel)
                     : null;
 
                 var entity = MonsterEntity.CreateScaled(tmpl, monsterLevel, spawnPos, _nextEntityIdx++, monsterMapMods, eliteMods);

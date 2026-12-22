@@ -1,0 +1,37 @@
+{
+  "id": "ENC_B05",
+  "bossMonsterId": "B05",
+  "areaId": "AR10",
+  "enrageSeconds": 180,
+  "phaseScripts": [
+    {
+      "phase": 2,
+      "hpThreshold": 0.66,
+      "telegraphSeconds": 1.5,
+      "hazardId": "HZ_04",
+      "addMonsterId": "MON005",
+      "addCount": 2,
+      "transitionMaxSeconds": 8,
+      "vulnerableWindowSeconds": 4
+    },
+    {
+      "phase": 3,
+      "hpThreshold": 0.33,
+      "telegraphSeconds": 2,
+      "hazardId": "HZ_05",
+      "addMonsterId": "MON003",
+      "addCount": 3,
+      "transitionMaxSeconds": 9,
+      "vulnerableWindowSeconds": 4.5
+    }
+  ],
+  "onKillEffects": [
+    {
+      "kind": "SetStoryFlag",
+      "refId": "B05_DEFEATED",
+      "value": 0,
+      "refIds": null
+    }
+  ],
+  "bonusDropTableId": null
+}

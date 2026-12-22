@@ -63,6 +63,9 @@ public sealed record MonsterModData
     public IReadOnlyList<Modifier> Modifiers { get; init; } = [];
     public IReadOnlyList<SkillEffectDef> Effects { get; init; } = [];
     public IReadOnlyList<string> AllowedTags { get; init; } = [];
+    public IReadOnlyList<string> ExcludedModIds { get; init; } = [];
+    public int MinAreaLevel { get; init; } = 1;
+    public float RewardBonusMultiplier { get; init; } = 0f;
 }
 
 public sealed record MonsterData
@@ -89,6 +92,8 @@ public sealed record MonsterData
     public IReadOnlyList<string> SkillIds { get; init; } = [];
     public IReadOnlyList<MonsterSkillEntry> SkillEntries { get; init; } = [];
     public IReadOnlyList<float> PhaseThresholds { get; init; } = [];
+    public IReadOnlyList<string> Tags { get; init; } = [];
+    public IReadOnlyList<string> DropTableIds { get; init; } = [];
 }
 
 public enum AiIntentKind
@@ -266,29 +271,46 @@ public sealed class MonsterEntity
 /// </summary>
 public static class MonsterModRoller
 {
-    public static List<MonsterModData> RollForElite(IReadOnlyList<MonsterModData> pool, SeededRng rng, int count = 2)
+    public static List<MonsterModData> RollForElite(
+        IReadOnlyList<MonsterModData> pool,
+        SeededRng rng,
+        int count = 2,
+        IReadOnlyList<string>? monsterTags = null,
+        int areaLevel = 1)
     {
         if (pool.Count == 0 || count <= 0) return [];
-        var available = pool.ToList();
+        var eligible = pool
+            .Where(m => m.MinAreaLevel <= areaLevel &&
+                        (m.AllowedTags.Count == 0 || monsterTags == null || monsterTags.Count == 0 ||
+                         m.AllowedTags.Any(t => monsterTags.Contains(t, StringComparer.OrdinalIgnoreCase))))
+            .ToList();
+        var available = eligible.Count > 0 ? eligible : pool.ToList();
         var picked = new List<MonsterModData>(count);
 
         for (int i = 0; i < count && available.Count > 0; i++)
         {
-            int totalWeight = available.Sum(m => Math.Max(1, m.Weight));
+            var nonExcluded = available
+                .Where(cand => picked.All(p =>
+                    !p.ExcludedModIds.Contains(cand.Id, StringComparer.OrdinalIgnoreCase) &&
+                    !cand.ExcludedModIds.Contains(p.Id, StringComparer.OrdinalIgnoreCase)))
+                .ToList();
+            if (nonExcluded.Count == 0) break;
+
+            int totalWeight = nonExcluded.Sum(m => Math.Max(1, m.Weight));
             int roll = rng.NextInt(0, totalWeight);
             int acc = 0;
-            int idx = available.Count - 1;
-            for (int j = 0; j < available.Count; j++)
+            MonsterModData chosen = nonExcluded[^1];
+            for (int j = 0; j < nonExcluded.Count; j++)
             {
-                acc += Math.Max(1, available[j].Weight);
+                acc += Math.Max(1, nonExcluded[j].Weight);
                 if (roll < acc)
                 {
-                    idx = j;
+                    chosen = nonExcluded[j];
                     break;
                 }
             }
-            picked.Add(available[idx]);
-            available.RemoveAt(idx);
+            picked.Add(chosen);
+            available.Remove(chosen);
         }
 
         return picked;

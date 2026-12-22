@@ -15,5 +15,10 @@
     }
   ],
   "effects": [],
-  "allowedTags": []
+  "allowedTags": [],
+  "excludedModIds": [
+    "MM08"
+  ],
+  "minAreaLevel": 1,
+  "rewardBonusMultiplier": 0.08
 }

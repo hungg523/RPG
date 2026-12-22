@@ -1,0 +1,70 @@
+{
+  "id": "ENC_B01",
+  "bossMonsterId": "B01",
+  "areaId": "AR03",
+  "enrageSeconds": 180,
+  "phaseScripts": [
+    {
+      "phase": 2,
+      "hpThreshold": 0.66,
+      "telegraphSeconds": 1.5,
+      "hazardId": "HZ_03",
+      "addMonsterId": "MON004",
+      "addCount": 2,
+      "transitionMaxSeconds": 8,
+      "vulnerableWindowSeconds": 4
+    },
+    {
+      "phase": 3,
+      "hpThreshold": 0.33,
+      "telegraphSeconds": 2,
+      "hazardId": "HZ_01",
+      "addMonsterId": "MON002",
+      "addCount": 3,
+      "transitionMaxSeconds": 10,
+      "vulnerableWindowSeconds": 5
+    }
+  ],
+  "onKillEffects": [
+    {
+      "kind": "CompleteAct",
+      "refId": "ACT03",
+      "value": 0,
+      "refIds": null
+    },
+    {
+      "kind": "UnlockEndgameTiers",
+      "refId": "",
+      "value": 4,
+      "refIds": null
+    },
+    {
+      "kind": "UnlockWaypoints",
+      "refId": "",
+      "value": 0,
+      "refIds": [
+        "AR01",
+        "AR02",
+        "AR03",
+        "AR04",
+        "AR05",
+        "AR06",
+        "AR07",
+        "AR08",
+        "AR09",
+        "AR10",
+        "AR11",
+        "AR12",
+        "AR13",
+        "AR14"
+      ]
+    },
+    {
+      "kind": "SetStoryFlag",
+      "refId": "B01_DEFEATED",
+      "value": 0,
+      "refIds": null
+    }
+  ],
+  "bonusDropTableId": null
+}

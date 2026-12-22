@@ -23,6 +23,7 @@ public static partial class SliceCatalogFactory
         SliceCatalogItemsAndWorld.PopulateCoreMaps(reg);
         CatalogExtensionFactory.PopulateCatalogExtensions(reg);
         DropTableCatalogFactory.PopulateDropTablesAndCurrencies(reg);
+        BossEncounterCatalogFactory.PopulateBossEncounters(reg);
         RegisterVietnameseStrings();
         RegisterVietnameseWorldAndLoreStrings();
         RegisterUiChromeStrings();

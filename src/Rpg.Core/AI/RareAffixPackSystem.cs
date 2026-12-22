@@ -35,7 +35,12 @@ public static class RareAffixPackRoller
         var ehp = 1f;
         while (selected.Count < Math.Max(0, maxMods) && available.Count > 0)
         {
-            var candidates = available.Where(m => m.Scope != MonsterModScope.ControlImmune || selected.All(s => s.Scope != MonsterModScope.ControlImmune)).ToList();
+            var candidates = available
+                .Where(m => (m.Scope != MonsterModScope.ControlImmune || selected.All(s => s.Scope != MonsterModScope.ControlImmune)) &&
+                            selected.All(s =>
+                                !s.ExcludedModIds.Contains(m.Id, StringComparer.OrdinalIgnoreCase) &&
+                                !m.ExcludedModIds.Contains(s.Id, StringComparer.OrdinalIgnoreCase)))
+                .ToList();
             if (candidates.Count == 0) break;
             var preferred = candidates.Where(m => pack.PreferredScopes.Contains(m.Scope)).ToList();
             if (preferred.Count > 0) candidates = preferred;
