@@ -60,14 +60,18 @@ owner block (N-9) · DLC never edits Core files (K-13) · L4 lint must pass befo
 > is an L4 error by design. Author those examples at W2 / post-slice, or resize the
 > example to a slice id.
 
-Directory layout (`18` §2.1; `Lore/` + `Acts/` are the two folders added when the
-`LoreEntry`/`ActData` schemas land — register them in `18` §2.1 at that point):
+Runtime directory layout (single immutable runtime truth loaded by `ContentCatalogLoader`, exported with Draft-07 schemas under `schemas/`; `Lore/` + `Acts/` are planned folders when those schemas land):
 
 ```
-Content/Skills/  Passives/  Monsters/  BaseItems/  Affixes/  Uniques/
-Content/LootTables/  Maps/  Triggers/  StatusEffects/
-Content/Achievements/  MapModifiers/
-Content/Lore/  Acts/   ← planned (LoreEntry 20 §4.2, ActData 23 §8)
+data/Skills/  Passives/  Monsters/  BaseItems/  Affixes/  Uniques/
+data/LootTables/  Maps/  Triggers/  StatusEffects/  CraftingOrbs/
+data/Achievements/  MapModifiers/  locales/{en,vi}.json  economy.json
+```
+
+Verify catalog changes in CI/locally with:
+
+```bash
+dotnet run --project src/Rpg.Simulator -c Release -- --validate --perf-probe --compare
 ```
 
 ---

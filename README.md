@@ -1,10 +1,10 @@
 # Ashen Reach ARPG (Ashwalker Chronicles)
 
-A deterministic, 60 Hz dark-fantasy isometric action RPG monorepo built on a single **.NET 8** simulation core shared across three runtimes:
+A deterministic, 60 Hz dark-fantasy isometric action RPG monorepo built on a single **.NET 8** simulation core with a **Web-First** architecture:
 
-- **Godot 4.3 (.NET)** desktop client (`src/Rpg.Godot`)
-- **ASP.NET Core + SignalR** multiplayer backend (`src/Rpg.Api`)
-- **React 18 + TypeScript + Vite** isometric web client (`web-client/`)
+- **React 18 + TypeScript + Vite** isometric web client (`web-client/` — primary active online client)
+- **ASP.NET Core + SignalR** multiplayer backend with EF Core SQLite Migrations (`src/Rpg.Api`)
+- **Godot 4.3 (.NET)** desktop prototype (`src/Rpg.Godot` — **frozen**, see [`src/Rpg.Godot/FROZEN.md`](src/Rpg.Godot/FROZEN.md))
 
 All combat math, loot generation, procedural maps, skill specialization, crafting, and persistence live in shared libraries (`Rpg.Core`, `Rpg.Content`, `Rpg.Application`) so desktop, web, server, and balance benchmarks execute identical rules.
 
@@ -34,10 +34,10 @@ All combat math, loot generation, procedural maps, skill specialization, craftin
 - Passive constellation tree, Physique/Cunning/Spirit-style attribute allocation, achievements, codex/lore entries, and bilingual **English (`en`) / Vietnamese (`vi`)** localization.
 
 ### Multiplayer Server & Isometric Web Client
-- JWT bearer authentication with refresh token rotation, multi-channel instance management, and SQLite persistence via Entity Framework Core (swappable to PostgreSQL).
-- Real-time SignalR hub (`/hubs/game`) streaming simulation snapshots, combat events, party state, and channel chat.
+- JWT bearer authentication with refresh token rotation, multi-channel instance management, and SQLite persistence via Entity Framework Core Migrations (provider-agnostic `Database:Provider` abstraction for future PostgreSQL/SQL Server migration).
+- Real-time SignalR hub (`/hubs/game`) streaming simulation snapshots, combat events, party state, and channel chat, plus `/health/live` and `/health/ready` probes.
 - Social & economy features: parties (invite, kick, warp to leader), shared account stash, player marketplace (list, buy, cancel, claim payouts), and leaderboards.
-- Browser-based React 18 isometric Canvas client with custom minimap renderer, Web Audio SFX engine, drag/drawer UI panels, and full catalog integration.
+- Browser-based React 18 isometric Canvas client with modular offscreen terrain/minimap caches, pooled Web Audio SFX engine, OpenAPI-generated TypeScript contracts (`npm run gen:api`), and Vitest unit tests (`npm run test`).
 
 ---
 
@@ -49,9 +49,9 @@ flowchart TD
     Content["Rpg.Content\n(Catalog, Schemas, Original Extensions)"]
     App["Rpg.Application\n(GameSessionController, Actors, Party, Channels)"]
     Api["Rpg.Api\n(ASP.NET Core, SignalR, EF Core SQLite)"]
-    Godot["Rpg.Godot\n(Godot 4.3 C# Desktop Client)"]
-    Sim["Rpg.Simulator\n(Exporter, L1-L4 Validator, Balance Sim)"]
-    Web["web-client/\n(React 18 + TS + Vite Canvas Client)"]
+    Godot["Rpg.Godot\n(FROZEN Desktop Prototype)"]
+    Sim["Rpg.Simulator\n(Exporter, L1-L4 Validator, PerfProbe, Sim)"]
+    Web["web-client/\n(Active React 18 + TS + Vite Client)"]
 
     Content --> Core
     App --> Core
@@ -62,7 +62,6 @@ flowchart TD
     Godot --> App
     Godot --> Content
     Godot --> Core
-    Sim --> Godot
     Sim --> App
     Sim --> Content
     Sim --> Core
@@ -72,17 +71,17 @@ flowchart TD
 | Path | Responsibility |
 | :--- | :--- |
 | `src/Rpg.Core` | Pure .NET 8 deterministic simulation engine (combat, modifiers, AI, items, crafting, Fishbone skill tree, procedural maps, save models). |
-| `src/Rpg.Content` | Central `ContentRegistry`, JSON serializer/schema exporter, `SliceCatalogFactory`, and `CatalogExtensionFactory` (original Components, MIs, Orbs). |
+| `src/Rpg.Content` | Immutable runtime catalog loader (`ContentCatalogLoader` reading `data/` JSON), JSON serializer/schema exporter, `Assets/` pure .NET asset manifest & UI layout exporter (`AssetManifestPipeline`, `ProceduralAssetExporter`, `UiLayoutManifestData`), and `CatalogExtensionFactory`. |
 | `src/Rpg.Application` | Headless `GameSessionController`, runtime actor loop, `ChannelDirectory`, `PartyDirectory`, and snapshot DTOs/mappers. |
-| `src/Rpg.Api` | Minimal API REST endpoints, `GameHub` SignalR server, JWT auth, rate limiting, CORS, EF Core SQLite persistence, and static `/assets` hosting. |
-| `src/Rpg.Godot` | Godot 4.3 C# presentation layer: 2D isometric arena, 10+ split-dock UI screens, `AssetRegistry`, `ProceduralAssetExporter`, and screenshot/grid overlay tools. |
-| `src/Rpg.Simulator` | CLI tool for exporting JSON schemas/catalogs, running L1–L4 content validation, executing deterministic balance benchmarks, and exporting UI layout manifests. |
-| `web-client/` | React 18 + TypeScript + Vite client consuming `Rpg.Api` REST endpoints and SignalR streams. |
+| `src/Rpg.Api` | Minimal API REST endpoints, `GameHub` SignalR server, JWT auth, rate limiting, CORS, EF Core SQLite Migrations (`Database:Provider` abstraction), decomposed `Services/Economy/*` modules, OpenTelemetry-compatible `Meter("Rpg.Api")`, and static `/assets` hosting. |
+| `src/Rpg.Godot` | **(FROZEN — Web-First)** Godot 4.3 C# desktop prototype kept compiling with thin forwarding shims to `Rpg.Content.Assets`. See [`src/Rpg.Godot/FROZEN.md`](src/Rpg.Godot/FROZEN.md). |
+| `src/Rpg.Simulator` | CLI tool (decoupled from `Rpg.Godot`) for exporting JSON schemas/catalogs, running L1–L4 content validation, executing deterministic `PerfProbe` / balance benchmarks, and exporting UI layout manifests. |
+| `web-client/` | Active React 18 + TypeScript + Vite client consuming `Rpg.Api` REST endpoints (OpenAPI codegen via `npm run gen:api`) and SignalR streams; modular `game/render/`, `hooks/`, `components/hud/`, and `styles/`. |
 | `tools/` | Standalone Python + Pillow scripts for generating and slicing original sprite sheets, icons, tilesets, and props. |
 | `tests/Rpg.Tests` | Unit and contract tests for simulation, crafting, Fishbone tree, procedural maps, original catalog/asset exporters, and UI layout invariants. |
 | `tests/Rpg.Api.Tests` | End-to-end integration tests for auth, persistence isolation, SignalR loop, parties, shared stash, and marketplace flows. |
 | `assets/` | Original PNG artwork (icons, combatants, props, tilesets, UI frames) and WAV SFX plus `asset_manifest.json` and `tilesets/tileset_manifest.json`. |
-| `data/` & `schemas/` | Exported canonical catalog data and JSON Schemas. |
+| `data/` & `schemas/` | Single immutable runtime catalog JSON (`data/`), localization (`data/locales/{en,vi}.json`), Draft-07 JSON Schemas, and OpenAPI contract (`schemas/openapi.v1.json`). |
 | `docs/` | Full technical design, combat math, narrative, scene, and traceability specifications (`00`–`26` + `R1`). |
 
 > **Layering invariant**: Keep all gameplay rules and RNG inside `Rpg.Core` and `Rpg.Application`. Clients (`Rpg.Godot`, `web-client/`) and transport layers (`Rpg.Api`) never duplicate combat or crafting formulas.
@@ -110,11 +109,11 @@ dotnet run --project src/Rpg.Api
 
 - Base URL: `http://localhost:5080`
 - Swagger UI: `http://localhost:5080/swagger`
-- Health check: `http://localhost:5080/health`
+- Health checks: `GET /health`, `GET /health/live`, `GET /health/ready`
 - SignalR hub: `ws://localhost:5080/hubs/game`
 - Shared assets: `http://localhost:5080/assets/...`
 
-In `Development`, the server configures a fallback local JWT signing key and initializes `rpg_server.db` automatically via EF Core SQLite. For non-development environments, configure `Jwt:SigningKey` (minimum 32 characters) and `ConnectionStrings:DefaultConnection`.
+In `Development`, the server configures a fallback local JWT signing key and applies EF Core SQLite Migrations automatically to `rpg_server.db` (bridging legacy `EnsureCreated` schemas transparently). For non-development environments, configure `Jwt:SigningKey` (minimum 32 characters), `Database:Provider` (`Sqlite` active), and `ConnectionStrings:DefaultConnection`.
 
 ### 2. Run the React Isometric Web Client
 
@@ -128,16 +127,9 @@ npm --prefix web-client run dev
 - Dev URL: `http://localhost:5174`
 - Vite proxies `/api`, `/hubs` (WebSockets), and `/assets` directly to `http://localhost:5080`.
 
-### 3. Run the Godot 4.3 Desktop Client
+### 3. Godot 4.3 Desktop Prototype (Frozen)
 
-1. Open `project.godot` in **Godot 4.3 (.NET)**.
-2. Build the C# solution inside Godot (or run `dotnet build src/Rpg.Godot/Rpg.Godot.csproj`).
-3. Press **F5** to launch (`1920×1080` canvas viewport, default scene `src/Rpg.Godot/UI/ScreenPreviewGallery.tscn`).
-
-Built-in UI inspection hotkeys across Godot screens:
-- `F11`: Toggle 8/32/64 px grid overlay, 24 px safe-margin border, and control rect inspector.
-- `F12`: Save a clean `1920×1080` screenshot to `screenshots/`.
-- `Shift + F12`: Capture clean PNG + cropped panel PNGs + live `.layout.json`.
+`src/Rpg.Godot` is frozen for new online features under the Web-First decision (see [`src/Rpg.Godot/FROZEN.md`](src/Rpg.Godot/FROZEN.md)). It remains compiling in `Rpg.sln` and can still be opened in Godot 4.3 (.NET) if needed (`dotnet build src/Rpg.Godot/Rpg.Godot.csproj`).
 
 ### 4. Run the Simulator & Content CLI
 
@@ -165,7 +157,7 @@ dotnet run --project src/Rpg.Simulator -- --export-ui-layouts
 
 | Group | Route Prefix | Purpose |
 | :--- | :--- | :--- |
-| **Health** | `GET /health` | Server status and active instance count. |
+| **Health** | `GET /health`, `/health/live`, `/health/ready` | Server status, liveness probe, and database readiness check. |
 | **Auth** | `/api/v1/auth` | `POST /register`, `/login`, `/refresh`, `/logout`, `GET /me`. |
 | **Catalog & Locale** | `/api/v1` | `GET /catalog`, `GET /locale/{lang}` (`en` / `vi`). |
 | **Channels** | `/api/v1/channels` | `GET /`, `GET /{channelId}`. |
@@ -181,22 +173,28 @@ dotnet run --project src/Rpg.Simulator -- --export-ui-layouts
 
 ## Testing, Validation & Build Gates
 
-Run the full verification suite before committing changes:
+Run the full verification suite (mirrored by GitHub Actions CI in `.github/workflows/ci.yml`) before committing changes:
 
 ```bash
 # 1. Build and run all unit + API integration tests
-dotnet test Rpg.sln --verbosity minimal
-
-# (If a running Debug instance of Rpg.Api.exe locks bin/Debug, run in Release:)
 dotnet test Rpg.sln -c Release --verbosity minimal
 
-# 2. Validate content catalog (L1-L4)
-dotnet run --project src/Rpg.Simulator -- --validate
+# 2. Validate content catalog (L1-L4) and lock PerfProbe baseline
+dotnet run --project src/Rpg.Simulator -c Release -- --validate --perf-probe --compare
 
-# 3. Type-check and build the React web client
-npm --prefix web-client run build
+# 3. Check architecture boundaries & hard-zero rules
+pwsh -NoProfile -File tools/arch-guard.ps1
 
-# 4. Run the repository originality / IP compliance grep gate defined in .project-rule.md §4 (must return no output)
+# 4. Run Vitest unit tests, type-check, and build the React web client
+npm --prefix web-client run test && npm --prefix web-client run build
+
+# 5. Verify all shipped assets against assets/asset_manifest.json
+python tools/generate_original_assets.py --verify
+
+# 6. Regenerate TypeScript API contracts after changing Rpg.Api endpoints
+npm --prefix web-client run gen:api
+
+# 7. Run the repository originality / IP compliance grep gate defined in .project-rule.md §4 (must return no output)
 ```
 
 ---
@@ -205,7 +203,7 @@ npm --prefix web-client run build
 
 - All textures, sprites, icons, tilesets, UI frames, audio effects, component definitions, and lore shipped in this repository are **original assets**.
 - Python scripts in `tools/` (`generate_original_assets.py`, `slice_generated_sheets.py`, `slice_extra_assets.py`) handle offline asset generation and sheet slicing.
-- `AssetRegistry.ExportManifestToDirectory` invokes `ProceduralAssetExporter` with `overwriteExisting: false`, guaranteeing that curated artwork under `assets/` is never overwritten by procedural fallbacks when regenerating manifests.
+- `AssetManifestPipeline` (`src/Rpg.Content/Assets/`) invokes `ProceduralAssetExporter` with `overwriteExisting: false`, guaranteeing that curated artwork under `assets/` is never overwritten by procedural fallbacks when regenerating manifests.
 - Third-party game assets, external install paths, proprietary archive/record formats, and third-party proper nouns are strictly prohibited outside comparative design research tables in `docs/`. See [`.project-rule.md`](.project-rule.md) for the complete policy.
 
 ---

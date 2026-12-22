@@ -3,6 +3,7 @@ import { Play, Plus, Trash2, LogOut, RefreshCw, Swords, Shield } from "lucide-re
 import { api, ApiError } from "../api/client";
 import type { CharacterSummaryDto, ChannelSummaryDto, EnterWorldResponse, UserProfileDto } from "../api/types";
 import { getImageUrlForAsset } from "../game/assetLoader";
+import { ConfirmModal } from "./hud/ConfirmModal";
 
 interface Props {
   user: UserProfileDto;
@@ -29,6 +30,7 @@ export function CharacterSelectScreen({ user, onEnterWorld, onOpenAdmin, onLogou
   const [sandbox, setSandbox] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<CharacterSummaryDto | null>(null);
 
   const loadCharacters = useCallback(async () => {
     setLoading(true);
@@ -77,8 +79,8 @@ export function CharacterSelectScreen({ user, onEnterWorld, onOpenAdmin, onLogou
     }
   }
 
-  async function handleDelete(char: CharacterSummaryDto) {
-    if (!window.confirm(`Delete character "${char.name}" permanently?`)) return;
+  async function confirmDelete(char: CharacterSummaryDto) {
+    setPendingDelete(null);
     setBusyId(char.id);
     setError(null);
     try {
@@ -175,7 +177,7 @@ export function CharacterSelectScreen({ user, onEnterWorld, onOpenAdmin, onLogou
                         className="btn btn-danger btn-icon"
                         disabled={busyId === c.id}
                         aria-label={`Delete ${c.name}`}
-                        onClick={() => void handleDelete(c)}
+                        onClick={() => setPendingDelete(c)}
                       >
                         <Trash2 size={14} />
                       </button>
@@ -253,6 +255,17 @@ export function CharacterSelectScreen({ user, onEnterWorld, onOpenAdmin, onLogou
           </form>
         </div>
       </div>
+      {pendingDelete && (
+        <ConfirmModal
+          title="Delete Character"
+          message={`Delete "${pendingDelete.name}" permanently? This action cannot be undone.`}
+          confirmLabel="Delete"
+          cancelLabel="Cancel"
+          danger
+          onConfirm={() => void confirmDelete(pendingDelete)}
+          onCancel={() => setPendingDelete(null)}
+        />
+      )}
     </div>
   );
 }

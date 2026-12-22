@@ -2,6 +2,7 @@ const VOLUME_STORAGE_KEY = "ashwalker_sfx_volume";
 const MUTED_STORAGE_KEY = "ashwalker_sfx_muted";
 const DEFAULT_VOLUME = 0.45;
 const CUE_COOLDOWN_MS = 80;
+const MAX_POOL_PER_KEY = 4;
 
 export type SfxKey =
   | "SFX_HIT_PHYS"
@@ -19,6 +20,8 @@ export interface SoundSettings {
 }
 
 const lastPlayedAt = new Map<string, number>();
+const audioPools = new Map<string, { items: HTMLAudioElement[]; nextIdx: number }>();
+let cachedSettings: SoundSettings | null = null;
 
 function clampVolume(value: number): number {
   if (!Number.isFinite(value)) return DEFAULT_VOLUME;
@@ -43,27 +46,57 @@ function writeStorage(key: string, value: string): void {
   }
 }
 
-export function getSoundSettings(): SoundSettings {
+function ensureSettings(): SoundSettings {
+  if (cachedSettings) return cachedSettings;
   const rawVolume = readStorage(VOLUME_STORAGE_KEY);
   const parsedVolume = rawVolume === null ? NaN : Number(rawVolume);
   const volume = Number.isFinite(parsedVolume) ? clampVolume(parsedVolume) : DEFAULT_VOLUME;
-  const rawMuted = readStorage(MUTED_STORAGE_KEY);
-  const muted = rawMuted === "true";
-  return { volume, muted };
+  const muted = readStorage(MUTED_STORAGE_KEY) === "true";
+  cachedSettings = { volume, muted };
+  return cachedSettings;
+}
+
+export function getSoundSettings(): SoundSettings {
+  const s = ensureSettings();
+  return { volume: s.volume, muted: s.muted };
 }
 
 export function setSoundVolume(v: number): void {
-  writeStorage(VOLUME_STORAGE_KEY, String(clampVolume(v)));
+  const next = clampVolume(v);
+  cachedSettings = { ...ensureSettings(), volume: next };
+  writeStorage(VOLUME_STORAGE_KEY, String(next));
 }
 
 export function setSoundMuted(m: boolean): void {
+  cachedSettings = { ...ensureSettings(), muted: m };
   writeStorage(MUTED_STORAGE_KEY, m ? "true" : "false");
+}
+
+function acquirePooledAudio(key: string): HTMLAudioElement {
+  let pool = audioPools.get(key);
+  if (!pool) {
+    pool = { items: [], nextIdx: 0 };
+    audioPools.set(key, pool);
+  }
+
+  for (const el of pool.items) {
+    if (el.paused || el.ended) return el;
+  }
+  if (pool.items.length < MAX_POOL_PER_KEY) {
+    const created = new Audio(`/assets/audio/${key}.wav`);
+    pool.items.push(created);
+    return created;
+  }
+
+  const reused = pool.items[pool.nextIdx % pool.items.length];
+  pool.nextIdx = (pool.nextIdx + 1) % pool.items.length;
+  return reused;
 }
 
 export function playSfx(key: string): void {
   if (typeof Audio === "undefined") return;
 
-  const { volume, muted } = getSoundSettings();
+  const { volume, muted } = ensureSettings();
   if (muted || volume <= 0) return;
 
   const now = Date.now();
@@ -72,8 +105,9 @@ export function playSfx(key: string): void {
   lastPlayedAt.set(key, now);
 
   try {
-    const audio = new Audio(`/assets/audio/${key}.wav`);
+    const audio = acquirePooledAudio(key);
     audio.volume = volume;
+    audio.currentTime = 0;
     const result = audio.play();
     if (result && typeof result.catch === "function") {
       result.catch(() => {

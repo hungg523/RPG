@@ -317,16 +317,16 @@ export const api = {
     request<EconomyActionResult>(`/api/v1/instances/${instanceId}/stash/deposit`, { method: "POST", body: JSON.stringify({ itemInstanceId }) }),
   withdrawStash: (instanceId: string, stashItemId: string) =>
     request<EconomyActionResult>(`/api/v1/instances/${instanceId}/stash/withdraw`, { method: "POST", body: JSON.stringify({ stashItemId }) }),
-  browseMarket: (params: { rarity?: string; slot?: string; q?: string; status?: string } = {}) => {
+  browseMarket: (params: { rarity?: string; slot?: string; q?: string; status?: string; signal?: AbortSignal } = {}) => {
     const qs = new URLSearchParams();
     if (params.rarity) qs.set("rarity", params.rarity);
     if (params.slot) qs.set("slot", params.slot);
     if (params.q) qs.set("q", params.q);
     if (params.status) qs.set("status", params.status);
     const suffix = qs.toString() ? `?${qs.toString()}` : "";
-    return request<MarketListingDto[]>(`/api/v1/market${suffix}`);
+    return request<MarketListingDto[]>(`/api/v1/market${suffix}`, { signal: params.signal });
   },
-  listPendingPayouts: () => request<PendingPayoutDto[]>("/api/v1/market/payouts"),
+  listPendingPayouts: (signal?: AbortSignal) => request<PendingPayoutDto[]>("/api/v1/market/payouts", { signal }),
   createMarketListing: (instanceId: string, itemInstanceId: string, orbType: string, priceAmount: number) =>
     request<EconomyActionResult>(`/api/v1/instances/${instanceId}/market/list`, {
       method: "POST",

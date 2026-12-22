@@ -208,11 +208,12 @@ names in code (`Combat_T18_…`). Mint new ids only from an owner row below.
 
 | Gap | Status | Plan |
 |-----|--------|------|
-| D-T01/T04 verified by **review + analyzer**, not a numeric test | accepted | add CI namespace lint when CI lands (deferred P3, `00` §4) |
-| D-G02/D-G03 are **process** checks | accepted | milestone review + coverage gate in CI (P3) |
-| Art/audio criteria (`22`) are **playtest-graded** (E3/E4/E6) | accepted | manual playtest protocol at Phase 5 |
-| `10` §9.4 perf numbers measured on target hardware | accepted | record baseline at M6 (`08` §12) |
-| Localization coverage beyond `Loc.Key()` fallback (T-LORE6) | deferred | locale files are P3 (art/audio/CI/localization deferred together) |
+| D-T01/T04 verified by **review + arch-guard** | active | enforced by `tools/arch-guard.ps1` and `.github/workflows/ci.yml` |
+| D-G02/D-G03 are **process** checks | active | milestone review + automated test/validation gates in `.github/workflows/ci.yml` |
+| Art/audio criteria (`22`) are **playtest-graded** (E3/E4/E6) | accepted | manifest integrity enforced by `tools/generate_original_assets.py --verify`; visual playtest remains manual |
+| `10` §9.4 perf numbers measured on target hardware | active | deterministic baseline locked in `tests/perf-baseline.json` (`ee99ea8a3792eea8`) and verified via `--validate --perf-probe --compare` and `PerfProbeTests` |
+| Persistence migrations & schema integrity | active | EF Core `8.0.11` SQLite Migrations verified by `DatabaseMigrationTests` (`Rpg.Api.Tests`) |
+| Localization coverage beyond `Loc.Key()` fallback (T-LORE6) | active | unified bilingual runtime locales served from `data/locales/{en,vi}.json` |
 
 *No decision is currently without a verification path. When this changes, add the row
 here first, then the test (`24` §9).*

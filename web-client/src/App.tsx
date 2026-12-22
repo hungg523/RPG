@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { api, clearTokens, getAccessToken } from "./api/client";
 import type { CatalogResponse, EnterWorldResponse, UserProfileDto } from "./api/types";
-import { AdminConsoleScreen } from "./components/AdminConsoleScreen";
 import { AuthScreen } from "./components/AuthScreen";
 import { CharacterSelectScreen } from "./components/CharacterSelectScreen";
 import { GameView } from "./components/GameView";
-import "./styles/admin.css";
+
+const AdminConsoleScreen = lazy(() => import("./components/AdminConsoleScreen"));
 
 export function App() {
   const [booting, setBooting] = useState(true);
@@ -67,15 +67,23 @@ export function App() {
 
   if (showAdmin) {
     return (
-      <AdminConsoleScreen
-        user={user}
-        onBack={() => {
-          setShowAdmin(false);
-          if (window.location.pathname === "/admin") {
-            window.history.replaceState(null, "", "/");
-          }
-        }}
-      />
+      <Suspense
+        fallback={
+          <div className="screen-center">
+            <div className="muted">Loading Admin Console...</div>
+          </div>
+        }
+      >
+        <AdminConsoleScreen
+          user={user}
+          onBack={() => {
+            setShowAdmin(false);
+            if (window.location.pathname === "/admin") {
+              window.history.replaceState(null, "", "/");
+            }
+          }}
+        />
+      </Suspense>
     );
   }
 

@@ -23,3 +23,6 @@ web-client/.vite/
 *.db
 *.db-wal
 *.db-shm
+
+# Generated simulator balance report
+report.json

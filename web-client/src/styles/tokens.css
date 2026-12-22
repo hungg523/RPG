@@ -2,12 +2,25 @@
   color-scheme: dark;
 
   /* Forged-iron & aged-brass ARPG surfaces (mirrored from UiDesignTokens.cs) */
+  --bg-void: #0a0908;
   --bg-canvas: #0e0c0b;
   --bg-surface: #171411;
   --bg-elevated: #231d18;
+  --bg-skeleton: #241e19;
+  --bg-active-gold: #2b2316;
   --bg-header: #2f241b;
   --bg-hover: #382c20;
   --bg-pressed: #453624;
+
+  /* Action & status surfaces */
+  --btn-primary-bg: #573f1c;
+  --btn-primary-bg-hover: #6d4f23;
+  --btn-primary-text: #fff6dc;
+  --btn-danger-bg: #471c19;
+  --btn-danger-bg-hover: #5f2420;
+  --btn-danger-text: #ffdcd8;
+  --bg-error: #3a1916;
+  --text-error: #ffd4cf;
 
   /* Borders */
   --border-subtle: #4f4234;

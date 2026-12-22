@@ -37,6 +37,15 @@ export function NpcDialogueModal({ npc, instanceId, build, onBuildUpdated, onClo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [instanceId, npc.id]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   const npcQuests = (build?.quests ?? []).filter((q) =>
     (q.status === "Available" && q.giverNpcId === npc.id) ||
     (q.status === "ReadyToTurnIn" && q.turnInNpcId === npc.id));

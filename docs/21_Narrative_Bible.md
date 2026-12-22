@@ -37,7 +37,7 @@
 |---|------|
 | C1 | **One canon.** Any narrative statement that contradicts `21` is wrong, regardless of which document says it (except `00` parameters, which narrative must never contradict). |
 | C2 | **DLC is additive.** New drops may add regions, characters, factions, and threads; they may not retcon eras, kill/undeclare Core facts, or edit Core `LRE001–199` entries (`20` §4.2). |
-| C3 | **Systems precede promises.** Lore never advertises a mechanic the game lacks (no flasks, no dodge roll, no gold in the slice — `00` §5 backlog). |
+| C3 | **Systems precede promises.** Lore never advertises a mechanic the game lacks (finite charge/cooldown flasks are active in the online runtime per `00` §6 v1.12; no dodge roll and no gold in the slice — `00` §5 backlog). |
 | C4 | **Six damage types are canonical** (D-N03). Lore may *explore* the planes behind them (§2) but a DLC may never add a seventh damage type. |
 | C5 | **Working names are data.** Every proper noun is rename-safe: it lives behind `Loc.Key()`, and the glossary (§11) is updated in the same change. |
 | C6 | **Threads must be owned.** Every open thread (§9) names the drop that resolves it — no dangling mysteries past two releases. |

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { X, Trophy, Archive, Store, RefreshCw, Coins, ArrowDownToLine, ArrowUpFromLine, ShoppingBag, Ban } from "lucide-react";
 import { api, ApiError } from "../api/client";
 import type {
@@ -59,6 +59,13 @@ export function SocialEconomyDrawer({
   const [rarityFilter, setRarityFilter] = useState<string>("All");
   const [slotFilter, setSlotFilter] = useState<string>("All");
   const [searchTerm, setSearchTerm] = useState<string>("");
+  const [debouncedSearch, setDebouncedSearch] = useState<string>("");
+  const marketAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setDebouncedSearch(searchTerm.trim()), 250);
+    return () => window.clearTimeout(id);
+  }, [searchTerm]);
 
   const [listingItem, setListingItem] = useState<ItemSummaryDto | null>(null);
   const [listingOrb, setListingOrb] = useState<string>("CUR_SUNDERING_EMBER");
@@ -89,6 +96,9 @@ export function SocialEconomyDrawer({
   }, []);
 
   const loadMarket = useCallback(async () => {
+    marketAbortRef.current?.abort();
+    const controller = new AbortController();
+    marketAbortRef.current = controller;
     setLoading(true);
     setError(null);
     try {
@@ -96,24 +106,31 @@ export function SocialEconomyDrawer({
         api.browseMarket({
           rarity: rarityFilter === "All" ? undefined : rarityFilter,
           slot: slotFilter === "All" ? undefined : slotFilter,
-          q: searchTerm.trim() || undefined,
+          q: debouncedSearch || undefined,
           status: "Active",
+          signal: controller.signal,
         }),
-        api.listPendingPayouts(),
+        api.listPendingPayouts(controller.signal),
       ]);
+      if (controller.signal.aborted) return;
       setListings(rows);
       setPayouts(pending);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (controller.signal.aborted) return;
       setError(err instanceof ApiError ? err.message : "Failed to load player market.");
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
-  }, [rarityFilter, slotFilter, searchTerm]);
+  }, [rarityFilter, slotFilter, debouncedSearch]);
 
   useEffect(() => {
     if (tab === "leaderboard") void loadLeaderboard();
     else if (tab === "stash") void loadStash();
     else void loadMarket();
+    return () => {
+      if (tab === "market") marketAbortRef.current?.abort();
+    };
   }, [tab, loadLeaderboard, loadStash, loadMarket]);
 
   function iconFor(baseItemId: string, uniqueId?: string | null): string {
