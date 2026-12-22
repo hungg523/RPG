@@ -34,10 +34,11 @@ public sealed class LiveEventService : ILiveEventModifierProvider
     public async Task RefreshCacheAsync(CancellationToken ct)
     {
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
-        var now = DateTimeOffset.UtcNow;
-        var rows = await db.LiveEvents.AsNoTracking().Where(x => x.IsActive)
-            .Select(x => new LiveEventDto(x.Id, x.Code, x.Title, x.Description, x.EventType, x.ModifierValue, x.IsActive, x.StartsAtUtc, x.EndsAtUtc, x.CreatedAtUtc)).ToArrayAsync(ct);
-        _cachedActive = rows.Where(x => x.StartsAtUtc <= now && x.EndsAtUtc >= now).ToArray();
+        var now = DateTime.UtcNow;
+        var rows = await db.LiveEvents.AsNoTracking()
+            .Where(x => x.IsActive && x.StartsAtUtc <= now && x.EndsAtUtc >= now)
+            .ToArrayAsync(ct);
+        _cachedActive = rows.Select(ToDto).ToArray();
     }
 
     public IReadOnlyList<LiveEventDto> GetActiveEventsSnapshot() => _cachedActive;
@@ -49,22 +50,31 @@ public sealed class LiveEventService : ILiveEventModifierProvider
     {
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
         var q = db.LiveEvents.AsNoTracking();
-        if (activeOnly) q = q.Where(x => x.IsActive);
-        var rows = await q.Select(x => new LiveEventDto(x.Id, x.Code, x.Title, x.Description, x.EventType, x.ModifierValue, x.IsActive, x.StartsAtUtc, x.EndsAtUtc, x.CreatedAtUtc)).ToArrayAsync(ct);
-        if (activeOnly) { var now = DateTimeOffset.UtcNow; rows = rows.Where(x => x.StartsAtUtc <= now && x.EndsAtUtc >= now).ToArray(); }
-        return rows.OrderByDescending(x => x.CreatedAtUtc).ToArray();
+        if (activeOnly)
+        {
+            var now = DateTime.UtcNow;
+            q = q.Where(x => x.IsActive && x.StartsAtUtc <= now && x.EndsAtUtc >= now);
+        }
+        var rows = await q.OrderByDescending(x => x.CreatedAtUtc).ToArrayAsync(ct);
+        return rows.Select(ToDto).ToArray();
     }
 
     public async Task<LiveEventDto> CreateEventAsync(CreateLiveEventRequest req, Guid adminUserId, CancellationToken ct)
     {
         if (!AllowedEventTypes.Contains(req.EventType)) throw new ArgumentException("Unsupported event type.");
-        var now = DateTimeOffset.UtcNow;
-        var entity = new LiveEventEntity { Id = Guid.NewGuid(), Code = req.Code.Trim(), Title = req.Title.Trim(), Description = req.Description.Trim(), EventType = req.EventType, ModifierValue = req.ModifierValue, IsActive = req.IsActive, StartsAtUtc = req.StartsAtUtc ?? now, EndsAtUtc = req.EndsAtUtc ?? now.AddDays(1), CreatedAtUtc = now, CreatedByUserId = adminUserId };
+        var now = DateTime.UtcNow;
+        var starts = req.StartsAtUtc.HasValue ? UtcTime.EnsureUtc(req.StartsAtUtc.Value.UtcDateTime) : now;
+        var ends = req.EndsAtUtc.HasValue ? UtcTime.EnsureUtc(req.EndsAtUtc.Value.UtcDateTime) : now.AddDays(1);
+        var entity = new LiveEventEntity { Id = Guid.NewGuid(), Code = req.Code.Trim(), Title = req.Title.Trim(), Description = req.Description.Trim(), EventType = req.EventType, ModifierValue = req.ModifierValue, IsActive = req.IsActive, StartsAtUtc = starts, EndsAtUtc = ends, CreatedAtUtc = now, CreatedByUserId = adminUserId };
         if (entity.EndsAtUtc < entity.StartsAtUtc) throw new ArgumentException("Event end must not precede its start.");
         await using var db = await _dbFactory.CreateDbContextAsync(ct); db.LiveEvents.Add(entity); await db.SaveChangesAsync(ct);
         await RefreshCacheAsync(ct); await ChangedAsync(entity, ct);
-        return new(entity.Id, entity.Code, entity.Title, entity.Description, entity.EventType, entity.ModifierValue, entity.IsActive, entity.StartsAtUtc, entity.EndsAtUtc, entity.CreatedAtUtc);
+        return ToDto(entity);
     }
+
+    private static LiveEventDto ToDto(LiveEventEntity x)
+        => new(x.Id, x.Code, x.Title, x.Description, x.EventType, x.ModifierValue, x.IsActive,
+            UtcTime.ToOffset(x.StartsAtUtc), UtcTime.ToOffset(x.EndsAtUtc), UtcTime.ToOffset(x.CreatedAtUtc));
 
     public async Task<bool> ToggleEventAsync(Guid id, bool isActive, CancellationToken ct)
     {
@@ -142,6 +152,6 @@ public sealed class LiveEventsModule : IRpgApiModule
         admin.MapGet("", async (bool? activeOnly, LiveEventService s, CancellationToken ct) => Results.Ok(await s.ListEventsAsync(activeOnly ?? false, ct)));
         admin.MapPost("", async (CreateLiveEventRequest req, ClaimsPrincipal user, LiveEventService s, CancellationToken ct) => Results.Ok(await s.CreateEventAsync(req, user.GetRequiredUserId(), ct)));
         admin.MapPatch("/{id:guid}/toggle", async (Guid id, ToggleLiveEventRequest req, LiveEventService s, CancellationToken ct) => await s.ToggleEventAsync(id, req.IsActive, ct) ? Results.NoContent() : Results.NotFound());
-        admin.MapPost("/announce", async (SystemAnnouncementRequest req, ClaimsPrincipal user, LiveEventService s, CancellationToken ct) => { await s.BroadcastAnnouncementAsync(req, user.GetRequiredUserId(), ct); return Results.Accepted(value: new { status = "accepted" }); });
+        admin.MapPost("/announce", async (SystemAnnouncementRequest req, ClaimsPrincipal user, LiveEventService s, CancellationToken ct) => { await s.BroadcastAnnouncementAsync(req, user.GetRequiredUserId(), ct); return Results.Accepted(value: new Rpg.Application.Contracts.StatusMessageDto("accepted")); }).Produces<Rpg.Application.Contracts.StatusMessageDto>(202);
     }
 }

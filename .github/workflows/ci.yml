@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  dotnet-and-content:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Restore & Test (.NET Release)
+        run: dotnet test Rpg.sln -c Release --verbosity minimal
+      - name: Content Validate & PerfProbe Baseline
+        run: dotnet run --project src/Rpg.Simulator -c Release -- --validate --perf-probe --compare
+      - name: Architecture Guard
+        shell: pwsh
+        run: pwsh -NoProfile -File tools/arch-guard.ps1
+      - name: Canonical IP Compliance Gate
+        shell: bash
+        run: |
+          if git grep -n -i -E "grim.?dawn|grimdawn|database\.arz|beronath|kilrian|cronley|fleshwarped|\.dbr\b|\.arz\b|\bpoe\b|path of exile|last.?epoch|map.?device|monolith|waystone|riftgate|wraeclast|\bcairn\b|\bdiablo\b|tristram|horadrim|nephalem|tyrael|shaper|kitava|malachai|izaro|\bvaal\b" -- ':!docs/' ':!.project-rule.md' ':!screenshots/' ':!assets/ASSET_GENERATION_PLAYBOOK.md' ':!tests/Rpg.Tests/NpcCanonTests.cs'; then
+            echo "IP compliance check failed."
+            exit 1
+          fi
+          echo "IP compliance check passed."
+
+  web-client:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: web-client/package-lock.json
+      - name: Install dependencies
+        run: npm --prefix web-client ci
+      - name: Run Vitest unit tests
+        run: npm --prefix web-client run test
+      - name: Typecheck & Vite build
+        run: npm --prefix web-client run build

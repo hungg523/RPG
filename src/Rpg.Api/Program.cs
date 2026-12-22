@@ -46,15 +46,8 @@ builder.Services.PostConfigure<JwtOptions>(options =>
     }
 });
 
-// EF Core database (SQLite default with per-connection WAL/busy_timeout pragma interceptor; swap provider here for PostgreSQL)
-string connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=rpg_server.db";
-builder.Services.AddSingleton<SqlitePragmaInterceptor>();
-builder.Services.AddDbContextFactory<RpgDbContext>((sp, options) =>
-{
-    options.UseSqlite(connectionString)
-        .AddInterceptors(sp.GetRequiredService<SqlitePragmaInterceptor>());
-});
-builder.Services.AddScoped(sp => sp.GetRequiredService<IDbContextFactory<RpgDbContext>>().CreateDbContext());
+// Provider-agnostic EF Core persistence (SQLite default; configure via Database:Provider)
+builder.Services.AddRpgPersistence(builder.Configuration);
 
 // Game Content Registry (singleton loaded from authoritative `data/` JSON, validated & frozen immutable)
 builder.Services.AddSingleton(_ => ContentCatalogLoader.LoadRuntimeCatalog(builder.Configuration["Content:DataPath"], validate: true, freeze: true));
@@ -210,12 +203,13 @@ if (!string.IsNullOrEmpty(assetsRoot) && Directory.Exists(assetsRoot))
     });
 }
 
-app.MapGet("/health", (GameInstanceManager manager, RpgApiModuleRegistry registry) => Results.Ok(new
-{
-    status = "ok",
-    activeInstances = manager.ActiveInstanceCount,
-    modules = registry.OrderedModules.Select(m => m.ModuleId)
-})).WithTags("Health");
+app.MapGet("/health", (GameInstanceManager manager, RpgApiModuleRegistry registry) => Results.Ok(
+    new Rpg.Application.Contracts.HealthStatusDto(
+        "ok",
+        manager.ActiveInstanceCount,
+        registry.OrderedModules.Select(m => m.ModuleId).ToArray())))
+    .WithTags("Health")
+    .Produces<Rpg.Application.Contracts.HealthStatusDto>(200);
 
 moduleRegistry.MapAll(app);
 

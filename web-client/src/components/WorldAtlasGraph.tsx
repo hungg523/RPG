@@ -67,8 +67,6 @@ const FALLBACK_LINKS: Array<readonly [string, string]> = [
   ["AR04", "AR14"],
 ];
 
-const PINNACLE_BOSSES: Record<string, string> = { AR12: "SB01", AR13: "SB02" };
-
 const REGION_LABELS = [
   { x: 195, y: 178, label: "TOWN HUB" },
   { x: 145, y: 58, label: "CAMPAIGN & DUNGEONS" },
@@ -76,14 +74,18 @@ const REGION_LABELS = [
   { x: 512, y: 92, label: "PINNACLE" },
 ];
 
-function isPinnacle(id: string): boolean {
-  return id === "AR12" || id === "AR13";
+function isPinnacle(m: AtlasMap): boolean {
+  return m.isPinnacle ?? (m.id === "AR12" || m.id === "AR13");
 }
 
 function resolveCenters(maps: AtlasMap[]): Record<string, { x: number; y: number }> {
   const centers: Record<string, { x: number; y: number }> = {};
   let extra = 0;
   for (const m of maps) {
+    if (typeof m.atlasX === "number" && typeof m.atlasY === "number" && (m.atlasX > 0 || m.atlasY > 0)) {
+      centers[m.id] = { x: m.atlasX, y: m.atlasY };
+      continue;
+    }
     const fixed = FIXED_CENTERS[m.id];
     if (fixed) {
       centers[m.id] = fixed;
@@ -252,11 +254,10 @@ export function WorldAtlasGraph(props: WorldAtlasGraphProps) {
           if (partyHere) state.push(t(lang, "partyHere"));
           if (m.bossId) state.push(cleared ? t(lang, "bossCleared") : t(lang, "bossActive"));
           if (online > 0) state.push(`${online} ${t(lang, "onlineHere")}`);
-          const pinnacleBoss = PINNACLE_BOSSES[m.id];
           const ariaLabel = [
             `${m.name} (${m.id})`,
             `${t(lang, "area")} Lv.${m.recommendedLevel}`,
-            isPinnacle(m.id) && pinnacleBoss ? `${t(lang, "pinnacle")} ${pinnacleBoss}` : "",
+            isPinnacle(m) && m.bossId ? `${t(lang, "pinnacle")} ${m.bossId}` : "",
             state.join(", "),
           ]
             .filter(Boolean)
@@ -285,7 +286,7 @@ export function WorldAtlasGraph(props: WorldAtlasGraphProps) {
                 className={[
                   "atlas-node-box",
                   unlocked ? "unlocked" : "",
-                  isPinnacle(m.id) ? "pinnacle" : "",
+                  isPinnacle(m) ? "pinnacle" : "",
                   isCurrent ? "current" : "",
                   selected ? "selected" : "",
                 ]

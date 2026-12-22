@@ -17,7 +17,11 @@ public sealed class IdentityModule : IRpgApiModule
 {
     public string ModuleId => "identity"; public string Version => "1.0.0"; public int Order => 10;
     public IReadOnlyList<string> OwnedTablePrefixes => ["id_"]; public IReadOnlyList<string> Dependencies => [];
-    public void RegisterServices(IServiceCollection services, IConfiguration configuration) => services.AddScoped<AuthService>();
+    public void RegisterServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddScoped<AuthService>();
+        services.AddHostedService<RefreshTokenCleanupService>();
+    }
     public void MapEndpoints(IEndpointRouteBuilder app) => app.MapAuthEndpoints();
 }
 

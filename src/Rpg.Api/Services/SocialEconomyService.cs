@@ -145,12 +145,14 @@ public sealed class SocialEconomyService
     public async Task<IReadOnlyList<StashItemDto>> ListStashAsync(Guid userId, CancellationToken ct = default)
     {
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
-        var list = await db.AccountStashItems
+        var rows = await db.AccountStashItems
             .AsNoTracking()
             .Where(x => x.UserId == userId)
-            .Select(x => new StashItemDto(x.Id, x.BaseItemId, x.UniqueId, x.DisplayName, x.Slot, x.Rarity, x.ItemLevel, x.StoredAtUtc))
+            .OrderByDescending(x => x.StoredAtUtc)
+            .Select(x => new { x.Id, x.BaseItemId, x.UniqueId, x.DisplayName, x.Slot, x.Rarity, x.ItemLevel, x.StoredAtUtc })
             .ToListAsync(ct);
-        return list.OrderByDescending(x => x.StoredAtUtc).ToList();
+        return rows.Select(x => new StashItemDto(
+            x.Id, x.BaseItemId, x.UniqueId, x.DisplayName, x.Slot, x.Rarity, x.ItemLevel, UtcTime.ToOffset(x.StoredAtUtc))).ToList();
     }
 
     public async Task<EconomyActionResult> DepositToStashAsync(
@@ -199,7 +201,7 @@ public sealed class SocialEconomyService
                 Rarity = removed.Item.Rarity.ToString(),
                 ItemLevel = removed.Item.ItemLevel,
                 SavedItemJson = JsonSerializer.Serialize(removed.Dto, JsonOptions),
-                StoredAtUtc = DateTimeOffset.UtcNow
+                StoredAtUtc = DateTime.UtcNow
             });
             db.EconomyAuditLogs.Add(NewAuditLog(
                 "StashDeposit", userId, removed.Item.DisplayName,
@@ -318,21 +320,21 @@ public sealed class SocialEconomyService
             q = q.Where(x => EF.Functions.Like(x.DisplayName, pattern) || EF.Functions.Like(x.SellerCharacterName, pattern));
         }
 
-        var projected = q.Select(x => new MarketListingDto(
-            x.Id, x.SellerUserId, x.SellerCharacterName, x.BaseItemId, x.UniqueId,
-            x.DisplayName, x.Slot, x.Rarity, x.ItemLevel, x.PriceOrbType, x.PriceAmount,
-            x.Status, x.CreatedAtUtc, x.SoldAtUtc));
-
-        if (db.Database.IsSqlite())
-        {
-            var rows = await projected.ToListAsync(ct);
-            return rows.OrderByDescending(x => x.CreatedAtUtc).Take(100).ToList();
-        }
-
-        return await projected
+        var rows = await q
             .OrderByDescending(x => x.CreatedAtUtc)
             .Take(100)
+            .Select(x => new
+            {
+                x.Id, x.SellerUserId, x.SellerCharacterName, x.BaseItemId, x.UniqueId,
+                x.DisplayName, x.Slot, x.Rarity, x.ItemLevel, x.PriceOrbType, x.PriceAmount,
+                x.Status, x.CreatedAtUtc, x.SoldAtUtc
+            })
             .ToListAsync(ct);
+
+        return rows.Select(x => new MarketListingDto(
+            x.Id, x.SellerUserId, x.SellerCharacterName, x.BaseItemId, x.UniqueId,
+            x.DisplayName, x.Slot, x.Rarity, x.ItemLevel, x.PriceOrbType, x.PriceAmount,
+            x.Status, UtcTime.ToOffset(x.CreatedAtUtc), UtcTime.ToOffset(x.SoldAtUtc))).ToList();
     }
 
     public async Task<EconomyActionResult> ListOnMarketAsync(
@@ -394,7 +396,7 @@ public sealed class SocialEconomyService
                 PriceOrbType = canonicalId,
                 PriceAmount = priceAmount,
                 Status = "Active",
-                CreatedAtUtc = DateTimeOffset.UtcNow
+                CreatedAtUtc = DateTime.UtcNow
             });
             db.EconomyAuditLogs.Add(NewAuditLog(
                 "MarketList", userId, removed.Item.DisplayName,
@@ -448,7 +450,7 @@ public sealed class SocialEconomyService
         var dto = JsonSerializer.Deserialize<SavedItemDto>(listing.SavedItemJson, JsonOptions);
         if (dto == null) return new(false, "Corrupt listing item data.", 500);
 
-        var now = DateTimeOffset.UtcNow;
+        var now = DateTime.UtcNow;
         var purchase = await actor.ExecuteAsync(s =>
         {
             int balance = s.CurrencyStash.GetValueOrDefault(orb, 0);
@@ -482,7 +484,7 @@ public sealed class SocialEconomyService
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(x => x.Status, "Sold")
                     .SetProperty(x => x.BuyerUserId, (Guid?)userId)
-                    .SetProperty(x => x.SoldAtUtc, (DateTimeOffset?)now), ct);
+                    .SetProperty(x => x.SoldAtUtc, (DateTime?)now), ct);
             if (updated != 1)
             {
                 await tx.RollbackAsync(ct);
@@ -611,12 +613,14 @@ public sealed class SocialEconomyService
     public async Task<IReadOnlyList<PendingPayoutDto>> ListPendingPayoutsAsync(Guid userId, CancellationToken ct = default)
     {
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
-        var list = await db.PendingCurrencyPayouts
+        var rows = await db.PendingCurrencyPayouts
             .AsNoTracking()
             .Where(x => x.UserId == userId && x.ClaimedAtUtc == null)
-            .Select(x => new PendingPayoutDto(x.Id, x.OrbType, x.Amount, x.SourceDescription, x.CreatedAtUtc))
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .Select(x => new { x.Id, x.OrbType, x.Amount, x.SourceDescription, x.CreatedAtUtc })
             .ToListAsync(ct);
-        return list.OrderByDescending(x => x.CreatedAtUtc).ToList();
+        return rows.Select(x => new PendingPayoutDto(
+            x.Id, x.OrbType, x.Amount, x.SourceDescription, UtcTime.ToOffset(x.CreatedAtUtc))).ToList();
     }
 
     public async Task<EconomyActionResult> ClaimPayoutsAsync(
@@ -645,7 +649,7 @@ public sealed class SocialEconomyService
             return new(true, "No pending sales payouts.", 200);
 
         var ids = pending.Select(x => x.Id).ToList();
-        var now = DateTimeOffset.UtcNow;
+        var now = DateTime.UtcNow;
 
         var credit = await actor.ExecuteAsync(s =>
         {
@@ -667,7 +671,7 @@ public sealed class SocialEconomyService
 
             int updated = await db.PendingCurrencyPayouts
                 .Where(x => ids.Contains(x.Id) && x.UserId == userId && x.ClaimedAtUtc == null)
-                .ExecuteUpdateAsync(s => s.SetProperty(x => x.ClaimedAtUtc, (DateTimeOffset?)now), ct);
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.ClaimedAtUtc, (DateTime?)now), ct);
             if (updated != ids.Count)
             {
                 await tx.RollbackAsync(ct);
@@ -758,22 +762,19 @@ public sealed class SocialEconomyService
     {
         int take = Math.Clamp(limit, 1, 500);
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
-        var projected = db.EconomyAuditLogs
+        var rows = await db.EconomyAuditLogs
             .AsNoTracking()
-            .Select(x => new EconomyAuditLogDto(
-                x.Id, x.ActionType, x.ActorUserId, x.CounterpartyUserId, x.CharacterId,
-                x.ItemInstanceId, x.ItemDisplayName, x.OrbType, x.OrbDelta, x.ReferenceId, x.CreatedAtUtc));
-
-        if (db.Database.IsSqlite())
-        {
-            var rows = await projected.ToListAsync(ct);
-            return rows.OrderByDescending(x => x.CreatedAtUtc).Take(take).ToList();
-        }
-
-        return await projected
             .OrderByDescending(x => x.CreatedAtUtc)
             .Take(take)
+            .Select(x => new
+            {
+                x.Id, x.ActionType, x.ActorUserId, x.CounterpartyUserId, x.CharacterId,
+                x.ItemInstanceId, x.ItemDisplayName, x.OrbType, x.OrbDelta, x.ReferenceId, x.CreatedAtUtc
+            })
             .ToListAsync(ct);
+        return rows.Select(x => new EconomyAuditLogDto(
+            x.Id, x.ActionType, x.ActorUserId, x.CounterpartyUserId, x.CharacterId,
+            x.ItemInstanceId, x.ItemDisplayName, x.OrbType, x.OrbDelta, x.ReferenceId, UtcTime.ToOffset(x.CreatedAtUtc))).ToList();
     }
 
     private static EconomyAuditLogEntity NewAuditLog(
@@ -798,7 +799,7 @@ public sealed class SocialEconomyService
             OrbType = orbType,
             OrbDelta = orbDelta,
             ReferenceId = referenceId,
-            CreatedAtUtc = DateTimeOffset.UtcNow
+            CreatedAtUtc = DateTime.UtcNow
         };
 
     private async Task<int> PersistActorCharacterInTransactionAsync(
@@ -824,7 +825,7 @@ public sealed class SocialEconomyService
         entity.PlaytimeSeconds = model.PlaytimeSeconds;
         entity.SavePayloadJson = JsonSerializer.Serialize(model, JsonOptions);
         entity.RowVersion += 1;
-        entity.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        entity.UpdatedAtUtc = DateTime.UtcNow;
         return entity.RowVersion;
     }
 

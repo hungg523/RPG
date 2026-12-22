@@ -169,10 +169,10 @@ export function MapDrawer({
     return "level-match";
   }
 
-  function kindLabel(id: string, kind: string): string {
-    if (id === "AR04") return t(lang, "townHub");
-    if (id === "AR12" || id === "AR13") return t(lang, "pinnacle");
-    return kind;
+  function kindLabel(m: CatalogResponse["maps"][number]): string {
+    if (m.isHub ?? m.id === "AR04") return t(lang, "townHub");
+    if (m.isPinnacle ?? (m.id === "AR12" || m.id === "AR13")) return t(lang, "pinnacle");
+    return m.kind;
   }
 
   function filterLabel(f: AtlasFilter): string {
@@ -188,7 +188,8 @@ export function MapDrawer({
     }
   }
 
-  const hubUnlocked = build.unlockedWaypointIds.includes("AR04");
+  const hubAreaId = useMemo(() => maps.find((m) => m.isHub)?.id ?? "AR04", [maps]);
+  const hubUnlocked = build.unlockedWaypointIds.includes(hubAreaId);
   const partyMembers = party?.members ?? [];
   const selectedUnlocked = selectedMap ? build.unlockedWaypointIds.includes(selectedMap.id) : false;
   const selectedIsCurrent = selectedMap ? build.currentAreaId === selectedMap.id : false;
@@ -308,8 +309,8 @@ export function MapDrawer({
                   <button
                     type="button"
                     className="btn btn-sm"
-                    disabled={busy || build.currentAreaId === "AR04" || !hubUnlocked}
-                    onClick={() => void travel("AR04")}
+                    disabled={busy || build.currentAreaId === hubAreaId || !hubUnlocked}
+                    onClick={() => void travel(hubAreaId)}
                   >
                     <Home size={13} />
                     {t(lang, "returnToHub")}
@@ -379,8 +380,8 @@ export function MapDrawer({
                           id: "hub",
                           label: t(lang, "returnToHub"),
                           icon: <Home size={13} />,
-                          disabled: busy || build.currentAreaId === "AR04" || !hubUnlocked,
-                          onSelect: () => void travel("AR04"),
+                          disabled: busy || build.currentAreaId === hubAreaId || !hubUnlocked,
+                          onSelect: () => void travel(hubAreaId),
                         },
                         {
                           kind: "action",
@@ -411,7 +412,7 @@ export function MapDrawer({
                               {selectedMap.id} · {selectedMap.name}
                             </div>
                           </div>
-                          <span className="badge">{kindLabel(selectedMap.id, selectedMap.kind)}</span>
+                          <span className="badge">{kindLabel(selectedMap)}</span>
                         </div>
                       </div>
 

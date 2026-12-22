@@ -286,6 +286,16 @@ export function setSavedLang(lang: UiLang): void {
   }
 }
 
+const serverLocaleCache: Partial<Record<UiLang, Record<string, string>>> = {};
+
+export function hydrateServerLocale(lang: UiLang, entries: Record<string, string>): void {
+  serverLocaleCache[lang] = entries;
+}
+
+export function tServer(lang: UiLang, key: string, fallback?: string): string {
+  return serverLocaleCache[lang]?.[key] ?? fallback ?? key;
+}
+
 export function t(lang: UiLang, key: UiTextKey): string {
   return UI_TEXT[lang][key];
 }

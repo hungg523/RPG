@@ -11,8 +11,8 @@ public sealed class LiveEventEntity
     [MaxLength(32)] public string EventType { get; set; } = string.Empty;
     public float ModifierValue { get; set; }
     public bool IsActive { get; set; }
-    public DateTimeOffset StartsAtUtc { get; set; }
-    public DateTimeOffset EndsAtUtc { get; set; }
-    public DateTimeOffset CreatedAtUtc { get; set; }
+    public DateTime StartsAtUtc { get; set; }
+    public DateTime EndsAtUtc { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
     public Guid CreatedByUserId { get; set; }
 }

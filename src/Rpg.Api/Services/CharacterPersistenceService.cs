@@ -57,13 +57,17 @@ public sealed class CharacterPersistenceService
     public async Task<IReadOnlyList<CharacterSummaryDto>> ListCharactersAsync(Guid userId, CancellationToken ct = default)
     {
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
-        var list = await db.Characters
+        var rows = await db.Characters
             .AsNoTracking()
             .Where(c => c.UserId == userId)
-            .Select(c => new CharacterSummaryDto(
-                c.Id, c.Name, c.Archetype, c.Level, c.CurrentAreaId, c.LastChannelId, c.PlaytimeSeconds, c.UpdatedAtUtc))
+            .OrderByDescending(c => c.UpdatedAtUtc)
+            .Select(c => new
+            {
+                c.Id, c.Name, c.Archetype, c.Level, c.CurrentAreaId, c.LastChannelId, c.PlaytimeSeconds, c.UpdatedAtUtc
+            })
             .ToListAsync(ct);
-        return list.OrderByDescending(c => c.UpdatedAtUtc).ToList();
+        return rows.Select(c => new CharacterSummaryDto(
+            c.Id, c.Name, c.Archetype, c.Level, c.CurrentAreaId, c.LastChannelId, c.PlaytimeSeconds, UtcTime.ToOffset(c.UpdatedAtUtc))).ToList();
     }
 
     public async Task<ServiceResult<CharacterSummaryDto>> CreateCharacterAsync(
@@ -98,7 +102,7 @@ public sealed class CharacterPersistenceService
         var saveModel = tempSession.CaptureSaveModel();
         string json = JsonSerializer.Serialize(saveModel, JsonOptions);
 
-        var now = DateTimeOffset.UtcNow;
+        var now = DateTime.UtcNow;
         var entity = new CharacterEntity
         {
             Id = Guid.NewGuid(),
@@ -129,7 +133,7 @@ public sealed class CharacterPersistenceService
         }
 
         var dto = new CharacterSummaryDto(
-            entity.Id, entity.Name, entity.Archetype, entity.Level, entity.CurrentAreaId, entity.LastChannelId, entity.PlaytimeSeconds, entity.UpdatedAtUtc);
+            entity.Id, entity.Name, entity.Archetype, entity.Level, entity.CurrentAreaId, entity.LastChannelId, entity.PlaytimeSeconds, UtcTime.ToOffset(entity.UpdatedAtUtc));
         return new(true, dto, 201);
     }
 
@@ -225,7 +229,7 @@ public sealed class CharacterPersistenceService
             entity.PlaytimeSeconds = saveModel.PlaytimeSeconds;
             entity.SavePayloadJson = JsonSerializer.Serialize(saveModel, JsonOptions);
             entity.RowVersion += 1;
-            entity.UpdatedAtUtc = DateTimeOffset.UtcNow;
+            entity.UpdatedAtUtc = DateTime.UtcNow;
 
             try
             {

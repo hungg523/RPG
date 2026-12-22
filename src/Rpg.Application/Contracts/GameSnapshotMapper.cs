@@ -160,7 +160,9 @@ public static class GameSnapshotMapper
                 g.Item.BaseItem.Id,
                 g.Item.UniqueId,
                 g.Item.Rarity.ToString(),
-                ToDto(g.WorldPosition)))
+                ToDto(g.WorldPosition),
+                ClassifyLootCategory(g.Item),
+                g.Item.MonsterInfrequentId))
             .ToList();
 
         var floating = session.FloatingNumbers
@@ -392,6 +394,42 @@ public static class GameSnapshotMapper
             }
         }
         return list;
+    }
+
+    private static string ClassifyLootCategory(ItemInstance item)
+    {
+        string id = $"{item.BaseItem.Id} {item.DisplayName}".ToUpperInvariant();
+        if (id.Contains("FLAME CRYSTAL", StringComparison.Ordinal) ||
+            id.Contains("FLAME_CRYSTAL", StringComparison.Ordinal) ||
+            id.Contains("SOVEREIGN FLAME CORE", StringComparison.Ordinal) ||
+            id.Contains("FLAME SAND", StringComparison.Ordinal) ||
+            id.Contains("FLAME DUST", StringComparison.Ordinal))
+        {
+            return "FlameCrystal";
+        }
+        if (id.Contains("CUR_", StringComparison.Ordinal) ||
+            id.Contains("ORB_", StringComparison.Ordinal) ||
+            id.Contains("KINDLING MARK", StringComparison.Ordinal) ||
+            id.Contains("SUNDERING EMBER", StringComparison.Ordinal) ||
+            id.Contains("ASHEN SEAL", StringComparison.Ordinal) ||
+            id.Contains("SOVEREIGN BRAND", StringComparison.Ordinal) ||
+            id.Contains("FURNACE BLOOM", StringComparison.Ordinal) ||
+            id.Contains("CINDERWAKE SPARK", StringComparison.Ordinal))
+        {
+            return "Currency";
+        }
+        if (id.Contains("CMP", StringComparison.Ordinal)) return "Component";
+        if (!string.IsNullOrWhiteSpace(item.MonsterInfrequentId) ||
+            item.DisplayName.StartsWith("[MI]", StringComparison.OrdinalIgnoreCase) ||
+            id.Contains("ASHMARKED", StringComparison.Ordinal))
+        {
+            return "AshmarkedRelic";
+        }
+        if (item.Rarity == ItemRarity.Unique || !string.IsNullOrWhiteSpace(item.UniqueId))
+        {
+            return "Unique";
+        }
+        return "Equipment";
     }
 
     private static string? EncodeExplored(GeneratedMapInstance? inst)

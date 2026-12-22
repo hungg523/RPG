@@ -1,3 +1,5 @@
+export type { components as OpenApiComponents, paths as OpenApiPaths } from "./generated";
+
 export interface Vec2Dto {
   x: number;
   y: number;
@@ -112,6 +114,8 @@ export interface GroundLootDto {
   uniqueId: string | null;
   rarity: string;
   position: Vec2Dto;
+  category?: string;
+  monsterInfrequentId?: string | null;
 }
 
 export interface FloatingNumberDto {
@@ -285,6 +289,17 @@ export interface ActionWorldResponse {
   build: InventoryAndBuildSnapshot;
 }
 
+export interface CatalogCanonicalCurrencyDto {
+  id: string;
+  displayName: string;
+  iconId: string;
+  legacyOrb?: string | null;
+  isCraftingOrb: boolean;
+  burnFeePercent: number;
+  subunitValue: number;
+  isPrimaryTradeUnit?: boolean;
+}
+
 export interface CatalogResponse {
   schemaVersion: string;
   contentVersion: string;
@@ -296,6 +311,7 @@ export interface CatalogResponse {
     resourceCost: number;
     cooldown: number;
     areaOfEffect: number;
+    rangeMeters?: number;
     tags: string[];
     requiredLevel: number;
   }>;
@@ -327,24 +343,45 @@ export interface CatalogResponse {
     parentNodeId: string;
     exclusiveWithNodeId: string;
     maxRank: number;
+    addedProjectilesPerRank?: number;
+    addedPiercePerRank?: number;
+    areaRadiusBonusPerRank?: number;
+    cooldownReductionPerRank?: number;
+    convertedDamageType?: string | null;
   }>;
   maps: Array<{
     id: string;
     name: string;
+    nameKey?: string;
     kind: string;
     recommendedLevel: number;
     tileset: string;
     layout?: string;
     bossId: string | null;
     exits?: string[];
+    isHub?: boolean;
+    isPinnacle?: boolean;
+    atlasX?: number;
+    atlasY?: number;
   }>;
   components: Array<{
     id: string;
     name: string;
     applicableSlots: string[];
     description: string;
+    targetCoreSkillIds?: string[] | null;
   }>;
   currencies: string[];
+  canonicalCurrencies?: CatalogCanonicalCurrencyDto[];
+  npcs?: NpcDto[];
+  quests?: Array<{
+    id: string;
+    actId: string;
+    category: string;
+    title: string;
+    giverNpcId?: string | null;
+    turnInNpcId?: string | null;
+  }>;
 }
 
 export interface PartyMemberDto {

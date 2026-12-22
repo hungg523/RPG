@@ -40,6 +40,7 @@ $ErrorActionPreference = 'Stop'
 $root         = Split-Path -Parent $PSScriptRoot
 $coreRoot     = Join-Path $root 'src/Rpg.Core'
 $contentRoot  = Join-Path $root 'src/Rpg.Content'
+$apiRoot      = Join-Path $root 'src/Rpg.Api'
 $baselinePath = Join-Path $PSScriptRoot 'arch-baseline.json'
 
 # Comment-only line detector (shared by every rule).
@@ -142,11 +143,33 @@ function Measure-HardcodedViStrings {
 # Evaluate
 # ---------------------------------------------------------------------------
 
+function Find-ApiEnsureCreated {
+    $hits = @()
+    foreach ($f in Get-SourceFiles $apiRoot) {
+        if ($f.FullName -match '[\\/]Migrations[\\/]') { continue }
+        $lines = Read-Lines $f.FullName
+        for ($i = 0; $i -lt $lines.Count; $i++) {
+            $line = $lines[$i]
+            if ($line -match $commentOnlyPattern) { continue }
+            if ($line -match '\bEnsureCreated(Async)?\s*\(') {
+                $hits += [pscustomobject]@{
+                    Rule   = 'ensurecreated-in-api'
+                    File   = $f.FullName
+                    LineNo = $i + 1
+                    Text   = $line.Trim()
+                }
+            }
+        }
+    }
+    return $hits
+}
+
 $hardZeroFindings = @(
     Find-CorePattern -RuleName 'godot-in-core'           -Regex '\bGodot\b'
     Find-CorePattern -RuleName 'unseeded-random-in-core' -Regex '(new\s+Random\s*\(|Random\.Shared)'
     Find-CorePattern -RuleName 'wallclock-in-core'       -Regex '\bDateTime(Offset)?\.(Utc)?Now\b'
     Find-AsyncInCombatCore
+    Find-ApiEnsureCreated
 )
 
 $hardZeroCounts = [ordered]@{
@@ -154,6 +177,7 @@ $hardZeroCounts = [ordered]@{
     'unseeded-random-in-core' = @($hardZeroFindings | Where-Object { $_.Rule -eq 'unseeded-random-in-core' }).Count
     'wallclock-in-core'       = @($hardZeroFindings | Where-Object { $_.Rule -eq 'wallclock-in-core' }).Count
     'async-in-combat-core'    = @($hardZeroFindings | Where-Object { $_.Rule -eq 'async-in-combat-core' }).Count
+    'ensurecreated-in-api'    = @($hardZeroFindings | Where-Object { $_.Rule -eq 'ensurecreated-in-api' }).Count
 }
 
 $viCount       = Measure-HardcodedViStrings

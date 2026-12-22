@@ -17,7 +17,7 @@ public sealed class EconomyAuditLogEntity
     public string? OrbType { get; set; }
     public int OrbDelta { get; set; }
     public Guid? ReferenceId { get; set; }
-    public DateTimeOffset CreatedAtUtc { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
 }
 
 public sealed record EconomyAuditLogDto(

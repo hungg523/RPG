@@ -40,6 +40,16 @@ public sealed partial class GameSessionController
             SkillBar[3] = ("SKL005", ["SUP002", "SUP011"]);
             SkillBar[4] = ("SKL003", ["SUP004", "SUP008"]);
         }
+        foreach (var (skillId, supportIds) in SkillBar.Values)
+        {
+            if (!Progression.UnlockedSkillIds.Contains(skillId, StringComparer.Ordinal))
+                Progression.UnlockedSkillIds.Add(skillId);
+            foreach (string supId in supportIds)
+            {
+                if (!Progression.UnlockedSupportIds.Contains(supId, StringComparer.Ordinal))
+                    Progression.UnlockedSupportIds.Add(supId);
+            }
+        }
         LastStatusToast = $"Applied {ActiveBuildArchetype} build preset";
     }
 

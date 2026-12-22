@@ -44,35 +44,38 @@ public sealed class AdminOpsModule : IRpgApiModule
             }
             long size = File.Exists(path) ? new FileInfo(path).Length : 0; long walSize = File.Exists(path + "-wal") ? new FileInfo(path + "-wal").Length : 0;
             var process = Process.GetCurrentProcess();
-            return Results.Ok(new { canConnect, dbConnected = canConnect, quickCheck, databaseBytes = size, walBytes = walSize,
-                users = await db.Users.CountAsync(ct), characters = await db.Characters.CountAsync(ct),
-                activeMarketListings = await db.MarketListings.CountAsync(x => x.Status == "Active", ct),
-                pendingPayouts = await db.PendingCurrencyPayouts.CountAsync(x => x.ClaimedAtUtc == null, ct),
-                liveEvents = await db.LiveEvents.CountAsync(ct), economyAuditLogs = await db.EconomyAuditLogs.CountAsync(ct),
-                hub = guard.GetMetrics(), instances = instances.GetHealthSummary(), modules = registry.OrderedModules.Select(m => m.ModuleId),
-                workingSetMb = process.WorkingSet64 / 1024d / 1024d, uptimeSeconds = (DateTime.UtcNow - process.StartTime.ToUniversalTime()).TotalSeconds });
-        });
-        admin.MapPost("/db/checkpoint", async (IDbContextFactory<RpgDbContext> factory, CancellationToken ct) => { await using var db = await factory.CreateDbContextAsync(ct); if (!db.Database.IsSqlite()) return Results.BadRequest(new { error = "SQLite only." }); await db.Database.ExecuteSqlRawAsync("PRAGMA wal_checkpoint(TRUNCATE);", ct); return Results.Ok(new { status = "ok" }); });
-        admin.MapGet("/db/audit-saves", async (CharacterPersistenceService service, CancellationToken ct) => Results.Ok(await service.AuditAllCharacterSavesAsync(ct)));
+            var hubMetrics = guard.GetMetrics();
+            var instSummary = instances.GetHealthSummary();
+            return Results.Ok(new Rpg.Application.Contracts.DeepHealthResponseDto(
+                canConnect,
+                canConnect,
+                quickCheck,
+                size,
+                walSize,
+                await db.Users.CountAsync(ct),
+                await db.Characters.CountAsync(ct),
+                await db.MarketListings.CountAsync(x => x.Status == "Active", ct),
+                await db.PendingCurrencyPayouts.CountAsync(x => x.ClaimedAtUtc == null, ct),
+                await db.LiveEvents.CountAsync(ct),
+                await db.EconomyAuditLogs.CountAsync(ct),
+                new Rpg.Application.Contracts.AdminHubMetricsDto(hubMetrics.ActiveConnections, hubMetrics.RateLimitedCalls, hubMetrics.RejectedInvalidPayloads),
+                new Rpg.Application.Contracts.AdminInstanceSummaryDto(instSummary.ActiveInstances, instSummary.TotalConnectedClients, instSummary.AvgTickMs, instSummary.MaxTickMs, instSummary.TotalDroppedBroadcasts),
+                registry.OrderedModules.Select(m => m.ModuleId).ToArray(),
+                process.WorkingSet64 / 1024d / 1024d,
+                (DateTime.UtcNow - process.StartTime.ToUniversalTime()).TotalSeconds));
+        }).Produces<Rpg.Application.Contracts.DeepHealthResponseDto>(200);
+        admin.MapPost("/db/checkpoint", async (IDbContextFactory<RpgDbContext> factory, CancellationToken ct) => { await using var db = await factory.CreateDbContextAsync(ct); if (!db.Database.IsSqlite()) return Results.BadRequest(new { error = "SQLite only." }); await db.Database.ExecuteSqlRawAsync("PRAGMA wal_checkpoint(TRUNCATE);", ct); return Results.Ok(new Rpg.Application.Contracts.StatusMessageDto("ok")); }).Produces<Rpg.Application.Contracts.StatusMessageDto>(200);
+        admin.MapGet("/db/audit-saves", async (CharacterPersistenceService service, CancellationToken ct) => Results.Ok(await service.AuditAllCharacterSavesAsync(ct))).Produces<CharacterSaveAuditSummaryDto>(200);
         admin.MapGet("/economy/summary", async (SocialEconomyService svc, CancellationToken ct) =>
-            Results.Ok(await svc.GetEconomySummaryAsync(ct)));
-        admin.MapGet("/economy/audit", async (int? limit, IDbContextFactory<RpgDbContext> factory, CancellationToken ct) =>
-        {
-            await using var db = await factory.CreateDbContextAsync(ct);
-            int take = Math.Clamp(limit ?? 100, 1, 500);
-            if (db.Database.IsSqlite())
-            {
-                var all = await db.EconomyAuditLogs.AsNoTracking().ToArrayAsync(ct);
-                return Results.Ok(all.OrderByDescending(x => x.CreatedAtUtc).Take(take).ToArray());
-            }
-            return Results.Ok(await db.EconomyAuditLogs.AsNoTracking().OrderByDescending(x => x.CreatedAtUtc).Take(take).ToArrayAsync(ct));
-        });
+            Results.Ok(await svc.GetEconomySummaryAsync(ct))).Produces<EconomySummaryDto>(200);
+        admin.MapGet("/economy/audit", async (int? limit, SocialEconomyService svc, CancellationToken ct) =>
+            Results.Ok(await svc.GetRecentAuditLogsAsync(limit ?? 100, ct))).Produces<IReadOnlyList<EconomyAuditLogDto>>(200);
         if (app is WebApplication wa && wa.Environment.IsDevelopment())
             app.MapPost("/api/v1/admin/dev/promote-self", async (ClaimsPrincipal principal, IDbContextFactory<RpgDbContext> factory, CancellationToken ct) =>
             {
                 var userId = principal.GetRequiredUserId();
                 await using var db = await factory.CreateDbContextAsync(ct); var user = await db.Users.FindAsync([userId], ct); if (user is null) return Results.NotFound();
-                user.Role = "Admin"; await db.SaveChangesAsync(ct); return Results.Ok(new { userId, role = "Admin", message = "Re-login to receive an Admin JWT." });
-            }).RequireAuthorization();
+                user.Role = "Admin"; await db.SaveChangesAsync(ct); return Results.Ok(new Rpg.Application.Contracts.DevPromoteSelfResponseDto(userId, "Admin", "Re-login to receive an Admin JWT."));
+            }).RequireAuthorization().Produces<Rpg.Application.Contracts.DevPromoteSelfResponseDto>(200);
     }
 }

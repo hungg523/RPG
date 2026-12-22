@@ -53,7 +53,7 @@ public sealed partial class AuthService
             Email = email,
             NormalizedEmail = normEmail,
             Role = "Player",
-            CreatedAtUtc = DateTimeOffset.UtcNow
+            CreatedAtUtc = DateTime.UtcNow
         };
         user.PasswordHash = _passwordHasher.HashPassword(user, password);
 
@@ -96,7 +96,7 @@ public sealed partial class AuthService
             return new AuthOperationResult(false, null, 400, "Refresh token is required.");
 
         string hash = HashToken(rawRefreshToken.Trim());
-        var now = DateTimeOffset.UtcNow;
+        var now = DateTime.UtcNow;
 
         var tokenRow = await _db.RefreshTokens
             .Include(t => t.User)
@@ -107,7 +107,7 @@ public sealed partial class AuthService
 
         int revoked = await _db.RefreshTokens
             .Where(t => t.Id == tokenRow.Id && t.RevokedAtUtc == null)
-            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAtUtc, (DateTimeOffset?)now), ct);
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAtUtc, (DateTime?)now), ct);
         if (revoked != 1)
             return new AuthOperationResult(false, null, 401, "Refresh token is invalid or expired.");
 
@@ -122,7 +122,7 @@ public sealed partial class AuthService
         var tokenRow = await _db.RefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == hash, ct);
         if (tokenRow != null && tokenRow.RevokedAtUtc == null)
         {
-            tokenRow.RevokedAtUtc = DateTimeOffset.UtcNow;
+            tokenRow.RevokedAtUtc = DateTime.UtcNow;
             await _db.SaveChangesAsync(ct);
         }
     }
@@ -130,12 +130,12 @@ public sealed partial class AuthService
     public async Task<UserProfileDto?> GetProfileAsync(Guid userId, CancellationToken ct)
     {
         var u = await _db.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == userId, ct);
-        return u == null ? null : new UserProfileDto(u.Id, u.Username, u.Email, u.Role, u.CreatedAtUtc);
+        return u == null ? null : new UserProfileDto(u.Id, u.Username, u.Email, u.Role, UtcTime.ToOffset(u.CreatedAtUtc));
     }
 
     private async Task<AuthResponse> IssueTokensAsync(UserEntity user, CancellationToken ct)
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = DateTime.UtcNow;
         var accessExpires = now.AddMinutes(Math.Max(5, _jwt.AccessTokenMinutes));
         var refreshExpires = now.AddDays(Math.Max(1, _jwt.RefreshTokenDays));
 
@@ -155,8 +155,8 @@ public sealed partial class AuthService
             issuer: _jwt.Issuer,
             audience: _jwt.Audience,
             claims: claims,
-            notBefore: now.UtcDateTime,
-            expires: accessExpires.UtcDateTime,
+            notBefore: now,
+            expires: accessExpires,
             signingCredentials: creds);
 
         string accessToken = new JwtSecurityTokenHandler().WriteToken(jwtToken);
@@ -172,8 +172,8 @@ public sealed partial class AuthService
         });
         await _db.SaveChangesAsync(ct);
 
-        var profile = new UserProfileDto(user.Id, user.Username, user.Email, user.Role, user.CreatedAtUtc);
-        return new AuthResponse(accessToken, rawRefresh, accessExpires, profile);
+        var profile = new UserProfileDto(user.Id, user.Username, user.Email, user.Role, UtcTime.ToOffset(user.CreatedAtUtc));
+        return new AuthResponse(accessToken, rawRefresh, UtcTime.ToOffset(accessExpires), profile);
     }
 
     private static string HashToken(string raw)

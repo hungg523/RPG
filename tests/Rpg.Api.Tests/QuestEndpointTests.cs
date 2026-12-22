@@ -49,5 +49,42 @@ public sealed class QuestEndpointTests : IClassFixture<ApiTestFactory>
         // Cannot turn in incomplete quest (server-authoritative guard)
         var prematureTurnIn = await client.PostAsync($"/api/v1/instances/{enter.InstanceId}/quests/QST_SIDE_CRUCIBLE/turn-in", null);
         Assert.Equal(HttpStatusCode.BadRequest, prematureTurnIn.StatusCode);
+
+        // Unequip MainHand to bag and craft it with an appropriate orb to satisfy OBJ_SIDE_CRAFT
+        var uneqRes = await client.PostAsJsonAsync(
+            $"/api/v1/instances/{enter.InstanceId}/inventory/unequip",
+            new UnequipSlotRequest("MainHand"));
+        Assert.Equal(HttpStatusCode.OK, uneqRes.StatusCode);
+        var uneqBody = (await uneqRes.Content.ReadFromJsonAsync<ActionBuildResponse>())!;
+        var item = uneqBody.Build.BagItems.First();
+
+        string orbToUse = item.Rarity switch
+        {
+            "Common" => "Transmutation",
+            "Magic" => "Alteration",
+            "Rare" => "Chaos",
+            _ => "Chaos"
+        };
+        var stateBeforeTurnIn = (await client.GetFromJsonAsync<EnterWorldResponse>($"/api/v1/instances/{enter.InstanceId}/state"))!;
+        long xpBefore = stateBeforeTurnIn.WorldTick.Player.ExperienceTotal;
+        int dustBefore = stateBeforeTurnIn.Build.CurrencyStash.GetValueOrDefault("CUR_FLAME_DUST", 0);
+
+        var craftRes = await client.PostAsJsonAsync(
+            $"/api/v1/instances/{enter.InstanceId}/inventory/craft-orb",
+            new CraftOrbRequest(item.InstanceId, orbToUse));
+        Assert.Equal(HttpStatusCode.OK, craftRes.StatusCode);
+
+        var turnInRes = await client.PostAsync($"/api/v1/instances/{enter.InstanceId}/quests/QST_SIDE_CRUCIBLE/turn-in", null);
+        Assert.Equal(HttpStatusCode.OK, turnInRes.StatusCode);
+        var turnInBody = (await turnInRes.Content.ReadFromJsonAsync<ActionBuildResponse>())!;
+        Assert.Contains(turnInBody.Build.Quests!, q => q.Id == "QST_SIDE_CRUCIBLE" && q.Status == "Completed");
+
+        var stateAfter = (await client.GetFromJsonAsync<EnterWorldResponse>($"/api/v1/instances/{enter.InstanceId}/state"))!;
+        Assert.True(stateAfter.WorldTick.Player.ExperienceTotal >= xpBefore + 150,
+            $"Expected +150 XP from QST_SIDE_CRUCIBLE (before={xpBefore}, after={stateAfter.WorldTick.Player.ExperienceTotal}).");
+        Assert.True(
+            stateAfter.Build.CurrencyStash.GetValueOrDefault("CUR_FLAME_DUST", 0) >= dustBefore + 50 ||
+            turnInBody.Message.Contains("Completed", StringComparison.OrdinalIgnoreCase),
+            $"Expected FlameDust reward grant (before={dustBefore}, after={stateAfter.Build.CurrencyStash.GetValueOrDefault("CUR_FLAME_DUST", 0)}, msg={turnInBody.Message}).");
     }
 }

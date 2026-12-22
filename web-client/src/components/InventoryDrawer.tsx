@@ -3,7 +3,7 @@ import { LayoutGrid, List, Sparkles, Wrench, X } from "lucide-react";
 import { api, ApiError } from "../api/client";
 import type { CatalogResponse, InventoryAndBuildSnapshot, ItemSummaryDto } from "../api/types";
 import { getImageUrlForAsset } from "../game/assetLoader";
-import { getCurrencyDisplayName, getCurrencyIconId } from "../game/currencyDisplay";
+import { getCurrencyDisplayName, getCurrencyIconId, isCraftingCurrency } from "../game/currencyDisplay";
 import { t, type UiLang } from "../i18n/uiText";
 import { ContextMenu, type ContextMenuState } from "./ContextMenu";
 
@@ -528,7 +528,9 @@ export function InventoryDrawer({
                       <Sparkles size={13} /> {t(lang, "currencyOrbs")}
                     </div>
                     <div className="inv-craft-grid">
-                      {Object.entries(build.currencyStash).map(([orb, count]) => (
+                      {Object.entries(build.currencyStash)
+                        .filter(([orb]) => isCraftingCurrency(orb))
+                        .map(([orb, count]) => (
                         <button
                           key={orb}
                           type="button"

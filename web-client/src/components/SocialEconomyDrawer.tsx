@@ -34,8 +34,7 @@ interface Props {
 }
 
 const RARITIES = ["All", "Common", "Magic", "Rare", "Unique"] as const;
-const SLOTS = ["All", "MainHand", "OffHand", "Helm", "Chest", "Gloves", "Boots", "Amulet", "RingLeft", "Quiver"] as const;
-const STASH_CAPACITY = 50;
+const SLOTS = ["All", "MainHand", "OffHand", "Helm", "Chest", "Gloves", "Boots", "Amulet", "RingLeft", "RingRight", "Quiver"] as const;
 
 export function SocialEconomyDrawer({
   instanceId,
@@ -246,10 +245,7 @@ export function SocialEconomyDrawer({
                 </button>
               </div>
               <div className="stash-cap-bar tabular">
-                <div className="stash-cap-track">
-                  <div className="stash-cap-fill" style={{ width: `${Math.min(100, (stash.length / STASH_CAPACITY) * 100)}%` }} />
-                </div>
-                <span className="muted" style={{ fontSize: 11 }}>{stash.length} / {STASH_CAPACITY}</span>
+                <span className="muted tabular" style={{ fontSize: 11 }}>{stash.length} item(s)</span>
               </div>
 
               {loading ? (

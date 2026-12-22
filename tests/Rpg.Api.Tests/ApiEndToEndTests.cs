@@ -145,14 +145,12 @@ public sealed class ApiEndToEndTests : IClassFixture<ApiTestFactory>
         Assert.NotNull(listA);
         Assert.Contains(listA!, c => c.Id == created.Id && c.CurrentAreaId == "AR04");
 
-        // User A equips or allocates attribute if points available
-        if (enter.Build.UnspentAttributePoints > 0)
-        {
-            var attrRes = await clientA.PostAsJsonAsync(
-                $"/api/v1/instances/{enter.InstanceId}/progression/allocate-attribute",
-                new AllocateAttributeRequest("dex", 1));
-            Assert.Equal(HttpStatusCode.OK, attrRes.StatusCode);
-        }
+        // User A allocates attribute (sandbox Lv.24 character must have unspent points)
+        Assert.True(enter.Build.UnspentAttributePoints > 0);
+        var attrRes = await clientA.PostAsJsonAsync(
+            $"/api/v1/instances/{enter.InstanceId}/progression/allocate-attribute",
+            new AllocateAttributeRequest("dex", 1));
+        Assert.Equal(HttpStatusCode.OK, attrRes.StatusCode);
     }
 
     [Fact]

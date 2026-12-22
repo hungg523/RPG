@@ -26,7 +26,8 @@ import { createRenderState, findNpcAtWorld, getCameraCenter, renderArena, screen
 import { evaluateGroundLoot } from "../game/lootFilter";
 import { renderMinimap } from "../game/minimapRenderer";
 import { playAudioEventsDelta } from "../game/soundEngine";
-import { getSavedLang, t, type UiLang } from "../i18n/uiText";
+import { hydrateCurrencyCatalog } from "../game/currencyDisplay";
+import { getSavedLang, hydrateServerLocale, t, type UiLang } from "../i18n/uiText";
 import { CharacterDrawer } from "./CharacterDrawer";
 import { ContextMenu, type ContextMenuState } from "./ContextMenu";
 import { InventoryDrawer } from "./InventoryDrawer";
@@ -94,6 +95,20 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
     settingsRef.current = next;
     setSettings(next);
   }), []);
+
+  useEffect(() => {
+    hydrateCurrencyCatalog(catalog?.canonicalCurrencies);
+  }, [catalog]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void api.getLocale(lang)
+      .then((res) => {
+        if (!cancelled && res?.entries) hydrateServerLocale(lang, res.entries);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [lang]);
 
   useEffect(() => {
     void api.listPendingPayouts().then((items) => setPendingPayoutCount(items.length)).catch(() => {});
@@ -370,6 +385,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
   function estimateSkillRangeMeters(skillId: string | undefined): number {
     const def = skillId ? catalog?.skills.find((s) => s.id === skillId) : undefined;
     if (!def) return 11.5;
+    if (typeof def.rangeMeters === "number" && def.rangeMeters > 0) return def.rangeMeters;
     if (def.tags.some((tag) => tag.toLowerCase() === "melee")) return 3.5;
     if (def.tags.some((tag) => tag.toLowerCase() === "cone" || tag.toLowerCase() === "line")) return 6.5;
     return 11.5;
@@ -550,7 +566,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
 
       {tick.monsters.find((m) => m.kind === "Boss" && m.health > 0) && (() => {
         const boss = tick.monsters.find((m) => m.kind === "Boss" && m.health > 0)!;
-        const phase = boss.maxHealth > 0 ? (boss.health / boss.maxHealth > .66 ? "P1" : boss.health / boss.maxHealth > .33 ? "P2" : "P3") : "P1";
+        const phase = `P${Math.max(1, boss.bossPhase || 1)}`;
         return <div className="boss-hud panel-ornate"><div className="boss-heading"><strong>{boss.name}</strong><span className="badge">{phase}</span>{boss.isImmuneToDamage && <span className="badge" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Shield size={12} /> Immune</span>}<span className="tabular">{Math.ceil(boss.health).toLocaleString()} / {Math.ceil(boss.maxHealth).toLocaleString()}</span></div><div className="boss-track"><span style={{ width: `${Math.max(0, Math.min(100, boss.maxHealth ? boss.health / boss.maxHealth * 100 : 0))}%` }} /></div></div>;
       })()}
       {/* Bottom ARPG Action Hub */}

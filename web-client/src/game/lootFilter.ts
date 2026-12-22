@@ -29,7 +29,20 @@ const RARITY_BEAMS: Record<string, string> = {
   Rare: "#f5cc4c",
 };
 
+const VALID_CATEGORIES = new Set<LootCategory>([
+  "FlameCrystal",
+  "Currency",
+  "Component",
+  "AshmarkedRelic",
+  "Unique",
+  "Equipment",
+]);
+
 export function classifyGroundLoot(loot: GroundLootDto): LootCategory {
+  if (loot.category && VALID_CATEGORIES.has(loot.category as LootCategory)) {
+    return loot.category as LootCategory;
+  }
+  if (loot.monsterInfrequentId) return "AshmarkedRelic";
   const id = `${loot.baseItemId ?? ""} ${loot.displayName ?? ""}`.toUpperCase();
   if (id.includes("FLAME CRYSTAL") || id.includes("FLAME_CRYSTAL") || id.includes("SOVEREIGN FLAME CORE") || id.includes("FLAME SAND") || id.includes("FLAME DUST")) {
     return "FlameCrystal";

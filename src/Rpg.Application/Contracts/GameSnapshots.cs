@@ -80,7 +80,9 @@ public sealed record GroundLootDto(
     string BaseItemId,
     string? UniqueId,
     string Rarity,
-    Vec2Dto Position);
+    Vec2Dto Position,
+    string Category = "Equipment",
+    string? MonsterInfrequentId = null);
 
 public sealed record FloatingNumberDto(
     string Text,

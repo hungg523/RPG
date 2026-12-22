@@ -75,4 +75,21 @@ public sealed class PerfProbeTests
         Assert.True(report.OverallP95TickMs < 1.0, $"D-T09 violated: P95 tick latency = {report.OverallP95TickMs}ms (target < 1.0ms)");
         Assert.True(report.LatencyPassed);
     }
+
+    [Fact]
+    public void CompareBaseline_MatchesCommittedRepoPerfBaseline()
+    {
+        string? dir = AppContext.BaseDirectory;
+        while (!string.IsNullOrEmpty(dir) && !File.Exists(Path.Combine(dir, "Rpg.sln")))
+        {
+            dir = Path.GetDirectoryName(dir);
+        }
+        Assert.NotNull(dir);
+        string baselinePath = Path.Combine(dir!, "tests", "perf-baseline.json");
+        var catalog = ContentCatalogLoader.LoadRuntimeCatalog(Path.Combine(dir!, "data"), validate: false, freeze: true);
+        var report = PerfProbeRunner.Run(catalog, seed: 42UL, iterations: 2);
+
+        var (passed, diffs) = PerfProbeRunner.CompareBaseline(baselinePath, report);
+        Assert.True(passed, string.Join(" | ", diffs));
+    }
 }

@@ -1,12 +1,36 @@
+using System.Runtime.CompilerServices;
+using Rpg.Application.Contracts;
 using Rpg.Content;
 using Rpg.Core.Common;
 using Rpg.Core.Items;
+using Rpg.Core.Skills;
 using Rpg.Core.World;
 
 namespace Rpg.Api.Endpoints;
 
 public static class CatalogEndpoints
 {
+    private static readonly ConditionalWeakTable<ContentRegistry, CatalogResponseDto> CatalogCache = new();
+
+    private static readonly IReadOnlyDictionary<string, (float X, float Y)> AtlasPositions =
+        new Dictionary<string, (float X, float Y)>(StringComparer.Ordinal)
+        {
+            ["AR01"] = (62, 100),
+            ["AR02"] = (156, 100),
+            ["AR03"] = (282, 118),
+            ["AR04"] = (195, 215),
+            ["AR05"] = (68, 290),
+            ["AR06"] = (162, 350),
+            ["AR07"] = (248, 326),
+            ["AR08"] = (310, 236),
+            ["AR09"] = (392, 88),
+            ["AR10"] = (434, 174),
+            ["AR11"] = (434, 266),
+            ["AR12"] = (512, 134),
+            ["AR13"] = (512, 304),
+            ["AR14"] = (392, 352)
+        };
+
     public static RouteGroupBuilder MapCatalogEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/v1")
@@ -16,119 +40,9 @@ public static class CatalogEndpoints
         group.MapGet("/catalog", (ContentRegistry catalog, HttpResponse response) =>
         {
             response.Headers.CacheControl = "public, max-age=300";
-
-            var maps = catalog.Maps.Values
-                .OrderBy(m => m.Id, StringComparer.Ordinal)
-                .Select(m => new
-                {
-                    m.Id,
-                    Name = Loc.Key(m.Name),
-                    NameKey = m.Name,
-                    Kind = m.Kind.ToString(),
-                    m.RecommendedLevel,
-                    m.Tileset,
-                    Layout = m.Layout.ToString(),
-                    m.BossId,
-                    Exits = m.Exits.Select(e => e.ToAreaId).ToList()
-                })
-                .ToList();
-
-            var skills = catalog.Skills.Values
-                .OrderBy(s => s.Id, StringComparer.Ordinal)
-                .Select(s => new
-                {
-                    s.Id,
-                    Name = Loc.Key(s.Name),
-                    Description = Loc.Key(s.Description),
-                    DamageType = s.DamageType.ToString(),
-                    s.ResourceCost,
-                    s.Cooldown,
-                    s.AreaOfEffect,
-                    s.Tags,
-                    s.RequiredLevel
-                })
-                .ToList();
-
-            var supports = catalog.Supports.Values
-                .OrderBy(s => s.Id, StringComparer.Ordinal)
-                .Select(s => new
-                {
-                    s.Id,
-                    Name = Loc.Key(s.Name),
-                    s.RequiredTags,
-                    s.ExcludedTags
-                })
-                .ToList();
-
-            var passives = catalog.PassiveNodes.Values
-                .OrderBy(p => p.Id, StringComparer.Ordinal)
-                .Select(p => new
-                {
-                    p.Id,
-                    Name = Loc.Key(p.Name),
-                    Description = Loc.Key(p.Description),
-                    p.Branch,
-                    Prerequisite = p.Prerequisite.ToString(),
-                    p.PrerequisiteNodeId,
-                    p.AlternativeNodes,
-                    p.IsKeystone,
-                    p.UiX,
-                    p.UiY
-                })
-                .ToList();
-
-            var fishbone = catalog.FishboneNodes.Values
-                .OrderBy(f => f.CoreSkillId, StringComparer.Ordinal)
-                .ThenBy(f => f.ColumnIndex)
-                .Select(f => new
-                {
-                    f.Id,
-                    f.CoreSkillId,
-                    Name = Loc.Key(f.Name),
-                    Description = Loc.Key(f.Description),
-                    Lane = f.Lane.ToString(),
-                    f.ColumnIndex,
-                    f.ParentNodeId,
-                    f.ExclusiveWithNodeId,
-                    f.MaxRank,
-                    f.AddedProjectilesPerRank,
-                    f.AddedPiercePerRank,
-                    f.AreaRadiusBonusPerRank,
-                    f.CooldownReductionPerRank,
-                    ConvertedDamageType = f.ConvertedDamageType?.ToString()
-                })
-                .ToList();
-
-            var components = catalog.Components.Values
-                .OrderBy(c => c.Id, StringComparer.Ordinal)
-                .Select(c => new
-                {
-                    c.Id,
-                    Name = Loc.Key(c.Name),
-                    ApplicableSlots = c.ApplicableSlots.Select(s => s.ToString()).ToList(),
-                    c.Description,
-                    c.TargetCoreSkillIds
-                })
-                .ToList();
-
-            var currencies = Enum.GetNames<CurrencyOrbType>();
-
-            return Results.Ok(new
-            {
-                catalog.SchemaVersion,
-                catalog.ContentVersion,
-                Skills = skills,
-                Supports = supports,
-                PassiveNodes = passives,
-                FishboneNodes = fishbone,
-                Maps = maps,
-                Components = components,
-                Currencies = currencies,
-                CanonicalCurrencies = FlameCrystalEconomy.All.Select(c => new { c.Id, c.DisplayName, c.SubunitValue, c.IsPrimaryTradeUnit }).ToList(),
-                Npcs = catalog.Npcs.Count > 0 ? catalog.Npcs.Values.OrderBy(n => n.Id, StringComparer.Ordinal).ToList() : NpcCatalog.DefaultNpcs,
-                Quests = catalog.Quests.Values.OrderBy(q => q.Id, StringComparer.Ordinal).Select(q => new { q.Id, q.ActId, Category = q.Category.ToString(), Title = Loc.Key(q.TitleKey), q.GiverNpcId, q.TurnInNpcId }).ToList()
-            });
-        });
+            return Results.Ok(GetOrBuildCatalog(catalog));
+        })
+        .Produces<CatalogResponseDto>(200);
 
         group.MapGet("/npcs", (ContentRegistry catalog, string? areaId, HttpResponse response) =>
         {
@@ -138,20 +52,156 @@ public static class CatalogEndpoints
                 : NpcCatalog.DefaultNpcs;
             if (string.IsNullOrWhiteSpace(areaId)) return Results.Ok(source);
             return Results.Ok(source.Where(n => n.AreaId.Equals(areaId.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray());
-        });
+        })
+        .Produces<IReadOnlyList<NpcDefinition>>(200);
 
         group.MapGet("/locale/{lang}", (string lang, HttpResponse response) =>
         {
             string normalized = (lang ?? "en").Trim().ToLowerInvariant();
             if (normalized is not ("en" or "vi")) normalized = "en";
             response.Headers.CacheControl = "public, max-age=300";
-            return Results.Ok(new
-            {
-                Locale = normalized,
-                Entries = Loc.SnapshotLocale(normalized)
-            });
-        });
+            return Results.Ok(new LocaleResponseDto(normalized, Loc.SnapshotLocale(normalized)));
+        })
+        .Produces<LocaleResponseDto>(200);
 
         return group;
+    }
+
+    private static CatalogResponseDto GetOrBuildCatalog(ContentRegistry catalog)
+        => CatalogCache.GetValue(catalog, BuildCatalogProjection);
+
+    private static CatalogResponseDto BuildCatalogProjection(ContentRegistry catalog)
+    {
+        int burnFee = catalog.EconomyRules.MarketBurnFeePercent;
+
+        var maps = catalog.Maps.Values
+            .OrderBy(m => m.Id, StringComparer.Ordinal)
+            .Select((m, idx) =>
+            {
+                bool hasPos = AtlasPositions.TryGetValue(m.Id, out var pos);
+                float ax = hasPos ? pos.X : 62f + (idx % 5) * 112f;
+                float ay = hasPos ? pos.Y : 408f - (idx / 5) * 46f;
+                bool isHub = m.Layout == MapLayoutKey.Hub || m.Id == "AR04";
+                bool isPinnacle = m.Id is "AR12" or "AR13";
+                return new CatalogMapDto(
+                    m.Id,
+                    Loc.Key(m.Name),
+                    m.Name,
+                    m.Kind.ToString(),
+                    m.RecommendedLevel,
+                    m.Tileset,
+                    m.Layout.ToString(),
+                    m.BossId,
+                    m.Exits.Select(e => e.ToAreaId).ToList(),
+                    isHub,
+                    isPinnacle,
+                    ax,
+                    ay);
+            })
+            .ToList();
+
+        var skills = catalog.Skills.Values
+            .OrderBy(s => s.Id, StringComparer.Ordinal)
+            .Select(s => new CatalogSkillDto(
+                s.Id,
+                Loc.Key(s.Name),
+                Loc.Key(s.Description),
+                s.DamageType.ToString(),
+                s.ResourceCost,
+                s.Cooldown,
+                s.AreaOfEffect,
+                SkillExecutor.ResolveCastRangeMeters(s),
+                s.Tags,
+                s.RequiredLevel))
+            .ToList();
+
+        var supports = catalog.Supports.Values
+            .OrderBy(s => s.Id, StringComparer.Ordinal)
+            .Select(s => new CatalogSupportDto(s.Id, Loc.Key(s.Name), s.RequiredTags, s.ExcludedTags))
+            .ToList();
+
+        var passives = catalog.PassiveNodes.Values
+            .OrderBy(p => p.Id, StringComparer.Ordinal)
+            .Select(p => new CatalogPassiveNodeDto(
+                p.Id,
+                Loc.Key(p.Name),
+                Loc.Key(p.Description),
+                p.Branch,
+                p.Prerequisite.ToString(),
+                p.PrerequisiteNodeId,
+                p.AlternativeNodes,
+                p.IsKeystone,
+                p.UiX,
+                p.UiY))
+            .ToList();
+
+        var fishbone = catalog.FishboneNodes.Values
+            .OrderBy(f => f.CoreSkillId, StringComparer.Ordinal)
+            .ThenBy(f => f.ColumnIndex)
+            .Select(f => new CatalogFishboneNodeDto(
+                f.Id,
+                f.CoreSkillId,
+                Loc.Key(f.Name),
+                Loc.Key(f.Description),
+                f.Lane.ToString(),
+                f.ColumnIndex,
+                f.ParentNodeId,
+                f.ExclusiveWithNodeId,
+                f.MaxRank,
+                f.AddedProjectilesPerRank,
+                f.AddedPiercePerRank,
+                f.AreaRadiusBonusPerRank,
+                f.CooldownReductionPerRank,
+                f.ConvertedDamageType?.ToString()))
+            .ToList();
+
+        var components = catalog.Components.Values
+            .OrderBy(c => c.Id, StringComparer.Ordinal)
+            .Select(c => new CatalogComponentDto(
+                c.Id,
+                Loc.Key(c.Name),
+                c.ApplicableSlots.Select(s => s.ToString()).ToList(),
+                c.Description,
+                c.TargetCoreSkillIds))
+            .ToList();
+
+        var canonicalDefs = catalog.Currencies.Count > 0
+            ? catalog.Currencies.Values.OrderBy(c => c.SubunitValue).ThenBy(c => c.Id, StringComparer.Ordinal).ToList()
+            : FlameCrystalEconomy.All.ToList();
+
+        var canonicalCurrencies = canonicalDefs
+            .Select(c => new CatalogCanonicalCurrencyDto(
+                c.Id,
+                c.DisplayName,
+                c.LegacyOrbType?.ToString() ?? c.Id,
+                c.LegacyOrbType?.ToString(),
+                c.LegacyOrbType.HasValue,
+                burnFee,
+                c.SubunitValue,
+                c.IsPrimaryTradeUnit))
+            .ToList();
+
+        var npcs = catalog.Npcs.Count > 0
+            ? catalog.Npcs.Values.OrderBy(n => n.Id, StringComparer.Ordinal).ToList()
+            : NpcCatalog.DefaultNpcs;
+
+        var quests = catalog.Quests.Values
+            .OrderBy(q => q.Id, StringComparer.Ordinal)
+            .Select(q => new CatalogQuestDto(q.Id, q.ActId, q.Category.ToString(), Loc.Key(q.TitleKey), q.GiverNpcId, q.TurnInNpcId))
+            .ToList();
+
+        return new CatalogResponseDto(
+            catalog.SchemaVersion,
+            catalog.ContentVersion,
+            skills,
+            supports,
+            passives,
+            fishbone,
+            maps,
+            components,
+            Enum.GetNames<CurrencyOrbType>(),
+            canonicalCurrencies,
+            npcs,
+            quests);
     }
 }

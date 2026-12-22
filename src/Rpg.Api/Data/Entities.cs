@@ -16,7 +16,7 @@ public sealed class UserEntity
     public string PasswordHash { get; set; } = string.Empty;
     [MaxLength(24)]
     public string Role { get; set; } = "Player";
-    public DateTimeOffset CreatedAtUtc { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
 
     public List<CharacterEntity> Characters { get; set; } = [];
     public List<RefreshTokenEntity> RefreshTokens { get; set; } = [];
@@ -29,9 +29,9 @@ public sealed class RefreshTokenEntity
     public UserEntity User { get; set; } = null!;
     [MaxLength(128)]
     public string TokenHash { get; set; } = string.Empty;
-    public DateTimeOffset ExpiresAtUtc { get; set; }
-    public DateTimeOffset? RevokedAtUtc { get; set; }
-    public DateTimeOffset CreatedAtUtc { get; set; }
+    public DateTime ExpiresAtUtc { get; set; }
+    public DateTime? RevokedAtUtc { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
 }
 
 public sealed class CharacterEntity
@@ -56,8 +56,8 @@ public sealed class CharacterEntity
     [ConcurrencyCheck]
     public int RowVersion { get; set; } = 1;
     public double PlaytimeSeconds { get; set; }
-    public DateTimeOffset CreatedAtUtc { get; set; }
-    public DateTimeOffset UpdatedAtUtc { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime UpdatedAtUtc { get; set; }
 }
 
 public sealed class AccountStashItemEntity
@@ -71,7 +71,7 @@ public sealed class AccountStashItemEntity
     [MaxLength(24)] public string Rarity { get; set; } = "Common";
     public int ItemLevel { get; set; } = 1;
     public string SavedItemJson { get; set; } = "{}";
-    public DateTimeOffset StoredAtUtc { get; set; }
+    public DateTime StoredAtUtc { get; set; }
 }
 
 public sealed class MarketListingEntity
@@ -90,8 +90,8 @@ public sealed class MarketListingEntity
     public int PriceAmount { get; set; }
     [MaxLength(24)] public string Status { get; set; } = "Active";
     public Guid? BuyerUserId { get; set; }
-    public DateTimeOffset CreatedAtUtc { get; set; }
-    public DateTimeOffset? SoldAtUtc { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime? SoldAtUtc { get; set; }
 }
 
 public sealed class PendingCurrencyPayoutEntity
@@ -101,6 +101,6 @@ public sealed class PendingCurrencyPayoutEntity
     [MaxLength(32)] public string OrbType { get; set; } = "Chaos";
     public int Amount { get; set; }
     [MaxLength(160)] public string SourceDescription { get; set; } = string.Empty;
-    public DateTimeOffset? ClaimedAtUtc { get; set; }
-    public DateTimeOffset CreatedAtUtc { get; set; }
+    public DateTime? ClaimedAtUtc { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
 }
