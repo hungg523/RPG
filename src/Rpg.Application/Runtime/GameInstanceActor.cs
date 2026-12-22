@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using System.Diagnostics;
 using Rpg.Application.Channels;
 using Rpg.Application.Contracts;
 using Rpg.Application.Session;
@@ -21,9 +22,17 @@ public sealed class GameInstanceActor : IAsyncDisposable
     public Func<string, Task>? OnMilestoneReached { get; set; }
     private readonly GameSessionController _session;
     private readonly Channel<Func<GameSessionController, Task>> _channel;
+    private readonly Channel<WorldTickSnapshot> _tickBroadcastChannel = Channel.CreateBounded<WorldTickSnapshot>(new BoundedChannelOptions(1) { SingleReader = true, SingleWriter = false, FullMode = BoundedChannelFullMode.DropOldest });
+    private readonly Channel<MapTerrainSnapshot> _mapBroadcastChannel = Channel.CreateBounded<MapTerrainSnapshot>(new BoundedChannelOptions(16) { SingleReader = true, SingleWriter = false, FullMode = BoundedChannelFullMode.DropOldest });
+    private readonly Channel<string> _milestoneChannel = Channel.CreateBounded<string>(new BoundedChannelOptions(8) { SingleReader = true, SingleWriter = false, FullMode = BoundedChannelFullMode.DropOldest });
     private readonly CancellationTokenSource _cts = new();
     private Task? _consumerTask;
     private Task? _tickTask;
+    private Task? _broadcastTask;
+    private Task? _milestoneTask;
+    private long _droppedBroadcasts;
+    private double _lastTickDurationMs;
+    private double _maxTickDurationMs;
     private int _connectedClients;
     private int _isDirty;
     private long _tickCounter;
@@ -47,6 +56,10 @@ public sealed class GameInstanceActor : IAsyncDisposable
     public int ConnectedClients => Volatile.Read(ref _connectedClients);
     public bool IsDirty => Volatile.Read(ref _isDirty) == 1;
     public DateTimeOffset LastActivityUtc => new(Interlocked.Read(ref _lastActivityTicks), TimeSpan.Zero);
+    public double LastTickDurationMs => Volatile.Read(ref _lastTickDurationMs);
+    public double MaxTickDurationMs => Volatile.Read(ref _maxTickDurationMs);
+    public long DroppedBroadcasts => Interlocked.Read(ref _droppedBroadcasts);
+    public long CompletedTicks => Interlocked.Read(ref _tickCounter);
 
     public GameInstanceActor(
         Guid instanceId,
@@ -71,8 +84,8 @@ public sealed class GameInstanceActor : IAsyncDisposable
         _lastObservedLevel = session.Progression.Level;
         _lastObservedBossKills = session.WorldMap.KilledBossIds.Count;
         _lastObservedBagCount = session.Inventory.Items.Count;
-        _channel = Channel.CreateUnbounded<Func<GameSessionController, Task>>(
-            new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
+        _channel = Channel.CreateBounded<Func<GameSessionController, Task>>(
+            new BoundedChannelOptions(256) { SingleReader = true, SingleWriter = false, FullMode = BoundedChannelFullMode.Wait });
     }
 
     public void UpdateChannelBinding(string channelId, string channelName)
@@ -132,6 +145,8 @@ public sealed class GameInstanceActor : IAsyncDisposable
     {
         if (_consumerTask != null) return;
         _consumerTask = Task.Run(RunConsumerAsync);
+        _broadcastTask = Task.Run(() => RunBroadcastAsync(onTickSnapshot, onMapChanged));
+        _milestoneTask = Task.Run(RunMilestonesAsync);
         _tickTask = Task.Run(() => RunTickerAsync(onTickSnapshot, onMapChanged));
     }
 
@@ -182,9 +197,19 @@ public sealed class GameInstanceActor : IAsyncDisposable
         });
 
         if (!written)
-            tcs.TrySetCanceled(ct);
+            return QueueExecuteAsync(work, tcs, ct);
 
         return ct.CanBeCanceled ? tcs.Task.WaitAsync(ct) : tcs.Task;
+    }
+
+    private async Task<TResult> QueueExecuteAsync<TResult>(Func<GameSessionController, TResult> work, TaskCompletionSource<TResult> tcs, CancellationToken ct)
+    {
+        try
+        {
+            await _channel.Writer.WriteAsync(session => { try { tcs.TrySetResult(work(session)); } catch (Exception ex) { tcs.TrySetException(ex); } return Task.CompletedTask; }, ct).ConfigureAwait(false);
+            return ct.CanBeCanceled ? await tcs.Task.WaitAsync(ct).ConfigureAwait(false) : await tcs.Task.ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) { tcs.TrySetCanceled(ct); throw; }
     }
 
     private void TouchActivity()
@@ -220,13 +245,14 @@ public sealed class GameInstanceActor : IAsyncDisposable
             {
                 if (ConnectedClients <= 0) continue;
 
-                MapTerrainSnapshot? mapChanged = null;
-                WorldTickSnapshot? tickSnap = null;
                 string? milestoneReason = null;
-
-                await ExecuteAsync(session =>
+                var snapshots = await ExecuteAsync(session =>
                 {
+                    var stepWatch = Stopwatch.StartNew();
                     session.StepSimulationTicks(1);
+                    stepWatch.Stop();
+                    Volatile.Write(ref _lastTickDurationMs, stepWatch.Elapsed.TotalMilliseconds);
+                    double max; do { max = Volatile.Read(ref _maxTickDurationMs); if (stepWatch.Elapsed.TotalMilliseconds <= max) break; } while (Interlocked.CompareExchange(ref _maxTickDurationMs, stepWatch.Elapsed.TotalMilliseconds, max) != max);
                     if (session.Progression.Level > _lastObservedLevel)
                     {
                         _lastObservedLevel = session.Progression.Level;
@@ -253,10 +279,10 @@ public sealed class GameInstanceActor : IAsyncDisposable
                         _lastBroadcastAreaSeed = session.WorldMap.CurrentAreaSeed;
                         _lastExploredTick = tick;
                         var pair = BuildCurrentSnapshots(session, includeExplored: true);
-                        mapChanged = pair.Map;
-                        tickSnap = pair.Tick;
+                        TryWriteMap(pair.Map);
+                        TryWriteTick(pair.Tick);
                         MarkDirty();
-                        return true;
+                        return milestoneReason;
                     }
 
                     // Broadcast world state at ~20Hz (every 3 simulation ticks at 60Hz)
@@ -264,20 +290,11 @@ public sealed class GameInstanceActor : IAsyncDisposable
                     {
                         bool includeExplored = _lastExploredTick < 0 || (tick - _lastExploredTick) >= 15;
                         if (includeExplored) _lastExploredTick = tick;
-                        tickSnap = BuildCurrentSnapshots(session, includeExplored).Tick;
+                        TryWriteTick(BuildCurrentSnapshots(session, includeExplored).Tick);
                     }
-                    return true;
+                    return milestoneReason;
                 }, _cts.Token).ConfigureAwait(false);
-
-                if (mapChanged != null)
-                {
-                    await onMapChanged(mapChanged).ConfigureAwait(false);
-                }
-                if (tickSnap != null)
-                {
-                    await onTickSnapshot(tickSnap).ConfigureAwait(false);
-                }
-                if (milestoneReason != null && OnMilestoneReached != null) { try { await OnMilestoneReached(milestoneReason).ConfigureAwait(false); } catch { } }
+                if (snapshots != null) _milestoneChannel.Writer.TryWrite(snapshots);
             }
         }
         catch (OperationCanceledException)
@@ -286,10 +303,36 @@ public sealed class GameInstanceActor : IAsyncDisposable
         }
     }
 
+    private void TryWriteTick(WorldTickSnapshot snapshot)
+    {
+        if (_tickBroadcastChannel.Reader.Count > 0) Interlocked.Increment(ref _droppedBroadcasts);
+        _tickBroadcastChannel.Writer.TryWrite(snapshot);
+    }
+    private void TryWriteMap(MapTerrainSnapshot snapshot) => _mapBroadcastChannel.Writer.TryWrite(snapshot);
+    private async Task RunBroadcastAsync(Func<WorldTickSnapshot, Task> onTickSnapshot, Func<MapTerrainSnapshot, Task> onMapChanged)
+    {
+        try
+        {
+            while (!_cts.IsCancellationRequested)
+            {
+                while (_mapBroadcastChannel.Reader.TryRead(out var map)) await onMapChanged(map).ConfigureAwait(false);
+                if (_tickBroadcastChannel.Reader.TryRead(out var tick)) { await onTickSnapshot(tick).ConfigureAwait(false); continue; }
+                await Task.WhenAny(_tickBroadcastChannel.Reader.WaitToReadAsync(_cts.Token).AsTask(), _mapBroadcastChannel.Reader.WaitToReadAsync(_cts.Token).AsTask()).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+    private async Task RunMilestonesAsync()
+    {
+        try { await foreach (var reason in _milestoneChannel.Reader.ReadAllAsync(_cts.Token).ConfigureAwait(false)) if (OnMilestoneReached != null) try { await OnMilestoneReached(reason).ConfigureAwait(false); } catch { } }
+        catch (OperationCanceledException) { }
+    }
+
     public async ValueTask DisposeAsync()
     {
         _cts.Cancel();
         _channel.Writer.TryComplete();
+        _tickBroadcastChannel.Writer.TryComplete(); _mapBroadcastChannel.Writer.TryComplete(); _milestoneChannel.Writer.TryComplete();
         try
         {
             if (_tickTask != null) await _tickTask.ConfigureAwait(false);
@@ -301,6 +344,8 @@ public sealed class GameInstanceActor : IAsyncDisposable
             if (_consumerTask != null) await _consumerTask.ConfigureAwait(false);
         }
         catch { /* ignore shutdown cancellation */ }
+        try { if (_broadcastTask != null) await _broadcastTask.ConfigureAwait(false); } catch { }
+        try { if (_milestoneTask != null) await _milestoneTask.ConfigureAwait(false); } catch { }
 
         _cts.Dispose();
     }

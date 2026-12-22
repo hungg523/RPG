@@ -12,6 +12,8 @@ public sealed class RpgDbContext : DbContext
     public DbSet<AccountStashItemEntity> AccountStashItems => Set<AccountStashItemEntity>();
     public DbSet<MarketListingEntity> MarketListings => Set<MarketListingEntity>();
     public DbSet<PendingCurrencyPayoutEntity> PendingCurrencyPayouts => Set<PendingCurrencyPayoutEntity>();
+    public DbSet<EconomyAuditLogEntity> EconomyAuditLogs => Set<EconomyAuditLogEntity>();
+    public DbSet<LiveEventEntity> LiveEvents => Set<LiveEventEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -71,6 +73,23 @@ public sealed class RpgDbContext : DbContext
             e.ToTable("pending_currency_payouts");
             e.HasKey(x => x.Id);
             e.HasIndex(x => x.UserId);
+        });
+
+        modelBuilder.Entity<EconomyAuditLogEntity>(e =>
+        {
+            e.ToTable("ec_audit_ledger");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.CreatedAtUtc);
+            e.HasIndex(x => x.ActorUserId);
+            e.HasIndex(x => x.ReferenceId);
+        });
+
+        modelBuilder.Entity<LiveEventEntity>(e =>
+        {
+            e.ToTable("ev_live_events");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.IsActive, x.StartsAtUtc, x.EndsAtUtc });
+            e.HasIndex(x => x.Code);
         });
     }
 
@@ -162,6 +181,39 @@ public sealed class RpgDbContext : DbContext
                         CreatedAtUtc TEXT NOT NULL
                     );
                     CREATE INDEX IF NOT EXISTS IX_pending_currency_payouts_UserId ON pending_currency_payouts (UserId);
+
+                    CREATE TABLE IF NOT EXISTS ec_audit_ledger (
+                        Id TEXT NOT NULL PRIMARY KEY,
+                        ActionType TEXT NOT NULL,
+                        ActorUserId TEXT NOT NULL,
+                        CounterpartyUserId TEXT NULL,
+                        CharacterId TEXT NULL,
+                        ItemInstanceId TEXT NULL,
+                        ItemDisplayName TEXT NOT NULL,
+                        OrbType TEXT NULL,
+                        OrbDelta INTEGER NOT NULL,
+                        ReferenceId TEXT NULL,
+                        CreatedAtUtc TEXT NOT NULL
+                    );
+                    CREATE INDEX IF NOT EXISTS IX_ec_audit_ledger_CreatedAtUtc ON ec_audit_ledger (CreatedAtUtc);
+                    CREATE INDEX IF NOT EXISTS IX_ec_audit_ledger_ActorUserId ON ec_audit_ledger (ActorUserId);
+                    CREATE INDEX IF NOT EXISTS IX_ec_audit_ledger_ReferenceId ON ec_audit_ledger (ReferenceId);
+
+                    CREATE TABLE IF NOT EXISTS ev_live_events (
+                        Id TEXT NOT NULL PRIMARY KEY,
+                        Code TEXT NOT NULL,
+                        Title TEXT NOT NULL,
+                        Description TEXT NOT NULL,
+                        EventType TEXT NOT NULL,
+                        ModifierValue REAL NOT NULL,
+                        IsActive INTEGER NOT NULL,
+                        StartsAtUtc TEXT NOT NULL,
+                        EndsAtUtc TEXT NOT NULL,
+                        CreatedAtUtc TEXT NOT NULL,
+                        CreatedByUserId TEXT NOT NULL
+                    );
+                    CREATE INDEX IF NOT EXISTS IX_ev_live_events_Active_Window ON ev_live_events (IsActive, StartsAtUtc, EndsAtUtc);
+                    CREATE INDEX IF NOT EXISTS IX_ev_live_events_Code ON ev_live_events (Code);
                     """, ct).ConfigureAwait(false);
             }
             finally
