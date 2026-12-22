@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "2.0",
   "entries": [
     {
       "assetId": "SKL001",
@@ -528,6 +528,486 @@
       "category": "AudioSfx",
       "resPath": "res://assets/audio/SFX_LEVEL_UP.wav",
       "notes": "Gameplay Audio Effect (.wav PCM)"
+    },
+    {
+      "assetId": "CMP001",
+      "category": "ComponentIcon",
+      "resPath": "res://assets/icons/components/CMP001.png",
+      "notes": "Socketable Component Icon"
+    },
+    {
+      "assetId": "CMP002",
+      "category": "ComponentIcon",
+      "resPath": "res://assets/icons/components/CMP002.png",
+      "notes": "Socketable Component Icon"
+    },
+    {
+      "assetId": "CMP003",
+      "category": "ComponentIcon",
+      "resPath": "res://assets/icons/components/CMP003.png",
+      "notes": "Socketable Component Icon"
+    },
+    {
+      "assetId": "CMP004",
+      "category": "ComponentIcon",
+      "resPath": "res://assets/icons/components/CMP004.png",
+      "notes": "Socketable Component Icon"
+    },
+    {
+      "assetId": "CMP005",
+      "category": "ComponentIcon",
+      "resPath": "res://assets/icons/components/CMP005.png",
+      "notes": "Socketable Component Icon"
+    },
+    {
+      "assetId": "CMP006",
+      "category": "ComponentIcon",
+      "resPath": "res://assets/icons/components/CMP006.png",
+      "notes": "Socketable Component Icon"
+    },
+    {
+      "assetId": "CMP007",
+      "category": "ComponentIcon",
+      "resPath": "res://assets/icons/components/CMP007.png",
+      "notes": "Socketable Component Icon"
+    },
+    {
+      "assetId": "CMP008",
+      "category": "ComponentIcon",
+      "resPath": "res://assets/icons/components/CMP008.png",
+      "notes": "Socketable Component Icon"
+    },
+    {
+      "assetId": "Alchemy",
+      "category": "CurrencyIcon",
+      "resPath": "res://assets/icons/currencies/Alchemy.png",
+      "notes": "Currency Icon"
+    },
+    {
+      "assetId": "Alteration",
+      "category": "CurrencyIcon",
+      "resPath": "res://assets/icons/currencies/Alteration.png",
+      "notes": "Currency Icon"
+    },
+    {
+      "assetId": "Chaos",
+      "category": "CurrencyIcon",
+      "resPath": "res://assets/icons/currencies/Chaos.png",
+      "notes": "Currency Icon"
+    },
+    {
+      "assetId": "Exalted",
+      "category": "CurrencyIcon",
+      "resPath": "res://assets/icons/currencies/Exalted.png",
+      "notes": "Currency Icon"
+    },
+    {
+      "assetId": "FlameCrystal",
+      "category": "CurrencyIcon",
+      "resPath": "res://assets/icons/currencies/FlameCrystal.png",
+      "notes": "Currency Icon"
+    },
+    {
+      "assetId": "FlameDust",
+      "category": "CurrencyIcon",
+      "resPath": "res://assets/icons/currencies/FlameDust.png",
+      "notes": "Currency Icon"
+    },
+    {
+      "assetId": "FlameSand",
+      "category": "CurrencyIcon",
+      "resPath": "res://assets/icons/currencies/FlameSand.png",
+      "notes": "Currency Icon"
+    },
+    {
+      "assetId": "Regal",
+      "category": "CurrencyIcon",
+      "resPath": "res://assets/icons/currencies/Regal.png",
+      "notes": "Currency Icon"
+    },
+    {
+      "assetId": "SovereignFlameCore",
+      "category": "CurrencyIcon",
+      "resPath": "res://assets/icons/currencies/SovereignFlameCore.png",
+      "notes": "Currency Icon"
+    },
+    {
+      "assetId": "Transmutation",
+      "category": "CurrencyIcon",
+      "resPath": "res://assets/icons/currencies/Transmutation.png",
+      "notes": "Currency Icon"
+    },
+    {
+      "assetId": "HERO_ARCANIST",
+      "category": "CombatantSprite",
+      "resPath": "res://assets/sprites/combatants/HERO_ARCANIST.png",
+      "notes": "Playable Archetype Sprite"
+    },
+    {
+      "assetId": "HERO_ASHWALKER_FEMALE",
+      "category": "CombatantSprite",
+      "resPath": "res://assets/sprites/combatants/HERO_ASHWALKER_FEMALE.png",
+      "notes": "Playable Archetype Sprite"
+    },
+    {
+      "assetId": "HERO_ASHWALKER_MALE",
+      "category": "CombatantSprite",
+      "resPath": "res://assets/sprites/combatants/HERO_ASHWALKER_MALE.png",
+      "notes": "Playable Archetype Sprite"
+    },
+    {
+      "assetId": "HERO_ASSASSIN",
+      "category": "CombatantSprite",
+      "resPath": "res://assets/sprites/combatants/HERO_ASSASSIN.png",
+      "notes": "Playable Archetype Sprite"
+    },
+    {
+      "assetId": "HERO_VANGUARD",
+      "category": "CombatantSprite",
+      "resPath": "res://assets/sprites/combatants/HERO_VANGUARD.png",
+      "notes": "Playable Archetype Sprite"
+    },
+    {
+      "assetId": "NPC_ASSAYER",
+      "category": "NpcSprite",
+      "resPath": "res://assets/sprites/npcs/NPC_ASSAYER.png",
+      "notes": "Hub/Story NPC Sprite"
+    },
+    {
+      "assetId": "NPC_CORVIN",
+      "category": "NpcSprite",
+      "resPath": "res://assets/sprites/npcs/NPC_CORVIN.png",
+      "notes": "Hub/Story NPC Sprite"
+    },
+    {
+      "assetId": "NPC_ODVAR",
+      "category": "NpcSprite",
+      "resPath": "res://assets/sprites/npcs/NPC_ODVAR.png",
+      "notes": "Hub/Story NPC Sprite"
+    },
+    {
+      "assetId": "NPC_ROOK",
+      "category": "NpcSprite",
+      "resPath": "res://assets/sprites/npcs/NPC_ROOK.png",
+      "notes": "Hub/Story NPC Sprite"
+    },
+    {
+      "assetId": "NPC_SMITH",
+      "category": "NpcSprite",
+      "resPath": "res://assets/sprites/npcs/NPC_SMITH.png",
+      "notes": "Hub/Story NPC Sprite"
+    },
+    {
+      "assetId": "PORTRAIT_B01",
+      "category": "PortraitSprite",
+      "resPath": "res://assets/sprites/portraits/B01.png",
+      "notes": "Enemy Portrait"
+    },
+    {
+      "assetId": "PORTRAIT_B02",
+      "category": "PortraitSprite",
+      "resPath": "res://assets/sprites/portraits/B02.png",
+      "notes": "Enemy Portrait"
+    },
+    {
+      "assetId": "PORTRAIT_B03",
+      "category": "PortraitSprite",
+      "resPath": "res://assets/sprites/portraits/B03.png",
+      "notes": "Enemy Portrait"
+    },
+    {
+      "assetId": "PORTRAIT_B04",
+      "category": "PortraitSprite",
+      "resPath": "res://assets/sprites/portraits/B04.png",
+      "notes": "Enemy Portrait"
+    },
+    {
+      "assetId": "PORTRAIT_B05",
+      "category": "PortraitSprite",
+      "resPath": "res://assets/sprites/portraits/B05.png",
+      "notes": "Enemy Portrait"
+    },
+    {
+      "assetId": "PORTRAIT_B06",
+      "category": "PortraitSprite",
+      "resPath": "res://assets/sprites/portraits/B06.png",
+      "notes": "Enemy Portrait"
+    },
+    {
+      "assetId": "PORTRAIT_MON001",
+      "category": "PortraitSprite",
+      "resPath": "res://assets/sprites/portraits/MON001.png",
+      "notes": "Enemy Portrait"
+    },
+    {
+      "assetId": "PORTRAIT_MON002",
+      "category": "PortraitSprite",
+      "resPath": "res://assets/sprites/portraits/MON002.png",
+      "notes": "Enemy Portrait"
+    },
+    {
+      "assetId": "PORTRAIT_MON003",
+      "category": "PortraitSprite",
+      "resPath": "res://assets/sprites/portraits/MON003.png",
+      "notes": "Enemy Portrait"
+    },
+    {
+      "assetId": "PORTRAIT_MON004",
+      "category": "PortraitSprite",
+      "resPath": "res://assets/sprites/portraits/MON004.png",
+      "notes": "Enemy Portrait"
+    },
+    {
+      "assetId": "PORTRAIT_MON005",
+      "category": "PortraitSprite",
+      "resPath": "res://assets/sprites/portraits/MON005.png",
+      "notes": "Enemy Portrait"
+    },
+    {
+      "assetId": "PORTRAIT_SB01",
+      "category": "PortraitSprite",
+      "resPath": "res://assets/sprites/portraits/SB01.png",
+      "notes": "Enemy Portrait"
+    },
+    {
+      "assetId": "PORTRAIT_SB02",
+      "category": "PortraitSprite",
+      "resPath": "res://assets/sprites/portraits/SB02.png",
+      "notes": "Enemy Portrait"
+    },
+    {
+      "assetId": "PROP_CRUCIBLE",
+      "category": "PropSprite",
+      "resPath": "res://assets/sprites/props/PROP_CRUCIBLE.png",
+      "notes": "Interactive World Prop Sprite"
+    },
+    {
+      "assetId": "PROP_FLAME_VEIN",
+      "category": "PropSprite",
+      "resPath": "res://assets/sprites/props/PROP_FLAME_VEIN.png",
+      "notes": "Interactive World Prop Sprite"
+    },
+    {
+      "assetId": "PROP_PORTAL_LOCKED",
+      "category": "PropSprite",
+      "resPath": "res://assets/sprites/props/PROP_PORTAL_LOCKED.png",
+      "notes": "Interactive World Prop Sprite"
+    },
+    {
+      "assetId": "PROP_PORTAL_OPEN",
+      "category": "PropSprite",
+      "resPath": "res://assets/sprites/props/PROP_PORTAL_OPEN.png",
+      "notes": "Interactive World Prop Sprite"
+    },
+    {
+      "assetId": "PROP_RESONANCE_DIAL",
+      "category": "PropSprite",
+      "resPath": "res://assets/sprites/props/PROP_RESONANCE_DIAL.png",
+      "notes": "Interactive World Prop Sprite"
+    },
+    {
+      "assetId": "PROP_SHRINE",
+      "category": "PropSprite",
+      "resPath": "res://assets/sprites/props/PROP_SHRINE.png",
+      "notes": "Interactive World Prop Sprite"
+    },
+    {
+      "assetId": "PROP_SPIRE_GATE",
+      "category": "PropSprite",
+      "resPath": "res://assets/sprites/props/PROP_SPIRE_GATE.png",
+      "notes": "Interactive World Prop Sprite"
+    },
+    {
+      "assetId": "PROP_STASH_CHEST",
+      "category": "PropSprite",
+      "resPath": "res://assets/sprites/props/PROP_STASH_CHEST.png",
+      "notes": "Interactive World Prop Sprite"
+    },
+    {
+      "assetId": "PROP_TREASURE",
+      "category": "PropSprite",
+      "resPath": "res://assets/sprites/props/PROP_TREASURE.png",
+      "notes": "Interactive World Prop Sprite"
+    },
+    {
+      "assetId": "PROP_WAYPOINT",
+      "category": "PropSprite",
+      "resPath": "res://assets/sprites/props/PROP_WAYPOINT.png",
+      "notes": "Interactive World Prop Sprite"
+    },
+    {
+      "assetId": "PROP_WELLSPRING",
+      "category": "PropSprite",
+      "resPath": "res://assets/sprites/props/PROP_WELLSPRING.png",
+      "notes": "Interactive World Prop Sprite"
+    },
+    {
+      "assetId": "HERO_ARCANIST_SHEET",
+      "category": "SpriteSheet",
+      "resPath": "res://assets/sprites/sheets/HERO_ARCANIST_SHEET.png",
+      "notes": "Hero Directional Sprite Sheet"
+    },
+    {
+      "assetId": "HERO_ASHWALKER_FEMALE_SHEET",
+      "category": "SpriteSheet",
+      "resPath": "res://assets/sprites/sheets/HERO_ASHWALKER_FEMALE_SHEET.png",
+      "notes": "Hero Directional Sprite Sheet"
+    },
+    {
+      "assetId": "HERO_ASHWALKER_MALE_SHEET",
+      "category": "SpriteSheet",
+      "resPath": "res://assets/sprites/sheets/HERO_ASHWALKER_MALE_SHEET.png",
+      "notes": "Hero Directional Sprite Sheet"
+    },
+    {
+      "assetId": "HERO_ASSASSIN_SHEET",
+      "category": "SpriteSheet",
+      "resPath": "res://assets/sprites/sheets/HERO_ASSASSIN_SHEET.png",
+      "notes": "Hero Directional Sprite Sheet"
+    },
+    {
+      "assetId": "HERO_VANGUARD_SHEET",
+      "category": "SpriteSheet",
+      "resPath": "res://assets/sprites/sheets/HERO_VANGUARD_SHEET.png",
+      "notes": "Hero Directional Sprite Sheet"
+    },
+    {
+      "assetId": "AR05",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR05.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "AR06",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR06.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "AR07",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR07.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "AR08",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR08.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "AR09",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR09.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "AR10",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR10.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "AR11",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR11.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "AR12",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR12.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "AR13",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR13.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "AR14",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_AR14.png",
+      "notes": "Procedural Area Biome Floor Tileset"
+    },
+    {
+      "assetId": "TILE_FLOOR_ALT_FIELDS",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_FLOOR_ALT_FIELDS.png",
+      "notes": "Procedural Structural Tile Texture"
+    },
+    {
+      "assetId": "TILE_FLOOR_ALT_CRYPT",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_FLOOR_ALT_CRYPT.png",
+      "notes": "Procedural Structural Tile Texture"
+    },
+    {
+      "assetId": "TILE_FLOOR_ALT_KEEP",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_FLOOR_ALT_KEEP.png",
+      "notes": "Procedural Structural Tile Texture"
+    },
+    {
+      "assetId": "TILE_WALL_STONE",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_WALL_STONE.png",
+      "notes": "Procedural Structural Tile Texture"
+    },
+    {
+      "assetId": "TILE_WALL_BRICK",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_WALL_BRICK.png",
+      "notes": "Procedural Structural Tile Texture"
+    },
+    {
+      "assetId": "TILE_SECRET_WALL",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_SECRET_WALL.png",
+      "notes": "Procedural Structural Tile Texture"
+    },
+    {
+      "assetId": "TILE_BRIDGE",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_BRIDGE.png",
+      "notes": "Procedural Structural Tile Texture"
+    },
+    {
+      "assetId": "TILE_WATER",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_WATER.png",
+      "notes": "Procedural Structural Tile Texture"
+    },
+    {
+      "assetId": "TILE_BOSS_DOOR",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_BOSS_DOOR.png",
+      "notes": "Procedural Structural Tile Texture"
+    },
+    {
+      "assetId": "TILE_SHRINE",
+      "category": "Tileset",
+      "resPath": "res://assets/tilesets/tileset_TILE_SHRINE.png",
+      "notes": "Procedural Structural Tile Texture"
+    },
+    {
+      "assetId": "FLASK_LIFE",
+      "category": "UiFrame",
+      "resPath": "res://assets/icons/ui/FLASK_LIFE.png",
+      "notes": "UI Artwork / Atlas"
+    },
+    {
+      "assetId": "FLASK_MANA",
+      "category": "UiFrame",
+      "resPath": "res://assets/icons/ui/FLASK_MANA.png",
+      "notes": "UI Artwork / Atlas"
+    },
+    {
+      "assetId": "UI_WORLD_ATLAS_MAP",
+      "category": "UiFrame",
+      "resPath": "res://assets/ui/UI_WORLD_ATLAS_MAP.png",
+      "notes": "UI Artwork / Atlas"
     }
   ]
 }

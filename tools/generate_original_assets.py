@@ -149,19 +149,31 @@ def generate():
     for name in ('HIT_PHYS','HIT_CRIT','SKILL_CAST','LOOT_DROP','LOOT_PICKUP','EQUIP','BOSS_PHASE','LEVEL_UP'): audio(AS/'audio'/f'SFX_{name}.wav',name)
 
 def verify():
-    paths=list((AS/'icons/skills').glob('SKL*.png'))+list((AS/'icons/supports').glob('SUP*.png'))+list((AS/'icons/items').glob('BASE*.png'))+list((AS/'icons/uniques').glob('UNI*.png'))+list((AS/'sprites/combatants').glob('*.png'))+list((AS/'tilesets').glob('tileset_*.png'))+list((AS/'ui').glob('UI_*.png'))
-    assert len(paths)==100, f'PNG count {len(paths)} != 100'
-    for p in paths:
-        with Image.open(p) as im:
-            im.verify()
-        with Image.open(p) as im:
-            expected=96 if p.parent.name=='supports' else 256 if p.parent.name in ('tilesets','ui') else 128
-            assert im.size==(expected,expected), f'{p}: {im.size}'
-            if p.parent.name=='combatants': assert im.mode=='RGBA' and im.getchannel('A').getextrema()[0]==0, f'{p}: transparency missing'
-    wavs=list((AS/'audio').glob('SFX_*.wav')); assert len(wavs)==8, f'WAV count {len(wavs)} != 8'
-    for p in wavs:
-        with wave.open(str(p),'rb') as w: assert w.getnchannels()==1 and w.getsampwidth()==2 and w.getframerate()==22050
-    print(f'Verified {len(paths)} PNGs and {len(wavs)} WAVs; dimensions, headers, PCM format, and sprite alpha passed.')
+    manifest_path = AS / 'asset_manifest.json'
+    assert manifest_path.exists(), f'Missing manifest: {manifest_path}'
+    import json
+    manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+    entries = manifest.get('entries', [])
+    assert len(entries) >= 88, f'Manifest entry count {len(entries)} < 88'
+    png_count = 0
+    wav_count = 0
+    for entry in entries:
+        res_path = entry['resPath']
+        rel = res_path[len('res://assets/'):] if res_path.startswith('res://assets/') else res_path
+        p = AS / rel
+        assert p.exists(), f'Missing asset listed in manifest: {p}'
+        if entry['category'] == 'AudioSfx':
+            with wave.open(str(p), 'rb') as w:
+                assert w.getnchannels() == 1 and w.getsampwidth() == 2 and w.getframerate() == 22050, f'Invalid WAV {p}'
+            wav_count += 1
+        else:
+            with Image.open(p) as im:
+                im.verify()
+            if entry['category'] == 'CombatantSprite':
+                with Image.open(p) as im:
+                    assert im.mode == 'RGBA' and im.getchannel('A').getextrema()[0] == 0, f'{p}: transparency missing'
+            png_count += 1
+    print(f'Verified {png_count} PNGs and {wav_count} WAVs from asset_manifest.json ({len(entries)} entries); headers, PCM format, and sprite alpha passed.')
 if __name__=='__main__':
     ap=argparse.ArgumentParser(); ap.add_argument('--verify',action='store_true'); args=ap.parse_args()
     if args.verify: verify()

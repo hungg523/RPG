@@ -1,6 +1,5 @@
 using Rpg.Content;
-using Rpg.Godot.Adapters;
-using Rpg.Godot.UI.Common;
+using Rpg.Content.Assets;
 using Rpg.Simulator;
 
 static int PrintHelp()
@@ -58,7 +57,7 @@ if (doExportData)
         ContentJsonSerializer.ExportCatalogToDirectory(catalog, dataDir);
         Console.WriteLine($"[SeedData] Wrote seeded catalog -> {dataDir}");
     }
-    AssetRegistry.ExportManifestToDirectory(catalog, assetsDir);
+    AssetManifestBuilder.ExportManifestToDirectory(catalog, assetsDir);
     Console.WriteLine($"[ExportData] Wrote schemas -> {schemasDir}");
     Console.WriteLine($"[ExportData] Wrote asset manifest -> {assetsDir}");
 }
