@@ -67,5 +67,6 @@
     "ResourceCost",
     "Cooldown",
     "SpellSpeed"
-  ]
+  ],
+  "castRangeMeters": 10.0
 }

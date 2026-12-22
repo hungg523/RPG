@@ -57,5 +57,6 @@
     "ResourceCost",
     "Cooldown",
     "AttackSpeed"
-  ]
+  ],
+  "castRangeMeters": 6.5
 }

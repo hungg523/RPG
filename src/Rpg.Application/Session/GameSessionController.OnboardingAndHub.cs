@@ -17,8 +17,10 @@ public sealed partial class GameSessionController
     /// </summary>
     public void StartNewCampaignCharacter(string characterName, string archetype, bool trueLevel1Starter = true)
     {
-        string normalizedArchetype = archetype.Trim().ToUpperInvariant() switch
+        string normalizedArchetype = (archetype ?? "ASHWALKER_MALE").Trim().ToUpperInvariant() switch
         {
+            "ASHWALKER_MALE" or "MALE" or "ASHWALKER" => "ASHWALKER_MALE",
+            "ASHWALKER_FEMALE" or "FEMALE" => "ASHWALKER_FEMALE",
             "ARCANIST" => "ARCANIST",
             "VANGUARD" => "VANGUARD",
             _ => "ASSASSIN"
@@ -64,7 +66,18 @@ public sealed partial class GameSessionController
         SkillBar.Clear();
 
         var affixes = Catalog.Affixes.Values.ToList();
-        if (normalizedArchetype == "ARCANIST")
+        if (normalizedArchetype is "ASHWALKER_MALE" or "ASHWALKER_FEMALE")
+        {
+            // Classless Ashwalker (D-I03): everyone starts equal with Fallglass starter Skill Gems & 1 Support Lens.
+            Progression.UnlockedSkillIds.AddRange(["SKL001", "SKL004", "SKL006"]);
+            Progression.UnlockedSupportIds.Add("SUP001");
+            Equipment.TryEquip(AffixAndLootGenerator.GenerateItem(Catalog.BaseItems["BASE003"], ItemRarity.Magic, 1, affixes, Rng), Player, Events);
+            Equipment.TryEquip(AffixAndLootGenerator.GenerateItem(Catalog.BaseItems["BASE010"], ItemRarity.Common, 1, affixes, Rng), Player, Events);
+            SkillBar[1] = ("SKL001", ["SUP001"]);
+            SkillBar[2] = ("SKL006", []);
+            SkillBar[3] = ("SKL004", []);
+        }
+        else if (normalizedArchetype == "ARCANIST")
         {
             Progression.UnlockedSkillIds.AddRange(["SKL001", "SKL002"]);
             Progression.UnlockedSupportIds.Add("SUP001");

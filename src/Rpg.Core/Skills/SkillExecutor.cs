@@ -138,6 +138,23 @@ public sealed class SkillExecutor
         return Execute(caster, cast.Skill, cast.Supports, targets, cast.TargetPosition, clock, rng, dotManager, events, statusCatalog, weaponAverageDamage, skipCastWindup: true, cast.FishboneTree, cast.SocketedGems);
     }
 
+    public static float ResolveCastRangeMeters(SkillData skill)
+    {
+        if (skill.CastRangeMeters > 0f) return skill.CastRangeMeters;
+        if (skill.Tags.Any(t => t.Equals("Melee", StringComparison.OrdinalIgnoreCase))) return 3.5f;
+        if (skill.Targeting is SkillTargeting.Cone or SkillTargeting.Line) return 6.5f;
+        return 11.5f;
+    }
+
+    public static Vector2 ClampTargetToRange(Vector2 casterPosition, Vector2 targetPosition, float maxRange)
+    {
+        var delta = targetPosition - casterPosition;
+        float distSq = delta.LengthSquared();
+        if (distSq <= maxRange * maxRange || distSq < 1e-6f) return targetPosition;
+        float dist = MathF.Sqrt(distSq);
+        return casterPosition + (delta / dist) * maxRange;
+    }
+
     public SkillExecutionResult Execute(
         Combatant caster,
         SkillData skill,
@@ -185,7 +202,9 @@ public sealed class SkillExecutor
         bool isArea = skill.Tags.Contains("Area", StringComparer.OrdinalIgnoreCase);
         float baseHit = skill.BaseDamage + (isAttack ? weaponAverageDamage * skill.WeaponDamageMultiplier : 0f);
 
-        var selectedTargets = SelectTargets(caster, skill, composed.EffectiveAreaOfEffect, composed.EffectiveProjectileCount, composed.EffectivePierceCount, targetPosition, candidateTargets);
+        float maxRange = ResolveCastRangeMeters(skill);
+        var clampedTargetPos = ClampTargetToRange(caster.Position, targetPosition, maxRange);
+        var selectedTargets = SelectTargets(caster, skill, composed.EffectiveAreaOfEffect, composed.EffectiveProjectileCount, composed.EffectivePierceCount, clampedTargetPos, candidateTargets, maxRange);
         var result = new SkillExecutionResult
         {
             Success = true,
@@ -316,22 +335,68 @@ public sealed class SkillExecutor
         int projectileCount,
         int pierceCount,
         Vector2 targetPos,
-        IReadOnlyList<Combatant> candidates)
+        IReadOnlyList<Combatant> candidates,
+        float maxRange)
     {
         var alive = candidates.Where(c => c.Id != caster.Id && c.IsAlive).ToList();
         if (alive.Count == 0) return alive;
 
         int maxProjTargets = Math.Max(1, projectileCount + pierceCount);
-        return skill.Targeting switch
+        float maxRangeSq = (maxRange + 1.5f) * (maxRange + 1.5f);
+        float aimRadius = MathF.Max(2.6f, effectiveAoe);
+        float aoeRadius = MathF.Max(1.6f, effectiveAoe);
+        float coneRange = MathF.Max(1.6f, maxRange);
+
+        switch (skill.Targeting)
         {
-            SkillTargeting.SingleTarget or SkillTargeting.Projectile =>
-                alive.OrderBy(c => Vector2.DistanceSquared(c.Position, targetPos)).Take(maxProjTargets).ToList(),
-            SkillTargeting.Area or SkillTargeting.AoECircle =>
-                alive.Where(c => Vector2.Distance(c.Position, targetPos) <= effectiveAoe).DefaultIfEmpty(alive[0]).ToList(),
-            SkillTargeting.Cone or SkillTargeting.Line =>
-                alive.Where(c => Vector2.Distance(c.Position, caster.Position) <= MathF.Max(effectiveAoe, 6f)).DefaultIfEmpty(alive[0]).ToList(),
-            _ => alive
-        };
+            case SkillTargeting.SingleTarget:
+            case SkillTargeting.Projectile:
+                return alive
+                    .Where(c => Vector2.DistanceSquared(c.Position, caster.Position) <= maxRangeSq &&
+                                Vector2.Distance(c.Position, targetPos) <= aimRadius)
+                    .OrderBy(c => Vector2.DistanceSquared(c.Position, targetPos))
+                    .Take(maxProjTargets)
+                    .ToList();
+            case SkillTargeting.Area:
+            case SkillTargeting.AoECircle:
+                return alive
+                    .Where(c => Vector2.Distance(c.Position, targetPos) <= aoeRadius)
+                    .ToList();
+            case SkillTargeting.Line:
+                {
+                    var aimDir = targetPos - caster.Position;
+                    float len = aimDir.Length();
+                    Vector2 normAim = len > 0.01f ? aimDir / len : Vector2.UnitX;
+                    float lineLen = MathF.Max(1.6f, MathF.Min(maxRange, len > 0.01f ? MathF.Max(maxRange, len) : maxRange));
+                    float halfWidth = MathF.Max(0.5f, (skill.LineWidth > 0f ? skill.LineWidth : RuntimeConfig.DefaultSkillLineWidthMeters) * 0.5f);
+                    return alive.Where(c =>
+                    {
+                        var rel = c.Position - caster.Position;
+                        float along = Vector2.Dot(rel, normAim);
+                        if (along < -0.5f || along > lineLen) return false;
+                        float perpSq = MathF.Max(0f, rel.LengthSquared() - along * along);
+                        return perpSq <= halfWidth * halfWidth;
+                    }).ToList();
+                }
+            case SkillTargeting.Cone:
+                {
+                    var aimDir = targetPos - caster.Position;
+                    bool hasAimDir = aimDir.LengthSquared() > 0.01f;
+                    Vector2 normAim = hasAimDir ? Vector2.Normalize(aimDir) : Vector2.Zero;
+                    float halfAngleDeg = MathF.Max(25f, skill.ConeAngleDegrees * 0.5f);
+                    float cosThreshold = MathF.Cos(halfAngleDeg * (MathF.PI / 180f));
+                    return alive.Where(c =>
+                    {
+                        var rel = c.Position - caster.Position;
+                        float dist = rel.Length();
+                        if (dist > coneRange) return false;
+                        if (!hasAimDir || dist <= 1.6f) return true;
+                        return Vector2.Dot(rel / dist, normAim) >= cosThreshold;
+                    }).ToList();
+                }
+            default:
+                return alive;
+        }
     }
 
     private static bool HasEnoughResource(Combatant caster, Stats.ResourceType type, float cost) => type switch

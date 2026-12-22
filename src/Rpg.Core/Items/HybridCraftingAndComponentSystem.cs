@@ -73,7 +73,7 @@ public static class HybridCraftingAndComponentSystem
 
             case CurrencyOrbType.Regal:
                 item.Rarity = ItemRarity.Rare;
-                if (!TryRollIntoOpenRareSlot(item, affixPool, 1, 3, usedStatGroups, rng))
+                if (!TryRollIntoOpenRareSlot(item, affixPool, 1, 2, usedStatGroups, rng))
                     return new CraftingActionResult(false, "No eligible affix available for Regal upgrade.");
                 break;
 

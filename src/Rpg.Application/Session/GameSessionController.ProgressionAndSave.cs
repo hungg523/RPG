@@ -155,6 +155,8 @@ public sealed partial class GameSessionController
         {
             ActiveBuildArchetype = archetype.Trim().ToUpperInvariant() switch
             {
+                "ASHWALKER_MALE" or "MALE" or "ASHWALKER" => "ASHWALKER_MALE",
+                "ASHWALKER_FEMALE" or "FEMALE" => "ASHWALKER_FEMALE",
                 "ARCANIST" => "ARCANIST",
                 "VANGUARD" => "VANGUARD",
                 _ => "ASSASSIN"
