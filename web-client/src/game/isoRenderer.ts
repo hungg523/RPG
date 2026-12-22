@@ -1,5 +1,6 @@
 import type { MapTerrainSnapshot, Vec2Dto, WorldTickSnapshot } from "../api/types";
 import { getCombatantImage, getHeroSpriteImage, getItemImage, getPropImage, getTilesetImage } from "./assetLoader";
+import { SkillVfxSystem } from "./skillVfx";
 
 export const ISO_HALF_W = 32;
 export const ISO_HALF_H = 16;
@@ -48,6 +49,7 @@ export interface RenderState {
   smoothOthers: Map<string, Vec2Dto>;
   motes: Array<{ x: number; y: number }>;
   hoverWorld: Vec2Dto | null;
+  vfx: SkillVfxSystem;
 }
 
 export function createRenderState(): RenderState {
@@ -67,6 +69,7 @@ export function createRenderState(): RenderState {
     smoothOthers: new Map(),
     motes,
     hoverWorld: null,
+    vfx: new SkillVfxSystem(),
   };
 }
 
@@ -166,6 +169,11 @@ export function renderArena(
     ctx.fillText("Connecting to world instance...", width * 0.5, height * 0.5);
     return;
   }
+
+  state.vfx.ingest(tick.visualPings);
+  state.vfx.update(dt);
+  ctx.save();
+  ctx.translate(state.vfx.shake.x, state.vfx.shake.y);
 
   if (state.lastSeed !== terrain.areaSeed) {
     state.decodedTiles = decodeBase64Bytes(terrain.tilesBase64);
@@ -466,6 +474,7 @@ export function renderArena(
 
   // Skill visual pings
   for (const vp of tick.visualPings) {
+    if (state.vfx.handles(vp)) continue;
     const fade = Math.max(0, Math.min(1, vp.remainingSeconds / Math.max(0.01, vp.totalSeconds)));
     const pt = worldToScreen(vp.center, cam, width, height);
     const col = DAMAGE_COLORS[vp.damageType] ?? "#2eb08a";
@@ -498,6 +507,17 @@ export function renderArena(
       ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
       ctx.fillStyle = isBoss ? "#d94a2a" : isElite ? "#f5cc4c" : "#b0282a";
       ctx.fill();
+    }
+
+    const flash = state.vfx.hitFlash(m.id);
+    if (flash > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.85 * flash;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, r + 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     ctx.beginPath();
@@ -636,17 +656,26 @@ export function renderArena(
   ctx.textAlign = "center";
   ctx.fillText(`${tick.player.name} Lv.${tick.player.level}`, pScreen.x, pScreen.y + 30);
 
+  // Skill VFX layer (iso pixel space anchored at world origin)
+  ctx.save();
+  ctx.translate(width * 0.5 - (cam.x - cam.y) * ISO_HALF_W, height * 0.48 - (cam.x + cam.y) * ISO_HALF_H);
+  state.vfx.draw(ctx);
+  ctx.restore();
+
   // Floating damage numbers
   for (const fn of tick.floatingNumbers) {
+    if ((fn.delaySeconds ?? 0) > 0) continue;
     const pt = worldToScreen(fn.position, cam, width, height);
     const col = fn.isImmune ? "#389cbd" : fn.isCritical ? "#e8c36a" : fn.isDot ? "#ad6be1" : "#ede7db";
-    ctx.font = fn.isCritical ? "700 16px Segoe UI, sans-serif" : "600 13px Segoe UI, sans-serif";
+    const pop = 1 + 0.7 * Math.max(0, 1 - (fn.totalSeconds - fn.remainingSeconds) / 0.15);
+    ctx.font = `${fn.isCritical ? 700 : 600} ${Math.round((fn.isCritical ? 18 : 13) * pop)}px Segoe UI, sans-serif`;
     ctx.textAlign = "center";
     ctx.fillStyle = "#000";
     ctx.fillText(fn.text, pt.x + 1, pt.y - 29);
     ctx.fillStyle = col;
     ctx.fillText(fn.text, pt.x, pt.y - 30);
   }
+  ctx.restore();
 
   // Ambient ash motes
   ctx.fillStyle = pal.mote;

@@ -171,7 +171,8 @@ public static class GameSnapshotMapper
                 f.IsDot,
                 f.IsImmune,
                 f.RemainingSeconds,
-                f.TotalSeconds))
+                f.TotalSeconds,
+                f.DelaySeconds))
             .ToList();
 
         var pings = session.VisualPings
@@ -181,7 +182,14 @@ public static class GameSnapshotMapper
                 p.DamageType.ToString(),
                 p.IsBeneficial,
                 p.RemainingSeconds,
-                p.TotalSeconds))
+                p.TotalSeconds,
+                p.SkillId,
+                ToDto(p.OriginMeters),
+                p.ImpactDelaySeconds,
+                p.HitTargetIds,
+                p.HitPositions?.Select(ToDto).ToList(),
+                p.AnyCritical,
+                p.Sequence))
             .ToList();
 
         string? exploredBase64 = includeExplored ? EncodeExplored(session.WorldMap.CurrentMapInstance) : null;

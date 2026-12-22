@@ -162,6 +162,7 @@ public partial class PlayableWorldArena : Control
         if (_session == null || font == null) return;
         foreach (var fn in _session.FloatingNumbers)
         {
+            if (fn.DelaySeconds > 0f) continue;
             var pt = WorldToScreen(fn.WorldPosition, cam) + new Vector2(0f, -32f);
             Color col = fn.IsImmune
                 ? UiDesignTokens.ResourceEnergyShield
