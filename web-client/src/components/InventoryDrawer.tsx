@@ -4,6 +4,7 @@ import { api, ApiError } from "../api/client";
 import type { CatalogResponse, InventoryAndBuildSnapshot, ItemSummaryDto } from "../api/types";
 import { getImageUrlForAsset } from "../game/assetLoader";
 import { t, type UiLang } from "../i18n/uiText";
+import { ContextMenu, type ContextMenuState } from "./ContextMenu";
 
 interface Props {
   instanceId: string;
@@ -53,6 +54,7 @@ export function InventoryDrawer({
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [ctxMenu, setCtxMenu] = useState<ContextMenuState | null>(null);
 
   const equippedCount = useMemo(
     () => SLOTS.reduce((acc, slot) => (build.equipment[slot] ? acc + 1 : acc), 0),
@@ -119,6 +121,57 @@ export function InventoryDrawer({
     }
   }
 
+  function openItemContextMenu(
+    e: React.MouseEvent,
+    item: ItemSummaryDto,
+    equippedSlot?: (typeof SLOTS)[number],
+  ) {
+    e.preventDefault();
+    const tooHighLevel = item.requiredLevel > build.level;
+    const entries: ContextMenuState["entries"] = [
+      equippedSlot
+        ? {
+            kind: "action",
+            id: "unequip",
+            label: t(lang, "unequip"),
+            disabled: busy,
+            onSelect: () => void runAction(() => api.unequipSlot(instanceId, equippedSlot), true),
+          }
+        : {
+            kind: "action",
+            id: "equip",
+            label: t(lang, "equip"),
+            disabled: busy || tooHighLevel,
+            onSelect: () => void runAction(() => api.equipItem(instanceId, item.instanceId), true),
+          },
+      {
+        kind: "action",
+        id: "inspect",
+        label: t(lang, "ctxInspect"),
+        icon: <Sparkles size={13} />,
+        onSelect: () => setSelectedKey({ id: item.instanceId, equippedSlot }),
+      },
+    ];
+    const availOrbs = Object.entries(build.currencyStash).filter(([, c]) => c > 0);
+    if (availOrbs.length > 0 && item.rarity !== "Unique") {
+      entries.push({ kind: "separator", id: "sep-orb" });
+      for (const [orb, count] of availOrbs.slice(0, 3)) {
+        entries.push({
+          kind: "action",
+          id: `orb-${orb}`,
+          label: `${t(lang, "ctxQuickCraft")}: ${orb}`,
+          shortcut: `×${count}`,
+          disabled: busy,
+          onSelect: () => {
+            setSelectedKey({ id: item.instanceId, equippedSlot });
+            void runAction(() => api.craftOrb(instanceId, item.instanceId, orb), false);
+          },
+        });
+      }
+    }
+    setCtxMenu({ x: e.clientX, y: e.clientY, title: item.displayName, entries });
+  }
+
   function renderPaperdollSlot(slot: (typeof SLOTS)[number]) {
     const item = build.equipment[slot];
     if (!item) {
@@ -139,6 +192,7 @@ export function InventoryDrawer({
         className={`paperdoll-slot rarity-border-${item.rarity} ${isSelected ? "selected" : ""}`}
         title={`${item.displayName} (${slot} · ilvl ${item.itemLevel})`}
         onClick={() => setSelectedKey({ id: item.instanceId, equippedSlot: slot })}
+        onContextMenu={(e) => openItemContextMenu(e, item, slot)}
         onDoubleClick={() => {
           if (!busy) {
             void runAction(() => api.unequipSlot(instanceId, slot), true);
@@ -180,6 +234,7 @@ export function InventoryDrawer({
         className={`satchel-tile rarity-border-${item.rarity} ${isSelected ? "selected" : ""}`}
         title={`${item.displayName} (${item.slot} · ilvl ${item.itemLevel} · ${t(lang, "reqLevel")}${item.requiredLevel})`}
         onClick={() => setSelectedKey({ id: item.instanceId })}
+        onContextMenu={(e) => openItemContextMenu(e, item)}
         onDoubleClick={() => {
           if (!busy && !tooHighLevel) {
             void runAction(() => api.equipItem(instanceId, item.instanceId), true);
@@ -342,6 +397,7 @@ export function InventoryDrawer({
                           type="button"
                           className={`item-row ${isSelected ? "selected" : ""}`}
                           onClick={() => setSelectedKey({ id: item.instanceId })}
+                          onContextMenu={(e) => openItemContextMenu(e, item)}
                           onDoubleClick={() => {
                             if (!busy && !tooHighLevel) {
                               void runAction(() => api.equipItem(instanceId, item.instanceId), true);
@@ -547,6 +603,7 @@ export function InventoryDrawer({
           </div>
         </div>
       </div>
+      <ContextMenu menu={ctxMenu} onClose={() => setCtxMenu(null)} />
     </div>
   );
 }

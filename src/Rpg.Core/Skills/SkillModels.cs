@@ -65,6 +65,7 @@ public sealed record SkillData
     public float Cooldown { get; init; }
     public float CastTime { get; init; }
     public SkillTargeting Targeting { get; init; } = SkillTargeting.SingleTarget;
+    public float CastRangeMeters { get; init; }
     public float AreaOfEffect { get; init; } = 1.0f;
     public float ProjectileSpeed { get; init; }
     public int ProjectileCount { get; init; } = 1;

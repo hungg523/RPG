@@ -109,7 +109,7 @@ public static class CatalogExtensionFactory
             "Warlord's Cleaver",
             "BASE003",
             ["B01", "MON004"],
-            0.45f,
+            0.06f,
             [
                 new Modifier { Id = "MI001_PHYS", Type = ModifierType.DamageMultiplier, Mode = ModifierMode.Increased, AppliesTo = "Physical", Value = 0.32f },
                 new Modifier { Id = "MI001_AS", Type = ModifierType.AttackSpeed, Mode = ModifierMode.Increased, AppliesTo = "Attack", Value = 0.14f }
@@ -121,7 +121,7 @@ public static class CatalogExtensionFactory
             "High Cantor's Cinderbrand",
             "BASE001",
             ["B02", "MON002"],
-            0.45f,
+            0.06f,
             [
                 new Modifier { Id = "MI002_FIRE", Type = ModifierType.DamageMultiplier, Mode = ModifierMode.Increased, AppliesTo = "Fire", Value = 0.38f },
                 new Modifier { Id = "MI002_CAST", Type = ModifierType.SpellSpeed, Mode = ModifierMode.Increased, AppliesTo = "Spell", Value = 0.12f }
@@ -133,7 +133,7 @@ public static class CatalogExtensionFactory
             "Ossuary Bulwark",
             "BASE029",
             ["B03", "MON004"],
-            0.45f,
+            0.06f,
             [
                 new Modifier { Id = "MI003_BLK", Type = ModifierType.BlockChance, Mode = ModifierMode.Added, AppliesTo = "Shield", Value = 8f },
                 new Modifier { Id = "MI003_HP", Type = ModifierType.Health, Mode = ModifierMode.Added, AppliesTo = "Health", Value = 65f }
@@ -145,7 +145,7 @@ public static class CatalogExtensionFactory
             "Outlaw's Whisper Signet",
             "BASE023",
             ["SB01", "MON005"],
-            0.40f,
+            0.05f,
             [
                 new Modifier { Id = "MI004_CRIT", Type = ModifierType.CriticalChance, Mode = ModifierMode.Added, AppliesTo = "All", Value = 5f },
                 new Modifier { Id = "MI004_ALLR", Type = ModifierType.AllElementalResistance, Mode = ModifierMode.Added, AppliesTo = "All", Value = 12f }
@@ -157,7 +157,7 @@ public static class CatalogExtensionFactory
             "Ilvara's Fang Kris",
             "BASE004",
             ["SB02", "MON003"],
-            0.40f,
+            0.05f,
             [
                 new Modifier { Id = "MI005_DOT", Type = ModifierType.DamageOverTime, Mode = ModifierMode.Increased, AppliesTo = "Chaos", Value = 0.35f },
                 new Modifier { Id = "MI005_ACID", Type = ModifierType.DamageMultiplier, Mode = ModifierMode.Increased, AppliesTo = "Acid", Value = 0.25f }

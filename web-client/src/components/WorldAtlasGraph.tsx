@@ -19,6 +19,7 @@ export interface WorldAtlasGraphProps {
   searchTerm: string;
   lang: UiLang;
   onSelectArea: (areaId: string) => void;
+  onNodeContextMenu?: (areaId: string, clientX: number, clientY: number) => void;
 }
 
 const NODE_W = 76;
@@ -161,6 +162,7 @@ export function WorldAtlasGraph(props: WorldAtlasGraphProps) {
     searchTerm,
     lang,
     onSelectArea,
+    onNodeContextMenu,
   } = props;
 
   const centers = useMemo(() => resolveCenters(maps), [maps]);
@@ -268,6 +270,11 @@ export function WorldAtlasGraph(props: WorldAtlasGraphProps) {
               className={`atlas-node-hit${dimmed ? " dimmed" : ""}`}
               aria-label={ariaLabel}
               onClick={() => onSelectArea(m.id)}
+              onContextMenu={(event) => {
+                if (!onNodeContextMenu) return;
+                event.preventDefault();
+                onNodeContextMenu(m.id, event.clientX, event.clientY);
+              }}
               onKeyDown={(event) => {
                 if (event.key !== "Enter" && event.key !== " ") return;
                 event.preventDefault();

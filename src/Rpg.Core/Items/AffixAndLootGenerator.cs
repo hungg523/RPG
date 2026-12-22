@@ -117,12 +117,84 @@ public static class AffixAndLootGenerator
         for (int i = 0; i < 3; i++)
         {
             var baseDef = baseItems[rng.NextInt(0, baseItems.Count)];
-            items.Add(GenerateItem(baseDef, ItemRarity.Rare, Math.Max(35, areaLevel), affixes, rng));
+            items.Add(GenerateItem(baseDef, ItemRarity.Rare, Math.Max(1, areaLevel + 2), affixes, rng));
         }
 
         // 1 guaranteed Skill or Support Gem
         string droppedGemId = gemPoolIds.Count > 0 ? gemPoolIds[rng.NextInt(0, gemPoolIds.Count)] : "SKL001";
         return new BossDropBundle(items, [droppedGemId]);
+    }
+
+    public static BaseItemData SelectLevelAppropriateBase(
+        IReadOnlyList<BaseItemData> bases,
+        int areaLevel,
+        SeededRng rng)
+    {
+        int maxReq = Math.Max(1, areaLevel) + 3;
+        var eligible = bases.Where(b => b.RequiredLevel <= maxReq).ToList();
+        if (eligible.Count == 0)
+        {
+            int minReq = bases.Min(b => b.RequiredLevel);
+            eligible = bases.Where(b => b.RequiredLevel == minReq).ToList();
+        }
+        return eligible[rng.NextInt(0, eligible.Count)];
+    }
+
+    public static CurrencyOrbType RollCurrencyOrb(SeededRng rng, int endgameTier = 0)
+    {
+        int tier = Math.Max(0, endgameTier);
+        int wTrans = 36;
+        int wAlt = 28;
+        int wAlch = 16;
+        int wRegal = 10;
+        int wChaos = 8 + tier * 2;
+        int wExalt = 2 + tier;
+        int total = wTrans + wAlt + wAlch + wRegal + wChaos + wExalt;
+        int roll = rng.NextInt(0, total);
+        if (roll < wTrans) return CurrencyOrbType.Transmutation;
+        roll -= wTrans;
+        if (roll < wAlt) return CurrencyOrbType.Alteration;
+        roll -= wAlt;
+        if (roll < wAlch) return CurrencyOrbType.Alchemy;
+        roll -= wAlch;
+        if (roll < wRegal) return CurrencyOrbType.Regal;
+        roll -= wRegal;
+        if (roll < wChaos) return CurrencyOrbType.Chaos;
+        return CurrencyOrbType.Exalted;
+    }
+
+    public static string? RollComponentId(
+        SeededRng rng,
+        IReadOnlyList<string> componentIds,
+        int areaLevel,
+        bool allowMythic)
+    {
+        if (componentIds.Count == 0) return null;
+
+        var weighted = new List<(string Id, int Weight)>(componentIds.Count);
+        foreach (var id in componentIds)
+        {
+            int weight = id.ToUpperInvariant() switch
+            {
+                "CMP001" or "CMP002" or "CMP003" or "CMP004" => 75,
+                "CMP005" or "CMP006" => 20,
+                "CMP007" or "CMP008" => (allowMythic || areaLevel >= 12) ? 5 : 0,
+                _ => 20
+            };
+            if (weight > 0) weighted.Add((id, weight));
+        }
+
+        if (weighted.Count == 0)
+            return componentIds[rng.NextInt(0, componentIds.Count)];
+
+        int total = weighted.Sum(w => w.Weight);
+        int roll = rng.NextInt(0, total);
+        foreach (var entry in weighted)
+        {
+            if (roll < entry.Weight) return entry.Id;
+            roll -= entry.Weight;
+        }
+        return weighted[^1].Id;
     }
 
     private static void RollAffixSlot(

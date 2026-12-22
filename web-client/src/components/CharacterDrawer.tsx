@@ -12,10 +12,11 @@ interface Props {
   onBuildUpdated: (build: InventoryAndBuildSnapshot, toast: string) => void;
   onClose: () => void;
   lang?: UiLang;
+  initialTab?: "stats" | "passives" | "fishbone" | "skills";
 }
 
-export function CharacterDrawer({ instanceId, build, catalog, onBuildUpdated, onClose, lang = "en" }: Props) {
-  const [tab, setTab] = useState<"stats" | "passives" | "fishbone" | "skills">("stats");
+export function CharacterDrawer({ instanceId, build, catalog, onBuildUpdated, onClose, lang = "en", initialTab = "stats" }: Props) {
+  const [tab, setTab] = useState<"stats" | "passives" | "fishbone" | "skills">(initialTab);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
