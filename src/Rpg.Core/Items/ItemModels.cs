@@ -213,7 +213,11 @@ public sealed record ItemComponentData(
     int AddedPierceCount = 0,
     float AreaRadiusBonus = 0f,
     float CooldownReductionPercent = 0f,
-    DamageType? ConvertedDamageType = null);
+    DamageType? ConvertedDamageType = null,
+    int Tier = 1,
+    int DropWeight = 20,
+    int MinAreaLevel = 1,
+    long ForgeCostDust = 5);
 
 public sealed record MonsterInfrequentData(
     string Id,

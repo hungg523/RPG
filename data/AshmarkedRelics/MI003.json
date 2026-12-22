@@ -1,0 +1,31 @@
+{
+  "id": "MI003",
+  "name": "Ossuary Bulwark",
+  "baseItemId": "BASE029",
+  "dropSourceMonsterIds": [
+    "B03",
+    "MON004"
+  ],
+  "dropChance": 0.06,
+  "implicitModifiers": [
+    {
+      "id": "MI003_BLK",
+      "type": "BlockChance",
+      "mode": "Added",
+      "appliesTo": "Shield",
+      "value": 8,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MI003_HP",
+      "type": "Health",
+      "mode": "Added",
+      "appliesTo": "Health",
+      "value": 65,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "flavorText": "Bone-fused bulwark torn from the Drowned Ossuary."
+}

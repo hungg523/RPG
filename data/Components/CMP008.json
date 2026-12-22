@@ -1,0 +1,42 @@
+{
+  "id": "CMP008",
+  "name": "Cinderbound Heart",
+  "applicableSlots": [
+    "Chest"
+  ],
+  "modifiers": [
+    {
+      "id": "CMP008_HP",
+      "type": "Health",
+      "mode": "Increased",
+      "appliesTo": "Health",
+      "value": 0.1,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "CMP008_VIT",
+      "type": "DamageOverTime",
+      "mode": "Increased",
+      "appliesTo": "All",
+      "value": 0.22,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "description": "Empowered chest gem granting \u002B1.2m AoE \u0026 \u002B10% CDR to Core Skills.",
+  "targetCoreSkillIds": [
+    "SKL001",
+    "SKL004",
+    "SKL006"
+  ],
+  "addedProjectiles": 0,
+  "addedPierceCount": 0,
+  "areaRadiusBonus": 1.2,
+  "cooldownReductionPercent": 0.1,
+  "convertedDamageType": null,
+  "tier": 4,
+  "dropWeight": 5,
+  "minAreaLevel": 12,
+  "forgeCostDust": 500
+}

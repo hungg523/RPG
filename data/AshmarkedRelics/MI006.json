@@ -1,0 +1,32 @@
+{
+  "id": "MI006",
+  "name": "Caldera Bastion Plate",
+  "baseItemId": "BASE012",
+  "dropSourceMonsterIds": [
+    "B04",
+    "B05",
+    "B06"
+  ],
+  "dropChance": 0.4,
+  "implicitModifiers": [
+    {
+      "id": "MI006_HP",
+      "type": "Health",
+      "mode": "Added",
+      "appliesTo": "Health",
+      "value": 85,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MI006_PRES",
+      "type": "PhysicalResistance",
+      "mode": "Added",
+      "appliesTo": "Physical",
+      "value": 10,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "flavorText": "Living carapace plate tempered in the Resonance Calderas."
+}

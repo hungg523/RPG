@@ -1,0 +1,31 @@
+{
+  "id": "MI001",
+  "name": "Warlord\u0027s Cleaver",
+  "baseItemId": "BASE003",
+  "dropSourceMonsterIds": [
+    "B01",
+    "MON004"
+  ],
+  "dropChance": 0.06,
+  "implicitModifiers": [
+    {
+      "id": "MI001_PHYS",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Physical",
+      "value": 0.32,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MI001_AS",
+      "type": "AttackSpeed",
+      "mode": "Increased",
+      "appliesTo": "Attack",
+      "value": 0.14,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "flavorText": "Carved from obsidian iron carried by The Warlord\u0027s personal guard."
+}

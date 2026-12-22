@@ -1,0 +1,43 @@
+{
+  "id": "CMP001",
+  "name": "Cinder Flint",
+  "applicableSlots": [
+    "MainHand",
+    "OffHand"
+  ],
+  "modifiers": [
+    {
+      "id": "CMP001_FIRE",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Fire",
+      "value": 0.25,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "CMP001_FLAT",
+      "type": "DamageAdded",
+      "mode": "Added",
+      "appliesTo": "Fire",
+      "value": 5,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "description": "Adds Fire damage \u0026 \u002B1 Projectile (Gem Socket -\u003E Core Skills).",
+  "targetCoreSkillIds": [
+    "SKL001",
+    "SKL004",
+    "SKL006"
+  ],
+  "addedProjectiles": 1,
+  "addedPierceCount": 0,
+  "areaRadiusBonus": 0,
+  "cooldownReductionPercent": 0,
+  "convertedDamageType": "Fire",
+  "tier": 1,
+  "dropWeight": 75,
+  "minAreaLevel": 1,
+  "forgeCostDust": 5
+}

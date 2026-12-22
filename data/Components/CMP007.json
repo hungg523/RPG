@@ -1,0 +1,42 @@
+{
+  "id": "CMP007",
+  "name": "Ashwarden\u0027s Core",
+  "applicableSlots": [
+    "MainHand"
+  ],
+  "modifiers": [
+    {
+      "id": "CMP007_DMG",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "All",
+      "value": 0.18,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "CMP007_CRIT",
+      "type": "CriticalChance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 6,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "description": "Mythic weapon gem granting \u002B2 Projectiles \u0026 \u002B1 Pierce to Core Skills.",
+  "targetCoreSkillIds": [
+    "SKL001",
+    "SKL004",
+    "SKL006"
+  ],
+  "addedProjectiles": 2,
+  "addedPierceCount": 1,
+  "areaRadiusBonus": 0,
+  "cooldownReductionPercent": 0,
+  "convertedDamageType": null,
+  "tier": 4,
+  "dropWeight": 5,
+  "minAreaLevel": 12,
+  "forgeCostDust": 500
+}

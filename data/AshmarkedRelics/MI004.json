@@ -1,0 +1,31 @@
+{
+  "id": "MI004",
+  "name": "Outlaw\u0027s Whisper Signet",
+  "baseItemId": "BASE023",
+  "dropSourceMonsterIds": [
+    "SB01",
+    "MON005"
+  ],
+  "dropChance": 0.05,
+  "implicitModifiers": [
+    {
+      "id": "MI004_CRIT",
+      "type": "CriticalChance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 5,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MI004_ALLR",
+      "type": "AllElementalResistance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 12,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "flavorText": "Stolen bandit-lord ring etched with Ward glyphs."
+}

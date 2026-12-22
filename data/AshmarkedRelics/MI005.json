@@ -1,0 +1,31 @@
+{
+  "id": "MI005",
+  "name": "Ilvara\u0027s Fang Kris",
+  "baseItemId": "BASE004",
+  "dropSourceMonsterIds": [
+    "SB02",
+    "MON003"
+  ],
+  "dropChance": 0.05,
+  "implicitModifiers": [
+    {
+      "id": "MI005_DOT",
+      "type": "DamageOverTime",
+      "mode": "Increased",
+      "appliesTo": "Chaos",
+      "value": 0.35,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MI005_ACID",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Acid",
+      "value": 0.25,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "flavorText": "Venom-kissed blade prized by Void-touched assassins."
+}

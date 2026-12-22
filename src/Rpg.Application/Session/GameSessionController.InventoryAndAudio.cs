@@ -161,7 +161,7 @@ public sealed partial class GameSessionController
             return new CraftingActionResult(false, LastStatusToast);
         }
 
-        var result = HybridCraftingAndComponentSystem.ApplyCurrencyOrb(item, orb, Catalog.Affixes.Values.ToList(), Rng);
+        var result = HybridCraftingAndComponentSystem.ApplyCurrencyOrb(item, orb, Catalog.Affixes.Values.ToList(), Rng, Catalog.ItemRules.CraftingRules);
         if (!result.Success)
         {
             LastStatusToast = result.Message;

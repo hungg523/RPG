@@ -307,6 +307,12 @@ public static partial class ContentValidator
                 }
             }
         }
+
+        foreach (var mi in reg.MonsterInfrequents.Values)
+        {
+            if (!reg.BaseItems.ContainsKey(mi.BaseItemId))
+                errors.Add($"AshmarkedRelic {mi.Id} base item {mi.BaseItemId} missing.");
+        }
     }
 
     [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?SKL[0-9]{3}$")] private static partial Regex GeneratedSkillRegex();

@@ -8,13 +8,22 @@ namespace Rpg.Core.Items;
 /// </summary>
 public static class AffixAndLootGenerator
 {
-    public static (int Prefixes, int Suffixes, int MinTier, int MaxTier) GetRarityRules(ItemRarity rarity) => rarity switch
+    public static (int Prefixes, int Suffixes, int MinTier, int MaxTier) GetRarityRules(
+        ItemRarity rarity,
+        IReadOnlyList<RarityAffixRuleDef>? rules = null)
     {
-        ItemRarity.Common => (2, 1, 4, 4), // D-I01: 3 total (2P + 1S), T4
-        ItemRarity.Magic => (3, 1, 3, 4),  // D-I01: 4 total (3P + 1S), T3-T4
-        ItemRarity.Rare => (2, 2, 1, 2),   // D-I01: 4 total (2P + 2S), T1-T2
-        _ => (0, 0, 1, 4)
-    };
+        var match = rules?.FirstOrDefault(r => r.Rarity == rarity);
+        if (match != null)
+            return (match.Prefixes, match.Suffixes, match.MinTier, match.MaxTier);
+
+        return rarity switch
+        {
+            ItemRarity.Common => (2, 1, 4, 4), // D-I01: 3 total (2P + 1S), T4
+            ItemRarity.Magic => (3, 1, 3, 4),  // D-I01: 4 total (3P + 1S), T3-T4
+            ItemRarity.Rare => (2, 2, 1, 2),   // D-I01: 4 total (2P + 2S), T1-T2
+            _ => (0, 0, 1, 4)
+        };
+    }
 
     public static ItemInstance GenerateItem(
         BaseItemData baseItem,

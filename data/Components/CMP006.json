@@ -1,0 +1,45 @@
+{
+  "id": "CMP006",
+  "name": "Resonance Prism",
+  "applicableSlots": [
+    "Amulet",
+    "RingLeft",
+    "RingRight",
+    "MainHand"
+  ],
+  "modifiers": [
+    {
+      "id": "CMP006_CAST",
+      "type": "SpellSpeed",
+      "mode": "Increased",
+      "appliesTo": "Spell",
+      "value": 0.12,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "CMP006_ALL",
+      "type": "AllElementalResistance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 8,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "description": "Resonant shard granting \u002B1.0m AoE \u0026 \u002B10% CDR to Core Skills.",
+  "targetCoreSkillIds": [
+    "SKL001",
+    "SKL004",
+    "SKL006"
+  ],
+  "addedProjectiles": 0,
+  "addedPierceCount": 0,
+  "areaRadiusBonus": 1,
+  "cooldownReductionPercent": 0.1,
+  "convertedDamageType": null,
+  "tier": 2,
+  "dropWeight": 20,
+  "minAreaLevel": 6,
+  "forgeCostDust": 25
+}
