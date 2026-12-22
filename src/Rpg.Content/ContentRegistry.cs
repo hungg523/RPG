@@ -71,6 +71,12 @@ public sealed class ContentRegistry
     /// <summary>Deep Fishbone Skill Tree nodes for Core Class Skills (SKL001, SKL004, SKL006).</summary>
     public Dictionary<string, FishboneNodeData> FishboneNodes { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Unified nested drop tables driving monster, elite, mini-boss, and boss rewards.</summary>
+    public Dictionary<string, DropTableV2> DropTables { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Canonical Flame Crystal economy currency definitions (CUR_*).</summary>
+    public Dictionary<string, CanonicalCurrencyDef> Currencies { get; } = new(StringComparer.Ordinal);
+
     public Dictionary<string, MonsterData> GetCombinedMonsters()
     {
         var merged = new Dictionary<string, MonsterData>(Monsters, StringComparer.Ordinal);
@@ -100,5 +106,6 @@ public sealed class ContentRegistry
         foreach (var id in Hazards.Keys) yield return id;
         foreach (var id in Achievements.Keys) yield return id;
         foreach (var id in LoreEntries.Keys) yield return id;
+        foreach (var id in DropTables.Keys) yield return id;
     }
 }

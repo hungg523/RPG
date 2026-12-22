@@ -1,0 +1,90 @@
+{
+  "id": "DRP_MONSTER_NORMAL",
+  "description": "Standard drop table for normal monsters.",
+  "commonWeight": 450,
+  "magicWeight": 420,
+  "rareWeight": 125,
+  "uniqueWeight": 5,
+  "pools": [
+    {
+      "id": "POOL_NORM_RELIC",
+      "mode": "GuaranteedAll",
+      "chance": 1,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "AshmarkedRelic",
+          "refId": "MATCH_MONSTER",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    },
+    {
+      "id": "POOL_NORM_ITEM",
+      "mode": "GuaranteedAll",
+      "chance": 0.16,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "BaseItem",
+          "refId": "LEVEL_APPROPRIATE",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    },
+    {
+      "id": "POOL_NORM_CURRENCY",
+      "mode": "GuaranteedAll",
+      "chance": 0.08,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "TableRef",
+          "refId": "DRP_CURRENCY_POOL",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    },
+    {
+      "id": "POOL_NORM_COMPONENT",
+      "mode": "GuaranteedAll",
+      "chance": 0.02,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "condition": null,
+      "entries": [
+        {
+          "kind": "TableRef",
+          "refId": "DRP_COMPONENT_POOL",
+          "weight": 100,
+          "minCount": 1,
+          "maxCount": 1,
+          "tierWeightBonus": 0,
+          "minAreaLevel": 0,
+          "requiresMythicAccess": false
+        }
+      ]
+    }
+  ]
+}

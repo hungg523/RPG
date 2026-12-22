@@ -347,107 +347,166 @@ public sealed partial class GameSessionController
                     UnlockedWaypointIds.UnionWith(["AR01", "AR02", "AR03", "AR04", "AR05", "AR06", "AR07", "AR08", "AR09", "AR10", "AR11", "AR12", "AR13", "AR14"]);
                 }
                 var gemPool = Catalog.Skills.Keys.Concat(Catalog.Supports.Keys).ToList();
-                var bundle = AffixAndLootGenerator.GenerateBossDrops(
-                    m.Template.Id,
-                    areaLevel,
-                    bases,
-                    affixes,
-                    uniques,
-                    gemPool,
-                    Rng);
-                foreach (var it in bundle.Items)
-                {
-                    GroundLoot.Add(new GroundLootEntry(it, m.Combatant.Position + new System.Numerics.Vector2(Rng.NextRange(-1f, 1f), Rng.NextRange(-0.5f, 0.5f))));
-                }
-                foreach (var gemId in bundle.DroppedGemIds)
-                {
-                    if (Catalog.Skills.ContainsKey(gemId) && !Progression.UnlockedSkillIds.Contains(gemId))
-                    {
-                        Progression.UnlockedSkillIds.Add(gemId);
-                        LastStatusToast = $"Unlocked Skill Gem: {Loc.Key(Catalog.Skills[gemId].Name)}";
-                    }
-                    else if (Catalog.Supports.ContainsKey(gemId) && !Progression.UnlockedSupportIds.Contains(gemId))
-                    {
-                        Progression.UnlockedSupportIds.Add(gemId);
-                        LastStatusToast = $"Unlocked Support Gem: {Loc.Key(Catalog.Supports[gemId].Name)}";
-                    }
-                }
-                bool dropBossMi = firstKill || Rng.NextFloat() < 0.45f;
-                if (dropBossMi)
-                {
-                    var bossMi = TryRollMonsterInfrequentDrop(m.Template.Id, areaLevel, guaranteedForBoss: true);
-                    if (bossMi != null)
-                    {
-                        GroundLoot.Add(new GroundLootEntry(bossMi, m.Combatant.Position + new System.Numerics.Vector2(0.4f, -0.7f)));
-                    }
-                }
-                GrantRandomOrbAndComponent(orbCount: 2, componentCount: 1, allowMythic: true);
+                var bossCtx = new ResolvedDropContext(
+                    m.Template.Id, "Boss", areaLevel, WorldMap.CurrentEndgameTier,
+                    firstKill, AllowMythic: true, LootMultiplier: lootMult,
+                    ComponentDropMultiplier: GetEffectiveComponentDropMultiplier());
+                var bossDrop = DropTableResolver.ResolveTable(Rpg.Content.DropTableCatalogFactory.IdMonsterBoss, Catalog.DropTables, bossCtx, Rng);
+                EmitResolvedDrops(m.Template.Id, m.Combatant.Position, bossDrop, bases, affixes, uniques, gemPool, areaLevel, minIlvl, guaranteedBossRelic: true);
                 continue;
             }
 
             SpawnSystem.OnMonsterKilled(m, Clock);
             bool isMiniBoss = m.Template.Id.StartsWith("SB", StringComparison.OrdinalIgnoreCase);
+            string rankTableId = isMiniBoss
+                ? Rpg.Content.DropTableCatalogFactory.IdMonsterMiniBoss
+                : m.Template.Kind == CombatantKind.EliteMonster
+                    ? Rpg.Content.DropTableCatalogFactory.IdMonsterElite
+                    : Rpg.Content.DropTableCatalogFactory.IdMonsterNormal;
 
-            if (isMiniBoss)
+            var mobCtx = new ResolvedDropContext(
+                m.Template.Id, isMiniBoss ? "MiniBoss" : m.Template.Kind.ToString(),
+                areaLevel, WorldMap.CurrentEndgameTier, IsFirstKill: false,
+                AllowMythic: isMiniBoss && areaLevel >= 12,
+                LootMultiplier: lootMult,
+                ComponentDropMultiplier: GetEffectiveComponentDropMultiplier());
+            var mobDrop = DropTableResolver.ResolveTable(rankTableId, Catalog.DropTables, mobCtx, Rng);
+            EmitResolvedDrops(
+                m.Template.Id,
+                m.Combatant.Position,
+                mobDrop,
+                bases,
+                affixes,
+                uniques,
+                Catalog.Skills.Keys.Concat(Catalog.Supports.Keys).ToList(),
+                areaLevel,
+                minIlvl,
+                guaranteedBossRelic: isMiniBoss || m.Template.Kind == CombatantKind.EliteMonster,
+                rarityTableId: rankTableId);
+        }
+    }
+
+    private void EmitResolvedDrops(
+        string monsterId,
+        System.Numerics.Vector2 pos,
+        ResolvedDropResult drop,
+        IReadOnlyList<BaseItemData> bases,
+        IReadOnlyList<AffixData> affixes,
+        IReadOnlyList<UniqueItemData> uniques,
+        IReadOnlyList<string> gemPool,
+        int areaLevel,
+        int minIlvl,
+        bool guaranteedBossRelic,
+        string? rarityTableId = null)
+    {
+        float lootMult = MathF.Max(1f, WorldMap.RareAndUniqueWeightMultiplier);
+        int wCommon = 450, wMagic = 420, wRare = 125, wUnique = 5;
+        if (rarityTableId != null && Catalog.DropTables.TryGetValue(rarityTableId, out var rTable) &&
+            (rTable.CommonWeight + rTable.MagicWeight + rTable.RareWeight + rTable.UniqueWeight) > 0)
+        {
+            wCommon = rTable.CommonWeight;
+            wMagic = rTable.MagicWeight;
+            wRare = rTable.RareWeight;
+            wUnique = rTable.UniqueWeight;
+        }
+
+        foreach (string uRef in drop.UniqueIds)
+        {
+            UniqueItemData? uDef = uRef == "BOSS_RESTRICTED"
+                ? uniques.FirstOrDefault(u => u.DropRestrictionRefId == monsterId) ?? uniques.FirstOrDefault()
+                : uRef == "RANDOM_UNIQUE"
+                    ? (uniques.Count > 0 ? uniques[Rng.NextInt(0, uniques.Count)] : null)
+                    : uniques.FirstOrDefault(u => u.Id == uRef);
+            if (uDef != null && Catalog.BaseItems.TryGetValue(uDef.BaseItemId, out var uBase))
+            {
+                GroundLoot.Add(new GroundLootEntry(
+                    AffixAndLootGenerator.GenerateItem(uBase, ItemRarity.Unique, Math.Max(areaLevel, uDef.RequiredItemLevel), affixes, Rng, uDef),
+                    pos + new System.Numerics.Vector2(Rng.NextRange(-1f, 1f), Rng.NextRange(-0.5f, 0.5f))));
+                AddFloatingNumber("UNIQUE DROP!", pos, isCritical: true, isDot: false, isImmune: false);
+            }
+        }
+
+        foreach (string baseRoll in drop.BaseItemOrRarityRolls)
+        {
+            if (baseRoll is "RARE_BOSS")
+            {
+                var baseDef = bases[Rng.NextInt(0, bases.Count)];
+                GroundLoot.Add(new GroundLootEntry(
+                    AffixAndLootGenerator.GenerateItem(baseDef, ItemRarity.Rare, Math.Max(1, areaLevel + 2), affixes, Rng),
+                    pos + new System.Numerics.Vector2(Rng.NextRange(-1f, 1f), Rng.NextRange(-0.5f, 0.5f))));
+            }
+            else if (baseRoll is "RARE_LEVEL_APPROPRIATE")
             {
                 var rareBase = AffixAndLootGenerator.SelectLevelAppropriateBase(bases, areaLevel, Rng);
                 GroundLoot.Add(new GroundLootEntry(
                     AffixAndLootGenerator.GenerateItem(rareBase, ItemRarity.Rare, minIlvl + 1, affixes, Rng),
-                    m.Combatant.Position + new System.Numerics.Vector2(-0.3f, 0.2f)));
-
-                if (Rng.NextFloat() < 0.12f * lootMult && uniques.Count > 0)
-                {
-                    var uDef = uniques[Rng.NextInt(0, uniques.Count)];
-                    if (Catalog.BaseItems.TryGetValue(uDef.BaseItemId, out var uBase))
-                    {
-                        GroundLoot.Add(new GroundLootEntry(
-                            AffixAndLootGenerator.GenerateItem(uBase, ItemRarity.Unique, Math.Max(areaLevel, uDef.RequiredItemLevel), affixes, Rng, uDef),
-                            m.Combatant.Position + new System.Numerics.Vector2(0.3f, -0.3f)));
-                    }
-                }
-                if (Rng.NextFloat() < 0.30f)
-                {
-                    var mbMi = TryRollMonsterInfrequentDrop(m.Template.Id, areaLevel, guaranteedForBoss: true);
-                    if (mbMi != null)
-                        GroundLoot.Add(new GroundLootEntry(mbMi, m.Combatant.Position + new System.Numerics.Vector2(0.4f, 0.2f)));
-                }
-                GrantRandomOrbAndComponent(orbCount: Rng.NextInt(1, 3), componentCount: Rng.NextFloat() < 0.35f ? 1 : 0, allowMythic: areaLevel >= 12);
-                continue;
+                    pos + new System.Numerics.Vector2(-0.3f, 0.2f)));
             }
-
-            bool isElite = m.Template.Kind == CombatantKind.EliteMonster;
-            if (isElite)
+            else if (baseRoll == "LEVEL_APPROPRIATE")
             {
-                if (Rng.NextFloat() < 0.14f)
-                {
-                    var eliteMi = TryRollMonsterInfrequentDrop(m.Template.Id, areaLevel, guaranteedForBoss: true);
-                    if (eliteMi != null)
-                        GroundLoot.Add(new GroundLootEntry(eliteMi, m.Combatant.Position + new System.Numerics.Vector2(0.3f, 0.2f)));
-                }
-                if (Rng.NextFloat() < 0.45f)
-                {
-                    var rarity = AffixAndLootGenerator.RollRarity(Rng, 150, 450, (int)MathF.Round(370f * lootMult), (int)MathF.Round(30f * lootMult));
-                    DropRolledItem(rarity, m.Combatant.Position, bases, affixes, uniques, areaLevel, minIlvl);
-                }
-                if (Rng.NextFloat() < 0.25f)
-                    GrantRandomOrbAndComponent(orbCount: 1, componentCount: Rng.NextFloat() < 0.40f ? 1 : 0, allowMythic: areaLevel >= 12);
+                var rarity = AffixAndLootGenerator.RollRarity(
+                    Rng,
+                    wCommon,
+                    wMagic,
+                    (int)MathF.Round(wRare * lootMult),
+                    (int)MathF.Round(wUnique * lootMult));
+                DropRolledItem(rarity, pos, bases, affixes, uniques, areaLevel, minIlvl);
             }
-            else
+            else if (Catalog.BaseItems.TryGetValue(baseRoll, out var explicitBase))
             {
-                var mobMi = TryRollMonsterInfrequentDrop(m.Template.Id, areaLevel, guaranteedForBoss: false);
-                if (mobMi != null)
-                {
-                    GroundLoot.Add(new GroundLootEntry(mobMi, m.Combatant.Position + new System.Numerics.Vector2(0.3f, 0.2f)));
-                }
-                else if (Rng.NextFloat() < 0.16f)
-                {
-                    var rarity = AffixAndLootGenerator.RollRarity(Rng, 450, 420, (int)MathF.Round(125f * lootMult), (int)MathF.Round(5f * lootMult));
-                    DropRolledItem(rarity, m.Combatant.Position, bases, affixes, uniques, areaLevel, minIlvl);
-                }
-                if (Rng.NextFloat() < 0.08f)
-                    GrantRandomOrbAndComponent(orbCount: 1, componentCount: Rng.NextFloat() < 0.25f ? 1 : 0, allowMythic: false);
+                GroundLoot.Add(new GroundLootEntry(
+                    AffixAndLootGenerator.GenerateItem(explicitBase, ItemRarity.Rare, minIlvl, affixes, Rng),
+                    pos + new System.Numerics.Vector2(Rng.NextRange(-0.6f, 0.6f), Rng.NextRange(-0.4f, 0.4f))));
             }
         }
+
+        foreach (string gemRef in drop.GemIds)
+        {
+            string gemId = gemRef == "RANDOM_GEM"
+                ? (gemPool.Count > 0 ? gemPool[Rng.NextInt(0, gemPool.Count)] : "SKL001")
+                : gemRef;
+            if (Catalog.Skills.ContainsKey(gemId) && !Progression.UnlockedSkillIds.Contains(gemId))
+            {
+                Progression.UnlockedSkillIds.Add(gemId);
+                LastStatusToast = $"Unlocked Skill Gem: {Loc.Key(Catalog.Skills[gemId].Name)}";
+            }
+            else if (Catalog.Supports.ContainsKey(gemId) && !Progression.UnlockedSupportIds.Contains(gemId))
+            {
+                Progression.UnlockedSupportIds.Add(gemId);
+                LastStatusToast = $"Unlocked Support Gem: {Loc.Key(Catalog.Supports[gemId].Name)}";
+            }
+        }
+
+        if (drop.AshmarkedRelicIds.Count > 0)
+        {
+            string relicRef = drop.AshmarkedRelicIds[0];
+            ItemInstance? relic = relicRef == "MATCH_MONSTER"
+                ? TryRollMonsterInfrequentDrop(monsterId, areaLevel, guaranteedForBoss: guaranteedBossRelic)
+                : Catalog.MonsterInfrequents.TryGetValue(relicRef, out var mi) && Catalog.BaseItems.TryGetValue(mi.BaseItemId, out var miBase)
+                    ? HybridCraftingAndComponentSystem.CreateMonsterInfrequentItem(mi, miBase, areaLevel, affixes, Rng)
+                    : null;
+            if (relic != null)
+                GroundLoot.Add(new GroundLootEntry(relic, pos + new System.Numerics.Vector2(0.4f, -0.5f)));
+        }
+
+        var grantedLabels = new List<string>();
+        foreach (var (orb, count) in drop.Currencies)
+        {
+            CurrencyStash[orb] = CurrencyStash.GetValueOrDefault(orb, 0) + count;
+            string curLabel = CurrencyAliasResolver.GetDisplayName(orb.ToString());
+            grantedLabels.Add($"+{count} {curLabel}");
+            if (orb is CurrencyOrbType.Chaos or CurrencyOrbType.Exalted)
+                AddFloatingNumber($"+{count} {curLabel}", Player.Position, isCritical: true, isDot: false, isImmune: false);
+        }
+        foreach (var (cid, count) in drop.Components)
+        {
+            ComponentStash[cid] = ComponentStash.GetValueOrDefault(cid, 0) + count;
+            string compName = Catalog.Components.TryGetValue(cid, out var cDef) ? cDef.Name : cid;
+            grantedLabels.Add($"+{count} {compName}");
+            AddFloatingNumber($"+{count} {compName}", Player.Position, isCritical: false, isDot: true, isImmune: false);
+        }
+        if (grantedLabels.Count > 0)
+            LastStatusToast = $"Loot: {string.Join(", ", grantedLabels)}";
     }
 
     private void DropRolledItem(

@@ -1,0 +1,7 @@
+{
+  "id": "CUR_FURNACE_BLOOM",
+  "displayName": "Furnace Bloom",
+  "subunitValue": 10,
+  "isPrimaryTradeUnit": false,
+  "legacyOrbType": "Alchemy"
+}

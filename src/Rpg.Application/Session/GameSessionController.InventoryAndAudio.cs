@@ -250,14 +250,21 @@ public sealed partial class GameSessionController
     private void GrantRandomOrbAndComponent(int orbCount = 1, int componentCount = 1, bool allowMythic = false)
     {
         var grantedLabels = new List<string>();
+        Catalog.DropTables.TryGetValue(Rpg.Content.DropTableCatalogFactory.IdCurrencyPool, out var currencyTable);
+        Catalog.DropTables.TryGetValue(Rpg.Content.DropTableCatalogFactory.IdComponentPool, out var componentTable);
+
         for (int i = 0; i < orbCount; i++)
         {
-            var orb = AffixAndLootGenerator.RollCurrencyOrb(Rng, WorldMap.CurrentEndgameTier);
+            var orb = (currencyTable != null
+                ? DropTableResolver.RollCurrencyFromTable(currencyTable, WorldMap.CurrentEndgameTier, Rng)
+                : null)
+                ?? AffixAndLootGenerator.RollCurrencyOrb(Rng, WorldMap.CurrentEndgameTier);
             CurrencyStash[orb] = CurrencyStash.GetValueOrDefault(orb, 0) + 1;
-            grantedLabels.Add($"+1 {orb}");
+            string curLabel = CurrencyAliasResolver.GetDisplayName(orb.ToString());
+            grantedLabels.Add($"+1 {curLabel}");
             if (orb is CurrencyOrbType.Chaos or CurrencyOrbType.Exalted)
             {
-                AddFloatingNumber($"+1 {orb}", Player.Position, isCritical: true, isDot: false, isImmune: false);
+                AddFloatingNumber($"+1 {curLabel}", Player.Position, isCritical: true, isDot: false, isImmune: false);
             }
         }
 
@@ -265,7 +272,10 @@ public sealed partial class GameSessionController
         int scaledComponentCount = ScaleComponentDropCount(componentCount);
         for (int i = 0; i < scaledComponentCount && compKeys.Count > 0; i++)
         {
-            string? cid = AffixAndLootGenerator.RollComponentId(Rng, compKeys, WorldMap.EffectiveMonsterLevel, allowMythic);
+            string? cid = (componentTable != null
+                ? DropTableResolver.RollComponentFromTable(componentTable, WorldMap.EffectiveMonsterLevel, allowMythic, Rng)
+                : null)
+                ?? AffixAndLootGenerator.RollComponentId(Rng, compKeys, WorldMap.EffectiveMonsterLevel, allowMythic);
             if (string.IsNullOrEmpty(cid)) continue;
             ComponentStash[cid] = ComponentStash.GetValueOrDefault(cid, 0) + 1;
             string compName = Catalog.Components.TryGetValue(cid, out var cDef) ? cDef.Name : cid;
