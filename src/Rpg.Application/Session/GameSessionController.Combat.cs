@@ -11,7 +11,7 @@ using Rpg.Core.Stats;
 using Rpg.Core.Status;
 using Rpg.Core.World;
 
-namespace Rpg.Godot.Adapters;
+namespace Rpg.Application.Session;
 
 public sealed partial class GameSessionController
 {
@@ -137,6 +137,8 @@ public sealed partial class GameSessionController
         {
             Clock.Advance(dt);
 
+            if (RespawnGraceUntilSeconds > 0 && Clock.ElapsedSeconds >= RespawnGraceUntilSeconds) ClearRespawnGrace();
+
             if (MoveTargetWorld.HasValue && Player.IsAlive && !Player.IsStunned && !Player.IsFrozen)
             {
                 var prevPos = Player.Position;
@@ -148,6 +150,12 @@ public sealed partial class GameSessionController
 
                 var resolved = ResolveMapMovement(prevPos, candidate);
                 Player.Position = resolved;
+                if (System.Numerics.Vector2.DistanceSquared(resolved, prevPos) > 0.00001f &&
+                    Player.IsImmuneToDamage &&
+                    RespawnGraceUntilSeconds > 0)
+                {
+                    ClearRespawnGrace();
+                }
                 WorldMap.CurrentMapInstance?.RevealAround(Player.Position);
 
                 bool blockedCompletely = System.Numerics.Vector2.DistanceSquared(resolved, prevPos) < 0.00001f;
@@ -197,6 +205,7 @@ public sealed partial class GameSessionController
                 if (intent.Kind != AiIntentKind.CastIntent || intent.Skill == null) continue;
                 var attacker = ActiveMonsters.FirstOrDefault(m => m.Combatant.Id == intent.MonsterId);
                 if (attacker == null || !attacker.Combatant.IsAlive) continue;
+                if (Player.IsImmuneToDamage) continue;
 
                 float hitDmg = attacker.Template.BaseDamage * intent.Skill.DamageScale;
                 var enemyHit = DamagePipeline.CalculateHit(

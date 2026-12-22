@@ -11,7 +11,7 @@ using Rpg.Core.Stats;
 using Rpg.Core.Status;
 using Rpg.Core.World;
 
-namespace Rpg.Godot.Adapters;
+namespace Rpg.Application.Session;
 
 public sealed partial class GameSessionController
 {

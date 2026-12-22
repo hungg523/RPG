@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Rpg.Core\Rpg.Core.csproj" />
     <ProjectReference Include="..\..\src\Rpg.Content\Rpg.Content.csproj" />
+    <ProjectReference Include="..\..\src\Rpg.Application\Rpg.Application.csproj" />
     <ProjectReference Include="..\..\src\Rpg.Simulator\Rpg.Simulator.csproj" />
     <ProjectReference Include="..\..\src\Rpg.Godot\Rpg.Godot.csproj" />
   </ItemGroup>

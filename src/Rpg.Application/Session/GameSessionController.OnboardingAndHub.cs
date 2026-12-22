@@ -4,7 +4,7 @@ using Rpg.Core.Common;
 using Rpg.Core.Items;
 using Rpg.Core.World;
 
-namespace Rpg.Godot.Adapters;
+namespace Rpg.Application.Session;
 
 public sealed partial class GameSessionController
 {

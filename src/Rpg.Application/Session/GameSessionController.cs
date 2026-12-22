@@ -11,7 +11,7 @@ using Rpg.Core.Stats;
 using Rpg.Core.Status;
 using Rpg.Core.World;
 
-namespace Rpg.Godot.Adapters;
+namespace Rpg.Application.Session;
 
 public sealed class FloatingDamageTextEntry
 {
@@ -72,6 +72,8 @@ public sealed partial class GameSessionController
     public System.Numerics.Vector2? MoveTargetWorld { get; set; }
     public string ActiveBuildArchetype { get; private set; } = "ASSASSIN";
 
+    public Func<string, ulong?>? ChannelAreaSeedResolver { get; set; }
+    public bool IsPrivateMapInstance { get; private set; }
     public string LastStatusToast { get; private set; } = "Ready";
     public float UiScalePercent { get; set; } = 100f;
     public bool IsRealTimeMode { get; set; } = false;
@@ -80,7 +82,26 @@ public sealed partial class GameSessionController
     private int _floatingStagger;
     private double _realTimeAccumulator;
 
-    public GameSessionController(ulong seed = 20261114UL)
+    public const float RespawnGraceDurationSeconds = 20.0f;
+    public double RespawnGraceUntilSeconds { get; private set; } = -1.0;
+
+    public float RespawnGraceRemainingSeconds => (Player.IsAlive && Player.IsImmuneToDamage && RespawnGraceUntilSeconds > Clock.ElapsedSeconds)
+        ? MathF.Max(0f, (float)(RespawnGraceUntilSeconds - Clock.ElapsedSeconds))
+        : 0f;
+
+    public void GrantRespawnGrace(float durationSeconds = RespawnGraceDurationSeconds)
+    {
+        RespawnGraceUntilSeconds = Clock.ElapsedSeconds + MathF.Max(0f, durationSeconds);
+        Player.IsImmuneToDamage = durationSeconds > 0f;
+    }
+
+    public void ClearRespawnGrace()
+    {
+        RespawnGraceUntilSeconds = -1.0;
+        Player.IsImmuneToDamage = false;
+    }
+
+    public GameSessionController(ulong seed = 20261114UL, bool initializeStarterLoadout = true)
     {
         Catalog = SliceCatalogFactory.CreateSliceCatalog();
         Rng = new SeededRng(seed);
@@ -92,7 +113,10 @@ public sealed partial class GameSessionController
         Achievements.RegisterHandlers(Events, WorldMap, Player);
         RegisterAudioVfxObservers();
 
-        InitializeStarterLoadout();
+        if (initializeStarterLoadout)
+        {
+            InitializeStarterLoadout();
+        }
     }
 
     /// <summary>Equips canonical classless starter gear (`12` §1.3) and starts PoE-style Intro in `AR01`.</summary>
@@ -125,7 +149,7 @@ public sealed partial class GameSessionController
         EnterArea("AR01", 1);
     }
 
-    public void EnterArea(string areaId, int tier = 1)
+    public void EnterArea(string areaId, int tier = 1, bool forcePrivateInstance = false)
     {
         MapData? map;
         if (areaId == "AR04")
@@ -161,6 +185,9 @@ public sealed partial class GameSessionController
             return;
         }
 
+        ulong? explicitSeed = forcePrivateInstance ? null : ChannelAreaSeedResolver?.Invoke(areaId);
+        IsPrivateMapInstance = forcePrivateInstance || !explicitSeed.HasValue;
+
         var spawned = WorldMap.EnterArea(
             map,
             Player,
@@ -171,7 +198,8 @@ public sealed partial class GameSessionController
             SpawnSystem,
             Rng,
             Events,
-            tier);
+            tier,
+            explicitAreaSeed: explicitSeed);
 
         ActiveMonsters.Clear();
         ActiveMonsters.AddRange(spawned);
@@ -179,6 +207,7 @@ public sealed partial class GameSessionController
         GroundLoot.Clear();
         VisualPings.Clear();
         MoveTargetWorld = null;
+        ClearRespawnGrace();
         HazardSystem.InitializeAreaHazards(areaId, Catalog.Hazards.Values.ToList(), Rng);
 
         UnlockedWaypointIds.Add(areaId);
@@ -215,8 +244,8 @@ public sealed partial class GameSessionController
             return false;
         }
         int effectiveTier = tier ?? WorldMap.CurrentEndgameTier;
-        EnterArea(targetId, effectiveTier);
-        LastStatusToast = $"Opened new procedural instance of {targetId} (Seed 0x{WorldMap.CurrentAreaSeed:X8})";
+        EnterArea(targetId, effectiveTier, forcePrivateInstance: true);
+        LastStatusToast = $"Opened private instance of {targetId} (Seed 0x{WorldMap.CurrentAreaSeed:X8})";
         return true;
     }
 

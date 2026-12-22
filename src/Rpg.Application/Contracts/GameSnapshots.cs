@@ -1,0 +1,196 @@
+using Rpg.Application.Channels;
+
+namespace Rpg.Application.Contracts;
+
+public sealed record Vec2Dto(float X, float Y);
+
+public sealed record MapInteractiveDto(
+    string Id,
+    string Kind,
+    Vec2Dto Position,
+    string DisplayName,
+    bool IsActivated,
+    bool IsCorruptedShrine,
+    bool GuardingWaveSpawned);
+
+public sealed record MapTerrainSnapshot(
+    string AreaId,
+    string AreaName,
+    string Tileset,
+    ulong AreaSeed,
+    int OriginX,
+    int OriginY,
+    int Width,
+    int Height,
+    string TilesBase64,
+    Vec2Dto ActiveCheckpoint,
+    Vec2Dto? ExitPortalPosition,
+    string? NextExitAreaId,
+    bool IsExitUnlocked,
+    int EffectiveMonsterLevel,
+    int CurrentEndgameTier,
+    int HighestTierUnlocked,
+    IReadOnlyList<string> ActiveMapModifiers,
+    string QuestObjective,
+    IReadOnlyList<MapInteractiveDto> Interactives,
+    string ChannelId = "",
+    string ChannelName = "",
+    bool IsPrivateInstance = false);
+
+public sealed record PlayerTickDto(
+    Guid Id,
+    string Name,
+    string Archetype,
+    int Level,
+    long ExperienceTotal,
+    long CurrentLevelFloorXp,
+    long NextLevelXp,
+    Vec2Dto Position,
+    Vec2Dto? MoveTarget,
+    float Health,
+    float MaxHealth,
+    float Mana,
+    float MaxMana,
+    float EnergyShield,
+    float MaxEnergyShield,
+    bool IsAlive,
+    bool InCombat,
+    int UnspentAttributePoints,
+    int UnspentPassivePoints,
+    IReadOnlyDictionary<int, float> SkillCooldowns,
+    IReadOnlyDictionary<string, float> FlaskCooldowns,
+    float RespawnGraceRemainingSeconds = 0f);
+
+public sealed record MonsterTickDto(
+    Guid Id,
+    string TemplateId,
+    string Name,
+    string Kind,
+    int Level,
+    Vec2Dto Position,
+    float Health,
+    float MaxHealth,
+    bool IsImmuneToDamage,
+    int DotCount,
+    int BossPhase);
+
+public sealed record GroundLootDto(
+    Guid ItemInstanceId,
+    string DisplayName,
+    string BaseItemId,
+    string? UniqueId,
+    string Rarity,
+    Vec2Dto Position);
+
+public sealed record FloatingNumberDto(
+    string Text,
+    Vec2Dto Position,
+    bool IsCritical,
+    bool IsDot,
+    bool IsImmune,
+    float RemainingSeconds,
+    float TotalSeconds);
+
+public sealed record VisualPingDto(
+    Vec2Dto Center,
+    float RadiusMeters,
+    string DamageType,
+    bool IsBeneficial,
+    float RemainingSeconds,
+    float TotalSeconds);
+
+public sealed record WorldTickSnapshot(
+    Guid InstanceId,
+    Guid CharacterId,
+    long ServerTick,
+    double ElapsedSeconds,
+    string AreaId,
+    ulong AreaSeed,
+    bool IsBossDoorLocked,
+    bool IsExitUnlocked,
+    PlayerTickDto Player,
+    IReadOnlyList<MonsterTickDto> Monsters,
+    IReadOnlyList<GroundLootDto> GroundLoot,
+    IReadOnlyList<FloatingNumberDto> FloatingNumbers,
+    IReadOnlyList<VisualPingDto> VisualPings,
+    string? ExploredBase64,
+    IReadOnlyList<string> RecentAudioVfx,
+    string LastStatusToast,
+    IReadOnlyList<MapInteractiveDto> Interactives,
+    string ChannelId = "",
+    string ChannelName = "",
+    bool IsPrivateInstance = false,
+    IReadOnlyList<OtherPlayerDto>? OtherPlayers = null);
+
+public sealed record TooltipLineDto(string Text, string ColorHex, string ModeLabel);
+
+public sealed record ItemSummaryDto(
+    Guid InstanceId,
+    string BaseItemId,
+    string? UniqueId,
+    string DisplayName,
+    string Slot,
+    string ItemClass,
+    string Rarity,
+    int ItemLevel,
+    int Width,
+    int Height,
+    int GridX,
+    int GridY,
+    string? AttachedComponentId,
+    string? MonsterInfrequentId,
+    int RequiredLevel,
+    IReadOnlyList<TooltipLineDto> AffixLines,
+    IReadOnlyList<TooltipLineDto> CompareLines);
+
+public sealed record SkillSlotDto(
+    int SlotIndex,
+    string SkillId,
+    string SkillName,
+    IReadOnlyList<string> SupportIds,
+    float ManaCost,
+    float CooldownSeconds,
+    float EstimatedDps,
+    string DamageType);
+
+public sealed record DerivedStatsDto(
+    float MaxHealth,
+    float MaxMana,
+    float MaxEnergyShield,
+    int Strength,
+    int Dexterity,
+    int Intelligence,
+    float Accuracy,
+    float Evasion,
+    int Armour,
+    float CritChance,
+    float CritMultiplier,
+    float BlockChance,
+    IReadOnlyDictionary<string, float> Resistances);
+
+public sealed record InventoryAndBuildSnapshot(
+    Guid CharacterId,
+    string CharacterName,
+    string Archetype,
+    int Level,
+    int UnspentAttributePoints,
+    int UnspentPassivePoints,
+    int TotalPassivePointsEarned,
+    IReadOnlyDictionary<string, ItemSummaryDto> Equipment,
+    IReadOnlyList<ItemSummaryDto> BagItems,
+    IReadOnlyList<ItemSummaryDto> OverflowItems,
+    IReadOnlyDictionary<string, int> CurrencyStash,
+    IReadOnlyDictionary<string, int> ComponentStash,
+    IReadOnlyList<SkillSlotDto> SkillBar,
+    IReadOnlyList<string> UnlockedSkillIds,
+    IReadOnlyList<string> UnlockedSupportIds,
+    IReadOnlyList<string> AllocatedPassiveIds,
+    IReadOnlyDictionary<string, int> FishboneNodeRanks,
+    DerivedStatsDto DerivedStats,
+    IReadOnlyList<string> UnlockedWaypointIds,
+    IReadOnlyList<string> ClearedAreaIds,
+    IReadOnlyList<string> CompletedActIds,
+    string CurrentAreaId,
+    int CurrentEndgameTier,
+    int HighestTierUnlocked,
+    string LastStatusToast);

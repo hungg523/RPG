@@ -1,4 +1,5 @@
 using Rpg.Content;
+using Rpg.Core.AI;
 using Rpg.Core.Combat;
 using Rpg.Core.Items;
 using Rpg.Core.Progression;
@@ -6,7 +7,7 @@ using Rpg.Core.Save;
 using Rpg.Core.Skills;
 using Rpg.Core.Stats;
 
-namespace Rpg.Godot.Adapters;
+namespace Rpg.Application.Session;
 
 public sealed partial class GameSessionController
 {
@@ -69,26 +70,155 @@ public sealed partial class GameSessionController
 
     public void RespawnAtCheckpoint()
     {
-        if (WorldMap.CurrentBossController != null)
+        MoveTargetWorld = null;
+        SkillExecutor.TryInterruptCast(Player, Clock.ElapsedSeconds);
+        DoTs.ClearTarget(Player.Id);
+        Player.SetStatusModifiers([]);
+
+        var checkpoint = WorldMap.ActiveCheckpoint;
+        const float safeRadius = 14.0f;
+
+        foreach (var m in ActiveMonsters)
         {
-            var boss = ActiveMonsters.FirstOrDefault(m => m.Template.Kind == CombatantKind.Boss);
-            if (boss != null)
+            if (!m.Combatant.IsAlive || m.State == MonsterAiState.Dead) continue;
+            if (m.Template.Kind == CombatantKind.Boss && WorldMap.CurrentBossController != null)
             {
-                WorldMap.CurrentBossController.ResetOnPlayerWipe(boss, boss.SpawnPosition);
+                WorldMap.CurrentBossController.ResetOnPlayerWipe(m, m.SpawnPosition);
             }
+            m.ResetCooldownsAndThreat();
+            m.PendingSkill = null;
+            m.IsReturningToSpawn = false;
+            m.State = MonsterAiState.Idle;
+            var safePos = m.SpawnPosition;
+            if (System.Numerics.Vector2.Distance(safePos, checkpoint) < safeRadius)
+            {
+                var delta = safePos - checkpoint;
+                var dir = delta.LengthSquared() > 0.0001f
+                    ? System.Numerics.Vector2.Normalize(delta)
+                    : System.Numerics.Vector2.UnitX;
+                safePos = checkpoint + dir * safeRadius;
+            }
+            m.Combatant.Position = safePos;
         }
-        Player.Position = WorldMap.ActiveCheckpoint;
+
+        Player.Position = checkpoint;
         Player.RestoreFullResources();
-        LastStatusToast = "Respawned at last checkpoint.";
+        GrantRespawnGrace(RespawnGraceDurationSeconds);
+        WorldMap.CurrentMapInstance?.RevealAround(Player.Position);
+        LastStatusToast = "Respawned at area waypoint (20s protection until you move).";
     }
 
-    public SaveLoadResult SaveSlot(string path)
+    public SaveModel CaptureSaveModel()
     {
-        var slots = SkillBar.Select(kv => new SavedSkillSlotDto(kv.Key, kv.Value.SkillId, kv.Value.SupportIds)).ToList();
+        var slots = SkillBar.Select(kv => new SavedSkillSlotDto(kv.Key, kv.Value.SkillId, kv.Value.SupportIds.ToList())).ToList();
         var model = SaveManager.CaptureState(
             Player, Progression, PassiveTree, Equipment, Inventory,
             slots, WorldMap, Achievements, UnlockedLoreIds, Rng, Clock, UiScalePercent,
             CurrencyStash, ComponentStash, FishboneTree);
+        model.UnlockedWaypointIds = UnlockedWaypointIds.OrderBy(x => x, StringComparer.Ordinal).ToList();
+        return model;
+    }
+
+    public IReadOnlyList<string> LoadFromSaveModel(SaveModel model, string? archetype = null)
+    {
+        foreach (var slot in Equipment.EquippedItems.Keys.ToList())
+            Equipment.Unequip(slot, Player);
+        foreach (var id in Inventory.Items.Select(p => p.Item.InstanceId).ToList())
+            Inventory.RemoveItem(id);
+        foreach (var id in Inventory.OverflowItems.Select(o => o.InstanceId).ToList())
+            Inventory.RemoveItem(id);
+
+        Progression.UnlockedSkillIds.Clear();
+        Progression.UnlockedSupportIds.Clear();
+        PassiveTree.RestoreAllocated([], Player);
+        DoTs.ClearTarget(Player.Id);
+        Player.SetStatusModifiers([]);
+        FlaskCooldownUntil.Clear();
+
+        var warnings = SaveManager.ApplyToRuntime(
+            model, Player, Progression, PassiveTree, Equipment, Inventory, WorldMap, Achievements, Clock,
+            Catalog.BaseItems, Catalog.Affixes, Catalog.UniqueItems, Catalog.Skills,
+            out var restoredSlots, out var restoredRng,
+            Catalog.Components, Catalog.MonsterInfrequents, CurrencyStash, ComponentStash, FishboneTree);
+
+        SkillBar.Clear();
+        foreach (var s in restoredSlots) SkillBar[s.SlotIndex] = (s.SkillId, s.SupportIds);
+        UnlockedLoreIds.Clear();
+        foreach (var l in model.UnlockedLoreIds) UnlockedLoreIds.Add(l);
+        foreach (var supId in model.UnlockedSupportIds)
+        {
+            if (Catalog.Supports.ContainsKey(supId) && !Progression.UnlockedSupportIds.Contains(supId))
+                Progression.UnlockedSupportIds.Add(supId);
+        }
+
+        if (!string.IsNullOrWhiteSpace(archetype))
+        {
+            ActiveBuildArchetype = archetype.Trim().ToUpperInvariant() switch
+            {
+                "ARCANIST" => "ARCANIST",
+                "VANGUARD" => "VANGUARD",
+                _ => "ASSASSIN"
+            };
+        }
+
+        RestoreWaypointsFromWorldState(model.CurrentAreaId);
+        if (model.UnlockedWaypointIds is { Count: > 0 })
+        {
+            UnlockedWaypointIds.UnionWith(model.UnlockedWaypointIds);
+        }
+        UiScalePercent = model.UiScalePercent;
+        Rng = restoredRng;
+        EnterArea(model.CurrentAreaId, Math.Max(1, Math.Min(WorldMap.HighestTierUnlocked, 1)));
+        Player.RestoreFullResources();
+        return warnings;
+    }
+
+    public bool AllocateAttribute(string attributeName, int points = 1)
+    {
+        bool ok = Progression.TryAllocateAttribute(attributeName, points, Player);
+        LastStatusToast = ok
+            ? $"Allocated +{points} {attributeName.ToUpperInvariant()}."
+            : $"Cannot allocate {attributeName.ToUpperInvariant()} (check unspent points).";
+        return ok;
+    }
+
+    public bool AssignSkillBarSlot(int slotIndex, string skillId, IReadOnlyList<string> supportIds)
+    {
+        if (slotIndex < 1 || slotIndex > Rpg.Core.Common.RuntimeConfig.MaxSkillBarSlots)
+        {
+            LastStatusToast = $"Skill slot {slotIndex} out of range (1–{Rpg.Core.Common.RuntimeConfig.MaxSkillBarSlots}).";
+            return false;
+        }
+        if (!Catalog.Skills.ContainsKey(skillId) || !Progression.UnlockedSkillIds.Contains(skillId))
+        {
+            LastStatusToast = $"Skill {skillId} is invalid or not unlocked.";
+            return false;
+        }
+        if (supportIds.Count > Rpg.Core.Common.RuntimeConfig.MaxSkillSockets)
+        {
+            LastStatusToast = $"Max {Rpg.Core.Common.RuntimeConfig.MaxSkillSockets} supports per skill slot.";
+            return false;
+        }
+        var cleanSupports = new List<string>(supportIds.Count);
+        foreach (string supId in supportIds)
+        {
+            if (!Catalog.Supports.ContainsKey(supId) || !Progression.UnlockedSupportIds.Contains(supId))
+            {
+                LastStatusToast = $"Support {supId} is invalid or not unlocked.";
+                return false;
+            }
+            if (!cleanSupports.Contains(supId, StringComparer.Ordinal))
+                cleanSupports.Add(supId);
+        }
+
+        SkillBar[slotIndex] = (skillId, cleanSupports);
+        LastStatusToast = $"Bound {Rpg.Core.Common.Loc.Key(Catalog.Skills[skillId].Name)} to slot {slotIndex}.";
+        return true;
+    }
+
+    public SaveLoadResult SaveSlot(string path)
+    {
+        var model = CaptureSaveModel();
         bool inCombat = Player.InCombat(Clock.ElapsedSeconds);
         return SaveManager.SaveToFile(path, model, inCombat);
     }
