@@ -68,6 +68,9 @@ public sealed class ContentRegistry
     /// <summary>Monster Infrequents (MI) target-farmable from specific elites &amp; bosses.</summary>
     public Dictionary<string, MonsterInfrequentData> MonsterInfrequents { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Deep Fishbone Skill Tree nodes for Core Class Skills (SKL001, SKL004, SKL006).</summary>
+    public Dictionary<string, FishboneNodeData> FishboneNodes { get; } = new(StringComparer.Ordinal);
+
     public Dictionary<string, MonsterData> GetCombinedMonsters()
     {
         var merged = new Dictionary<string, MonsterData>(Monsters, StringComparer.Ordinal);

@@ -1,5 +1,6 @@
 using Rpg.Core.Combat;
 using Rpg.Core.Common;
+using Rpg.Core.Items;
 using Rpg.Core.Modifiers;
 using Rpg.Core.Stats;
 
@@ -42,7 +43,9 @@ public static class SkillComposer
         SkillData skill,
         IReadOnlyList<SupportData> supports,
         ICombatant? caster = null,
-        float weaponAverageDamage = 0f)
+        float weaponAverageDamage = 0f,
+        FishboneSkillTree? fishboneTree = null,
+        IReadOnlyList<ItemComponentData>? socketedGems = null)
     {
         var activeSupports = new List<SupportData>(Math.Min(RuntimeConfig.MaxSkillSockets, supports.Count));
         var combinedMods = new List<Modifier>();
@@ -55,7 +58,22 @@ public static class SkillComposer
             combinedMods.AddRange(sup.Modifiers);
         }
 
-        // Compute effective resource cost, cooldown, cast time, and AoE (`SUP011` scales areaOfEffect).
+        SkillMutationSummary? mutation = null;
+        if (fishboneTree != null)
+        {
+            mutation = fishboneTree.BuildSkillMutation(skill.Id, socketedGems);
+        }
+        else if (socketedGems is { Count: > 0 })
+        {
+            mutation = FishboneSkillTree.BuildGemOnlyMutation(skill.Id, socketedGems);
+        }
+
+        if (mutation != null && mutation.Modifiers.Count > 0)
+        {
+            combinedMods.AddRange(mutation.Modifiers);
+        }
+
+        // Compute effective resource cost, cooldown, cast time, AoE, projectiles, pierce, & conversion.
         var allMods = new List<Modifier>(combinedMods.Count + (caster?.GetActiveModifiers().Count ?? 0));
         if (caster != null) allMods.AddRange(caster.GetActiveModifiers());
         allMods.AddRange(combinedMods);
@@ -67,7 +85,7 @@ public static class SkillComposer
         }
         float effectiveCost = MathF.Round(skill.ResourceCost * costMult, 2);
 
-        float supCdr = 0f;
+        float supCdr = mutation?.CooldownReductionPercent ?? 0f;
         foreach (var m in allMods)
         {
             if (m.Type == ModifierType.CooldownReduction) supCdr += m.Value;
@@ -89,12 +107,16 @@ public static class SkillComposer
                 aoeMult += mod.Value;
             }
         }
-        float effectiveAoe = skill.AreaOfEffect * aoeMult;
+        float effectiveAoe = (skill.AreaOfEffect + (mutation?.AreaRadiusBonus ?? 0f)) * aoeMult;
+        int effectiveProj = Math.Max(1, skill.ProjectileCount + (mutation?.AddedProjectiles ?? 0));
+        int effectivePierce = Math.Max(0, skill.PierceCount + (mutation?.AddedPierceCount ?? 0));
+        DamageType effectiveDamageType = mutation?.ConvertedDamageType ?? skill.DamageType;
 
         // Live preview DPS (`17` §6.3, Test U8)
-        float previewHitDamage = CalculatePreviewHitDamage(skill, combinedMods, caster, weaponAverageDamage);
+        float previewHitDamage = CalculatePreviewHitDamage(skill, combinedMods, caster, weaponAverageDamage, effectiveDamageType);
         float cycleTime = MathF.Max(0.25f, MathF.Max(effectiveCooldown, effectiveCastTime > 0f ? effectiveCastTime : 0.6f));
-        float previewDps = (previewHitDamage * Math.Max(1, skill.MultihitCount)) / cycleTime;
+        float extraProjFactor = 1f + Math.Max(0, effectiveProj - Math.Max(1, skill.ProjectileCount)) * 0.35f;
+        float previewDps = (previewHitDamage * Math.Max(1, skill.MultihitCount) * extraProjFactor) / cycleTime;
 
         return new ComposedSkill
         {
@@ -105,6 +127,11 @@ public static class SkillComposer
             EffectiveCooldown = effectiveCooldown,
             EffectiveCastTime = effectiveCastTime,
             EffectiveAreaOfEffect = effectiveAoe,
+            EffectiveProjectileCount = effectiveProj,
+            EffectivePierceCount = effectivePierce,
+            EffectiveDamageType = effectiveDamageType,
+            AllocatedFishboneRanks = mutation?.AllocatedRanks ?? 0,
+            ActiveGemSocketCount = mutation?.ActiveSocketedGemCount ?? 0,
             PreviewEstimatedDps = MathF.Round(previewDps, 2)
         };
     }
@@ -113,7 +140,8 @@ public static class SkillComposer
         SkillData skill,
         IReadOnlyList<Modifier> supportModifiers,
         ICombatant? caster = null,
-        float weaponAverageDamage = 0f)
+        float weaponAverageDamage = 0f,
+        DamageType? overrideDamageType = null)
     {
         bool isAttack = skill.Tags.Contains("Attack", StringComparer.OrdinalIgnoreCase);
         float baseHit = skill.BaseDamage + (isAttack ? weaponAverageDamage * skill.WeaponDamageMultiplier : 0f);
@@ -124,7 +152,7 @@ public static class SkillComposer
         var req = new HitRequest
         {
             BaseDamage = baseHit,
-            DamageType = skill.DamageType,
+            DamageType = overrideDamageType ?? skill.DamageType,
             IsAttack = false, // deterministic expected value without miss variance for tooltip preview
             IsSpell = skill.Tags.Contains("Spell", StringComparer.OrdinalIgnoreCase),
             IsArea = skill.Tags.Contains("Area", StringComparer.OrdinalIgnoreCase),

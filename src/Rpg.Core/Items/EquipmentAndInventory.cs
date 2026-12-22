@@ -27,6 +27,20 @@ public sealed class EquipmentManager
         return (local.MinDmg + local.MaxDmg) * 0.5f;
     }
 
+    public List<ItemComponentData> GetSocketedComponents(IReadOnlyDictionary<string, ItemComponentData> componentCatalog)
+    {
+        var list = new List<ItemComponentData>();
+        foreach (var item in _equipped.Values)
+        {
+            if (!string.IsNullOrEmpty(item.AttachedComponentId) &&
+                componentCatalog.TryGetValue(item.AttachedComponentId, out var cmp))
+            {
+                list.Add(cmp);
+            }
+        }
+        return list;
+    }
+
     public EquipValidationResult TryEquip(
         ItemInstance item,
         Combatant character,

@@ -60,6 +60,7 @@ public static class TooltipBuilder
         if (!string.IsNullOrWhiteSpace(item.AttachedComponentId))
         {
             lines.Add(new TooltipLine($"[Component: {item.AttachedComponentName ?? item.AttachedComponentId}]", "#34d399"));
+            lines.Add(new TooltipLine("[Gem Socket: Mutates Core Skills (SKL001/004/006)]", "#38bdf8"));
             foreach (var cmpMod in item.ComponentModifiers)
             {
                 lines.Add(FormatModifierLine(cmpMod, "[Component]"));

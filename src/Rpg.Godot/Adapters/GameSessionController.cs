@@ -48,6 +48,7 @@ public sealed partial class GameSessionController
     public Combatant Player { get; }
     public CharacterProgression Progression { get; } = new();
     public PassiveTree PassiveTree { get; }
+    public FishboneSkillTree FishboneTree { get; }
     public EquipmentManager Equipment { get; } = new();
     public InventoryGrid Inventory { get; } = new();
     public SkillExecutor SkillExecutor { get; } = new();
@@ -86,6 +87,7 @@ public sealed partial class GameSessionController
         Events = new EventBus(Clock);
         Player = new Combatant("Ashwalker", CombatantKind.Player, 1);
         PassiveTree = new PassiveTree(Catalog.PassiveNodes.Values);
+        FishboneTree = new FishboneSkillTree(Catalog.FishboneNodes.Count > 0 ? Catalog.FishboneNodes.Values : null);
         Achievements = new AchievementTracker(Catalog.Achievements.Values);
         Achievements.RegisterHandlers(Events, WorldMap, Player);
         RegisterAudioVfxObservers();

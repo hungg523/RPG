@@ -1,4 +1,5 @@
 using System.Numerics;
+using Rpg.Core.Items;
 using Rpg.Core.Modifiers;
 using Rpg.Core.Stats;
 
@@ -100,6 +101,11 @@ public sealed class ComposedSkill
     public float EffectiveCooldown { get; init; }
     public float EffectiveCastTime { get; init; }
     public float EffectiveAreaOfEffect { get; init; }
+    public int EffectiveProjectileCount { get; init; } = 1;
+    public int EffectivePierceCount { get; init; }
+    public DamageType EffectiveDamageType { get; init; } = DamageType.Fire;
+    public int AllocatedFishboneRanks { get; init; }
+    public int ActiveGemSocketCount { get; init; }
     public float PreviewEstimatedDps { get; init; }
 }
 
@@ -119,6 +125,8 @@ public sealed record CastState
 {
     public required SkillData Skill { get; init; }
     public IReadOnlyList<SupportData> Supports { get; init; } = [];
+    public FishboneSkillTree? FishboneTree { get; init; }
+    public IReadOnlyList<ItemComponentData>? SocketedGems { get; init; }
     public double StartedAt { get; init; }
     public double CompletesAt { get; init; }
     public Vector2 TargetPosition { get; init; }

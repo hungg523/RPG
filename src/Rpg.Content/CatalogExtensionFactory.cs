@@ -5,13 +5,15 @@ using Rpg.Core.Stats;
 namespace Rpg.Content;
 
 /// <summary>
-/// Populates original catalog extensions for socketable Components, Monster Infrequents (MI),
+/// Populates original catalog extensions for socketable gem Components, Monster Infrequents (MI),
 /// and Currency Crafting Orbs without any external third-party database dependency.
 /// </summary>
 public static class CatalogExtensionFactory
 {
     public static void PopulateCatalogExtensions(ContentRegistry reg)
     {
+        string[] coreSkillTargets = ["SKL001", "SKL004", "SKL006"];
+
         reg.Components.Clear();
         reg.Components["CMP001"] = new ItemComponentData(
             "CMP001",
@@ -21,7 +23,8 @@ public static class CatalogExtensionFactory
                 new Modifier { Id = "CMP001_FIRE", Type = ModifierType.DamageMultiplier, Mode = ModifierMode.Increased, AppliesTo = "Fire", Value = 0.25f },
                 new Modifier { Id = "CMP001_FLAT", Type = ModifierType.DamageAdded, Mode = ModifierMode.Added, AppliesTo = "Fire", Value = 5f }
             ],
-            "Adds Fire damage & +1 Projectile (Gem Socket -> Core Skills).");
+            "Adds Fire damage & +1 Projectile (Gem Socket -> Core Skills).",
+            coreSkillTargets, 1, 0, 0f, 0f, DamageType.Fire);
 
         reg.Components["CMP002"] = new ItemComponentData(
             "CMP002",
@@ -31,7 +34,8 @@ public static class CatalogExtensionFactory
                 new Modifier { Id = "CMP002_FRES", Type = ModifierType.FireResistance, Mode = ModifierMode.Added, AppliesTo = "Fire", Value = 20f },
                 new Modifier { Id = "CMP002_PRES", Type = ModifierType.PhysicalResistance, Mode = ModifierMode.Added, AppliesTo = "Physical", Value = 8f }
             ],
-            "Hardens armor & +0.8m AoE / +8% CDR (Gem Socket -> Core Skills).");
+            "Hardens armor & +0.8m AoE / +8% CDR (Gem Socket -> Core Skills).",
+            coreSkillTargets, 0, 0, 0.8f, 0.08f, null);
 
         reg.Components["CMP003"] = new ItemComponentData(
             "CMP003",
@@ -41,7 +45,8 @@ public static class CatalogExtensionFactory
                 new Modifier { Id = "CMP003_CRES", Type = ModifierType.ChaosResistance, Mode = ModifierMode.Added, AppliesTo = "Chaos", Value = 18f },
                 new Modifier { Id = "CMP003_HP", Type = ModifierType.Health, Mode = ModifierMode.Added, AppliesTo = "Health", Value = 36f }
             ],
-            "Purified relic converting Core Skills to Chaos & +1 Pierce.");
+            "Purified relic converting Core Skills to Chaos & +1 Pierce.",
+            coreSkillTargets, 0, 1, 0f, 0f, DamageType.Chaos);
 
         reg.Components["CMP004"] = new ItemComponentData(
             "CMP004",
@@ -51,7 +56,8 @@ public static class CatalogExtensionFactory
                 new Modifier { Id = "CMP004_MP", Type = ModifierType.Mana, Mode = ModifierMode.Added, AppliesTo = "Mana", Value = 25f },
                 new Modifier { Id = "CMP004_ES", Type = ModifierType.EnergyShield, Mode = ModifierMode.Added, AppliesTo = "EnergyShield", Value = 24f }
             ],
-            "Spectral residue granting +12% Cooldown Reduction & +1 Projectile.");
+            "Spectral residue granting +12% Cooldown Reduction & +1 Projectile.",
+            coreSkillTargets, 1, 0, 0f, 0.12f, null);
 
         reg.Components["CMP005"] = new ItemComponentData(
             "CMP005",
@@ -61,7 +67,8 @@ public static class CatalogExtensionFactory
                 new Modifier { Id = "CMP005_PHYS", Type = ModifierType.DamageMultiplier, Mode = ModifierMode.Increased, AppliesTo = "Physical", Value = 0.20f },
                 new Modifier { Id = "CMP005_AS", Type = ModifierType.AttackSpeed, Mode = ModifierMode.Increased, AppliesTo = "Attack", Value = 0.08f }
             ],
-            "Jagged trophy adding +2 Pierce across Core Skills.");
+            "Jagged trophy adding +2 Pierce across Core Skills.",
+            coreSkillTargets, 0, 2, 0f, 0f, null);
 
         reg.Components["CMP006"] = new ItemComponentData(
             "CMP006",
@@ -71,7 +78,8 @@ public static class CatalogExtensionFactory
                 new Modifier { Id = "CMP006_CAST", Type = ModifierType.SpellSpeed, Mode = ModifierMode.Increased, AppliesTo = "Spell", Value = 0.12f },
                 new Modifier { Id = "CMP006_ALL", Type = ModifierType.AllElementalResistance, Mode = ModifierMode.Added, AppliesTo = "All", Value = 8f }
             ],
-            "Resonant shard granting +1.0m AoE & +10% CDR to Core Skills.");
+            "Resonant shard granting +1.0m AoE & +10% CDR to Core Skills.",
+            coreSkillTargets, 0, 0, 1.0f, 0.10f, null);
 
         reg.Components["CMP007"] = new ItemComponentData(
             "CMP007",
@@ -81,7 +89,8 @@ public static class CatalogExtensionFactory
                 new Modifier { Id = "CMP007_DMG", Type = ModifierType.DamageMultiplier, Mode = ModifierMode.Increased, AppliesTo = "All", Value = 0.18f },
                 new Modifier { Id = "CMP007_CRIT", Type = ModifierType.CriticalChance, Mode = ModifierMode.Added, AppliesTo = "All", Value = 6f }
             ],
-            "Mythic weapon gem granting +2 Projectiles & +1 Pierce to Core Skills.");
+            "Mythic weapon gem granting +2 Projectiles & +1 Pierce to Core Skills.",
+            coreSkillTargets, 2, 1, 0f, 0f, null);
 
         reg.Components["CMP008"] = new ItemComponentData(
             "CMP008",
@@ -91,7 +100,8 @@ public static class CatalogExtensionFactory
                 new Modifier { Id = "CMP008_HP", Type = ModifierType.Health, Mode = ModifierMode.Increased, AppliesTo = "Health", Value = 0.10f },
                 new Modifier { Id = "CMP008_VIT", Type = ModifierType.DamageOverTime, Mode = ModifierMode.Increased, AppliesTo = "All", Value = 0.22f }
             ],
-            "Empowered chest gem granting +1.2m AoE & +10% CDR to Core Skills.");
+            "Empowered chest gem granting +1.2m AoE & +10% CDR to Core Skills.",
+            coreSkillTargets, 0, 0, 1.2f, 0.10f, null);
 
         reg.MonsterInfrequents.Clear();
         reg.MonsterInfrequents["MI001"] = new MonsterInfrequentData(

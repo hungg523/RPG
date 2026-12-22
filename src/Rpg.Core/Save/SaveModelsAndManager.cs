@@ -38,6 +38,7 @@ public sealed class SaveModel
     public int Intelligence { get; set; } = 10;
 
     public List<string> PassiveNodeIds { get; set; } = [];
+    public Dictionary<string, int> FishboneNodeRanks { get; set; } = new();
     public int BonusPassivePoints { get; set; }
     public List<string> UnlockedSkillIds { get; set; } = [];
     public List<string> UnlockedSupportIds { get; set; } = [];

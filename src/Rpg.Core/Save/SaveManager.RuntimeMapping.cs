@@ -2,6 +2,7 @@ using Rpg.Core.Combat;
 using Rpg.Core.Common;
 using Rpg.Core.Items;
 using Rpg.Core.Progression;
+using Rpg.Core.Skills;
 using Rpg.Core.Stats;
 using Rpg.Core.World;
 
@@ -61,7 +62,8 @@ public sealed partial class SaveManager
         GameClock clock,
         float uiScalePercent = 100f,
         IReadOnlyDictionary<CurrencyOrbType, int>? currencyStash = null,
-        IReadOnlyDictionary<string, int>? componentStash = null)
+        IReadOnlyDictionary<string, int>? componentStash = null,
+        FishboneSkillTree? fishboneTree = null)
     {
         var state = rng.GetState();
         var model = new SaveModel
@@ -74,6 +76,9 @@ public sealed partial class SaveManager
             Dexterity = progression.AllocatedDexterity,
             Intelligence = progression.AllocatedIntelligence,
             PassiveNodeIds = tree.AllocatedNodeIds.ToList(),
+            FishboneNodeRanks = fishboneTree != null
+                ? new Dictionary<string, int>(fishboneTree.AllocatedRanks)
+                : new Dictionary<string, int>(),
             BonusPassivePoints = progression.BonusPassivePoints,
             UnlockedSkillIds = progression.UnlockedSkillIds.ToList(),
             UnlockedSupportIds = progression.UnlockedSupportIds.ToList(),
@@ -131,7 +136,8 @@ public sealed partial class SaveManager
         IReadOnlyDictionary<string, ItemComponentData>? components = null,
         IReadOnlyDictionary<string, MonsterInfrequentData>? monsterInfrequents = null,
         Dictionary<CurrencyOrbType, int>? currencyStashOut = null,
-        Dictionary<string, int>? componentStashOut = null)
+        Dictionary<string, int>? componentStashOut = null,
+        FishboneSkillTree? fishboneTree = null)
     {
         var warnings = ClampUnvalidatedFields(model);
         progression.RestoreState(model.Level, model.ExperienceTotal, model.UnspentAttributePoints, model.Strength, model.Dexterity, model.Intelligence, player, model.BonusPassivePoints);
@@ -202,6 +208,7 @@ public sealed partial class SaveManager
         }
 
         tree.RestoreAllocated(validPassives, player);
+        fishboneTree?.RestoreRanks(model.FishboneNodeRanks);
         equipment.SyncModifiersToCharacter(player);
         player.RestoreFullResources();
 

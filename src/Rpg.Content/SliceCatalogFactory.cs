@@ -1,4 +1,5 @@
 using Rpg.Core.Common;
+using Rpg.Core.Skills;
 
 namespace Rpg.Content;
 
@@ -13,6 +14,10 @@ public static partial class SliceCatalogFactory
         SliceCatalogSkillsAndPassives.PopulateStatusesAndTriggers(reg);
         SliceCatalogSkillsAndPassives.PopulateSkillsAndSupports(reg);
         SliceCatalogSkillsAndPassives.PopulatePassiveTree(reg);
+        foreach (var fb in FishboneSkillTree.CreateCanonicalCatalog())
+        {
+            reg.FishboneNodes[fb.Id] = fb;
+        }
         SliceCatalogItemsAndWorld.PopulateItems(reg);
         SliceCatalogItemsAndWorld.PopulateMonstersWorldAndLore(reg);
         SliceCatalogItemsAndWorld.PopulateCoreMaps(reg);

@@ -1,7 +1,9 @@
+using Rpg.Content;
 using Rpg.Core.Combat;
 using Rpg.Core.Items;
 using Rpg.Core.Progression;
 using Rpg.Core.Save;
+using Rpg.Core.Skills;
 using Rpg.Core.Stats;
 
 namespace Rpg.Godot.Adapters;
@@ -51,6 +53,20 @@ public sealed partial class GameSessionController
         return res;
     }
 
+    public FishboneAllocationResult AllocateFishboneNode(string nodeId)
+    {
+        var res = FishboneTree.Allocate(nodeId, Progression);
+        LastStatusToast = res.Message;
+        return res;
+    }
+
+    public FishboneAllocationResult RefundFishboneNode(string nodeId)
+    {
+        var res = FishboneTree.RefundNode(nodeId);
+        LastStatusToast = res.Message;
+        return res;
+    }
+
     public void RespawnAtCheckpoint()
     {
         if (WorldMap.CurrentBossController != null)
@@ -72,7 +88,7 @@ public sealed partial class GameSessionController
         var model = SaveManager.CaptureState(
             Player, Progression, PassiveTree, Equipment, Inventory,
             slots, WorldMap, Achievements, UnlockedLoreIds, Rng, Clock, UiScalePercent,
-            CurrencyStash, ComponentStash);
+            CurrencyStash, ComponentStash, FishboneTree);
         bool inCombat = Player.InCombat(Clock.ElapsedSeconds);
         return SaveManager.SaveToFile(path, model, inCombat);
     }
@@ -86,7 +102,7 @@ public sealed partial class GameSessionController
             load.Model, Player, Progression, PassiveTree, Equipment, Inventory, WorldMap, Achievements, Clock,
             Catalog.BaseItems, Catalog.Affixes, Catalog.UniqueItems, Catalog.Skills,
             out var restoredSlots, out var restoredRng,
-            Catalog.Components, Catalog.MonsterInfrequents, CurrencyStash, ComponentStash);
+            Catalog.Components, Catalog.MonsterInfrequents, CurrencyStash, ComponentStash, FishboneTree);
 
         SkillBar.Clear();
         foreach (var s in restoredSlots) SkillBar[s.SlotIndex] = (s.SkillId, s.SupportIds);

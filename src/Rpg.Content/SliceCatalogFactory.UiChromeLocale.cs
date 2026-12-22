@@ -19,6 +19,8 @@ public static partial class SliceCatalogFactory
             ("loc.ui.skills.mastery", "MASTERY THERMOMETER", "THANH THÔNG THẠO KỸ NĂNG"),
             ("loc.ui.skills.roster", "ACTIVE SKILLS ROSTER (SKL001–SKL010)", "DANH SÁCH KỸ NĂNG CHỦ ĐỘNG (SKL001–SKL010)"),
             ("loc.ui.skills.supports", "SUPPORT GEMS (SUP001–SUP012 COMPATIBILITY MATRIX)", "NGỌC HỖ TRỢ (MA TRẬN TƯƠNG THÍCH SUP001–SUP012)"),
+            ("loc.ui.skills.fishbone", "DEEP FISHBONE SPECIALIZATION (10 NODES / CORE SKILL)", "NHÁNH XƯƠNG CÁ CHUYÊN SÂU (10 NÚT / KỸ NĂNG LÕI)"),
+            ("loc.ui.skills.gem_sockets", "EQUIPPED ITEM GEM SOCKETS (CMP001–CMP008)", "NGỌC KHẢM TRANG BỊ ĐANG MẶC (CMP001–CMP008)"),
             ("loc.ui.map.route_header", "RIFTGATE & MONOLITH EXPEDITION ROUTE", "TUYẾN CỔNG KHE NỨT & ĐÀI CỘNG HƯỞNG"),
             ("loc.ui.map.tier_header", "MAP DEVICE & CORRUPTION TIERS", "THIẾT BỊ BẢN ĐỒ & BẬC THA HÓA"),
             ("loc.ui.map.affix_header", "INSCRIBED MAP AFFIXES", "DÒNG BIẾN ĐỔI BẢN ĐỒ"),

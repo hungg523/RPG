@@ -2,6 +2,7 @@ using System.Numerics;
 using Rpg.Core.Combat;
 using Rpg.Core.Common;
 using Rpg.Core.Events;
+using Rpg.Core.Items;
 using Rpg.Core.Status;
 
 namespace Rpg.Core.Skills;
@@ -39,7 +40,9 @@ public sealed class SkillExecutor
         IReadOnlyList<SupportData> supports,
         Vector2 targetPosition,
         GameClock clock,
-        out string failureReason)
+        out string failureReason,
+        FishboneSkillTree? fishboneTree = null,
+        IReadOnlyList<ItemComponentData>? socketedGems = null)
     {
         failureReason = string.Empty;
         if (!caster.IsAlive || caster.IsStunned || caster.IsFrozen)
@@ -69,7 +72,7 @@ public sealed class SkillExecutor
             return false;
         }
 
-        var composed = SkillComposer.Compose(skill, supports, caster);
+        var composed = SkillComposer.Compose(skill, supports, caster, 0f, fishboneTree, socketedGems);
         if (IsOnCooldown(caster.Id, skill.Id, clock.ElapsedSeconds))
         {
             failureReason = $"Skill {skill.Id} is on cooldown ({GetCooldownRemaining(caster.Id, skill.Id, clock.ElapsedSeconds):F2}s).";
@@ -91,6 +94,8 @@ public sealed class SkillExecutor
         {
             Skill = skill,
             Supports = supports,
+            FishboneTree = fishboneTree,
+            SocketedGems = socketedGems,
             StartedAt = clock.ElapsedSeconds,
             CompletesAt = clock.ElapsedSeconds + composed.EffectiveCastTime,
             TargetPosition = targetPosition
@@ -130,7 +135,7 @@ public sealed class SkillExecutor
         }
 
         _activeCasts.Remove(caster.Id);
-        return Execute(caster, cast.Skill, cast.Supports, targets, cast.TargetPosition, clock, rng, dotManager, events, statusCatalog, weaponAverageDamage, skipCastWindup: true);
+        return Execute(caster, cast.Skill, cast.Supports, targets, cast.TargetPosition, clock, rng, dotManager, events, statusCatalog, weaponAverageDamage, skipCastWindup: true, cast.FishboneTree, cast.SocketedGems);
     }
 
     public SkillExecutionResult Execute(
@@ -145,14 +150,16 @@ public sealed class SkillExecutor
         EventBus events,
         IReadOnlyDictionary<string, StatusEffectDefinition> statusCatalog,
         float weaponAverageDamage = 0f,
-        bool skipCastWindup = false)
+        bool skipCastWindup = false,
+        FishboneSkillTree? fishboneTree = null,
+        IReadOnlyList<ItemComponentData>? socketedGems = null)
     {
         if (!caster.IsAlive || caster.IsStunned || caster.IsFrozen)
         {
             return new SkillExecutionResult { Success = false, FailureReason = "Caster cannot act." };
         }
 
-        var composed = SkillComposer.Compose(skill, supports, caster, weaponAverageDamage);
+        var composed = SkillComposer.Compose(skill, supports, caster, weaponAverageDamage, fishboneTree, socketedGems);
         if (IsOnCooldown(caster.Id, skill.Id, clock.ElapsedSeconds))
         {
             return new SkillExecutionResult { Success = false, FailureReason = "OnCooldown" };
@@ -178,7 +185,7 @@ public sealed class SkillExecutor
         bool isArea = skill.Tags.Contains("Area", StringComparer.OrdinalIgnoreCase);
         float baseHit = skill.BaseDamage + (isAttack ? weaponAverageDamage * skill.WeaponDamageMultiplier : 0f);
 
-        var selectedTargets = SelectTargets(caster, skill, composed.EffectiveAreaOfEffect, targetPosition, candidateTargets);
+        var selectedTargets = SelectTargets(caster, skill, composed.EffectiveAreaOfEffect, composed.EffectiveProjectileCount, composed.EffectivePierceCount, targetPosition, candidateTargets);
         var result = new SkillExecutionResult
         {
             Success = true,
@@ -207,7 +214,7 @@ public sealed class SkillExecutor
                     var hitReq = new HitRequest
                     {
                         BaseDamage = baseHit,
-                        DamageType = skill.DamageType,
+                        DamageType = composed.EffectiveDamageType,
                         IsAttack = isAttack,
                         IsSpell = isSpell,
                         IsArea = isArea,
@@ -306,16 +313,19 @@ public sealed class SkillExecutor
         Combatant caster,
         SkillData skill,
         float effectiveAoe,
+        int projectileCount,
+        int pierceCount,
         Vector2 targetPos,
         IReadOnlyList<Combatant> candidates)
     {
         var alive = candidates.Where(c => c.Id != caster.Id && c.IsAlive).ToList();
         if (alive.Count == 0) return alive;
 
+        int maxProjTargets = Math.Max(1, projectileCount + pierceCount);
         return skill.Targeting switch
         {
             SkillTargeting.SingleTarget or SkillTargeting.Projectile =>
-                [alive.OrderBy(c => Vector2.DistanceSquared(c.Position, targetPos)).First()],
+                alive.OrderBy(c => Vector2.DistanceSquared(c.Position, targetPos)).Take(maxProjTargets).ToList(),
             SkillTargeting.Area or SkillTargeting.AoECircle =>
                 alive.Where(c => Vector2.Distance(c.Position, targetPos) <= effectiveAoe).DefaultIfEmpty(alive[0]).ToList(),
             SkillTargeting.Cone or SkillTargeting.Line =>

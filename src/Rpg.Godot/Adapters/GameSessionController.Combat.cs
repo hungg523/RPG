@@ -21,6 +21,7 @@ public sealed partial class GameSessionController
             return new SkillExecutionResult { Success = false, FailureReason = "Empty skill slot." };
 
         var sups = entry.SupportIds.Where(Catalog.Supports.ContainsKey).Select(id => Catalog.Supports[id]).ToList();
+        var equippedGems = GetEquippedGemComponents();
         var aliveMonsters = ActiveMonsters.Where(m => m.Combatant.IsAlive).ToList();
         var nearest = aliveMonsters
             .OrderBy(m => System.Numerics.Vector2.DistanceSquared(m.Combatant.Position, targetWorldMeters ?? Player.Position))
@@ -29,10 +30,10 @@ public sealed partial class GameSessionController
         var aimPos = targetWorldMeters ?? nearest?.Combatant.Position ?? (Player.Position + new System.Numerics.Vector2(3f, 0f));
         var candidates = aliveMonsters.Select(m => m.Combatant).ToList();
 
-        var composed = SkillComposer.Compose(skill, sups, Player, Equipment.GetEquippedWeaponAverageDamage());
+        var composed = SkillComposer.Compose(skill, sups, Player, Equipment.GetEquippedWeaponAverageDamage(), FishboneTree, equippedGems);
         if (UseCastWindup && composed.EffectiveCastTime > 0f)
         {
-            if (!SkillExecutor.BeginCast(Player, skill, sups, aimPos, Clock, out string failureReason))
+            if (!SkillExecutor.BeginCast(Player, skill, sups, aimPos, Clock, out string failureReason, FishboneTree, equippedGems))
             {
                 LastStatusToast = $"{Loc.Key(skill.Name)}: {failureReason}";
                 return new SkillExecutionResult { Success = false, FailureReason = failureReason };
@@ -54,7 +55,9 @@ public sealed partial class GameSessionController
             Events,
             Catalog.StatusEffects,
             Equipment.GetEquippedWeaponAverageDamage(),
-            skipCastWindup: true);
+            skipCastWindup: true,
+            FishboneTree,
+            equippedGems);
 
         if (!res.Success)
         {
@@ -71,7 +74,7 @@ public sealed partial class GameSessionController
         VisualPings.Add(new SkillVisualPing(
             aimPos,
             MathF.Max(1.6f, composed.EffectiveAreaOfEffect),
-            skill.DamageType,
+            composed.EffectiveDamageType,
             IsBeneficial: true,
             RemainingSeconds: 0.75f,
             TotalSeconds: 0.75f));
@@ -169,7 +172,7 @@ public sealed partial class GameSessionController
                     Equipment.GetEquippedWeaponAverageDamage());
                 if (castRes.Success)
                 {
-                    var castComposed = SkillComposer.Compose(activeCast.Skill, activeCast.Supports, Player, Equipment.GetEquippedWeaponAverageDamage());
+                    var castComposed = SkillComposer.Compose(activeCast.Skill, activeCast.Supports, Player, Equipment.GetEquippedWeaponAverageDamage(), activeCast.FishboneTree, activeCast.SocketedGems);
                     ApplySkillExecutionFeedback(activeCast.Skill, castComposed, activeCast.TargetPosition, castRes);
                 }
                 else if (castRes.Interrupted)

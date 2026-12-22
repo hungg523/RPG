@@ -207,7 +207,13 @@ public sealed record ItemComponentData(
     string Name,
     IReadOnlyList<ItemSlot> ApplicableSlots,
     IReadOnlyList<Modifier> Modifiers,
-    string Description);
+    string Description,
+    IReadOnlyList<string>? TargetCoreSkillIds = null,
+    int AddedProjectiles = 0,
+    int AddedPierceCount = 0,
+    float AreaRadiusBonus = 0f,
+    float CooldownReductionPercent = 0f,
+    DamageType? ConvertedDamageType = null);
 
 public sealed record MonsterInfrequentData(
     string Id,

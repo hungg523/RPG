@@ -228,6 +228,9 @@ public sealed partial class GameSessionController
         }
     }
 
+    public IReadOnlyList<ItemComponentData> GetEquippedGemComponents()
+        => Equipment.GetSocketedComponents(Catalog.Components);
+
     public ComposedSkill? GetComposedSlotSkill(int slotIndex)
     {
         if (!SkillBar.TryGetValue(slotIndex, out var entry) || !Catalog.Skills.TryGetValue(entry.SkillId, out var skill))
@@ -238,7 +241,7 @@ public sealed partial class GameSessionController
             .Select(id => Catalog.Supports[id])
             .ToList();
 
-        return SkillComposer.Compose(skill, sups, Player, Equipment.GetEquippedWeaponAverageDamage());
+        return SkillComposer.Compose(skill, sups, Player, Equipment.GetEquippedWeaponAverageDamage(), FishboneTree, GetEquippedGemComponents());
     }
 
     public ItemTooltipModel BuildTooltip(ItemInstance item)

@@ -16,6 +16,7 @@ public partial class SkillsScreen : UiScreenBase
     private VBoxContainer _supportStash = null!;
     private VBoxContainer _previewInspector = null!;
     private int _selectedSlot = 1;
+    private bool _showFishboneView = true;
 
     protected override void BuildScreenUi()
     {
@@ -31,7 +32,7 @@ public partial class SkillsScreen : UiScreenBase
         _skillRoster.AddThemeConstantOverride("separation", 6);
         rosterPanel.AddChild(_skillRoster);
 
-        // Center Top: PoE 4-Socket Linked Skill Chain (`X=516..1372, Y=96..552`)
+        // Center Top: Fishbone Tree / PoE 4-Socket Linked Skill Chain (`X=516..1372, Y=96..552`)
         var socketPanel = new PanelContainer { Name = "SocketComposerPanel", Position = new Vector2(516, 96), Size = new Vector2(856, 456) };
         socketPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfaceElevated, UiDesignTokens.BorderGold, 10));
         AddChild(socketPanel);
@@ -47,7 +48,7 @@ public partial class SkillsScreen : UiScreenBase
         _supportStash.AddThemeConstantOverride("separation", 6);
         stashPanel.AddChild(_supportStash);
 
-        // Right Column: Last Epoch / PoB Live DPS Telemetry (`X=1392..1872`)
+        // Right Column: Last Epoch / PoB Live DPS + Gem Sockets Telemetry (`X=1392..1872`)
         var prevPanel = new PanelContainer { Name = "SkillPreviewInspector", Position = new Vector2(1392, 96), Size = new Vector2(480, 900) };
         prevPanel.AddThemeStyleboxOverride("panel", UiDesignTokens.CreateOrnatePanelStyle(UiDesignTokens.SurfacePanel, UiDesignTokens.BorderGold, 10));
         AddChild(prevPanel);
@@ -68,12 +69,13 @@ public partial class SkillsScreen : UiScreenBase
 
         var activeSkill = session.Catalog.Skills[slotInfo.SkillId];
         var activeSups = slotInfo.SupportIds.Where(session.Catalog.Supports.ContainsKey).Select(id => session.Catalog.Supports[id]).ToList();
-        var composed = SkillComposer.Compose(activeSkill, activeSups, session.Player, session.Equipment.GetEquippedWeaponAverageDamage());
+        var equippedGems = session.GetEquippedGemComponents();
+        var composed = SkillComposer.Compose(activeSkill, activeSups, session.Player, session.Equipment.GetEquippedWeaponAverageDamage(), session.FishboneTree, equippedGems);
 
         // 1. Left Column: Mastery Thermometer + Slot Picker + Active Skills
         foreach (var c in _skillRoster.GetChildren()) c.QueueFree();
         _skillRoster.AddThemeConstantOverride("separation", 5);
-        int masteryRank = Math.Clamp(session.PassiveTree.AllocatedNodeIds.Count * 4 + session.Progression.Level, 1, 50);
+        int masteryRank = Math.Clamp(session.PassiveTree.AllocatedNodeIds.Count * 2 + session.FishboneTree.TotalAllocatedRanks * 2 + session.Progression.Level, 1, 50);
         var mastHdr = new Label { Text = $"{Loc.Key("loc.ui.skills.mastery")} · RANK {masteryRank} / 50" };
         mastHdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
         _skillRoster.AddChild(mastHdr);
@@ -94,7 +96,7 @@ public partial class SkillsScreen : UiScreenBase
         {
             int slotNum = s;
             bool bound = session.SkillBar.ContainsKey(slotNum);
-            var sb = new Button { Text = $"Slot {slotNum}", CustomMinimumSize = new Vector2(98, 30), ClipText = true, FocusMode = FocusModeEnum.None };
+            var sb = new Button { Text = $"Slot {slotNum}", CustomMinimumSize = new Vector2(98, 28), ClipText = true, FocusMode = FocusModeEnum.None };
             Color sCol = slotNum == _selectedSlot
                 ? UiDesignTokens.TextAccentGold
                 : bound ? UiDesignTokens.BorderGold : UiDesignTokens.BorderSubtle;
@@ -110,13 +112,15 @@ public partial class SkillsScreen : UiScreenBase
         foreach (var sk in session.Catalog.Skills.Values.OrderBy(s => s.Id, StringComparer.Ordinal))
         {
             bool selected = sk.Id == activeSkill.Id;
+            bool isCoreFishbone = FishboneSkillTree.CoreClassSkillIds.Contains(sk.Id, StringComparer.OrdinalIgnoreCase);
+            string coreTag = isCoreFishbone ? " [CORE]" : string.Empty;
             Color dtColor = UiDesignTokens.GetDamageTypeColor(sk.DamageType);
             var btn = new Button
             {
-                Text = $"{sk.Id}: {Loc.Key(sk.Name)} [{sk.DamageType}]",
+                Text = $"{sk.Id}: {Loc.Key(sk.Name)} [{sk.DamageType}]{coreTag}",
                 Alignment = HorizontalAlignment.Left,
                 ClipText = true,
-                CustomMinimumSize = new Vector2(420, 36),
+                CustomMinimumSize = new Vector2(420, 34),
                 FocusMode = FocusModeEnum.None
             };
             if (AssetRegistry.TryLoadTexture2D(sk.Id, out var skTex) && skTex != null)
@@ -133,60 +137,11 @@ public partial class SkillsScreen : UiScreenBase
             _skillRoster.AddChild(btn);
         }
 
-        // 2. Center Top: PoE 4-Socket Linked Skill Chain
+        // 2. Center Top: Fishbone Specialization Tree or 4-Socket Linked Chain
         foreach (var c in _socketComposer.GetChildren()) c.QueueFree();
-        var compHdr = new Label { Text = $"POE LINKED SKILL CHAIN — SLOT {_selectedSlot}: {Loc.Key(activeSkill.Name)} (Max {RuntimeConfig.MaxSkillSockets} Links)" };
-        compHdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
-        _socketComposer.AddChild(compHdr);
+        BuildFishboneStudioPanel(session, activeSkill, activeSups);
 
-        var chainCanvas = new Control { CustomMinimumSize = new Vector2(820, 230) };
-        chainCanvas.Draw += () => DrawLinkedGemChain(chainCanvas, activeSkill, activeSups);
-        _socketComposer.AddChild(chainCanvas);
-
-        var sockRow = new HBoxContainer();
-        sockRow.AddThemeConstantOverride("separation", 6);
-        _socketComposer.AddChild(sockRow);
-        for (int i = 0; i < RuntimeConfig.MaxSkillSockets; i++)
-        {
-            int idx = i;
-            bool hasSup = i < activeSups.Count;
-            string supText = hasSup ? $"S{i + 1}: {Loc.Key(activeSups[i].Name)} [X]" : $"Socket {i + 1}: Empty";
-            var sBtn = new Button
-            {
-                Text = supText,
-                CustomMinimumSize = new Vector2(272, 46),
-                ClipText = true,
-                Disabled = !hasSup,
-                FocusMode = FocusModeEnum.None
-            };
-            if (hasSup && AssetRegistry.TryLoadTexture2D(activeSups[idx].Id, out var sTex) && sTex != null)
-            {
-                sBtn.Icon = sTex;
-                sBtn.ExpandIcon = true;
-            }
-            UiDesignTokens.ApplyBeveledButtonTheme(sBtn, hasSup ? UiDesignTokens.BeneficialTeal : UiDesignTokens.BorderSubtle, padX: 5, padY: 2);
-            if (hasSup)
-            {
-                string supId = activeSups[idx].Id;
-                sBtn.Pressed += () =>
-                {
-                    if (session.SkillBar.TryGetValue(_selectedSlot, out var current))
-                    {
-                        current.SupportIds.Remove(supId);
-                        OnSessionBound(session);
-                    }
-                };
-            }
-            sockRow.AddChild(sBtn);
-        }
-
-        _socketComposer.AddChild(new Label
-        {
-            Text = $"Active Tags: [{string.Join(", ", activeSkill.Tags)}] · Click any compatible gem below to socket, or click a filled socket above to unlink.",
-            AutowrapMode = TextServer.AutowrapMode.Word
-        });
-
-        // 3. Center Bottom: 2-Column Support Gem Matrix (all 12 fit with 0 overflow)
+        // 3. Center Bottom: 2-Column Support Gem Matrix
         foreach (var c in _supportStash.GetChildren()) c.QueueFree();
         var stashHdr = new Label { Text = Loc.Key("loc.ui.skills.supports") };
         stashHdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
@@ -234,7 +189,7 @@ public partial class SkillsScreen : UiScreenBase
             supGrid.AddChild(btn);
         }
 
-        // 4. Right Column: Last Epoch / PoB Live Telemetry
+        // 4. Right Column: Live Telemetry + Fishbone/Gem Mutations
         foreach (var c in _previewInspector.GetChildren()) c.QueueFree();
         var prevHdr = new PanelContainer();
         prevHdr.AddThemeStyleboxOverride("panel", UiDesignTokens.CreatePanelStyle(UiDesignTokens.SurfaceHeader, UiDesignTokens.TextAccentGold, 3, 10));
@@ -243,8 +198,8 @@ public partial class SkillsScreen : UiScreenBase
         prevHdr.AddChild(dpsLbl);
         _previewInspector.AddChild(prevHdr);
 
-        Color skillDtCol = UiDesignTokens.GetDamageTypeColor(composed.BaseSkill.DamageType);
-        var dmgLbl = new Label { Text = $"Damage Profile: {composed.BaseSkill.BaseDamage:F1} Base ({composed.BaseSkill.DamageType})" };
+        Color skillDtCol = UiDesignTokens.GetDamageTypeColor(composed.EffectiveDamageType);
+        var dmgLbl = new Label { Text = $"Damage Profile: {composed.BaseSkill.BaseDamage:F1} Base ({composed.EffectiveDamageType})" };
         dmgLbl.AddThemeColorOverride("font_color", skillDtCol);
         _previewInspector.AddChild(dmgLbl);
 
@@ -252,10 +207,11 @@ public partial class SkillsScreen : UiScreenBase
         UiDesignTokens.ApplyResourceBarStyle(dpsBar, skillDtCol, UiDesignTokens.BorderGold);
         _previewInspector.AddChild(dpsBar);
 
-        _previewInspector.AddChild(new Label { Text = $"Effective Resource Cost: {composed.EffectiveResourceCost:F1} {activeSkill.ResourceType}" });
-        _previewInspector.AddChild(new Label { Text = $"Effective Cooldown: {composed.EffectiveCooldown:F2}s" });
-        _previewInspector.AddChild(new Label { Text = $"Effective Cast Time: {composed.EffectiveCastTime:F2}s" });
-        _previewInspector.AddChild(new Label { Text = $"Effective AoE Radius: {composed.EffectiveAreaOfEffect:F2}m" });
+        _previewInspector.AddChild(new Label { Text = $"Effective Cost: {composed.EffectiveResourceCost:F1} {activeSkill.ResourceType} | CD: {composed.EffectiveCooldown:F2}s" });
+        _previewInspector.AddChild(new Label { Text = $"Cast: {composed.EffectiveCastTime:F2}s | AoE: {composed.EffectiveAreaOfEffect:F2}m" });
+        _previewInspector.AddChild(new Label { Text = $"Projectiles: {composed.EffectiveProjectileCount} | Pierce: {composed.EffectivePierceCount} | Fishbone Ranks: {composed.AllocatedFishboneRanks}" });
+
+        AppendEquippedGemSocketsInspector(session, equippedGems);
 
         var linkedHdr = new Label { Text = "─── SOCKETED SUPPORT MODIFIERS ───" };
         linkedHdr.AddThemeColorOverride("font_color", UiDesignTokens.TextAccentGold);
@@ -286,24 +242,18 @@ public partial class SkillsScreen : UiScreenBase
         var font = ThemeDB.FallbackFont;
         Color activeColor = UiDesignTokens.GetDamageTypeColor(activeSkill.DamageType);
 
-        // PoE Link Bridges between sockets
         for (int i = 0; i < 3; i++)
         {
             bool linked = i < activeSups.Count;
             Color linkCol = linked ? UiDesignTokens.TextAccentGold : UiDesignTokens.BorderSubtle;
             canvas.DrawLine(centers[i] + new Vector2(42, 0), centers[i + 1] - new Vector2(36, 0), linkCol, linked ? 6.0f : 3.0f);
             if (linked)
-            {
                 canvas.DrawLine(centers[i] + new Vector2(42, 0), centers[i + 1] - new Vector2(36, 0), UiDesignTokens.InteractableGold, 2.0f);
-            }
         }
 
-        // Socket 0: Main Active Skill Octagon
         canvas.DrawCircle(centers[0], 54f, UiDesignTokens.SurfaceHeader);
         if (AssetRegistry.TryLoadTexture2D(activeSkill.Id, out var mainTex) && mainTex != null)
-        {
             canvas.DrawTextureRect(mainTex, new Rect2(centers[0] - new Vector2(26, 26), new Vector2(52, 52)), false);
-        }
         canvas.DrawArc(centers[0], 54f, 0f, MathF.Tau, 8, activeColor, 4.0f);
         canvas.DrawArc(centers[0], 42f, 0f, MathF.Tau, 24, UiDesignTokens.BorderGold, 1.8f);
         if (font != null)
@@ -312,7 +262,6 @@ public partial class SkillsScreen : UiScreenBase
             canvas.DrawString(font, centers[0] + new Vector2(-70, 86), Loc.Key(activeSkill.Name), HorizontalAlignment.Center, 140, 12, UiDesignTokens.TextPrimary);
         }
 
-        // Support Sockets 1..3
         for (int i = 0; i < RuntimeConfig.MaxSkillSockets; i++)
         {
             var c = centers[i + 1];
@@ -320,18 +269,14 @@ public partial class SkillsScreen : UiScreenBase
             Color rim = filled ? UiDesignTokens.BeneficialTeal : UiDesignTokens.BorderSubtle;
             canvas.DrawCircle(c, 42f, filled ? UiDesignTokens.SurfaceElevated : UiDesignTokens.SurfaceCanvas);
             if (filled && AssetRegistry.TryLoadTexture2D(activeSups[i].Id, out var supSocketTex) && supSocketTex != null)
-            {
                 canvas.DrawTextureRect(supSocketTex, new Rect2(c - new Vector2(22, 22), new Vector2(44, 44)), false);
-            }
             canvas.DrawArc(c, 42f, 0f, MathF.Tau, 32, rim, filled ? 3.5f : 2.0f);
             if (font != null)
             {
                 string idTxt = filled ? activeSups[i].Id : "EMPTY";
                 canvas.DrawString(font, c + new Vector2(-40, 58), idTxt, HorizontalAlignment.Center, 80, 12, filled ? UiDesignTokens.TextAccentGold : UiDesignTokens.TextMuted);
                 if (filled)
-                {
                     canvas.DrawString(font, c + new Vector2(-60, 74), Loc.Key(activeSups[i].Name), HorizontalAlignment.Center, 120, 11, UiDesignTokens.TextPrimary);
-                }
             }
         }
     }

@@ -236,6 +236,10 @@ public static class ContentJsonSerializer
         ReadCollection<AchievementData>(dataDir, "Achievements", x => reg.Achievements[x.Id] = x);
         ReadCollection<LoreEntryData>(dataDir, "Lore", x => reg.LoreEntries[x.Id] = x);
         CatalogExtensionFactory.PopulateCatalogExtensions(reg);
+        foreach (var fb in FishboneSkillTree.CreateCanonicalCatalog())
+        {
+            reg.FishboneNodes[fb.Id] = fb;
+        }
         return reg;
     }
 
