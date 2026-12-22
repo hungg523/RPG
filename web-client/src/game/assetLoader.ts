@@ -78,6 +78,12 @@ export function getPropImage(id: string): HTMLImageElement | null {
   return getOrLoadImage(getImageUrlForAsset("prop", id));
 }
 
+export function getNpcSpriteImage(spriteId: string): HTMLImageElement | null {
+  if (!spriteId) return null;
+  if (spriteId.startsWith("PROP_")) return getPropImage(spriteId);
+  return getOrLoadImage(`/assets/sprites/npcs/${spriteId}.png`);
+}
+
 const HERO_SPRITE_BY_ARCHETYPE: Record<string, string> = {
   ASHWALKER_MALE: "HERO_ASHWALKER_MALE",
   ASHWALKER_FEMALE: "HERO_ASHWALKER_FEMALE",

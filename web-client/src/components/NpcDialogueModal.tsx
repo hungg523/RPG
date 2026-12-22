@@ -32,7 +32,7 @@ export function NpcDialogueModal({ npc, onClose, onQuickAction }: Props) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <img
-              src={`/assets/sprites/npcs/${npc.spriteId}.png`}
+              src={npc.spriteId.startsWith("PROP_") ? `/assets/sprites/props/${npc.spriteId}.png` : `/assets/sprites/npcs/${npc.spriteId}.png`}
               onError={(e) => {
                 e.currentTarget.style.display = "none";
               }}
