@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import {
+  CANONICAL_CRAFTING_CURRENCIES,
+  CANONICAL_TRADE_CURRENCIES,
+  isCraftingCurrency,
+} from "../game/currencyDisplay";
+import {
+  formatReadableId,
+  getArchetypeLabel,
+  getAreaDisplayName,
+  getRarityLabel,
+  getSlotLabel,
+  isSupportCompatibleWithSkill,
+} from "../game/displayNames";
+import { DEFAULT_KEYBINDINGS, resetGameSettings, updateGameSettings } from "../game/gameSettings";
+import { deduplicateToast } from "../hooks/useGameHubSession";
+import { UI_TEXT } from "../i18n/uiText";
+
+describe("UI localization parity", () => {
+  it("keeps identical non-empty keys across English and Vietnamese catalogs", () => {
+    const enKeys = Object.keys(UI_TEXT.en).sort();
+    const viKeys = Object.keys(UI_TEXT.vi).sort();
+    expect(viKeys).toEqual(enKeys);
+    for (const key of enKeys) {
+      expect(UI_TEXT.en[key as keyof typeof UI_TEXT.en].trim().length).toBeGreaterThan(0);
+      expect(UI_TEXT.vi[key as keyof typeof UI_TEXT.vi].trim().length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("displayNames and support tag compatibility", () => {
+  it("resolves friendly localized names and formats internal IDs", () => {
+    expect(getArchetypeLabel("ASHWALKER_MALE", "en")).toBe("Male Ashwalker");
+    expect(getArchetypeLabel("ASHWALKER_FEMALE", "vi")).toContain("Tro Hành");
+    expect(getSlotLabel("MainHand", "vi")).toBe("Vũ khí chính");
+    expect(getRarityLabel("Unique", "vi")).toBe("Độc bản");
+    expect(getAreaDisplayName("AR04")).toBe("Hearthfall Sanctuary");
+    expect(formatReadableId("LORE_HEARTHFALL_FOUNDING")).toBe("Hearthfall Founding");
+  });
+
+  it("validates support gem required and excluded tags against skills", () => {
+    const spell = { tags: ["Spell", "Fire", "Projectile"] };
+    const melee = { tags: ["Attack", "Melee"] };
+    const projLens = { requiredTags: ["Projectile"], excludedTags: ["Melee"] };
+
+    expect(isSupportCompatibleWithSkill(spell, projLens).compatible).toBe(true);
+    expect(isSupportCompatibleWithSkill(melee, projLens).compatible).toBe(false);
+    expect(isSupportCompatibleWithSkill(undefined, projLens).compatible).toBe(false);
+  });
+});
+
+describe("8-slot gameSettings keybindings and RMB slot validation", () => {
+  it("defines 8 skill slots plus town portal and clamps RMB slot to 1..8", () => {
+    for (let i = 1; i <= 8; i++) {
+      expect(DEFAULT_KEYBINDINGS[`skill${i}` as keyof typeof DEFAULT_KEYBINDINGS]).toBe(String(i));
+    }
+    expect(DEFAULT_KEYBINDINGS.townPortal).toBe("t");
+    expect(DEFAULT_KEYBINDINGS.passives).toBe("p");
+    expect(DEFAULT_KEYBINDINGS.skills).toBe("k");
+    expect(DEFAULT_KEYBINDINGS.quests).toBe("l");
+
+    resetGameSettings();
+    const valid = updateGameSettings({ rmbSkillSlot: 7 });
+    expect(valid.rmbSkillSlot).toBe(7);
+
+    const invalid = updateGameSettings({ rmbSkillSlot: 99 as unknown as 1 });
+    expect(invalid.rmbSkillSlot).toBe(1);
+    resetGameSettings();
+  });
+});
+
+describe("trade vs crafting currency filters", () => {
+  it("includes Flame Crystal and Sovereign Core for trading but keeps crafting orbs strict", () => {
+    const tradeIds = CANONICAL_TRADE_CURRENCIES.map((c) => c.canonicalId);
+    const craftIds = CANONICAL_CRAFTING_CURRENCIES.map((c) => c.canonicalId);
+
+    expect(tradeIds).toContain("CUR_FLAME_CRYSTAL");
+    expect(tradeIds).toContain("CUR_SOVEREIGN_CORE");
+    expect(craftIds).not.toContain("CUR_FLAME_CRYSTAL");
+    expect(craftIds).not.toContain("CUR_SOVEREIGN_CORE");
+
+    expect(isCraftingCurrency("CUR_SUNDERING_EMBER")).toBe(true);
+    expect(isCraftingCurrency("CUR_FLAME_DUST")).toBe(false);
+    expect(isCraftingCurrency("CUR_FLAME_CRYSTAL")).toBe(false);
+  });
+});
+
+describe("toast deduplication", () => {
+  it("suppresses empty and unchanged repeated status messages", () => {
+    expect(deduplicateToast("Opened stash.", "Opened stash.")).toBeNull();
+    expect(deduplicateToast("Opened stash.", "   ")).toBeNull();
+    expect(deduplicateToast("Opened stash.", undefined)).toBeNull();
+    expect(deduplicateToast("Opened stash.", "Level up!")).toBe("Level up!");
+  });
+});

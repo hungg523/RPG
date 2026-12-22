@@ -19,7 +19,7 @@ All combat math, loot generation, procedural maps, skill specialization, craftin
 - Respawn checkpoint grace protection (`IsImmuneToDamage`) with safe monster separation and automatic boss encounter reset on wipe.
 
 ### Skill Composition & Fishbone Specialization
-- **Active + Support Linking**: 10 active skills (`SKL001`–`SKL010`) and 12 support gems (`SUP001`–`SUP012`) validated through tag compatibility rules across an 8-slot skill bar.
+- **Active + Support Linking**: 10 active skills (`SKL001`–`SKL010`) and 12 support gems (`SUP001`–`SUP012`) validated through tag compatibility rules across an **8-slot skill bar** (`1`–`8`) with linked support lens icons, OOM dim indicators, SVG cooldown sweeps, and skill hover tooltips.
 - **Fishbone Specialization Tree**: 30 specialization nodes (10 per core class skill: `SKL001`, `SKL004`, `SKL006`) featuring spine prerequisites, mutually exclusive apex transmuters, damage conversion, projectile/pierce/AoE/CDR scaling, and cascading refunds.
 - **Socketable Gem Components**: 8 original item components (`CMP001`–`CMP008`) that apply both gear stats and core-skill mutations when socketed into equipped items.
 
@@ -35,9 +35,10 @@ All combat math, loot generation, procedural maps, skill specialization, craftin
 
 ### Multiplayer Server & Isometric Web Client
 - JWT bearer authentication with refresh token rotation, multi-channel instance management, and SQLite persistence via Entity Framework Core Migrations (provider-agnostic `Database:Provider` abstraction for future PostgreSQL/SQL Server migration).
-- Real-time SignalR hub (`/hubs/game`) streaming simulation snapshots, combat events, party state, and channel chat, plus `/health/live` and `/health/ready` probes.
-- Social & economy features: parties (invite, kick, warp to leader), shared account stash, player marketplace (list, buy, cancel, claim payouts), and leaderboards.
-- Browser-based React 18 isometric Canvas client with modular offscreen terrain/minimap caches, pooled Web Audio SFX engine, OpenAPI-generated TypeScript contracts (`npm run gen:api`), and Vitest unit tests (`npm run test`).
+- Real-time SignalR hub (`/hubs/game`) streaming simulation snapshots (active hazards, enemy telegraphs, flask charges, statuses, tracked quests, sequenced audio/VFX), `Ping` RTT probes, party chat (`Channel`/`Area`/`Party`), rate-limit `HubFeedback`, payout notifications, and REST endpoints including `POST /api/v1/instances/{id}/inventory/salvage` and `POST /api/v1/instances/{id}/world/town-portal`.
+- Reworked **AR04 Hearthfall Sanctuary** hub with walkable stations (Wellspring, Stash, Shared Vault, Crucible, Waygate Obelisk), clear NPC spacing, fixed exit portal coordinates, and one-time sanctuary shrine reward gating.
+- Social & economy features: parties (invite countdown, kick, warp to leader), shared account stash, player marketplace (`CANONICAL_TRADE_CURRENCIES` incl. Flame Crystal & Sovereign Flame Core, hydrated item affix/stat tooltip previews, confirmation modals), and leaderboards.
+- Browser-based React 18 isometric Canvas client with `ui_profile: expressive` (`z-craft` 100/100 lint), 14 area biome palettes (`AR01`–`AR14`), curated monster/boss portraits (`B01`–`B06`, `MON001`–`MON005`, `SB01`–`SB02`), full bilingual `en`/`vi` UI localization, OpenAPI-generated TypeScript contracts (`npm run gen:api`), and Vitest unit tests (`npm run test`).
 
 ---
 
