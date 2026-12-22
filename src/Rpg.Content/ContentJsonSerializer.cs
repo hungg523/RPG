@@ -184,6 +184,12 @@ public static class ContentJsonSerializer
             subunitValue = new { type = "integer", minimum = 1 },
             isPrimaryTradeUnit = new { type = "boolean" }
         });
+
+        WriteSchema(schemasDir, "BossEncounterData.json", "BossEncounterData", ["id", "bossMonsterId", "areaId", "phaseScripts", "onKillEffects"], new
+        {
+            id = new { type = "string", pattern = "^ENC_[A-Z0-9_]+$" },
+            enrageSeconds = new { type = "number", minimum = 1 }
+        });
     }
 
     public static void ExportCatalogToDirectory(ContentRegistry reg, string dataDir)
@@ -211,6 +217,7 @@ public static class ContentJsonSerializer
         WriteCollection(dataDir, "Currencies", reg.Currencies, x => x.Id);
         WriteCollection(dataDir, "Components", reg.Components, x => x.Id);
         WriteCollection(dataDir, "AshmarkedRelics", reg.MonsterInfrequents, x => x.Id);
+        WriteCollection(dataDir, "BossEncounters", reg.BossEncounters, x => x.Id);
         string rulesDir = Path.Combine(dataDir, "Rules");
         Directory.CreateDirectory(rulesDir);
         File.WriteAllText(Path.Combine(rulesDir, "item_rules.json"), JsonSerializer.Serialize(reg.ItemRules, JsonOptions));
@@ -262,6 +269,7 @@ public static class ContentJsonSerializer
         ReadCollection<CanonicalCurrencyDef>(dataDir, "Currencies", x => reg.Currencies[x.Id] = x);
         ReadCollection<ItemComponentData>(dataDir, "Components", x => reg.Components[x.Id] = x);
         ReadCollection<MonsterInfrequentData>(dataDir, "AshmarkedRelics", x => reg.MonsterInfrequents[x.Id] = x);
+        ReadCollection<BossEncounterData>(dataDir, "BossEncounters", x => reg.BossEncounters[x.Id] = x);
         string itemRulesFile = Path.Combine(dataDir, "Rules", "item_rules.json");
         if (File.Exists(itemRulesFile))
         {
@@ -270,6 +278,7 @@ public static class ContentJsonSerializer
         }
         CatalogExtensionFactory.PopulateCatalogExtensions(reg);
         DropTableCatalogFactory.PopulateDropTablesAndCurrencies(reg);
+        BossEncounterCatalogFactory.PopulateBossEncounters(reg);
         foreach (var fb in FishboneSkillTree.CreateCanonicalCatalog())
         {
             reg.FishboneNodes[fb.Id] = fb;

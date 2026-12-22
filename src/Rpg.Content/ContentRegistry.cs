@@ -80,6 +80,9 @@ public sealed class ContentRegistry
     /// <summary>Data-driven rarity affix rules and currency crafting rules loaded from data/Rules/item_rules.json.</summary>
     public ItemRulesPack ItemRules { get; set; } = ItemRulesCatalog.CreateDefault();
 
+    /// <summary>Boss encounter phase scripts and on-kill progression effects (ENC_*).</summary>
+    public Dictionary<string, BossEncounterData> BossEncounters { get; } = new(StringComparer.Ordinal);
+
     public Dictionary<string, MonsterData> GetCombinedMonsters()
     {
         var merged = new Dictionary<string, MonsterData>(Monsters, StringComparer.Ordinal);
@@ -110,5 +113,6 @@ public sealed class ContentRegistry
         foreach (var id in Achievements.Keys) yield return id;
         foreach (var id in LoreEntries.Keys) yield return id;
         foreach (var id in DropTables.Keys) yield return id;
+        foreach (var id in BossEncounters.Keys) yield return id;
     }
 }

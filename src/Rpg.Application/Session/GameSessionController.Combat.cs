@@ -340,12 +340,7 @@ public sealed partial class GameSessionController
                 bool firstKill = !WorldMap.KilledBossIds.Contains(m.Template.Id);
                 WorldMap.CurrentBossController?.Tick(m, 0f, Events);
                 WorldMap.OnBossKilled(m.Template.Id, Player);
-                if (m.Template.Id == "B01")
-                {
-                    WorldMap.CompletedActIds.Add("ACT03");
-                    WorldMap.UnlockEndgameTiers(4);
-                    UnlockedWaypointIds.UnionWith(["AR01", "AR02", "AR03", "AR04", "AR05", "AR06", "AR07", "AR08", "AR09", "AR10", "AR11", "AR12", "AR13", "AR14"]);
-                }
+                ApplyBossEncounterOnKillEffects(m.Template.Id);
                 var gemPool = Catalog.Skills.Keys.Concat(Catalog.Supports.Keys).ToList();
                 var bossCtx = new ResolvedDropContext(
                     m.Template.Id, "Boss", areaLevel, WorldMap.CurrentEndgameTier,
@@ -535,6 +530,32 @@ public sealed partial class GameSessionController
         var selectedBase = AffixAndLootGenerator.SelectLevelAppropriateBase(bases, areaLevel, Rng);
         var rolled = AffixAndLootGenerator.GenerateItem(selectedBase, rarity, minIlvl, affixes, Rng);
         GroundLoot.Add(new GroundLootEntry(rolled, pos));
+    }
+
+    private void ApplyBossEncounterOnKillEffects(string bossMonsterId)
+    {
+        var encounter = Catalog.BossEncounters.Values.FirstOrDefault(e =>
+            e.BossMonsterId.Equals(bossMonsterId, StringComparison.OrdinalIgnoreCase));
+        if (encounter == null) return;
+
+        foreach (var eff in encounter.OnKillEffects)
+        {
+            switch (eff.Kind)
+            {
+                case BossOnKillEffectKind.CompleteAct when !string.IsNullOrEmpty(eff.RefId):
+                    WorldMap.CompletedActIds.Add(eff.RefId);
+                    break;
+                case BossOnKillEffectKind.UnlockEndgameTiers when eff.Value > 0:
+                    WorldMap.UnlockEndgameTiers(eff.Value);
+                    break;
+                case BossOnKillEffectKind.UnlockWaypoints when eff.RefIds is { Count: > 0 }:
+                    UnlockedWaypointIds.UnionWith(eff.RefIds);
+                    break;
+                case BossOnKillEffectKind.SetStoryFlag when !string.IsNullOrEmpty(eff.RefId):
+                    StoryFlags.Add(eff.RefId);
+                    break;
+            }
+        }
     }
 
     private System.Numerics.Vector2 ResolveMapMovement(System.Numerics.Vector2 from, System.Numerics.Vector2 to)

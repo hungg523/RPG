@@ -50,17 +50,17 @@ internal static partial class SliceCatalogItemsAndWorld
         RegisterCoreBoss(reg, "SB01", "Unlit Gatekeeper", 8500f, 150f, [0.66f, 0.33f]);
         RegisterCoreBoss(reg, "SB02", "Shard Echo Ilvara", 9200f, 165f, [0.66f, 0.33f]);
 
-        // 10 Monster Mods (`MM01–MM10`, `15` §6.2)
-        AddMonsterMod(reg, "MM01", "Armored", MonsterModScope.Defensive, 100, [Mod("MM01", ModifierType.AllElementalResistance, ModifierMode.Added, "All", 20f)]);
-        AddMonsterMod(reg, "MM02", "Vital", MonsterModScope.Defensive, 100, [Mod("MM02", ModifierType.Health, ModifierMode.Increased, "Health", 0.35f)]);
-        AddMonsterMod(reg, "MM03", "Brutal", MonsterModScope.Offensive, 100, [Mod("MM03", ModifierType.DamageMultiplier, ModifierMode.Increased, "All", 0.25f)]);
-        AddMonsterMod(reg, "MM04", "Hasted", MonsterModScope.Offensive, 100, [Mod("MM04", ModifierType.AttackSpeed, ModifierMode.Increased, "Attack", 0.20f)]);
-        AddMonsterMod(reg, "MM05", "Cinderburst", MonsterModScope.OnDeath, 80, [Mod("MM05", ModifierType.DamageMultiplier, ModifierMode.Increased, "Fire", 0.15f)]);
-        AddMonsterMod(reg, "MM06", "Choir Aura", MonsterModScope.Aura, 80, [Mod("MM06", ModifierType.AllElementalResistance, ModifierMode.Added, "All", 10f)]);
-        AddMonsterMod(reg, "MM07", "Venomous", MonsterModScope.OnHit, 90, [Mod("MM07", ModifierType.DamageOverTime, ModifierMode.Increased, "Chaos", 0.20f)]);
-        AddMonsterMod(reg, "MM08", "Unstoppable", MonsterModScope.ControlImmune, 70, [Mod("MM08", ModifierType.PhysicalResistance, ModifierMode.Added, "Physical", 25f)]);
-        AddMonsterMod(reg, "MM09", "Deadly", MonsterModScope.Damage, 90, [Mod("MM09", ModifierType.CriticalChance, ModifierMode.Added, "All", 10f)]);
-        AddMonsterMod(reg, "MM10", "Rift-Touched", MonsterModScope.Damage, 85, [Mod("MM10", ModifierType.DamageMultiplier, ModifierMode.Increased, "Chaos", 0.20f)]);
+        // 10 Monster Mods (`MM01–MM10`, `15` §6.2) with mutual-exclusion and reward bonus metadata
+        AddMonsterMod(reg, "MM01", "Armored", MonsterModScope.Defensive, 100, [Mod("MM01", ModifierType.AllElementalResistance, ModifierMode.Added, "All", 20f)], excludedModIds: [], rewardBonus: 0.05f);
+        AddMonsterMod(reg, "MM02", "Vital", MonsterModScope.Defensive, 100, [Mod("MM02", ModifierType.Health, ModifierMode.Increased, "Health", 0.35f)], excludedModIds: ["MM08"], rewardBonus: 0.08f);
+        AddMonsterMod(reg, "MM03", "Brutal", MonsterModScope.Offensive, 100, [Mod("MM03", ModifierType.DamageMultiplier, ModifierMode.Increased, "All", 0.25f)], excludedModIds: [], rewardBonus: 0.08f);
+        AddMonsterMod(reg, "MM04", "Hasted", MonsterModScope.Offensive, 100, [Mod("MM04", ModifierType.AttackSpeed, ModifierMode.Increased, "Attack", 0.20f)], excludedModIds: [], rewardBonus: 0.08f);
+        AddMonsterMod(reg, "MM05", "Cinderburst", MonsterModScope.OnDeath, 80, [Mod("MM05", ModifierType.DamageMultiplier, ModifierMode.Increased, "Fire", 0.15f)], excludedModIds: [], rewardBonus: 0.10f);
+        AddMonsterMod(reg, "MM06", "Choir Aura", MonsterModScope.Aura, 80, [Mod("MM06", ModifierType.AllElementalResistance, ModifierMode.Added, "All", 10f)], excludedModIds: [], rewardBonus: 0.06f);
+        AddMonsterMod(reg, "MM07", "Venomous", MonsterModScope.OnHit, 90, [Mod("MM07", ModifierType.DamageOverTime, ModifierMode.Increased, "Chaos", 0.20f)], excludedModIds: [], rewardBonus: 0.08f);
+        AddMonsterMod(reg, "MM08", "Unstoppable", MonsterModScope.ControlImmune, 70, [Mod("MM08", ModifierType.PhysicalResistance, ModifierMode.Added, "Physical", 25f)], excludedModIds: ["MM02"], rewardBonus: 0.12f);
+        AddMonsterMod(reg, "MM09", "Deadly", MonsterModScope.Damage, 90, [Mod("MM09", ModifierType.CriticalChance, ModifierMode.Added, "All", 10f)], excludedModIds: [], rewardBonus: 0.10f);
+        AddMonsterMod(reg, "MM10", "Rift-Touched", MonsterModScope.Damage, 85, [Mod("MM10", ModifierType.DamageMultiplier, ModifierMode.Increased, "Chaos", 0.20f)], excludedModIds: [], rewardBonus: 0.12f);
 
         // Spawn & Loot Tables (`16` §3.3, `18` §3.5)
         reg.LootTables["LTT_AR01"] = new LootTableData
@@ -247,11 +247,23 @@ internal static partial class SliceCatalogItemsAndWorld
         };
     }
 
-    private static void AddMonsterMod(ContentRegistry reg, string id, string enName, MonsterModScope scope, int weight, IReadOnlyList<Modifier> mods)
+    private static void AddMonsterMod(
+        ContentRegistry reg,
+        string id,
+        string enName,
+        MonsterModScope scope,
+        int weight,
+        IReadOnlyList<Modifier> mods,
+        IReadOnlyList<string>? excludedModIds = null,
+        float rewardBonus = 0f)
     {
         string key = $"loc.mm.{id.ToLowerInvariant()}.name";
         Loc.Register(key, enName);
-        reg.MonsterMods[id] = new MonsterModData { Id = id, Name = key, Scope = scope, Weight = weight, Modifiers = mods };
+        reg.MonsterMods[id] = new MonsterModData
+        {
+            Id = id, Name = key, Scope = scope, Weight = weight, Modifiers = mods,
+            ExcludedModIds = excludedModIds ?? [], RewardBonusMultiplier = rewardBonus
+        };
     }
 
     private static void AddMapMod(ContentRegistry reg, string id, string enName, MapModifierScope scope, ModifierType type, ModifierMode mode, string appliesTo, float value, int weight)

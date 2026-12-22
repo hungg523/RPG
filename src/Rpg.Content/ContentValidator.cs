@@ -38,6 +38,7 @@ public static partial class ContentValidator
     private static readonly Regex LoreIdRx = GeneratedLoreRegex();
     private static readonly Regex DropTableIdRx = GeneratedDropTableRegex();
     private static readonly Regex CurrencyIdRx = GeneratedCurrencyRegex();
+    private static readonly Regex BossEncounterIdRx = GeneratedBossEncounterRegex();
 
     public static ContentValidationReport Validate(ContentRegistry reg, bool strictSliceCounts = true)
     {
@@ -179,6 +180,15 @@ public static partial class ContentValidator
             if (!CurrencyIdRx.IsMatch(cur.Id)) errors.Add($"Invalid Currency ID: {cur.Id}");
             if (cur.SubunitValue < 1) errors.Add($"Currency {cur.Id} subunitValue must be >= 1.");
         }
+        foreach (var enc in reg.BossEncounters.Values)
+        {
+            if (!BossEncounterIdRx.IsMatch(enc.Id)) errors.Add($"Invalid BossEncounter ID: {enc.Id}");
+            foreach (var phase in enc.PhaseScripts)
+            {
+                if (phase.TelegraphSeconds < 0.6f)
+                    errors.Add($"BossEncounter {enc.Id} phase {phase.Phase} telegraph {phase.TelegraphSeconds}s < 0.6s.");
+            }
+        }
     }
 
     private static void ValidateL2(ContentRegistry reg, List<string> errors)
@@ -313,6 +323,20 @@ public static partial class ContentValidator
             if (!reg.BaseItems.ContainsKey(mi.BaseItemId))
                 errors.Add($"AshmarkedRelic {mi.Id} base item {mi.BaseItemId} missing.");
         }
+
+        var combinedMonsters = reg.GetCombinedMonsters();
+        foreach (var enc in reg.BossEncounters.Values)
+        {
+            if (!combinedMonsters.ContainsKey(enc.BossMonsterId))
+                errors.Add($"BossEncounter {enc.Id} boss monster {enc.BossMonsterId} missing.");
+            foreach (var phase in enc.PhaseScripts)
+            {
+                if (!string.IsNullOrEmpty(phase.HazardId) && !reg.Hazards.ContainsKey(phase.HazardId))
+                    errors.Add($"BossEncounter {enc.Id} phase {phase.Phase} hazard {phase.HazardId} missing.");
+                if (!string.IsNullOrEmpty(phase.AddMonsterId) && !combinedMonsters.ContainsKey(phase.AddMonsterId))
+                    errors.Add($"BossEncounter {enc.Id} phase {phase.Phase} add monster {phase.AddMonsterId} missing.");
+            }
+        }
     }
 
     [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?SKL[0-9]{3}$")] private static partial Regex GeneratedSkillRegex();
@@ -334,4 +358,5 @@ public static partial class ContentValidator
     [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?LRE[0-9]{3}$")] private static partial Regex GeneratedLoreRegex();
     [GeneratedRegex(@"^(MOD_[A-Z0-9]+_)?DRP_[A-Z0-9_]+$")] private static partial Regex GeneratedDropTableRegex();
     [GeneratedRegex(@"^CUR_[A-Z0-9_]+$")] private static partial Regex GeneratedCurrencyRegex();
+    [GeneratedRegex(@"^ENC_[A-Z0-9_]+$")] private static partial Regex GeneratedBossEncounterRegex();
 }

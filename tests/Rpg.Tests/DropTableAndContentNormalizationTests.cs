@@ -1,4 +1,6 @@
+using Rpg.Application.Session;
 using Rpg.Content;
+using Rpg.Core.AI;
 using Rpg.Core.Common;
 using Rpg.Core.Items;
 using Xunit;
@@ -142,6 +144,48 @@ public sealed class DropTableAndContentNormalizationTests
             Assert.Contains("Custom Mark", res.Message);
             Assert.Equal(ItemRarity.Magic, commonItem.Rarity);
             Assert.True(commonItem.Prefixes.Count >= 2 && commonItem.Suffixes.Count >= 2);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Phase3_BossEncounters_RoundTrip_DriveChoreographyAndOnKill_AndExcludeConflictingMods()
+    {
+        var original = SliceCatalogFactory.CreateSliceCatalog();
+        string tempDir = Path.Combine(Path.GetTempPath(), $"arpg_p3_test_{Guid.NewGuid():N}");
+        try
+        {
+            ContentJsonSerializer.ExportCatalogToDirectory(original, tempDir);
+            Assert.True(Directory.GetFiles(Path.Combine(tempDir, "BossEncounters"), "ENC_*.json").Length == 8);
+
+            var reloaded = ContentJsonSerializer.LoadFromDirectory(tempDir);
+            var report = ContentValidator.Validate(reloaded, strictSliceCounts: true);
+            Assert.True(report.Passed, string.Join("; ", report.Errors));
+            Assert.Equal(8, reloaded.BossEncounters.Count);
+            Assert.Contains(reloaded.BossEncounters["ENC_B01"].OnKillEffects, e => e.Kind == BossOnKillEffectKind.CompleteAct && e.RefId == "ACT03");
+
+            // Mutual exclusion: MM02 and MM08 must never co-roll onto the same elite
+            var modPool = new[] { reloaded.MonsterMods["MM02"], reloaded.MonsterMods["MM08"] };
+            for (int seed = 1; seed <= 30; seed++)
+            {
+                var rolled = MonsterModRoller.RollForElite(modPool, new SeededRng((ulong)seed), count: 2);
+                Assert.Single(rolled);
+            }
+
+            // Data-driven B01 encounter progression triggers ACT03 + waypoints + story flag
+            var session = new GameSessionController(seed: 42UL, initializeStarterLoadout: false);
+            session.PrepareRichPreviewState("AR03", "ASHWALKER_MALE");
+            var boss = session.ActiveMonsters.Single(m => m.Template.Id == "B01");
+            var actions = session.TickBossChoreography(boss, dt: 0.1f, aliveTransitionAdds: 0);
+            Assert.NotNull(session.ActiveBossChoreographer);
+            boss.Combatant.ApplyDamage(boss.Combatant.MaxHealth * 10f);
+            session.StepSimulationTicks(1);
+            Assert.Contains("ACT03", session.WorldMap.CompletedActIds);
+            Assert.Contains("B01_DEFEATED", session.StoryFlags);
+            Assert.Contains("AR14", session.UnlockedWaypointIds);
         }
         finally
         {

@@ -87,10 +87,17 @@ public sealed partial class GameSessionController
         return result;
     }
 
-    /// <summary>G2: Lazily initializes and advances the deterministic boss encounter choreographer.</summary>
+    /// <summary>G2: Lazily initializes and advances the deterministic boss encounter choreographer using catalog data.</summary>
     public IReadOnlyList<BossTransitionAction> TickBossChoreography(MonsterEntity boss, float dt, int aliveTransitionAdds)
     {
-        ActiveBossChoreographer ??= new BossEncounterChoreographer();
+        if (ActiveBossChoreographer == null)
+        {
+            var enc = Catalog.BossEncounters.Values.FirstOrDefault(e =>
+                e.BossMonsterId.Equals(boss.Template.Id, StringComparison.OrdinalIgnoreCase));
+            ActiveBossChoreographer = enc != null
+                ? new BossEncounterChoreographer(enc.PhaseScripts, enc.EnrageSeconds)
+                : new BossEncounterChoreographer();
+        }
         float ratio = boss.Combatant.MaxHealth <= 0f ? 0f : boss.Combatant.Health / boss.Combatant.MaxHealth;
         var actions = ActiveBossChoreographer.Tick(ratio, dt, aliveTransitionAdds);
         foreach (var action in actions)
