@@ -111,6 +111,7 @@ public sealed partial class EnemyAiSystem
                     bool shouldCheckPerception = distToPlayer <= ClosePerceptionRadiusMeters || (tick + monster.EntityIndex) % 10 == 0;
                     if (shouldCheckPerception &&
                         player.IsAlive &&
+                        !player.IsImmuneToDamage &&
                         distToPlayer <= monster.Template.AggroRadiusMeters &&
                         (hasLineOfSight == null || hasLineOfSight(monster.Combatant.Position, player.Position)))
                     {
@@ -124,7 +125,7 @@ public sealed partial class EnemyAiSystem
                     break;
 
                 case MonsterAiState.Chase:
-                    if (!player.IsAlive)
+                    if (!player.IsAlive || player.IsImmuneToDamage)
                     {
                         monster.ResetCooldownsAndThreat();
                         TransitionState(monster, MonsterAiState.Idle, intents);
@@ -182,7 +183,7 @@ public sealed partial class EnemyAiSystem
                         TransitionState(monster, MonsterAiState.Casting, intents);
                         // Casting fires exactly once on transition (`15` §3.1)
                         var castSkill = monster.PendingSkill;
-                        if (castSkill != null && player.IsAlive)
+                        if (castSkill != null && player.IsAlive && !player.IsImmuneToDamage)
                         {
                             monster.PutSkillOnCooldown(castSkill.SkillId, castSkill.CooldownSeconds, clock.ElapsedSeconds);
                             intents.Add(new AiIntent(monster.Combatant.Id, AiIntentKind.CastIntent, player.Position, player.Id, castSkill));

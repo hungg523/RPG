@@ -224,7 +224,7 @@ public sealed partial class SaveManager
         return warnings;
     }
 
-    private static SavedItemDto ToSavedItem(ItemInstance item)
+    public static SavedItemDto ToSavedItem(ItemInstance item)
         => new()
         {
             BaseItemId = item.BaseItem.Id,
@@ -238,7 +238,7 @@ public sealed partial class SaveManager
             Suffixes = item.Suffixes.Select(s => new SavedAffixDto(s.AffixId, s.TierNumber, s.Modifier.Value)).ToList()
         };
 
-    private static ItemInstance? FromSavedItem(
+    public static ItemInstance? FromSavedItem(
         SavedItemDto dto,
         IReadOnlyDictionary<string, BaseItemData> bases,
         IReadOnlyDictionary<string, AffixData> affixes,

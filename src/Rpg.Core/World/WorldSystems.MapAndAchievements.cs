@@ -55,7 +55,8 @@ public sealed partial class WorldMapManager
         SeededRng masterRng,
         EventBus events,
         int endgameTier = 1,
-        IReadOnlyList<MapModifierData>? explicitModifiers = null)
+        IReadOnlyList<MapModifierData>? explicitModifiers = null,
+        ulong? explicitAreaSeed = null)
     {
         // Clear any player-side map modifiers from the previous area (`16` §4.3, Test W6)
         LeaveCurrentArea(player);
@@ -66,8 +67,8 @@ public sealed partial class WorldMapManager
         ActiveCheckpoint = map.Checkpoints.Count > 0 ? map.Checkpoints[0] : Vector2.Zero;
         player.Position = ActiveCheckpoint;
 
-        // Fresh area seed drawn from persistent RNG stream (`16` §6, Test W13)
-        ulong areaSeed = (uint)masterRng.NextInt(1, int.MaxValue) | ((ulong)(uint)masterRng.NextInt(1, int.MaxValue) << 32);
+        // Fresh area seed drawn from persistent RNG stream (`16` §6, Test W13), or shared channel seed when supplied.
+        ulong areaSeed = explicitAreaSeed ?? ((uint)masterRng.NextInt(1, int.MaxValue) | ((ulong)(uint)masterRng.NextInt(1, int.MaxValue) << 32));
         CurrentAreaSeed = areaSeed;
         var areaRng = new SeededRng(areaSeed);
 

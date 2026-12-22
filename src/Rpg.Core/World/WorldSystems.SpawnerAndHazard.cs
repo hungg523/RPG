@@ -206,6 +206,8 @@ public sealed partial class HazardSystem
 
             if (!zone.IsActive) continue;
 
+            if (player.IsImmuneToDamage) continue;
+
             float dist = Vector2.Distance(player.Position, zone.Center);
             if (dist > zone.Data.RadiusMeters) continue;
 

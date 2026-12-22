@@ -56,6 +56,7 @@ public sealed class SaveModel
     public List<string> UnlockedAchievementIds { get; set; } = [];
     public Dictionary<string, int> AchievementCounters { get; set; } = new();
     public List<string> UnlockedLoreIds { get; set; } = [];
+    public List<string> UnlockedWaypointIds { get; set; } = [];
 
     public float UiScalePercent { get; set; } = 100f;
     public float MasterVolume { get; set; } = 0.8f;
