@@ -43,7 +43,7 @@ public sealed class GameInstanceActor : IAsyncDisposable
     private int _lastObservedLevel;
     private int _lastObservedBossKills;
     private int _lastObservedBagCount;
-    private long _lastExploredTick = -1;
+    private int _lastExploredRevision = -1;
     private long _lastActivityTicks = DateTimeOffset.UtcNow.UtcTicks;
 
     private readonly ChannelDirectory? _channels;
@@ -308,7 +308,7 @@ public sealed class GameInstanceActor : IAsyncDisposable
                     {
                         milestoneReason ??= "area_change";
                         _lastBroadcastAreaSeed = session.WorldMap.CurrentAreaSeed;
-                        _lastExploredTick = tick;
+                        _lastExploredRevision = session.WorldMap.CurrentMapInstance?.ExploredRevision ?? 0;
                         var pair = BuildCurrentSnapshots(session, includeExplored: true);
                         TryWriteMap(pair.Map);
                         TryWriteTick(pair.Tick);
@@ -316,11 +316,12 @@ public sealed class GameInstanceActor : IAsyncDisposable
                         return milestoneReason;
                     }
 
-                    // Broadcast world state at ~20Hz (every 3 simulation ticks at 60Hz) without re-encoding static terrain
+                    // Broadcast world state at ~20Hz (every 3 simulation ticks at 60Hz) without re-encoding static terrain or unchanged fog
                     if ((tick % 3) == 0)
                     {
-                        bool includeExplored = _lastExploredTick < 0 || (tick - _lastExploredTick) >= 15;
-                        if (includeExplored) _lastExploredTick = tick;
+                        int curRev = session.WorldMap.CurrentMapInstance?.ExploredRevision ?? 0;
+                        bool includeExplored = curRev != _lastExploredRevision;
+                        if (includeExplored) _lastExploredRevision = curRev;
                         TryWriteTick(BuildTickSnapshotOnly(session, includeExplored));
                     }
                     return milestoneReason;

@@ -93,6 +93,30 @@ public sealed class GameHub : Hub
             Archetype: s.ActiveBuildArchetype,
             AreaId: s.WorldMap.CurrentArea?.Id ?? "AR01"));
 
+        if (string.Equals(scope, "Party", StringComparison.OrdinalIgnoreCase))
+        {
+            var party = _partyCombat.Directory.GetPartyForCharacter(actor.CharacterId);
+            if (party == null) return;
+            string clean = (message ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(clean)) return;
+            if (clean.Length > 240) clean = clean[..240];
+            var partyMsg = new ChannelChatMessageDto(
+                Guid.NewGuid(),
+                actor.ChannelId,
+                "Party",
+                sender.AreaId,
+                actor.CharacterId,
+                sender.Name,
+                sender.Archetype,
+                clean,
+                DateTimeOffset.UtcNow);
+            foreach (var member in party.Members)
+            {
+                await Clients.Group(UserGroupName(member.UserId)).SendAsync("ChatMessage", partyMsg);
+            }
+            return;
+        }
+
         var recorded = _channels.RecordChat(
             actor.ChannelId, scope, sender.AreaId, actor.CharacterId, sender.Name, sender.Archetype, message);
         if (recorded == null) return;
@@ -207,6 +231,122 @@ public sealed class GameHub : Hub
         if (!owned.Success || owned.Value == null) return;
 
         await _partyCombat.HandlePartyCastSkillAsync(owned.Value, slotIndex, targetX, targetY);
+    }
+
+    public Task<long> Ping(long clientTimestampMs) => Task.FromResult(clientTimestampMs);
+
+    public async Task PickupLoot(Guid instanceId, Guid itemInstanceId)
+    {
+        if (Context.User == null || !Context.User.TryGetUserId(out var userId)) return;
+        var owned = _instances.GetOwnedActor(userId, instanceId);
+        if (!owned.Success || owned.Value == null) return;
+
+        await owned.Value.ExecuteAsync(session =>
+        {
+            session.TryPickupGroundLootById(itemInstanceId);
+            owned.Value.MarkDirty();
+            return true;
+        });
+    }
+
+    public async Task InteractObject(Guid instanceId, string interactiveId)
+    {
+        if (Context.User == null || !Context.User.TryGetUserId(out var userId)) return;
+        var owned = _instances.GetOwnedActor(userId, instanceId);
+        if (!owned.Success || owned.Value == null) return;
+
+        var navScreen = await owned.Value.ExecuteAsync(session =>
+        {
+            session.TryInteractById(interactiveId, out var nav);
+            owned.Value.MarkDirty();
+            return nav;
+        });
+
+        if (!string.IsNullOrEmpty(navScreen))
+        {
+            await Clients.Caller.SendAsync("NavigateScreen", navScreen);
+        }
+    }
+
+    public async Task UseExitPortal(Guid instanceId)
+    {
+        if (Context.User == null || !Context.User.TryGetUserId(out var userId)) return;
+        var owned = _instances.GetOwnedActor(userId, instanceId);
+        if (!owned.Success || owned.Value == null) return;
+
+        await owned.Value.ExecuteAsync(session =>
+        {
+            var exit = session.GetExitPortalWorldPosition();
+            if (!exit.HasValue) return false;
+            float distSq = System.Numerics.Vector2.DistanceSquared(session.Player.Position, exit.Value);
+            if (distSq > 4.2f * 4.2f)
+            {
+                session.MoveTargetWorld = exit.Value;
+                return false;
+            }
+            bool used = session.TryUseExitPortalAt(exit.Value, 3.0f);
+            if (used) owned.Value.MarkDirty();
+            return used;
+        });
+    }
+
+    public async Task ReturnToHub(Guid instanceId)
+    {
+        if (Context.User == null || !Context.User.TryGetUserId(out var userId)) return;
+        var owned = _instances.GetOwnedActor(userId, instanceId);
+        if (!owned.Success || owned.Value == null) return;
+
+        var snap = await owned.Value.ExecuteAsync(session =>
+        {
+            bool ok = session.TryReturnToHub();
+            if (!ok) return ((Rpg.Application.Contracts.MapTerrainSnapshot Map, Rpg.Application.Contracts.WorldTickSnapshot Tick)?)null;
+            owned.Value.MarkDirty();
+            return owned.Value.BuildCurrentSnapshots(session, includeExplored: true);
+        });
+        if (snap.HasValue)
+        {
+            await Clients.Caller.SendAsync("MapTerrain", snap.Value.Map);
+            await Clients.Caller.SendAsync("WorldTick", snap.Value.Tick);
+        }
+    }
+
+    public async Task ReturnFromHubPortal(Guid instanceId)
+    {
+        if (Context.User == null || !Context.User.TryGetUserId(out var userId)) return;
+        var owned = _instances.GetOwnedActor(userId, instanceId);
+        if (!owned.Success || owned.Value == null) return;
+
+        var snap = await owned.Value.ExecuteAsync(session =>
+        {
+            bool ok = session.TryReturnFromHubPortal();
+            if (!ok) return ((Rpg.Application.Contracts.MapTerrainSnapshot Map, Rpg.Application.Contracts.WorldTickSnapshot Tick)?)null;
+            owned.Value.MarkDirty();
+            return owned.Value.BuildCurrentSnapshots(session, includeExplored: true);
+        });
+        if (snap.HasValue)
+        {
+            await Clients.Caller.SendAsync("MapTerrain", snap.Value.Map);
+            await Clients.Caller.SendAsync("WorldTick", snap.Value.Tick);
+        }
+    }
+
+    public Task StopAction(Guid instanceId)
+    {
+        if (Context.User == null || !Context.User.TryGetUserId(out var userId)) return Task.CompletedTask;
+        var owned = _instances.GetOwnedActor(userId, instanceId);
+        if (!owned.Success || owned.Value == null) return Task.CompletedTask;
+
+        owned.Value.EnqueueCommand(session => session.MoveTargetWorld = null);
+        return Task.CompletedTask;
+    }
+
+    public async Task CastSkillOnTarget(Guid instanceId, int slotIndex, Guid? targetMonsterId, float? targetX, float? targetY, bool standStill = false)
+    {
+        if (Context.User == null || !Context.User.TryGetUserId(out var userId)) return;
+        var owned = _instances.GetOwnedActor(userId, instanceId);
+        if (!owned.Success || owned.Value == null) return;
+
+        await _partyCombat.HandlePartyCastSkillAsync(owned.Value, slotIndex, targetX, targetY, standStill, targetMonsterId);
     }
 
     public async Task CastSkillWithOptions(Guid instanceId, int slotIndex, float? targetX, float? targetY, bool standStill)

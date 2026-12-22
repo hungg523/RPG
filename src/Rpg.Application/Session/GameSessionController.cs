@@ -80,6 +80,12 @@ public sealed partial class GameSessionController
     public bool IsRealTimeMode { get; set; } = false;
     public bool UseCastWindup { get; set; } = false;
     public List<string> RecentAudioVfxEvents { get; } = [];
+    public List<Rpg.Application.Contracts.AudioVfxEventDto> SequencedAudioVfxEvents { get; } = [];
+    public long BuildVersion { get; private set; }
+    public string? TownReturnAreaId { get; private set; }
+    public System.Numerics.Vector2? TownReturnPosition { get; private set; }
+    public void BumpBuildVersion() => BuildVersion++;
+    private long _audioSequence;
     private readonly List<BaseItemData> _cachedBaseItems;
     private readonly List<AffixData> _cachedAffixes;
     private readonly List<UniqueItemData> _cachedUniques;
@@ -229,7 +235,16 @@ public sealed partial class GameSessionController
         HazardSystem.InitializeAreaHazards(areaId, Catalog.Hazards.Values.ToList(), Rng);
 
         UnlockedWaypointIds.Add(areaId);
-        if (areaId == "AR04") UnlockedWaypointIds.UnionWith(["AR02", "AR05"]);
+        if (areaId == "AR04")
+        {
+            UnlockedWaypointIds.UnionWith(["AR02", "AR05"]);
+            RefillAllFlaskCharges();
+        }
+        else if (string.Equals(TownReturnAreaId, areaId, StringComparison.OrdinalIgnoreCase))
+        {
+            TownReturnAreaId = null;
+            TownReturnPosition = null;
+        }
         foreach (var grant in Quests.RecordProgress(QuestObjectiveKind.EnterArea, areaId, 1, playerLevel: Progression.Level))
             ApplyQuestRewards(grant);
 

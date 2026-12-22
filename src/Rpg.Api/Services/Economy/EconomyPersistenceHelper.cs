@@ -1,7 +1,9 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Rpg.Api.Data;
+using Rpg.Application.Contracts;
 using Rpg.Application.Runtime;
+using Rpg.Content;
 using Rpg.Core.Items;
 using Rpg.Core.Save;
 
@@ -74,6 +76,30 @@ internal static class EconomyPersistenceHelper
             actor.MarkDirty();
             return true;
         }, CancellationToken.None);
+
+    public static (string ItemClass, int RequiredLevel, string? AttachedComponentId, string? MonsterInfrequentId, IReadOnlyList<TooltipLineDto>? AffixLines)
+        HydrateItemPreview(string? savedItemJson, ContentRegistry? catalog)
+    {
+        if (catalog == null || string.IsNullOrWhiteSpace(savedItemJson))
+            return (string.Empty, 1, null, null, null);
+        try
+        {
+            var dto = JsonSerializer.Deserialize<SavedItemDto>(savedItemJson, JsonOptions);
+            if (dto == null) return (string.Empty, 1, null, null, null);
+            var warnings = new List<string>();
+            var inst = SaveManager.FromSavedItem(
+                dto, catalog.BaseItems, catalog.Affixes, catalog.UniqueItems,
+                catalog.Components, catalog.MonsterInfrequents, warnings);
+            if (inst == null) return (string.Empty, 1, dto.AttachedComponentId, dto.MonsterInfrequentId, null);
+            var tooltip = TooltipBuilder.BuildItemTooltip(inst, null, null);
+            var lines = tooltip.Lines.Select(l => new TooltipLineDto(l.Text, l.ColorHex, l.ModeLabel)).ToList();
+            return (inst.BaseItem.ItemClass.ToString(), inst.BaseItem.RequiredLevel, inst.AttachedComponentId, inst.MonsterInfrequentId, lines);
+        }
+        catch (Exception)
+        {
+            return (string.Empty, 1, null, null, null);
+        }
+    }
 
     public static Task RemoveActorItemAsync(GameInstanceActor actor, Guid itemInstanceId)
         => actor.ExecuteAsync(s =>

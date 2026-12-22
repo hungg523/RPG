@@ -33,7 +33,7 @@ export interface CharacterSummaryDto {
 
 export interface ChannelSummaryDto { id: string; code: string; name: string; region: string; kind: string; description: string; onlinePlayers: number; maxPlayers: number; loadStatus: "Smooth" | "Busy" | "Crowded" | "Full"; areaPopulation: Record<string, number>; }
 export interface OtherPlayerDto { characterId: string; name: string; archetype: string; level: number; position: Vec2Dto; health: number; maxHealth: number; isAlive: boolean; inCombat: boolean; areaId: string; }
-export interface ChannelChatMessageDto { id: string; channelId: string; scope: "Channel" | "Area"; areaId: string; senderCharacterId: string; senderName: string; senderArchetype: string; message: string; sentAtUtc: string; }
+export interface ChannelChatMessageDto { id: string; channelId: string; scope: "Channel" | "Area" | "Party"; areaId: string; senderCharacterId: string; senderName: string; senderArchetype: string; message: string; sentAtUtc: string; }
 
 export interface MapInteractiveDto {
   id: string;
@@ -68,6 +68,65 @@ export interface MapTerrainSnapshot {
   interactives: MapInteractiveDto[];
 }
 
+export interface ActiveStatusDto {
+  statusId: string;
+  name: string;
+  category: string;
+  damageType: string;
+  remainingSeconds: number;
+  durationSeconds: number;
+  stacks?: number;
+  dps?: number;
+}
+
+export interface ActiveCastDto {
+  skillId: string;
+  skillName: string;
+  elapsedSeconds: number;
+  totalSeconds: number;
+  targetPosition: Vec2Dto;
+}
+
+export interface FlaskStateDto {
+  name: string;
+  currentCharges: number;
+  maxCharges: number;
+  cooldownRemainingSeconds: number;
+  maxCooldownSeconds: number;
+}
+
+export interface ActiveHazardDto {
+  hazardId: string;
+  name: string;
+  center: Vec2Dto;
+  radiusMeters: number;
+  damageType: string;
+  isTelegraphing: boolean;
+  isActive: boolean;
+  phaseRemainingSeconds: number;
+}
+
+export interface TrackedQuestSummaryDto {
+  questId: string;
+  title: string;
+  status: string;
+  targetAreaId?: string | null;
+  turnInNpcName?: string | null;
+  objectiveSummary: string;
+}
+
+export interface AudioVfxEventDto {
+  sequence: number;
+  key: string;
+}
+
+export interface HubFeedbackDto {
+  code: string;
+  message: string;
+  method: string;
+  retryAfterMs?: number;
+}
+
 export interface PlayerTickDto {
   id: string;
   name: string;
@@ -91,6 +150,17 @@ export interface PlayerTickDto {
   skillCooldowns: Record<string, number>;
   flaskCooldowns: Record<string, number>;
   respawnGraceRemainingSeconds?: number;
+  energy?: number;
+  maxEnergy?: number;
+  isEnergyShieldRecharging?: boolean;
+  moveSpeedMeters?: number;
+  isStunned?: boolean;
+  isFrozen?: boolean;
+  activeCast?: ActiveCastDto | null;
+  activeStatuses?: ActiveStatusDto[];
+  flasks?: Record<string, FlaskStateDto>;
+  buildVersion?: number;
+  townReturnAreaId?: string | null;
 }
 
 export interface MonsterTickDto {
@@ -105,6 +175,16 @@ export interface MonsterTickDto {
   isImmuneToDamage: boolean;
   dotCount: number;
   bossPhase: number;
+  aiState?: string;
+  affixNames?: string[];
+  activeStatuses?: ActiveStatusDto[];
+  resistances?: Record<string, number>;
+  isStunned?: boolean;
+  isFrozen?: boolean;
+  telegraphSkillName?: string | null;
+  telegraphRemainingSeconds?: number;
+  telegraphTotalSeconds?: number;
+  bossMaxPhases?: number;
 }
 
 export interface GroundLootDto {
@@ -116,6 +196,12 @@ export interface GroundLootDto {
   position: Vec2Dto;
   category?: string;
   monsterInfrequentId?: string | null;
+  itemLevel?: number;
+  slot?: string;
+  itemClass?: string;
+  requiredLevel?: number;
+  attachedComponentId?: string | null;
+  affixPreview?: string[];
 }
 
 export interface FloatingNumberDto {
@@ -156,6 +242,9 @@ export interface WorldTickSnapshot {
   recentAudioVfx: string[];
   lastStatusToast: string;
   interactives: MapInteractiveDto[];
+  activeHazards?: ActiveHazardDto[];
+  trackedQuest?: TrackedQuestSummaryDto | null;
+  audioVfxEvents?: AudioVfxEventDto[];
 }
 
 export interface TooltipLineDto {
@@ -193,6 +282,12 @@ export interface SkillSlotDto {
   cooldownSeconds: number;
   estimatedDps: number;
   damageType: string;
+  rangeMeters?: number;
+  areaOfEffectMeters?: number;
+  castTimeSeconds?: number;
+  resourceType?: string;
+  targeting?: string;
+  tags?: string[];
 }
 
 export interface DerivedStatsDto {
@@ -239,6 +334,9 @@ export interface InventoryAndBuildSnapshot {
   lastStatusToast: string;
   quests?: QuestSnapshotDto[];
   npcQuestMarkers?: Record<string, string>;
+  unlockedLoreIds?: string[];
+  unlockedAchievementIds?: string[];
+  townReturnAreaId?: string | null;
 }
 
 export interface QuestObjectiveSnapshotDto {
@@ -441,6 +539,11 @@ export interface StashItemDto {
   rarity: string;
   itemLevel: number;
   storedAtUtc: string;
+  itemClass?: string;
+  requiredLevel?: number;
+  attachedComponentId?: string | null;
+  monsterInfrequentId?: string | null;
+  affixLines?: TooltipLineDto[];
 }
 
 export interface MarketListingDto {
@@ -458,6 +561,11 @@ export interface MarketListingDto {
   status: string;
   createdAtUtc: string;
   soldAtUtc: string | null;
+  itemClass?: string;
+  requiredLevel?: number;
+  attachedComponentId?: string | null;
+  monsterInfrequentId?: string | null;
+  affixLines?: TooltipLineDto[];
 }
 
 export interface PendingPayoutDto {

@@ -56,8 +56,9 @@ public sealed class GeneratedMapInstance
 
     public required MapTileType[,] Tiles { get; init; }
     public required bool[,] Explored { get; init; }
+    public int ExploredRevision { get; private set; }
     public Vector2 EntryPortalPosition { get; init; }
-    public Vector2 ExitPortalPosition { get; init; }
+    public Vector2 ExitPortalPosition { get; set; }
     public List<MapRoomNode> Rooms { get; } = [];
     public List<Vector2> SpawnAnchors { get; } = [];
     public List<MapInteractiveObject> Interactives { get; } = [];
@@ -149,6 +150,7 @@ public sealed class GeneratedMapInstance
                 if (Vector2.DistanceSquared(GridToWorldCenter(gx, gy), worldPos) <= rSq)
                 {
                     Explored[gx, gy] = true;
+                    ExploredRevision++;
                 }
             }
         }
@@ -284,6 +286,7 @@ public static class ProceduralMapGenerator
     {
         // Fixed Safe Haven strictly within X in [-3.4..10], Y in [-7..7] so tests clamping [-3.5..64, -8.2..8.2] never fail
         CarveRectWorld(inst, -3, -7, 10, 7, MapTileType.Floor);
+        inst.ExitPortalPosition = new Vector2(9.0f, 0.0f);
         inst.Rooms.Add(new MapRoomNode(0, new Vector2(3.5f, 0f), new Vector2(6.5f, 7f), "Hub"));
         inst.Interactives.Add(new MapInteractiveObject
         {

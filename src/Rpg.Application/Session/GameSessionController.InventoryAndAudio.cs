@@ -43,6 +43,31 @@ public sealed partial class GameSessionController
 
         GroundLoot.RemoveAt(bestIdx);
         bool stowed = Inventory.TryAddItem(entry.Item);
+        BumpBuildVersion();
+        RecordAudioVfx("SFX_LOOT_PICKUP");
+        LastStatusToast = stowed
+            ? $"Picked up {entry.Item.DisplayName}"
+            : $"Picked up {entry.Item.DisplayName} -> Overflow Tray";
+        return true;
+    }
+
+    public bool TryPickupGroundLootById(Guid itemInstanceId, float playerPickupRangeMeters = RuntimeConfig.GroundLootPickupRangeMeters + 0.4f)
+    {
+        int idx = GroundLoot.FindIndex(g => g.Item.InstanceId == itemInstanceId);
+        if (idx < 0) return false;
+
+        var entry = GroundLoot[idx];
+        float playerDistSq = System.Numerics.Vector2.DistanceSquared(Player.Position, entry.WorldPosition);
+        if (playerDistSq > playerPickupRangeMeters * playerPickupRangeMeters)
+        {
+            MoveTargetWorld = entry.WorldPosition;
+            LastStatusToast = $"Moving to pick up {entry.Item.DisplayName}...";
+            return true;
+        }
+
+        GroundLoot.RemoveAt(idx);
+        bool stowed = Inventory.TryAddItem(entry.Item);
+        BumpBuildVersion();
         RecordAudioVfx("SFX_LOOT_PICKUP");
         LastStatusToast = stowed
             ? $"Picked up {entry.Item.DisplayName}"
@@ -131,6 +156,7 @@ public sealed partial class GameSessionController
             Inventory.TryAddItem(res.DisplacedItem);
         }
 
+        BumpBuildVersion();
         LastStatusToast = $"Equipped {item.DisplayName}";
         return res;
     }
@@ -140,6 +166,7 @@ public sealed partial class GameSessionController
         var removed = Equipment.Unequip(slot, Player);
         if (removed == null) return false;
         Inventory.TryAddItem(removed);
+        BumpBuildVersion();
         LastStatusToast = $"Unequipped {removed.DisplayName}";
         return true;
     }
@@ -205,6 +232,7 @@ public sealed partial class GameSessionController
             Player.RecomputeStats(preserveRatios: true);
         }
 
+        BumpBuildVersion();
         RecordAudioVfx("SFX_EQUIP");
         Events.Publish(new Rpg.Core.Events.CombatEvent(Rpg.Core.Events.CombatEventKind.ItemCrafted, Player.Id, Guid.Empty, RefId: orb.ToString()));
         foreach (var grant in Quests.RecordProgress(Rpg.Core.World.QuestObjectiveKind.CraftItem, orb.ToString(), 1, playerLevel: Progression.Level))
@@ -249,6 +277,7 @@ public sealed partial class GameSessionController
             Player.RecomputeStats(preserveRatios: true);
         }
 
+        BumpBuildVersion();
         RecordAudioVfx("SFX_EQUIP");
         Events.Publish(new Rpg.Core.Events.CombatEvent(Rpg.Core.Events.CombatEventKind.ItemCrafted, Player.Id, Guid.Empty, RefId: componentId));
         foreach (var grant in Quests.RecordProgress(Rpg.Core.World.QuestObjectiveKind.CraftItem, componentId, 1, playerLevel: Progression.Level))
@@ -366,7 +395,15 @@ public sealed partial class GameSessionController
         {
             RecentAudioVfxEvents.RemoveAt(0);
         }
+        SequencedAudioVfxEvents.Add(new Rpg.Application.Contracts.AudioVfxEventDto(++_audioSequence, key));
+        if (SequencedAudioVfxEvents.Count > 32)
+        {
+            SequencedAudioVfxEvents.RemoveAt(0);
+        }
     }
+
+    public const int MaxFlaskCharges = 3;
+    public const float DefaultFlaskCooldownSeconds = 8.0f;
 
     private static readonly HashSet<string> AllowedFlaskNames = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -374,8 +411,28 @@ public sealed partial class GameSessionController
     };
 
     public Dictionary<string, double> FlaskCooldownUntil { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, int> FlaskCharges { get; } = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Life"] = MaxFlaskCharges,
+        ["Mana"] = MaxFlaskCharges
+    };
 
-    public bool TryUseUtilityFlask(string flaskName, float cooldownSeconds = 8.0f)
+    public void RefillAllFlaskCharges()
+    {
+        FlaskCharges["Life"] = MaxFlaskCharges;
+        FlaskCharges["Mana"] = MaxFlaskCharges;
+        foreach (var k in FlaskCharges.Keys.ToList())
+            FlaskCharges[k] = MaxFlaskCharges;
+    }
+
+    public void GrantFlaskCharge(int amount = 1)
+    {
+        if (amount <= 0) return;
+        foreach (var k in FlaskCharges.Keys.ToList())
+            FlaskCharges[k] = Math.Min(MaxFlaskCharges, FlaskCharges[k] + amount);
+    }
+
+    public bool TryUseUtilityFlask(string flaskName, float cooldownSeconds = DefaultFlaskCooldownSeconds)
     {
         if (string.IsNullOrWhiteSpace(flaskName) || !Player.IsAlive) return false;
         string normalized = flaskName.Trim();
@@ -388,11 +445,33 @@ public sealed partial class GameSessionController
             return false;
         }
 
+        if (!FlaskCharges.TryGetValue(normalized, out int charges))
+            charges = MaxFlaskCharges;
+        if (charges <= 0)
+        {
+            LastStatusToast = $"{normalized} Flask empty — defeat enemies or visit the Wellspring.";
+            return false;
+        }
+
         DoTs.ClearTarget(Player.Id);
         Player.SetStatusModifiers([]);
-        Player.RestoreFullResources();
+        if (normalized.Equals("Life", StringComparison.OrdinalIgnoreCase))
+        {
+            Player.Health = Player.MaxHealth;
+            Player.Mana = MathF.Min(Player.MaxMana, Player.Mana + Player.MaxMana * 0.35f);
+        }
+        else if (normalized.Equals("Mana", StringComparison.OrdinalIgnoreCase))
+        {
+            Player.Mana = Player.MaxMana;
+            Player.Health = MathF.Min(Player.MaxHealth, Player.Health + Player.MaxHealth * 0.35f);
+        }
+        else
+        {
+            Player.RestoreFullResources();
+        }
+        FlaskCharges[normalized] = charges - 1;
         FlaskCooldownUntil[normalized] = Clock.ElapsedSeconds + MathF.Max(0.5f, cooldownSeconds);
-        LastStatusToast = $"[{normalized} Flask Active — Cleansed & Restored ({cooldownSeconds:F0}s CD)]";
+        LastStatusToast = $"[{normalized} Flask Active ({charges - 1}/{MaxFlaskCharges} charges, {cooldownSeconds:F0}s CD)]";
         return true;
     }
 }

@@ -457,6 +457,25 @@
         }
       }
     },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusMessageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/instances/enter": {
       "post": {
         "tags": [
@@ -757,6 +776,39 @@
         }
       }
     },
+    "/api/v1/instances/{instanceId}/inventory/salvage": {
+      "post": {
+        "tags": [
+          "Instances"
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalvageItemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/instances/{instanceId}/progression/allocate-attribute": {
       "post": {
         "tags": [
@@ -1004,6 +1056,39 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/instances/{instanceId}/world/town-portal": {
+      "post": {
+        "tags": [
+          "Instances"
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TownPortalRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK"
@@ -1793,6 +1878,104 @@
   },
   "components": {
     "schemas": {
+      "ActiveCastDto": {
+        "type": "object",
+        "properties": {
+          "skillId": {
+            "type": "string",
+            "nullable": true
+          },
+          "skillName": {
+            "type": "string",
+            "nullable": true
+          },
+          "elapsedSeconds": {
+            "type": "number",
+            "format": "float"
+          },
+          "totalSeconds": {
+            "type": "number",
+            "format": "float"
+          },
+          "targetPosition": {
+            "$ref": "#/components/schemas/Vec2Dto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ActiveHazardDto": {
+        "type": "object",
+        "properties": {
+          "hazardId": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "center": {
+            "$ref": "#/components/schemas/Vec2Dto"
+          },
+          "radiusMeters": {
+            "type": "number",
+            "format": "float"
+          },
+          "damageType": {
+            "type": "string",
+            "nullable": true
+          },
+          "isTelegraphing": {
+            "type": "boolean"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "phaseRemainingSeconds": {
+            "type": "number",
+            "format": "float"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ActiveStatusDto": {
+        "type": "object",
+        "properties": {
+          "statusId": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "damageType": {
+            "type": "string",
+            "nullable": true
+          },
+          "remainingSeconds": {
+            "type": "number",
+            "format": "float"
+          },
+          "durationSeconds": {
+            "type": "number",
+            "format": "float"
+          },
+          "stacks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dps": {
+            "type": "number",
+            "format": "float"
+          }
+        },
+        "additionalProperties": false
+      },
       "AdminHubMetricsDto": {
         "type": "object",
         "properties": {
@@ -1890,6 +2073,20 @@
             "format": "uuid"
           },
           "componentId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "AudioVfxEventDto": {
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "key": {
             "type": "string",
             "nullable": true
           }
@@ -2976,6 +3173,32 @@
         },
         "additionalProperties": false
       },
+      "FlaskStateDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "currentCharges": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxCharges": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cooldownRemainingSeconds": {
+            "type": "number",
+            "format": "float"
+          },
+          "maxCooldownSeconds": {
+            "type": "number",
+            "format": "float"
+          }
+        },
+        "additionalProperties": false
+      },
       "FloatingNumberDto": {
         "type": "object",
         "properties": {
@@ -3038,6 +3261,33 @@
           },
           "monsterInfrequentId": {
             "type": "string",
+            "nullable": true
+          },
+          "itemLevel": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "slot": {
+            "type": "string",
+            "nullable": true
+          },
+          "itemClass": {
+            "type": "string",
+            "nullable": true
+          },
+          "requiredLevel": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "attachedComponentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "affixPreview": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
             "nullable": true
           }
         },
@@ -3220,6 +3470,24 @@
             "additionalProperties": {
               "type": "string"
             },
+            "nullable": true
+          },
+          "unlockedLoreIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "unlockedAchievementIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "townReturnAreaId": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -3514,6 +3782,54 @@
             "format": "int32"
           },
           "bossPhase": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "aiState": {
+            "type": "string",
+            "nullable": true
+          },
+          "affixNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "activeStatuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActiveStatusDto"
+            },
+            "nullable": true
+          },
+          "resistances": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "float"
+            },
+            "nullable": true
+          },
+          "isStunned": {
+            "type": "boolean"
+          },
+          "isFrozen": {
+            "type": "boolean"
+          },
+          "telegraphSkillName": {
+            "type": "string",
+            "nullable": true
+          },
+          "telegraphRemainingSeconds": {
+            "type": "number",
+            "format": "float"
+          },
+          "telegraphTotalSeconds": {
+            "type": "number",
+            "format": "float"
+          },
+          "bossMaxPhases": {
             "type": "integer",
             "format": "int32"
           }
@@ -3932,6 +4248,52 @@
           "respawnGraceRemainingSeconds": {
             "type": "number",
             "format": "float"
+          },
+          "energy": {
+            "type": "number",
+            "format": "float"
+          },
+          "maxEnergy": {
+            "type": "number",
+            "format": "float"
+          },
+          "isEnergyShieldRecharging": {
+            "type": "boolean"
+          },
+          "moveSpeedMeters": {
+            "type": "number",
+            "format": "float"
+          },
+          "isStunned": {
+            "type": "boolean"
+          },
+          "isFrozen": {
+            "type": "boolean"
+          },
+          "activeCast": {
+            "$ref": "#/components/schemas/ActiveCastDto"
+          },
+          "activeStatuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActiveStatusDto"
+            },
+            "nullable": true
+          },
+          "flasks": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FlaskStateDto"
+            },
+            "nullable": true
+          },
+          "buildVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "townReturnAreaId": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -4076,6 +4438,16 @@
         },
         "additionalProperties": false
       },
+      "SalvageItemRequest": {
+        "type": "object",
+        "properties": {
+          "itemInstanceId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
       "SkillSlotDto": {
         "type": "object",
         "properties": {
@@ -4112,6 +4484,33 @@
           },
           "damageType": {
             "type": "string",
+            "nullable": true
+          },
+          "rangeMeters": {
+            "type": "number",
+            "format": "float"
+          },
+          "areaOfEffectMeters": {
+            "type": "number",
+            "format": "float"
+          },
+          "castTimeSeconds": {
+            "type": "number",
+            "format": "float"
+          },
+          "resourceType": {
+            "type": "string",
+            "nullable": true
+          },
+          "targeting": {
+            "type": "string",
+            "nullable": true
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
             "nullable": true
           }
         },
@@ -4224,6 +4623,45 @@
             "nullable": true
           },
           "modeLabel": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "TownPortalRequest": {
+        "type": "object",
+        "properties": {
+          "returnToPrevious": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TrackedQuestSummaryDto": {
+        "type": "object",
+        "properties": {
+          "questId": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "targetAreaId": {
+            "type": "string",
+            "nullable": true
+          },
+          "turnInNpcName": {
+            "type": "string",
+            "nullable": true
+          },
+          "objectiveSummary": {
             "type": "string",
             "nullable": true
           }
@@ -4423,6 +4861,23 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OtherPlayerDto"
+            },
+            "nullable": true
+          },
+          "activeHazards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActiveHazardDto"
+            },
+            "nullable": true
+          },
+          "trackedQuest": {
+            "$ref": "#/components/schemas/TrackedQuestSummaryDto"
+          },
+          "audioVfxEvents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AudioVfxEventDto"
             },
             "nullable": true
           }

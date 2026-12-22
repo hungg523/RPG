@@ -15,6 +15,7 @@ public sealed partial class GameSessionController
     {
         Quests = new QuestEngine(Catalog.Quests, StoryFlags);
         Quests.InitializeAndEvaluateAutoAccepts(Progression.Level);
+        BumpBuildVersion();
     }
 
     public (bool Success, string Message, IReadOnlyList<NpcDialogueLine> Lines) TalkToNpc(string npcId)
@@ -49,6 +50,7 @@ public sealed partial class GameSessionController
             return (false, LastStatusToast);
         }
         string title = Catalog.Quests.TryGetValue(questId, out var def) ? Loc.Key(def.TitleKey) : questId;
+        BumpBuildVersion();
         LastStatusToast = $"Accepted quest: {title}";
         return (true, LastStatusToast);
     }
@@ -62,6 +64,7 @@ public sealed partial class GameSessionController
             return (false, LastStatusToast);
         }
         ApplyQuestRewards(grant);
+        BumpBuildVersion();
         Events.Publish(new CombatEvent(CombatEventKind.QuestCompleted, Player.Id, Guid.Empty, RefId: grant.QuestId));
         LastStatusToast = $"Completed quest: {grant.Title} (+{grant.Rewards.Xp} XP)";
         return (true, LastStatusToast);
@@ -100,6 +103,7 @@ public sealed partial class GameSessionController
                 ComponentStash[cid] = ComponentStash.GetValueOrDefault(cid, 0) + count;
         }
         Quests.InitializeAndEvaluateAutoAccepts(Progression.Level);
+        BumpBuildVersion();
     }
 
     private List<SavedQuestStateDto> CaptureQuestStates()

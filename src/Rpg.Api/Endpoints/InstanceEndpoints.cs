@@ -15,6 +15,8 @@ public sealed record EquipItemRequest(Guid ItemInstanceId);
 public sealed record UnequipSlotRequest(string Slot);
 public sealed record CraftOrbRequest(Guid ItemInstanceId, string OrbType);
 public sealed record AttachComponentRequest(Guid ItemInstanceId, string ComponentId);
+public sealed record SalvageItemRequest(Guid ItemInstanceId);
+public sealed record TownPortalRequest(bool ReturnToPrevious = false);
 public sealed record AllocateAttributeRequest(string Attribute, int Points = 1);
 public sealed record AllocateNodeRequest(string NodeId);
 public sealed record AssignSkillSlotRequest(int SlotIndex, string SkillId, IReadOnlyList<string> SupportIds);
@@ -154,6 +156,14 @@ public static class InstanceEndpoints
                 return (r.Success, r.Message);
             }, ct));
 
+        group.MapPost("/{instanceId:guid}/inventory/salvage", (
+            Guid instanceId, ClaimsPrincipal user, [FromBody] SalvageItemRequest req, GameInstanceManager m, CancellationToken ct) =>
+            RunBuildAction(instanceId, user, m, s =>
+            {
+                var r = s.SalvageInventoryItem(req.ItemInstanceId);
+                return r != null ? (true, r.Summary) : (false, s.LastStatusToast);
+            }, ct));
+
         group.MapPost("/{instanceId:guid}/progression/allocate-attribute", (
             Guid instanceId, ClaimsPrincipal user, [FromBody] AllocateAttributeRequest req, GameInstanceManager m, CancellationToken ct) =>
             RunBuildAction(instanceId, user, m, s =>
@@ -216,6 +226,14 @@ public static class InstanceEndpoints
             {
                 s.RespawnAtCheckpoint();
                 return (true, s.LastStatusToast);
+            }, ct));
+
+        group.MapPost("/{instanceId:guid}/world/town-portal", (
+            Guid instanceId, ClaimsPrincipal user, [FromBody] TownPortalRequest req, GameInstanceManager m, CancellationToken ct) =>
+            RunWorldAction(instanceId, user, m, s =>
+            {
+                bool ok = req.ReturnToPrevious ? s.TryReturnFromHubPortal() : s.TryReturnToHub();
+                return (ok, s.LastStatusToast);
             }, ct));
 
         group.MapPost("/{instanceId:guid}/npcs/{npcId}/talk", async (

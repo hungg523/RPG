@@ -15,6 +15,19 @@ namespace Rpg.Application.Session;
 
 public sealed partial class GameSessionController
 {
+    private int _flaskChargeKillCounter;
+
+    public SkillExecutionResult CastSlotSkillOnTarget(int slotIndex, Guid? targetMonsterId, System.Numerics.Vector2? fallbackWorldMeters = null, bool standStill = false)
+    {
+        System.Numerics.Vector2? aim = fallbackWorldMeters;
+        if (targetMonsterId.HasValue)
+        {
+            var monster = ActiveMonsters.FirstOrDefault(m => m.Combatant.Id == targetMonsterId.Value && m.Combatant.IsAlive);
+            if (monster != null) aim = monster.Combatant.Position;
+        }
+        return CastSlotSkillAtTarget(slotIndex, aim, standStill);
+    }
+
     public SkillExecutionResult CastSlotSkillAtTarget(int slotIndex, System.Numerics.Vector2? targetWorldMeters = null, bool standStill = false)
     {
         if (!SkillBar.TryGetValue(slotIndex, out var entry) || !Catalog.Skills.TryGetValue(entry.SkillId, out var skill))
@@ -331,6 +344,11 @@ public sealed partial class GameSessionController
             m.State = MonsterAiState.Dead;
             m.DeadAtSeconds = Clock.ElapsedSeconds;
             GrantXpWithEventBonus(m.Template.ExperienceReward);
+            if (++_flaskChargeKillCounter >= 3)
+            {
+                _flaskChargeKillCounter = 0;
+                GrantFlaskCharge(1);
+            }
 
             if (m.Template.Kind == CombatantKind.Boss)
             {
@@ -468,11 +486,13 @@ public sealed partial class GameSessionController
             if (Catalog.Skills.ContainsKey(gemId) && !Progression.UnlockedSkillIds.Contains(gemId))
             {
                 Progression.UnlockedSkillIds.Add(gemId);
+                BumpBuildVersion();
                 LastStatusToast = $"Unlocked Skill Gem: {Loc.Key(Catalog.Skills[gemId].Name)}";
             }
             else if (Catalog.Supports.ContainsKey(gemId) && !Progression.UnlockedSupportIds.Contains(gemId))
             {
                 Progression.UnlockedSupportIds.Add(gemId);
+                BumpBuildVersion();
                 LastStatusToast = $"Unlocked Support Gem: {Loc.Key(Catalog.Supports[gemId].Name)}";
             }
         }
@@ -493,6 +513,7 @@ public sealed partial class GameSessionController
         foreach (var (orb, count) in drop.Currencies)
         {
             CurrencyStash[orb] = CurrencyStash.GetValueOrDefault(orb, 0) + count;
+            BumpBuildVersion();
             string curLabel = CurrencyAliasResolver.GetDisplayName(orb.ToString());
             grantedLabels.Add($"+{count} {curLabel}");
             if (orb is CurrencyOrbType.Chaos or CurrencyOrbType.Exalted)

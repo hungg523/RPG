@@ -136,10 +136,40 @@ public sealed class EndpointAndHubGuardTests : IClassFixture<ApiTestFactory>
         Assert.Equal(HttpStatusCode.Created, listRes.StatusCode);
         var listings = (await client.GetFromJsonAsync<List<MarketListingDto>>("/api/v1/market"))!;
         var mine = listings.First(l => l.SellerUserId == auth.User.Id && l.Status == "Active");
+        Assert.False(string.IsNullOrWhiteSpace(mine.ItemClass));
+        Assert.True(mine.RequiredLevel >= 1);
+        if (mainHand.AffixLines.Count > 0)
+        {
+            Assert.NotNull(mine.AffixLines);
+            Assert.NotEmpty(mine.AffixLines!);
+        }
         var cancelRes = await client.PostAsJsonAsync(
             $"/api/v1/instances/{enter.InstanceId}/market/cancel",
             new CancelMarketListingRequest(mine.Id));
         Assert.Equal(HttpStatusCode.OK, cancelRes.StatusCode);
+        var cancelBody = (await cancelRes.Content.ReadFromJsonAsync<EconomyActionResult>(jsonOpts))!;
+        var returnedItemId = cancelBody.Build!.BagItems.First(i => i.BaseItemId == mainHand.BaseItemId).InstanceId;
+
+        // /inventory/salvage
+        var salvageRes = await client.PostAsJsonAsync(
+            $"/api/v1/instances/{enter.InstanceId}/inventory/salvage",
+            new SalvageItemRequest(returnedItemId));
+        Assert.Equal(HttpStatusCode.OK, salvageRes.StatusCode);
+
+        // /world/town-portal (round-trip AR01 -> AR04 -> AR01 for Sandbox Lv.24)
+        var tpHubRes = await client.PostAsJsonAsync(
+            $"/api/v1/instances/{enter.InstanceId}/world/town-portal",
+            new TownPortalRequest(ReturnToPrevious: false));
+        Assert.Equal(HttpStatusCode.OK, tpHubRes.StatusCode);
+        var tpHubBody = (await tpHubRes.Content.ReadFromJsonAsync<ActionWorldResponse>(jsonOpts))!;
+        Assert.Equal("AR04", tpHubBody.MapTerrain.AreaId);
+
+        var tpBackRes = await client.PostAsJsonAsync(
+            $"/api/v1/instances/{enter.InstanceId}/world/town-portal",
+            new TownPortalRequest(ReturnToPrevious: true));
+        Assert.Equal(HttpStatusCode.OK, tpBackRes.StatusCode);
+        var tpBackBody = (await tpBackRes.Content.ReadFromJsonAsync<ActionWorldResponse>(jsonOpts))!;
+        Assert.Equal("AR01", tpBackBody.MapTerrain.AreaId);
 
         // /instances/{id}/chat
         var chatRes = await client.GetAsync($"/api/v1/instances/{enter.InstanceId}/chat");
@@ -198,6 +228,10 @@ public sealed class EndpointAndHubGuardTests : IClassFixture<ApiTestFactory>
 
         await hub.StartAsync();
         await hub.InvokeAsync("JoinInstance", enter.InstanceId);
+
+        // Ping echo RTT probe
+        long echo = await hub.InvokeAsync<long>("Ping", 123456L);
+        Assert.Equal(123456L, echo);
 
         // Out-of-range coordinates rejected over SignalR wire
         await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync("MoveTo", enter.InstanceId, 50_000f, 0f));

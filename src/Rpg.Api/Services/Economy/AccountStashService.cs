@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Rpg.Api.Data;
 using Rpg.Application.Contracts;
+using Rpg.Content;
 using Rpg.Core.Items;
 using Rpg.Core.Save;
 
@@ -12,12 +13,14 @@ internal sealed class AccountStashService
     private readonly IDbContextFactory<RpgDbContext> _dbFactory;
     private readonly GameInstanceManager _instances;
     private readonly CharacterWriteCoordinator _writeCoordinator;
+    private readonly ContentRegistry? _catalog;
 
-    public AccountStashService(IDbContextFactory<RpgDbContext> dbFactory, GameInstanceManager instances, CharacterWriteCoordinator writeCoordinator)
+    public AccountStashService(IDbContextFactory<RpgDbContext> dbFactory, GameInstanceManager instances, CharacterWriteCoordinator writeCoordinator, ContentRegistry? catalog = null)
     {
         _dbFactory = dbFactory;
         _instances = instances;
         _writeCoordinator = writeCoordinator;
+        _catalog = catalog;
     }
 
     public async Task<IReadOnlyList<StashItemDto>> ListStashAsync(Guid userId, CancellationToken ct = default)
@@ -27,10 +30,15 @@ internal sealed class AccountStashService
             .AsNoTracking()
             .Where(x => x.UserId == userId)
             .OrderByDescending(x => x.StoredAtUtc)
-            .Select(x => new { x.Id, x.BaseItemId, x.UniqueId, x.DisplayName, x.Slot, x.Rarity, x.ItemLevel, x.StoredAtUtc })
+            .Select(x => new { x.Id, x.BaseItemId, x.UniqueId, x.DisplayName, x.Slot, x.Rarity, x.ItemLevel, x.SavedItemJson, x.StoredAtUtc })
             .ToListAsync(ct);
-        return rows.Select(x => new StashItemDto(
-            x.Id, x.BaseItemId, x.UniqueId, x.DisplayName, x.Slot, x.Rarity, x.ItemLevel, UtcTime.ToOffset(x.StoredAtUtc))).ToList();
+        return rows.Select(x =>
+        {
+            var meta = EconomyPersistenceHelper.HydrateItemPreview(x.SavedItemJson, _catalog);
+            return new StashItemDto(
+                x.Id, x.BaseItemId, x.UniqueId, x.DisplayName, x.Slot, x.Rarity, x.ItemLevel, UtcTime.ToOffset(x.StoredAtUtc),
+                meta.ItemClass, meta.RequiredLevel, meta.AttachedComponentId, meta.MonsterInfrequentId, meta.AffixLines);
+        }).ToList();
     }
 
     public async Task<EconomyActionResult> DepositToStashAsync(Guid userId, Guid instanceId, Guid itemInstanceId, CancellationToken ct = default)

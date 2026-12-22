@@ -599,6 +599,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/health/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusMessageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/instances/enter": {
         parameters: {
             query?: never;
@@ -960,6 +995,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/instances/{instanceId}/inventory/salvage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    instanceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SalvageItemRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/instances/{instanceId}/progression/allocate-attribute": {
         parameters: {
             query?: never;
@@ -1252,6 +1326,45 @@ export interface paths {
                 cookie?: never;
             };
             requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instances/{instanceId}/world/town-portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    instanceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TownPortalRequest"];
+                };
+            };
             responses: {
                 /** @description OK */
                 200: {
@@ -2388,6 +2501,41 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ActiveCastDto: {
+            skillId?: string | null;
+            skillName?: string | null;
+            /** Format: float */
+            elapsedSeconds?: number;
+            /** Format: float */
+            totalSeconds?: number;
+            targetPosition?: components["schemas"]["Vec2Dto"];
+        };
+        ActiveHazardDto: {
+            hazardId?: string | null;
+            name?: string | null;
+            center?: components["schemas"]["Vec2Dto"];
+            /** Format: float */
+            radiusMeters?: number;
+            damageType?: string | null;
+            isTelegraphing?: boolean;
+            isActive?: boolean;
+            /** Format: float */
+            phaseRemainingSeconds?: number;
+        };
+        ActiveStatusDto: {
+            statusId?: string | null;
+            name?: string | null;
+            category?: string | null;
+            damageType?: string | null;
+            /** Format: float */
+            remainingSeconds?: number;
+            /** Format: float */
+            durationSeconds?: number;
+            /** Format: int32 */
+            stacks?: number;
+            /** Format: float */
+            dps?: number;
+        };
         AdminHubMetricsDto: {
             /** Format: int64 */
             activeConnections?: number;
@@ -2426,6 +2574,11 @@ export interface components {
             /** Format: uuid */
             itemInstanceId?: string;
             componentId?: string | null;
+        };
+        AudioVfxEventDto: {
+            /** Format: int64 */
+            sequence?: number;
+            key?: string | null;
         };
         AuthResponse: {
             accessToken?: string | null;
@@ -2788,6 +2941,17 @@ export interface components {
             /** Format: uuid */
             itemInstanceId?: string;
         };
+        FlaskStateDto: {
+            name?: string | null;
+            /** Format: int32 */
+            currentCharges?: number;
+            /** Format: int32 */
+            maxCharges?: number;
+            /** Format: float */
+            cooldownRemainingSeconds?: number;
+            /** Format: float */
+            maxCooldownSeconds?: number;
+        };
         FloatingNumberDto: {
             text?: string | null;
             position?: components["schemas"]["Vec2Dto"];
@@ -2809,6 +2973,14 @@ export interface components {
             position?: components["schemas"]["Vec2Dto"];
             category?: string | null;
             monsterInfrequentId?: string | null;
+            /** Format: int32 */
+            itemLevel?: number;
+            slot?: string | null;
+            itemClass?: string | null;
+            /** Format: int32 */
+            requiredLevel?: number;
+            attachedComponentId?: string | null;
+            affixPreview?: string[] | null;
         };
         HealthStatusDto: {
             status?: string | null;
@@ -2861,6 +3033,9 @@ export interface components {
             npcQuestMarkers?: {
                 [key: string]: string;
             } | null;
+            unlockedLoreIds?: string[] | null;
+            unlockedAchievementIds?: string[] | null;
+            townReturnAreaId?: string | null;
         };
         ItemSummaryDto: {
             /** Format: uuid */
@@ -2960,6 +3135,21 @@ export interface components {
             dotCount?: number;
             /** Format: int32 */
             bossPhase?: number;
+            aiState?: string | null;
+            affixNames?: string[] | null;
+            activeStatuses?: components["schemas"]["ActiveStatusDto"][] | null;
+            resistances?: {
+                [key: string]: number;
+            } | null;
+            isStunned?: boolean;
+            isFrozen?: boolean;
+            telegraphSkillName?: string | null;
+            /** Format: float */
+            telegraphRemainingSeconds?: number;
+            /** Format: float */
+            telegraphTotalSeconds?: number;
+            /** Format: int32 */
+            bossMaxPhases?: number;
         };
         NewMapInstanceRequest: {
             areaId?: string | null;
@@ -3115,6 +3305,23 @@ export interface components {
             } | null;
             /** Format: float */
             respawnGraceRemainingSeconds?: number;
+            /** Format: float */
+            energy?: number;
+            /** Format: float */
+            maxEnergy?: number;
+            isEnergyShieldRecharging?: boolean;
+            /** Format: float */
+            moveSpeedMeters?: number;
+            isStunned?: boolean;
+            isFrozen?: boolean;
+            activeCast?: components["schemas"]["ActiveCastDto"];
+            activeStatuses?: components["schemas"]["ActiveStatusDto"][] | null;
+            flasks?: {
+                [key: string]: components["schemas"]["FlaskStateDto"];
+            } | null;
+            /** Format: int64 */
+            buildVersion?: number;
+            townReturnAreaId?: string | null;
         };
         ProblemDetails: {
             type?: string | null;
@@ -3160,6 +3367,10 @@ export interface components {
             email?: string | null;
             password?: string | null;
         };
+        SalvageItemRequest: {
+            /** Format: uuid */
+            itemInstanceId?: string;
+        };
         SkillSlotDto: {
             /** Format: int32 */
             slotIndex?: number;
@@ -3173,6 +3384,15 @@ export interface components {
             /** Format: float */
             estimatedDps?: number;
             damageType?: string | null;
+            /** Format: float */
+            rangeMeters?: number;
+            /** Format: float */
+            areaOfEffectMeters?: number;
+            /** Format: float */
+            castTimeSeconds?: number;
+            resourceType?: string | null;
+            targeting?: string | null;
+            tags?: string[] | null;
         };
         StashDepositRequest: {
             /** Format: uuid */
@@ -3208,6 +3428,17 @@ export interface components {
             text?: string | null;
             colorHex?: string | null;
             modeLabel?: string | null;
+        };
+        TownPortalRequest: {
+            returnToPrevious?: boolean;
+        };
+        TrackedQuestSummaryDto: {
+            questId?: string | null;
+            title?: string | null;
+            status?: string | null;
+            targetAreaId?: string | null;
+            turnInNpcName?: string | null;
+            objectiveSummary?: string | null;
         };
         UnequipSlotRequest: {
             slot?: string | null;
@@ -3270,6 +3501,9 @@ export interface components {
             channelName?: string | null;
             isPrivateInstance?: boolean;
             otherPlayers?: components["schemas"]["OtherPlayerDto"][] | null;
+            activeHazards?: components["schemas"]["ActiveHazardDto"][] | null;
+            trackedQuest?: components["schemas"]["TrackedQuestSummaryDto"];
+            audioVfxEvents?: components["schemas"]["AudioVfxEventDto"][] | null;
         };
     };
     responses: never;

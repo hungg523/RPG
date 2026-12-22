@@ -104,6 +104,29 @@ public static class GameSnapshotMapper
             if (rem > 0.01f) flaskCooldowns[kv.Key] = MathF.Round(rem, 2);
         }
 
+        var flaskStates = new Dictionary<string, FlaskStateDto>(StringComparer.OrdinalIgnoreCase);
+        foreach (string fname in new[] { "Life", "Mana" }.Concat(session.FlaskCharges.Keys).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            int curCharges = session.FlaskCharges.TryGetValue(fname, out int ch) ? ch : GameSessionController.MaxFlaskCharges;
+            float remCd = flaskCooldowns.TryGetValue(fname, out float rc) ? rc : 0f;
+            flaskStates[fname] = new FlaskStateDto(fname, curCharges, GameSessionController.MaxFlaskCharges, remCd, GameSessionController.DefaultFlaskCooldownSeconds);
+        }
+
+        var rawActiveCast = session.SkillExecutor.GetActiveCast(player.Id);
+        ActiveCastDto? activeCastDto = rawActiveCast == null
+            ? null
+            : new ActiveCastDto(
+                rawActiveCast.Skill.Id,
+                Loc.Key(rawActiveCast.Skill.Name),
+                MathF.Max(0f, (float)(now - rawActiveCast.StartedAt)),
+                MathF.Max(0.01f, (float)(rawActiveCast.CompletesAt - rawActiveCast.StartedAt)),
+                ToDto(rawActiveCast.TargetPosition));
+
+        bool esRecharging = player.MaxEnergyShield > 0f &&
+            player.EnergyShield < player.MaxEnergyShield - 0.1f &&
+            !player.InCombat(now) &&
+            (now - player.LastDamageTakenAt) >= RuntimeConfig.OutOfCombatEnergyShieldDelaySeconds;
+
         int level = session.Progression.Level;
         long floorXp = CharacterProgression.CumulativeXpForLevel(level);
         long nextXp = level >= RuntimeConfig.MaxLevel
@@ -132,13 +155,39 @@ public static class GameSnapshotMapper
             UnspentPassivePoints: session.PassiveTree.GetAvailablePoints(session.Progression),
             SkillCooldowns: skillCooldowns,
             FlaskCooldowns: flaskCooldowns,
-            RespawnGraceRemainingSeconds: MathF.Round(session.RespawnGraceRemainingSeconds, 1));
+            RespawnGraceRemainingSeconds: MathF.Round(session.RespawnGraceRemainingSeconds, 1),
+            Energy: player.Energy,
+            MaxEnergy: player.MaxEnergy,
+            IsEnergyShieldRecharging: esRecharging,
+            MoveSpeedMeters: player.BaseMoveSpeed,
+            IsStunned: player.IsStunned,
+            IsFrozen: player.IsFrozen,
+            ActiveCast: activeCastDto,
+            ActiveStatuses: MapActiveStatuses(session, player.Id),
+            Flasks: flaskStates,
+            BuildVersion: session.BuildVersion,
+            TownReturnAreaId: session.TownReturnAreaId);
 
         int bossPhase = session.WorldMap.CurrentBossController?.CurrentPhase ?? 1;
+        int bossMaxPhases = session.WorldMap.CurrentBossController?.MaxPhases ?? 0;
         var monsters = new List<MonsterTickDto>(session.ActiveMonsters.Count);
         foreach (var m in session.ActiveMonsters)
         {
             if (!m.Combatant.IsAlive) continue;
+            var statuses = MapActiveStatuses(session, m.Combatant.Id);
+            var affixNames = m.AppliedModIds
+                .Select(id => session.Catalog.MonsterMods.TryGetValue(id, out var mod) ? Loc.Key(mod.Name) : id)
+                .ToList();
+            var mRes = m.Combatant.Derived.Resistances.Count > 0
+                ? m.Combatant.Derived.Resistances.ToDictionary(kv => kv.Key.ToString(), kv => MathF.Round(kv.Value, 1))
+                : null;
+            string? teleSkill = m.PendingSkill != null
+                ? (session.Catalog.Skills.TryGetValue(m.PendingSkill.SkillId, out var msk) ? Loc.Key(msk.Name) : m.PendingSkill.SkillId)
+                : null;
+            float teleTotal = m.PendingSkill != null ? MathF.Max(0.05f, m.PendingSkill.WindupMs / 1000f) : 0f;
+            float teleRem = m.PendingSkill != null ? MathF.Max(0f, (float)m.StateRemainingSeconds) : 0f;
+            bool isBoss = m.Template.Kind == CombatantKind.Boss;
+
             monsters.Add(new MonsterTickDto(
                 Id: m.Combatant.Id,
                 TemplateId: m.Template.Id,
@@ -150,7 +199,17 @@ public static class GameSnapshotMapper
                 MaxHealth: m.Combatant.MaxHealth,
                 IsImmuneToDamage: m.Combatant.IsImmuneToDamage,
                 DotCount: session.DoTs.GetEffectsOnTarget(m.Combatant.Id).Count,
-                BossPhase: m.Template.Kind == CombatantKind.Boss ? bossPhase : 0));
+                BossPhase: isBoss ? bossPhase : 0,
+                AiState: m.State.ToString(),
+                AffixNames: affixNames.Count > 0 ? affixNames : null,
+                ActiveStatuses: statuses.Count > 0 ? statuses : null,
+                Resistances: mRes,
+                IsStunned: m.Combatant.IsStunned,
+                IsFrozen: m.Combatant.IsFrozen,
+                TelegraphSkillName: teleSkill,
+                TelegraphRemainingSeconds: teleRem,
+                TelegraphTotalSeconds: teleTotal,
+                BossMaxPhases: isBoss ? bossMaxPhases : 0));
         }
 
         var loot = session.GroundLoot
@@ -162,7 +221,33 @@ public static class GameSnapshotMapper
                 g.Item.Rarity.ToString(),
                 ToDto(g.WorldPosition),
                 ClassifyLootCategory(g.Item),
-                g.Item.MonsterInfrequentId))
+                g.Item.MonsterInfrequentId,
+                g.Item.ItemLevel,
+                g.Item.BaseItem.Slot.ToString(),
+                g.Item.BaseItem.ItemClass.ToString(),
+                g.Item.BaseItem.RequiredLevel,
+                g.Item.AttachedComponentId,
+                BuildAffixPreview(g.Item)))
+            .ToList();
+
+        var hazards = session.HazardSystem.Zones
+            .Select(z =>
+            {
+                double phaseRem = z.IsTelegraphing
+                    ? z.Data.WindupSeconds - z.CycleElapsed
+                    : z.IsActive
+                        ? (z.Data.WindupSeconds + z.Data.ActiveSeconds) - z.CycleElapsed
+                        : (z.Data.WindupSeconds + z.Data.ActiveSeconds + z.Data.CooldownSeconds) - z.CycleElapsed;
+                return new ActiveHazardDto(
+                    z.Data.Id,
+                    Loc.Key(z.Data.Name),
+                    ToDto(z.Center),
+                    z.Data.RadiusMeters,
+                    z.Data.DamageType.ToString(),
+                    z.IsTelegraphing,
+                    z.IsActive,
+                    MathF.Max(0f, (float)phaseRem));
+            })
             .ToList();
 
         var floating = session.FloatingNumbers
@@ -211,7 +296,10 @@ public static class GameSnapshotMapper
             ChannelId: channelId,
             ChannelName: channelName,
             IsPrivateInstance: session.IsPrivateMapInstance,
-            OtherPlayers: otherPlayers ?? []);
+            OtherPlayers: otherPlayers ?? [],
+            ActiveHazards: hazards.Count > 0 ? hazards : null,
+            TrackedQuest: BuildTrackedQuestSummary(session),
+            AudioVfxEvents: session.SequencedAudioVfxEvents.TakeLast(12).ToList());
     }
 
     public static InventoryAndBuildSnapshot BuildInventoryAndBuild(GameSessionController session, Guid characterId)
@@ -238,9 +326,8 @@ public static class GameSnapshotMapper
             .Select(kv =>
             {
                 var composed = session.GetComposedSlotSkill(kv.Key);
-                string skillName = session.Catalog.Skills.TryGetValue(kv.Value.SkillId, out var sk)
-                    ? Loc.Key(sk.Name)
-                    : kv.Value.SkillId;
+                session.Catalog.Skills.TryGetValue(kv.Value.SkillId, out var sk);
+                string skillName = sk != null ? Loc.Key(sk.Name) : kv.Value.SkillId;
                 return new SkillSlotDto(
                     kv.Key,
                     kv.Value.SkillId,
@@ -249,7 +336,13 @@ public static class GameSnapshotMapper
                     composed?.EffectiveResourceCost ?? 0f,
                     composed?.EffectiveCooldown ?? 0f,
                     composed?.PreviewEstimatedDps ?? 0f,
-                    (composed?.EffectiveDamageType ?? DamageType.Physical).ToString());
+                    (composed?.EffectiveDamageType ?? DamageType.Physical).ToString(),
+                    sk != null ? Rpg.Core.Skills.SkillExecutor.ResolveCastRangeMeters(sk) : 11.5f,
+                    composed?.EffectiveAreaOfEffect ?? sk?.AreaOfEffect ?? 1f,
+                    composed?.EffectiveCastTime ?? sk?.CastTime ?? 0f,
+                    (sk?.ResourceType ?? Rpg.Core.Stats.ResourceType.Mana).ToString(),
+                    (sk?.Targeting ?? Rpg.Core.Skills.SkillTargeting.SingleTarget).ToString(),
+                    sk?.Tags.ToList());
             })
             .ToList();
 
@@ -330,7 +423,10 @@ public static class GameSnapshotMapper
             HighestTierUnlocked: session.WorldMap.HighestTierUnlocked,
             LastStatusToast: session.LastStatusToast,
             Quests: quests,
-            NpcQuestMarkers: npcMarkers);
+            NpcQuestMarkers: npcMarkers,
+            UnlockedLoreIds: session.UnlockedLoreIds.OrderBy(x => x, StringComparer.Ordinal).ToList(),
+            UnlockedAchievementIds: session.Achievements.UnlockedIds.OrderBy(x => x, StringComparer.Ordinal).ToList(),
+            TownReturnAreaId: session.TownReturnAreaId);
     }
 
     private static ItemSummaryDto MapItem(GameSessionController session, ItemInstance item, int gridX, int gridY)
@@ -374,9 +470,11 @@ public static class GameSnapshotMapper
         }
         else if (areaId == "AR04")
         {
-            list.Add(new MapInteractiveDto("AR04_WELL", "Wellspring", new Vec2Dto(-4f, 2.5f), "Sanctuary Wellspring", false, false, false));
-            list.Add(new MapInteractiveDto("AR04_STASH", "Stash", new Vec2Dto(0f, -3.5f), "Caravan Stash", false, false, false));
-            list.Add(new MapInteractiveDto("AR04_OBELISK", "Obelisk", new Vec2Dto(4.5f, 2.5f), "Waygate Obelisk", false, false, false));
+            list.Add(new MapInteractiveDto("AR04_WELL", "Wellspring", new Vec2Dto(-2.2f, 3.8f), "Sanctuary Wellspring", false, false, false));
+            list.Add(new MapInteractiveDto("AR04_STASH", "Stash", new Vec2Dto(-0.8f, -5.2f), "Caravan Stash", false, false, false));
+            list.Add(new MapInteractiveDto("AR04_VAULT", "AccountVault", new Vec2Dto(2.4f, -5.4f), "Account Shared Vault", false, false, false));
+            list.Add(new MapInteractiveDto("AR04_CRUCIBLE", "Crucible", new Vec2Dto(5.4f, -2.4f), "Ash Crucible", false, false, false));
+            list.Add(new MapInteractiveDto("AR04_OBELISK", "Obelisk", new Vec2Dto(5.2f, 3.2f), "Waygate Obelisk", false, false, false));
         }
 
         if (session.WorldMap.CurrentMapInstance is { } inst)
@@ -394,6 +492,84 @@ public static class GameSnapshotMapper
             }
         }
         return list;
+    }
+
+    private static List<ActiveStatusDto> MapActiveStatuses(GameSessionController session, Guid targetId)
+    {
+        var active = session.DoTs.GetEffectsOnTarget(targetId);
+        if (active.Count == 0) return [];
+        return active
+            .GroupBy(s => s.StatusId, StringComparer.Ordinal)
+            .Select(g =>
+            {
+                var best = g.OrderByDescending(x => x.RemainingSeconds).First();
+                float totalDps = g.Sum(x => x.SnapshottedDps);
+                return new ActiveStatusDto(
+                    best.StatusId,
+                    string.IsNullOrWhiteSpace(best.Name) ? best.StatusId : Loc.Key(best.Name),
+                    best.Category.ToString(),
+                    best.DamageType.ToString(),
+                    MathF.Max(0f, MathF.Round(best.RemainingSeconds, 2)),
+                    MathF.Max(0.1f, MathF.Round(best.DurationSeconds, 2)),
+                    g.Count(),
+                    MathF.Round(totalDps, 1));
+            })
+            .ToList();
+    }
+
+    private static IReadOnlyList<string>? BuildAffixPreview(ItemInstance item)
+    {
+        var lines = item.Prefixes.Concat(item.Suffixes)
+            .Take(4)
+            .Select(a => Loc.Key(a.DisplayName))
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .ToList();
+        return lines.Count > 0 ? lines : null;
+    }
+
+    private static TrackedQuestSummaryDto? BuildTrackedQuestSummary(GameSessionController session)
+    {
+        var candidate = session.Quests.Catalog.Values
+            .Select(q => (Def: q, State: session.Quests.States.TryGetValue(q.Id, out var st) ? st : null))
+            .Where(x => x.State?.Status is Rpg.Core.World.QuestStatus.ReadyToTurnIn or Rpg.Core.World.QuestStatus.Active)
+            .OrderBy(x => x.State!.Status == Rpg.Core.World.QuestStatus.ReadyToTurnIn ? 0 : 1)
+            .ThenBy(x => x.Def.Category == Rpg.Core.World.QuestCategory.Main ? 0 : 1)
+            .ThenBy(x => x.Def.Id, StringComparer.Ordinal)
+            .FirstOrDefault();
+        if (candidate.Def == null || candidate.State == null) return null;
+
+        var q = candidate.Def;
+        var st = candidate.State;
+        int stepIdx = st.CurrentStepIndex;
+        var step = stepIdx < q.Steps.Count ? q.Steps[stepIdx] : q.Steps.LastOrDefault();
+        string? turnInNpc = !string.IsNullOrWhiteSpace(q.TurnInNpcId) && session.Catalog.Npcs.TryGetValue(q.TurnInNpcId, out var npc)
+            ? npc.Name
+            : q.TurnInNpcId;
+
+        string summary;
+        if (st.Status == Rpg.Core.World.QuestStatus.ReadyToTurnIn)
+        {
+            summary = !string.IsNullOrWhiteSpace(turnInNpc) ? $"Return to {turnInNpc}" : "Ready to turn in";
+        }
+        else if (step != null && step.Objectives.Count > 0)
+        {
+            var nextObj = step.Objectives.FirstOrDefault(o => (st.ObjectiveCounts.GetValueOrDefault(o.Id, 0)) < o.RequiredCount) ?? step.Objectives[0];
+            int cur = st.ObjectiveCounts.GetValueOrDefault(nextObj.Id, 0);
+            string desc = !string.IsNullOrEmpty(nextObj.DescriptionKey) ? Loc.Key(nextObj.DescriptionKey) : $"{nextObj.Kind}: {nextObj.RefId}";
+            summary = $"{desc} ({cur}/{nextObj.RequiredCount})";
+        }
+        else
+        {
+            summary = Loc.Key(q.SummaryKey);
+        }
+
+        return new TrackedQuestSummaryDto(
+            q.Id,
+            Loc.Key(q.TitleKey),
+            st.Status.ToString(),
+            step?.TargetAreaId,
+            turnInNpc,
+            summary);
     }
 
     private static string ClassifyLootCategory(ItemInstance item)

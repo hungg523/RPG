@@ -135,6 +135,7 @@ public sealed partial class GameSessionController
         {
             ComponentStash[materialId] = ComponentStash.GetValueOrDefault(materialId, 0) + qty;
         }
+        BumpBuildVersion();
         RecordAudioVfx("SFX_EQUIP");
         LastStatusToast = result.Summary;
         return result;
@@ -166,6 +167,7 @@ public sealed partial class GameSessionController
         {
             ComponentStash[result.ProducedMaterialOrComponentId] = ComponentStash.GetValueOrDefault(result.ProducedMaterialOrComponentId, 0) + 1;
         }
+        BumpBuildVersion();
         LastStatusToast = result.Hint;
         return result;
     }

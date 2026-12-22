@@ -48,6 +48,9 @@ public sealed partial class GameSessionController
         DoTs.ClearTarget(Player.Id);
         Player.SetStatusModifiers([]);
         FlaskCooldownUntil.Clear();
+        RefillAllFlaskCharges();
+        TownReturnAreaId = null;
+        TownReturnPosition = null;
         UnlockedLoreIds.Clear();
         UnlockedWaypointIds.Clear();
         WorldMap.ResetCampaignProgress(initialTierUnlocked: 1);
@@ -140,25 +143,34 @@ public sealed partial class GameSessionController
         }
         else if (areaId == "AR04")
         {
-            if (Vector2.DistanceSquared(worldPos, new Vector2(-4f, 2.5f)) <= rSq)
+            if (Vector2.DistanceSquared(worldPos, new Vector2(-2.2f, 3.8f)) <= rSq)
             {
-                DoTs.ClearTarget(Player.Id);
-                Player.SetStatusModifiers([]);
-                Player.RestoreFullResources();
-                FlaskCooldownUntil.Clear();
-                RecordAudioVfx("SFX_LEVEL_UP");
-                LastStatusToast = "Sanctuary Wellspring: Vitals restored & Flasks recharged.";
+                ActivateHubWellspring();
                 return true;
             }
 
-            if (Vector2.DistanceSquared(worldPos, new Vector2(0f, -3.5f)) <= rSq)
+            if (Vector2.DistanceSquared(worldPos, new Vector2(-0.8f, -5.2f)) <= rSq)
             {
                 navigateScreen = "Inventory";
                 LastStatusToast = "Opened Caravan Stash & Equipment.";
                 return true;
             }
 
-            if (Vector2.DistanceSquared(worldPos, new Vector2(4.5f, 2.5f)) <= rSq)
+            if (Vector2.DistanceSquared(worldPos, new Vector2(2.4f, -5.4f)) <= rSq)
+            {
+                navigateScreen = "Stash";
+                LastStatusToast = "Opened Account Shared Vault.";
+                return true;
+            }
+
+            if (Vector2.DistanceSquared(worldPos, new Vector2(5.4f, -2.4f)) <= rSq)
+            {
+                navigateScreen = "Inventory";
+                LastStatusToast = "Opened Ash Crucible.";
+                return true;
+            }
+
+            if (Vector2.DistanceSquared(worldPos, new Vector2(5.2f, 3.2f)) <= rSq)
             {
                 UnlockedWaypointIds.UnionWith(["AR04", "AR05", "AR02"]);
                 navigateScreen = "Map";
@@ -188,6 +200,95 @@ public sealed partial class GameSessionController
         }
 
         return false;
+    }
+
+    private void ActivateHubWellspring()
+    {
+        DoTs.ClearTarget(Player.Id);
+        Player.SetStatusModifiers([]);
+        Player.RestoreFullResources();
+        FlaskCooldownUntil.Clear();
+        RefillAllFlaskCharges();
+        RecordAudioVfx("SFX_LEVEL_UP");
+        LastStatusToast = "Sanctuary Wellspring: Vitals restored & Flasks recharged.";
+    }
+
+    public bool TryInteractById(string interactiveId, out string? navigateScreen, float playerRangeMeters = RuntimeConfig.WorldInteractRangeMeters + 0.6f)
+    {
+        navigateScreen = null;
+        if (string.IsNullOrWhiteSpace(interactiveId)) return false;
+
+        string areaId = WorldMap.CurrentArea?.Id ?? string.Empty;
+        Vector2? targetPos = interactiveId switch
+        {
+            "AR01_CACHE" when areaId == "AR01" && !IntroSupplyCacheOpened => new Vector2(6f, 2f),
+            "AR04_WELL" when areaId == "AR04" => new Vector2(-2.2f, 3.8f),
+            "AR04_STASH" when areaId == "AR04" => new Vector2(-0.8f, -5.2f),
+            "AR04_VAULT" when areaId == "AR04" => new Vector2(2.4f, -5.4f),
+            "AR04_CRUCIBLE" when areaId == "AR04" => new Vector2(5.4f, -2.4f),
+            "AR04_OBELISK" when areaId == "AR04" => new Vector2(5.2f, 3.2f),
+            _ => WorldMap.CurrentMapInstance?.Interactives.FirstOrDefault(o => !o.IsActivated && o.Id.Equals(interactiveId, StringComparison.OrdinalIgnoreCase))?.Position
+        };
+
+        if (!targetPos.HasValue)
+        {
+            LastStatusToast = "Object is no longer available.";
+            return false;
+        }
+
+        float distSq = Vector2.DistanceSquared(Player.Position, targetPos.Value);
+        if (distSq > playerRangeMeters * playerRangeMeters)
+        {
+            MoveTargetWorld = targetPos.Value;
+            LastStatusToast = "Moving closer to interact...";
+            return false;
+        }
+
+        return TryInteractWorldObjectAt(targetPos.Value, out navigateScreen, radiusMeters: 1.5f);
+    }
+
+    public bool TryReturnToHub()
+    {
+        if (!UnlockedWaypointIds.Contains("AR04"))
+        {
+            LastStatusToast = "Hearthfall Sanctuary waypoint is not unlocked yet.";
+            return false;
+        }
+        string curArea = WorldMap.CurrentArea?.Id ?? "AR01";
+        if (curArea == "AR04")
+        {
+            LastStatusToast = "Already in Hearthfall Sanctuary.";
+            return false;
+        }
+
+        TownReturnAreaId = curArea;
+        TownReturnPosition = Player.Position;
+        EnterArea("AR04", WorldMap.CurrentEndgameTier);
+        LastStatusToast = "Opened Town Portal to Hearthfall Sanctuary.";
+        return true;
+    }
+
+    public bool TryReturnFromHubPortal()
+    {
+        string curArea = WorldMap.CurrentArea?.Id ?? "AR01";
+        if (curArea != "AR04" || string.IsNullOrWhiteSpace(TownReturnAreaId))
+        {
+            LastStatusToast = "No active return portal.";
+            return false;
+        }
+
+        string destArea = TownReturnAreaId;
+        var destPos = TownReturnPosition;
+        TownReturnAreaId = null;
+        TownReturnPosition = null;
+        EnterArea(destArea, WorldMap.CurrentEndgameTier);
+        if (destPos.HasValue)
+        {
+            Player.Position = ResolveMapMovement(Player.Position, destPos.Value);
+            WorldMap.CurrentMapInstance?.RevealAround(Player.Position);
+        }
+        LastStatusToast = $"Returned via Town Portal to {destArea}.";
+        return true;
     }
 
     private bool ActivateProceduralInteractive(MapInteractiveObject obj)
@@ -226,12 +327,22 @@ public sealed partial class GameSessionController
             }
 
             obj.IsActivated = true;
+            if (obj.Id == "SHRINE_HUB_BLESSING" && !StoryFlags.Add("SHRINE_HUB_BLESSING_CLAIMED"))
+            {
+                Player.RestoreFullResources();
+                FlaskCooldownUntil.Clear();
+                RefillAllFlaskCharges();
+                RecordAudioVfx("SFX_LEVEL_UP");
+                LastStatusToast = "Sanctuary Blessing restored vitals and flasks (blessing already claimed).";
+                return true;
+            }
             Progression.GrantBonusPassivePoints(1);
             Player.RestoreFullResources();
             GrantRandomOrbAndComponent(orbCount: 2, componentCount: 1);
             var reward = AffixAndLootGenerator.GenerateItem(
                 bases[Rng.NextInt(0, bases.Count)], ItemRarity.Rare, Math.Max(1, WorldMap.MinimumLootItemLevel), affixes, Rng);
             GroundLoot.Add(new GroundLootEntry(reward, obj.Position + new Vector2(0.9f, 0.4f)));
+            BumpBuildVersion();
             RecordAudioVfx("SFX_LEVEL_UP");
             LastStatusToast = $"Devotion Shrine cleansed! +1 Devotion Point ({Progression.TotalPassivePointsEarned} total) & +Orbs/Component.";
             return true;

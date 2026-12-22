@@ -1,7 +1,10 @@
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Rpg.Api.Data;
+using Rpg.Api.Hubs;
 using Rpg.Api.Services.Economy;
 using Rpg.Application.Contracts;
+using Rpg.Content;
 
 namespace Rpg.Api.Services;
 
@@ -25,7 +28,12 @@ public sealed record StashItemDto(
     string Slot,
     string Rarity,
     int ItemLevel,
-    DateTimeOffset StoredAtUtc);
+    DateTimeOffset StoredAtUtc,
+    string ItemClass = "",
+    int RequiredLevel = 1,
+    string? AttachedComponentId = null,
+    string? MonsterInfrequentId = null,
+    IReadOnlyList<TooltipLineDto>? AffixLines = null);
 
 public sealed record MarketListingDto(
     Guid Id,
@@ -41,7 +49,12 @@ public sealed record MarketListingDto(
     int PriceAmount,
     string Status,
     DateTimeOffset CreatedAtUtc,
-    DateTimeOffset? SoldAtUtc);
+    DateTimeOffset? SoldAtUtc,
+    string ItemClass = "",
+    int RequiredLevel = 1,
+    string? AttachedComponentId = null,
+    string? MonsterInfrequentId = null,
+    IReadOnlyList<TooltipLineDto>? AffixLines = null);
 
 public sealed record PendingPayoutDto(
     Guid Id,
@@ -91,12 +104,14 @@ public sealed class SocialEconomyService
     public SocialEconomyService(
         IDbContextFactory<RpgDbContext> dbFactory,
         GameInstanceManager instances,
-        CharacterWriteCoordinator? writeCoordinator = null)
+        CharacterWriteCoordinator? writeCoordinator = null,
+        ContentRegistry? catalog = null,
+        IHubContext<GameHub>? hubContext = null)
     {
         _dbFactory = dbFactory;
         var coordinator = writeCoordinator ?? new CharacterWriteCoordinator();
-        _stash = new AccountStashService(dbFactory, instances, coordinator);
-        _market = new MarketExchangeService(dbFactory, instances, coordinator);
+        _stash = new AccountStashService(dbFactory, instances, coordinator, catalog);
+        _market = new MarketExchangeService(dbFactory, instances, coordinator, catalog, hubContext);
         _payouts = new PayoutSettlementService(dbFactory, instances, coordinator);
         _audit = new EconomyAuditService(dbFactory);
     }

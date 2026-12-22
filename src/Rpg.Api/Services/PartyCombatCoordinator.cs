@@ -18,6 +18,7 @@ public sealed class PartyCombatCoordinator
     private readonly GameInstanceManager _instances;
     private readonly IHubContext<GameHub> _hubContext;
     private readonly SharedZoneRegistry _sharedZones;
+    private readonly ConcurrentDictionary<Guid, (DateTimeOffset LastSentUtc, string LastSignature)> _vitalsBroadcastState = new();
 
     public PartyCombatCoordinator(
         PartyDirectory parties,
@@ -55,7 +56,25 @@ public sealed class PartyCombatCoordinator
     }
 
     public void UpdateMemberVitals(Guid characterId, string areaId, float health, float maxHealth, bool isAlive, int level)
-        => _parties.UpdateMemberVitals(characterId, areaId, health, maxHealth, isAlive, level);
+    {
+        _parties.UpdateMemberVitals(characterId, areaId, health, maxHealth, isAlive, level);
+        var party = _parties.GetPartyForCharacter(characterId);
+        if (party == null) return;
+
+        string sig = $"{areaId}|{isAlive}|{level}|{Math.Round(health / Math.Max(1f, maxHealth) * 20)}";
+        var now = DateTimeOffset.UtcNow;
+        bool stateChanged = true;
+        if (_vitalsBroadcastState.TryGetValue(characterId, out var prev))
+        {
+            if (prev.LastSignature == sig && (now - prev.LastSentUtc) < TimeSpan.FromSeconds(1))
+                return;
+            stateChanged = prev.LastSignature.Split('|').Take(3).SequenceEqual(sig.Split('|').Take(3)) == false;
+            if (!stateChanged && (now - prev.LastSentUtc) < TimeSpan.FromSeconds(1))
+                return;
+        }
+        _vitalsBroadcastState[characterId] = (now, sig);
+        _ = BroadcastPartyUpdatedAsync(party);
+    }
 
     public void OnLeaderChannelChanged(Guid characterId, string channelId)
     {
@@ -64,6 +83,8 @@ public sealed class PartyCombatCoordinator
         {
             _sharedZones.ClearParty(party.PartyId);
             _parties.SetPartyChannel(party.PartyId, channelId);
+            var updated = _parties.GetPartyForCharacter(characterId);
+            _ = BroadcastPartyUpdatedAsync(updated);
         }
     }
 
@@ -93,7 +114,8 @@ public sealed class PartyCombatCoordinator
         int slotIndex,
         float? targetX,
         float? targetY,
-        bool standStill = false)
+        bool standStill = false,
+        Guid? targetMonsterId = null)
     {
         var party = _parties.GetPartyForCharacter(casterActor.CharacterId);
         if (party == null || party.LeaderCharacterId == casterActor.CharacterId)
@@ -103,7 +125,7 @@ public sealed class PartyCombatCoordinator
                 System.Numerics.Vector2? target = targetX.HasValue && targetY.HasValue
                     ? new System.Numerics.Vector2(targetX.Value, targetY.Value)
                     : null;
-                session.CastSlotSkillAtTarget(slotIndex, target, standStill);
+                session.CastSlotSkillOnTarget(slotIndex, targetMonsterId, target, standStill);
             });
             return;
         }
@@ -117,7 +139,7 @@ public sealed class PartyCombatCoordinator
                 System.Numerics.Vector2? target = targetX.HasValue && targetY.HasValue
                     ? new System.Numerics.Vector2(targetX.Value, targetY.Value)
                     : null;
-                session.CastSlotSkillAtTarget(slotIndex, target, standStill);
+                session.CastSlotSkillOnTarget(slotIndex, targetMonsterId, target, standStill);
             });
             return;
         }

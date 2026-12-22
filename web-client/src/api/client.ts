@@ -81,6 +81,11 @@ export async function getValidAccessToken(): Promise<string | null> {
   return ok ? getAccessToken() : null;
 }
 
+let authExpiredHandler: (() => void) | null = null;
+export function setAuthExpiredHandler(handler: (() => void) | null): void {
+  authExpiredHandler = handler;
+}
+
 async function tryRefreshTokens(): Promise<boolean> {
   const refreshToken = localStorage.getItem(REFRESH_KEY);
   if (!refreshToken) return false;
@@ -95,6 +100,7 @@ async function tryRefreshTokens(): Promise<boolean> {
       });
       if (!res.ok) {
         clearTokens();
+        authExpiredHandler?.();
         return false;
       }
       const data = (await res.json()) as AuthResponse;
@@ -238,6 +244,12 @@ export const api = {
       body: JSON.stringify({ itemInstanceId, componentId }),
     }),
 
+  salvageItem: (instanceId: string, itemInstanceId: string) =>
+    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/inventory/salvage`, {
+      method: "POST",
+      body: JSON.stringify({ itemInstanceId }),
+    }),
+
   allocateAttribute: (instanceId: string, attribute: string, points = 1) =>
     request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/progression/allocate-attribute`, {
       method: "POST",
@@ -277,6 +289,12 @@ export const api = {
   respawn: (instanceId: string) =>
     request<ActionWorldResponse>(`/api/v1/instances/${instanceId}/world/respawn`, {
       method: "POST",
+    }),
+
+  townPortal: (instanceId: string, returnToPrevious = false) =>
+    request<ActionWorldResponse>(`/api/v1/instances/${instanceId}/world/town-portal`, {
+      method: "POST",
+      body: JSON.stringify({ returnToPrevious }),
     }),
 
   assignSkillSlot: (instanceId: string, slotIndex: number, skillId: string, supportIds: string[]) =>

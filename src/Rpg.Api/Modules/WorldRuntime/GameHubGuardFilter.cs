@@ -4,11 +4,13 @@ using Microsoft.AspNetCore.SignalR;
 namespace Rpg.Api.Modules.WorldRuntime;
 
 public sealed record HubGuardMetricsDto(long ActiveConnections, long RateLimitedCalls, long RejectedInvalidPayloads);
+public sealed record HubFeedbackDto(string Code, string Message, string Method, int RetryAfterMs = 0);
 
 public sealed class GameHubGuardFilter : IHubFilter
 {
     private sealed class Window { public readonly object Gate = new(); public readonly Queue<DateTimeOffset> Calls = new(); }
-    private readonly ConcurrentDictionary<(string ConnectionId, string Bucket), Window> _windows = new();
+    private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, Window>> _windows = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, DateTimeOffset> _lastFeedbackUtc = new(StringComparer.Ordinal);
     private long _activeConnections, _rateLimitedCalls, _rejectedInvalidPayloads;
 
     public HubGuardMetricsDto GetMetrics() => new(Math.Max(0, Interlocked.Read(ref _activeConnections)), Interlocked.Read(ref _rateLimitedCalls), Interlocked.Read(ref _rejectedInvalidPayloads));
@@ -28,7 +30,8 @@ public sealed class GameHubGuardFilter : IHubFilter
             if (prev <= 0) break;
         } while (Interlocked.CompareExchange(ref _activeConnections, prev - 1, prev) != prev);
         var id = hub.Context.ConnectionId;
-        foreach (var key in _windows.Keys.Where(k => k.ConnectionId == id)) _windows.TryRemove(key, out _);
+        _windows.TryRemove(id, out _);
+        _lastFeedbackUtc.TryRemove(id, out _);
         await next(hub, exception).ConfigureAwait(false);
     }
 
@@ -46,13 +49,17 @@ public sealed class GameHubGuardFilter : IHubFilter
         string method = invocationContext.HubMethodName;
         (string bucket, int limit, TimeSpan window, bool silent, string error) = method switch
         {
-            "MoveTo" or "ForceMove" => ("movement", 45, TimeSpan.FromSeconds(1), true, ""),
-            "CastSkill" or "CastSkillWithOptions" or "QuickInteract" or "UseFlask" or "Respawn" => ("actions", 25, TimeSpan.FromSeconds(1), true, ""),
+            "MoveTo" or "ForceMove" => ("movement", 45, TimeSpan.FromSeconds(1), true, "Movement rate limit reached."),
+            "CastSkill" or "CastSkillWithOptions" or "CastSkillOnTarget" or "QuickInteract" or "PickupLoot" or "InteractObject" or "UseExitPortal" or "ReturnToHub" or "ReturnFromHubPortal" or "StopAction" or "UseFlask" or "Respawn"
+                => ("actions", 25, TimeSpan.FromSeconds(1), true, "Action rate limit reached."),
+            "Ping" => ("ping", 5, TimeSpan.FromSeconds(1), true, "Ping throttled."),
             "SendChat" => ("chat", 5, TimeSpan.FromSeconds(5), false, "Chat rate limit exceeded."),
             _ => ("default", 60, TimeSpan.FromSeconds(1), false, "Rate limit exceeded.")
         };
-        var key = (invocationContext.Context.ConnectionId, bucket);
-        var state = _windows.GetOrAdd(key, _ => new Window());
+
+        string connId = invocationContext.Context.ConnectionId;
+        var connBuckets = _windows.GetOrAdd(connId, _ => new ConcurrentDictionary<string, Window>(StringComparer.Ordinal));
+        var state = connBuckets.GetOrAdd(bucket, _ => new Window());
         var now = DateTimeOffset.UtcNow;
         bool exceeded;
         lock (state.Gate)
@@ -64,7 +71,25 @@ public sealed class GameHubGuardFilter : IHubFilter
         if (exceeded)
         {
             Interlocked.Increment(ref _rateLimitedCalls);
-            if (silent) return null;
+            if (silent)
+            {
+                bool shouldNotify = !_lastFeedbackUtc.TryGetValue(connId, out var prevAt) || (now - prevAt) >= TimeSpan.FromSeconds(2);
+                if (shouldNotify && method != "Ping")
+                {
+                    _lastFeedbackUtc[connId] = now;
+                    try
+                    {
+                        await invocationContext.Hub.Clients.Caller
+                            .SendAsync("HubFeedback", new HubFeedbackDto("RATE_LIMITED", error, method, (int)window.TotalMilliseconds))
+                            .ConfigureAwait(false);
+                    }
+                    catch (Exception)
+                    {
+                        // Best-effort client notice.
+                    }
+                }
+                return null;
+            }
             throw new HubException(error);
         }
         return await next(invocationContext).ConfigureAwait(false);

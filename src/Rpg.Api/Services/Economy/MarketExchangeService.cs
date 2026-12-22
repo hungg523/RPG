@@ -1,8 +1,11 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Rpg.Api.Data;
+using Rpg.Api.Hubs;
 using Rpg.Application.Contracts;
 using Rpg.Application.Runtime;
+using Rpg.Content;
 using Rpg.Core.Items;
 using Rpg.Core.Save;
 
@@ -13,12 +16,21 @@ internal sealed class MarketExchangeService
     private readonly IDbContextFactory<RpgDbContext> _dbFactory;
     private readonly GameInstanceManager _instances;
     private readonly CharacterWriteCoordinator _writeCoordinator;
+    private readonly ContentRegistry? _catalog;
+    private readonly IHubContext<GameHub>? _hubContext;
 
-    public MarketExchangeService(IDbContextFactory<RpgDbContext> dbFactory, GameInstanceManager instances, CharacterWriteCoordinator writeCoordinator)
+    public MarketExchangeService(
+        IDbContextFactory<RpgDbContext> dbFactory,
+        GameInstanceManager instances,
+        CharacterWriteCoordinator writeCoordinator,
+        ContentRegistry? catalog = null,
+        IHubContext<GameHub>? hubContext = null)
     {
         _dbFactory = dbFactory;
         _instances = instances;
         _writeCoordinator = writeCoordinator;
+        _catalog = catalog;
+        _hubContext = hubContext;
     }
 
     public async Task<IReadOnlyList<MarketListingDto>> BrowseMarketAsync(
@@ -45,15 +57,20 @@ internal sealed class MarketExchangeService
             .Select(x => new
             {
                 x.Id, x.SellerUserId, x.SellerCharacterName, x.BaseItemId, x.UniqueId,
-                x.DisplayName, x.Slot, x.Rarity, x.ItemLevel, x.PriceOrbType, x.PriceAmount,
+                x.DisplayName, x.Slot, x.Rarity, x.ItemLevel, x.SavedItemJson, x.PriceOrbType, x.PriceAmount,
                 x.Status, x.CreatedAtUtc, x.SoldAtUtc
             })
             .ToListAsync(ct);
 
-        return rows.Select(x => new MarketListingDto(
-            x.Id, x.SellerUserId, x.SellerCharacterName, x.BaseItemId, x.UniqueId,
-            x.DisplayName, x.Slot, x.Rarity, x.ItemLevel, x.PriceOrbType, x.PriceAmount,
-            x.Status, UtcTime.ToOffset(x.CreatedAtUtc), UtcTime.ToOffset(x.SoldAtUtc))).ToList();
+        return rows.Select(x =>
+        {
+            var meta = EconomyPersistenceHelper.HydrateItemPreview(x.SavedItemJson, _catalog);
+            return new MarketListingDto(
+                x.Id, x.SellerUserId, x.SellerCharacterName, x.BaseItemId, x.UniqueId,
+                x.DisplayName, x.Slot, x.Rarity, x.ItemLevel, x.PriceOrbType, x.PriceAmount,
+                x.Status, UtcTime.ToOffset(x.CreatedAtUtc), UtcTime.ToOffset(x.SoldAtUtc),
+                meta.ItemClass, meta.RequiredLevel, meta.AttachedComponentId, meta.MonsterInfrequentId, meta.AffixLines);
+        }).ToList();
     }
 
     public async Task<EconomyActionResult> ListOnMarketAsync(
@@ -203,7 +220,7 @@ internal sealed class MarketExchangeService
                 return new(false, "Listing is no longer active.", 409);
             }
 
-            db.PendingCurrencyPayouts.Add(new PendingCurrencyPayoutEntity
+            var payoutEntity = new PendingCurrencyPayoutEntity
             {
                 Id = Guid.NewGuid(),
                 UserId = listing.SellerUserId,
@@ -213,7 +230,8 @@ internal sealed class MarketExchangeService
                     ? $"Sold {listing.DisplayName} (net after {burnFee} burn)"
                     : $"Sold {listing.DisplayName}",
                 CreatedAtUtc = now
-            });
+            };
+            db.PendingCurrencyPayouts.Add(payoutEntity);
             db.EconomyAuditLogs.Add(EconomyPersistenceHelper.NewAuditLog(
                 "MarketBuy", userId, listing.DisplayName,
                 characterId: actor.CharacterId, itemInstanceId: purchase.Item?.InstanceId,
@@ -232,6 +250,22 @@ internal sealed class MarketExchangeService
             await tx.CommitAsync(ct);
             if (nextVer > 0) actor.PersistedRowVersion = nextVer;
             actor.MarkSaved(purchase.Version);
+
+            if (_hubContext != null)
+            {
+                var payoutDto = new PendingPayoutDto(
+                    payoutEntity.Id, payoutEntity.OrbType, payoutEntity.Amount,
+                    payoutEntity.SourceDescription, UtcTime.ToOffset(payoutEntity.CreatedAtUtc));
+                try
+                {
+                    await _hubContext.Clients.Group(GameHub.UserGroupName(listing.SellerUserId))
+                        .SendAsync("PayoutReceived", payoutDto, ct);
+                }
+                catch (Exception)
+                {
+                    // Best-effort real-time notice; seller can still claim from DB.
+                }
+            }
         }
         catch
         {

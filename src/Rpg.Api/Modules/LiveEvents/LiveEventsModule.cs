@@ -69,7 +69,7 @@ public sealed class LiveEventService : ILiveEventModifierProvider
         var entity = new LiveEventEntity { Id = Guid.NewGuid(), Code = req.Code.Trim(), Title = req.Title.Trim(), Description = req.Description.Trim(), EventType = req.EventType, ModifierValue = req.ModifierValue, IsActive = req.IsActive, StartsAtUtc = starts, EndsAtUtc = ends, CreatedAtUtc = now, CreatedByUserId = adminUserId };
         if (entity.EndsAtUtc < entity.StartsAtUtc) throw new ArgumentException("Event end must not precede its start.");
         await using var db = await _dbFactory.CreateDbContextAsync(ct); db.LiveEvents.Add(entity); await db.SaveChangesAsync(ct);
-        await RefreshCacheAsync(ct); await ChangedAsync(entity, ct);
+        await RefreshCacheAsync(ct); await ChangedAsync(ToDto(entity), ct);
         return ToDto(entity);
     }
 
@@ -80,12 +80,12 @@ public sealed class LiveEventService : ILiveEventModifierProvider
     public async Task<bool> ToggleEventAsync(Guid id, bool isActive, CancellationToken ct)
     {
         await using var db = await _dbFactory.CreateDbContextAsync(ct); var entity = await db.LiveEvents.FindAsync([id], ct); if (entity is null) return false;
-        entity.IsActive = isActive; await db.SaveChangesAsync(ct); await RefreshCacheAsync(ct); await ChangedAsync(entity, ct); return true;
+        entity.IsActive = isActive; await db.SaveChangesAsync(ct); await RefreshCacheAsync(ct); await ChangedAsync(ToDto(entity), ct); return true;
     }
 
     public async Task BroadcastAnnouncementAsync(SystemAnnouncementRequest req, Guid adminUserId, CancellationToken ct)
     {
-        await ChangedAsync(new { req.Title, req.Message, adminUserId }, ct, "SystemAnnouncement");
+        await ChangedAsync(new { req.Title, req.Message, SentAtUtc = DateTimeOffset.UtcNow }, ct, "SystemAnnouncement");
     }
 
     private async Task ChangedAsync(object payload, CancellationToken ct, string hubMethod = "LiveEventUpdated")

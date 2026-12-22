@@ -37,6 +37,50 @@ public sealed record MapTerrainSnapshot(
     string ChannelName = "",
     bool IsPrivateInstance = false);
 
+public sealed record ActiveStatusDto(
+    string StatusId,
+    string Name,
+    string Category,
+    string DamageType,
+    float RemainingSeconds,
+    float DurationSeconds,
+    int Stacks = 1,
+    float Dps = 0f);
+
+public sealed record ActiveCastDto(
+    string SkillId,
+    string SkillName,
+    float ElapsedSeconds,
+    float TotalSeconds,
+    Vec2Dto TargetPosition);
+
+public sealed record FlaskStateDto(
+    string Name,
+    int CurrentCharges,
+    int MaxCharges,
+    float CooldownRemainingSeconds,
+    float MaxCooldownSeconds);
+
+public sealed record ActiveHazardDto(
+    string HazardId,
+    string Name,
+    Vec2Dto Center,
+    float RadiusMeters,
+    string DamageType,
+    bool IsTelegraphing,
+    bool IsActive,
+    float PhaseRemainingSeconds);
+
+public sealed record TrackedQuestSummaryDto(
+    string QuestId,
+    string Title,
+    string Status,
+    string? TargetAreaId,
+    string? TurnInNpcName,
+    string ObjectiveSummary);
+
+public sealed record AudioVfxEventDto(long Sequence, string Key);
+
 public sealed record PlayerTickDto(
     Guid Id,
     string Name,
@@ -59,7 +103,18 @@ public sealed record PlayerTickDto(
     int UnspentPassivePoints,
     IReadOnlyDictionary<int, float> SkillCooldowns,
     IReadOnlyDictionary<string, float> FlaskCooldowns,
-    float RespawnGraceRemainingSeconds = 0f);
+    float RespawnGraceRemainingSeconds = 0f,
+    float Energy = 0f,
+    float MaxEnergy = 0f,
+    bool IsEnergyShieldRecharging = false,
+    float MoveSpeedMeters = 4f,
+    bool IsStunned = false,
+    bool IsFrozen = false,
+    ActiveCastDto? ActiveCast = null,
+    IReadOnlyList<ActiveStatusDto>? ActiveStatuses = null,
+    IReadOnlyDictionary<string, FlaskStateDto>? Flasks = null,
+    long BuildVersion = 0,
+    string? TownReturnAreaId = null);
 
 public sealed record MonsterTickDto(
     Guid Id,
@@ -72,7 +127,17 @@ public sealed record MonsterTickDto(
     float MaxHealth,
     bool IsImmuneToDamage,
     int DotCount,
-    int BossPhase);
+    int BossPhase,
+    string AiState = "Idle",
+    IReadOnlyList<string>? AffixNames = null,
+    IReadOnlyList<ActiveStatusDto>? ActiveStatuses = null,
+    IReadOnlyDictionary<string, float>? Resistances = null,
+    bool IsStunned = false,
+    bool IsFrozen = false,
+    string? TelegraphSkillName = null,
+    float TelegraphRemainingSeconds = 0f,
+    float TelegraphTotalSeconds = 0f,
+    int BossMaxPhases = 0);
 
 public sealed record GroundLootDto(
     Guid ItemInstanceId,
@@ -82,7 +147,13 @@ public sealed record GroundLootDto(
     string Rarity,
     Vec2Dto Position,
     string Category = "Equipment",
-    string? MonsterInfrequentId = null);
+    string? MonsterInfrequentId = null,
+    int ItemLevel = 1,
+    string Slot = "",
+    string ItemClass = "",
+    int RequiredLevel = 1,
+    string? AttachedComponentId = null,
+    IReadOnlyList<string>? AffixPreview = null);
 
 public sealed record FloatingNumberDto(
     string Text,
@@ -122,7 +193,10 @@ public sealed record WorldTickSnapshot(
     string ChannelId = "",
     string ChannelName = "",
     bool IsPrivateInstance = false,
-    IReadOnlyList<OtherPlayerDto>? OtherPlayers = null);
+    IReadOnlyList<OtherPlayerDto>? OtherPlayers = null,
+    IReadOnlyList<ActiveHazardDto>? ActiveHazards = null,
+    TrackedQuestSummaryDto? TrackedQuest = null,
+    IReadOnlyList<AudioVfxEventDto>? AudioVfxEvents = null);
 
 public sealed record TooltipLineDto(string Text, string ColorHex, string ModeLabel);
 
@@ -153,7 +227,13 @@ public sealed record SkillSlotDto(
     float ManaCost,
     float CooldownSeconds,
     float EstimatedDps,
-    string DamageType);
+    string DamageType,
+    float RangeMeters = 11.5f,
+    float AreaOfEffectMeters = 1f,
+    float CastTimeSeconds = 0f,
+    string ResourceType = "Mana",
+    string Targeting = "SingleTarget",
+    IReadOnlyList<string>? Tags = null);
 
 public sealed record DerivedStatsDto(
     float MaxHealth,
@@ -219,4 +299,7 @@ public sealed record InventoryAndBuildSnapshot(
     int HighestTierUnlocked,
     string LastStatusToast,
     IReadOnlyList<QuestSnapshotDto>? Quests = null,
-    IReadOnlyDictionary<string, string>? NpcQuestMarkers = null);
+    IReadOnlyDictionary<string, string>? NpcQuestMarkers = null,
+    IReadOnlyList<string>? UnlockedLoreIds = null,
+    IReadOnlyList<string>? UnlockedAchievementIds = null,
+    string? TownReturnAreaId = null);

@@ -50,6 +50,7 @@ public sealed partial class GameSessionController
                     Progression.UnlockedSupportIds.Add(supId);
             }
         }
+        BumpBuildVersion();
         LastStatusToast = $"Applied {ActiveBuildArchetype} build preset";
     }
 
@@ -58,6 +59,7 @@ public sealed partial class GameSessionController
         var res = PassiveTree.Allocate(nodeId, Progression, Player);
         if (res.Success)
         {
+            BumpBuildVersion();
             Achievements.RecordEvent("PassiveAllocated", nodeId, PassiveTree.AllocatedNodeIds.Count, isAbsoluteMax: true);
         }
         LastStatusToast = res.Message;
@@ -67,6 +69,7 @@ public sealed partial class GameSessionController
     public FishboneAllocationResult AllocateFishboneNode(string nodeId)
     {
         var res = FishboneTree.Allocate(nodeId, Progression);
+        if (res.Success) BumpBuildVersion();
         LastStatusToast = res.Message;
         return res;
     }
@@ -74,6 +77,7 @@ public sealed partial class GameSessionController
     public FishboneAllocationResult RefundFishboneNode(string nodeId)
     {
         var res = FishboneTree.RefundNode(nodeId);
+        if (res.Success) BumpBuildVersion();
         LastStatusToast = res.Message;
         return res;
     }
@@ -190,6 +194,7 @@ public sealed partial class GameSessionController
     public bool AllocateAttribute(string attributeName, int points = 1)
     {
         bool ok = Progression.TryAllocateAttribute(attributeName, points, Player);
+        if (ok) BumpBuildVersion();
         LastStatusToast = ok
             ? $"Allocated +{points} {attributeName.ToUpperInvariant()}."
             : $"Cannot allocate {attributeName.ToUpperInvariant()} (check unspent points).";
@@ -226,6 +231,7 @@ public sealed partial class GameSessionController
         }
 
         SkillBar[slotIndex] = (skillId, cleanSupports);
+        BumpBuildVersion();
         LastStatusToast = $"Bound {Rpg.Core.Common.Loc.Key(Catalog.Skills[skillId].Name)} to slot {slotIndex}.";
         return true;
     }
