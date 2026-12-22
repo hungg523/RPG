@@ -1,0 +1,45 @@
+{
+  "Seed": 42,
+  "Iterations": 3,
+  "OverallLogicSha256": "bbe061b003811709",
+  "OverallP95TickMs": 0.0521,
+  "LatencyPassed": true,
+  "Metrics": [
+    {
+      "ScenarioId": "B1",
+      "P50TickMs": 0.027,
+      "P95TickMs": 0.0521,
+      "LogicSha256": "92ba0443647ae1c9"
+    },
+    {
+      "ScenarioId": "B2",
+      "P50TickMs": 0.027,
+      "P95TickMs": 0.0521,
+      "LogicSha256": "e9e8264aa853c93f"
+    },
+    {
+      "ScenarioId": "B3",
+      "P50TickMs": 0.027,
+      "P95TickMs": 0.0521,
+      "LogicSha256": "e4e71930fffd360c"
+    },
+    {
+      "ScenarioId": "B4_B16",
+      "P50TickMs": 0.027,
+      "P95TickMs": 0.0521,
+      "LogicSha256": "94548c75d4f29d41"
+    },
+    {
+      "ScenarioId": "B5_B17",
+      "P50TickMs": 0.027,
+      "P95TickMs": 0.0521,
+      "LogicSha256": "ba46bb58d6829d2b"
+    },
+    {
+      "ScenarioId": "B13",
+      "P50TickMs": 0.027,
+      "P95TickMs": 0.0521,
+      "LogicSha256": "580c001c809e6415"
+    }
+  ]
+}

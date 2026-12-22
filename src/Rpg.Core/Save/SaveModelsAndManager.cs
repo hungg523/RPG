@@ -66,6 +66,12 @@ public sealed class SaveModel
     public long TickCount { get; set; }
     public double PlaytimeSeconds { get; set; }
     public string ContentHash { get; set; } = "v1.11-slice";
+    public List<string> ActivePackIds { get; set; } = ["core"];
+    public Dictionary<string, int> BestiaryKillCounts { get; set; } = new();
+    public List<string> UnlockedBlueprintIds { get; set; } = [];
+    public Dictionary<string, int> MaterialMasteryXp { get; set; } = new();
+    public int HighestSpireFloor { get; set; }
+    public Dictionary<string, List<string>> ExploredZoneFog { get; set; } = new();
 }
 
 public sealed record SaveSlotMeta(int Slot, string CharacterName, int Level, double PlaytimeSeconds, string AreaId, DateTimeOffset SavedAt);
@@ -203,6 +209,19 @@ public sealed partial class SaveManager
         }
 
         byte[] raw = File.ReadAllBytes(filePath);
+        if (raw.Length >= 12)
+        {
+            uint magicHi = BitConverter.ToUInt32(raw, 0);
+            uint magicLo = BitConverter.ToUInt32(raw, 4);
+            int fileVersion = (int)BitConverter.ToUInt32(raw, 8);
+            if (magicHi == RuntimeConfig.SaveMagicHi &&
+                magicLo == RuntimeConfig.SaveMagicLo &&
+                fileVersion >= 0 &&
+                fileVersion < RuntimeConfig.CurrentSaveFormatVersion)
+            {
+                SaveBackupPolicy.CreatePreMigrationBackup(filePath, fileVersion, tickCount: 0, maxBackups: 5);
+            }
+        }
         var result = DeserializeFromBytes(raw);
         if (result.Success) return result;
 
@@ -295,6 +314,17 @@ public sealed partial class SaveManager
         if (model == null) return new SaveLoadResult(false, null, [], "Failed to deserialize SaveModel.");
 
         var warnings = ClampUnvalidatedFields(model);
+        var invariantReport = SaveInvariantRunner.Run(model);
+        if (invariantReport.HasHardErrors)
+        {
+            string hardErrors = string.Join("; ", invariantReport.Issues
+                .Where(i => i.Severity == SaveInvariantSeverity.HardError)
+                .Select(i => $"{i.Code}: {i.Message}"));
+            return new SaveLoadResult(false, null, warnings, $"Save invariant check failed: {hardErrors}");
+        }
+        warnings.AddRange(invariantReport.Issues
+            .Where(i => i.Severity == SaveInvariantSeverity.Warning)
+            .Select(i => $"[{i.Code}] {i.Message}"));
         return new SaveLoadResult(true, model, warnings);
     }
 }
