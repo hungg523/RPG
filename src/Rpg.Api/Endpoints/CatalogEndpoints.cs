@@ -1,6 +1,7 @@
 using Rpg.Content;
 using Rpg.Core.Common;
 using Rpg.Core.Items;
+using Rpg.Core.World;
 
 namespace Rpg.Api.Endpoints;
 
@@ -125,8 +126,16 @@ public static class CatalogEndpoints
                 FishboneNodes = fishbone,
                 Maps = maps,
                 Components = components,
-                Currencies = currencies
+                Currencies = currencies,
+                CanonicalCurrencies = FlameCrystalEconomy.All.Select(c => new { c.Id, c.DisplayName, c.SubunitValue, c.IsPrimaryTradeUnit }).ToList(),
+                Npcs = NpcCatalog.DefaultNpcs
             });
+        });
+
+        group.MapGet("/npcs", (string? areaId, HttpResponse response) =>
+        {
+            response.Headers.CacheControl = "public, max-age=300";
+            return Results.Ok(NpcCatalog.GetByArea(areaId));
         });
 
         group.MapGet("/locale/{lang}", (string lang, HttpResponse response) =>
