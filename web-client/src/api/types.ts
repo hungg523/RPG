@@ -1,0 +1,418 @@
+export interface Vec2Dto {
+  x: number;
+  y: number;
+}
+
+export interface UserProfileDto {
+  id: string;
+  username: string;
+  email: string;
+  role: string;
+  createdAtUtc: string;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  refreshToken: string;
+  accessTokenExpiresAtUtc: string;
+  user: UserProfileDto;
+}
+
+export interface CharacterSummaryDto {
+  id: string;
+  name: string;
+  archetype: string;
+  level: number;
+  currentAreaId: string;
+  playtimeSeconds: number;
+  updatedAtUtc: string;
+  lastChannelId: string;
+}
+
+export interface ChannelSummaryDto { id: string; code: string; name: string; region: string; kind: string; description: string; onlinePlayers: number; maxPlayers: number; loadStatus: "Smooth" | "Busy" | "Crowded" | "Full"; areaPopulation: Record<string, number>; }
+export interface OtherPlayerDto { characterId: string; name: string; archetype: string; level: number; position: Vec2Dto; health: number; maxHealth: number; isAlive: boolean; inCombat: boolean; areaId: string; }
+export interface ChannelChatMessageDto { id: string; channelId: string; scope: "Channel" | "Area"; areaId: string; senderCharacterId: string; senderName: string; senderArchetype: string; message: string; sentAtUtc: string; }
+
+export interface MapInteractiveDto {
+  id: string;
+  kind: string;
+  position: Vec2Dto;
+  displayName: string;
+  isActivated: boolean;
+  isCorruptedShrine: boolean;
+  guardingWaveSpawned: boolean;
+}
+
+export interface MapTerrainSnapshot {
+  channelId: string; channelName: string; isPrivateInstance: boolean;
+  areaId: string;
+  areaName: string;
+  tileset: string;
+  areaSeed: number;
+  originX: number;
+  originY: number;
+  width: number;
+  height: number;
+  tilesBase64: string;
+  activeCheckpoint: Vec2Dto;
+  exitPortalPosition: Vec2Dto | null;
+  nextExitAreaId: string | null;
+  isExitUnlocked: boolean;
+  effectiveMonsterLevel: number;
+  currentEndgameTier: number;
+  highestTierUnlocked: number;
+  activeMapModifiers: string[];
+  questObjective: string;
+  interactives: MapInteractiveDto[];
+}
+
+export interface PlayerTickDto {
+  id: string;
+  name: string;
+  archetype: string;
+  level: number;
+  experienceTotal: number;
+  currentLevelFloorXp: number;
+  nextLevelXp: number;
+  position: Vec2Dto;
+  moveTarget: Vec2Dto | null;
+  health: number;
+  maxHealth: number;
+  mana: number;
+  maxMana: number;
+  energyShield: number;
+  maxEnergyShield: number;
+  isAlive: boolean;
+  inCombat: boolean;
+  unspentAttributePoints: number;
+  unspentPassivePoints: number;
+  skillCooldowns: Record<string, number>;
+  flaskCooldowns: Record<string, number>;
+  respawnGraceRemainingSeconds?: number;
+}
+
+export interface MonsterTickDto {
+  id: string;
+  templateId: string;
+  name: string;
+  kind: string;
+  level: number;
+  position: Vec2Dto;
+  health: number;
+  maxHealth: number;
+  isImmuneToDamage: boolean;
+  dotCount: number;
+  bossPhase: number;
+}
+
+export interface GroundLootDto {
+  itemInstanceId: string;
+  displayName: string;
+  baseItemId: string;
+  uniqueId: string | null;
+  rarity: string;
+  position: Vec2Dto;
+}
+
+export interface FloatingNumberDto {
+  text: string;
+  position: Vec2Dto;
+  isCritical: boolean;
+  isDot: boolean;
+  isImmune: boolean;
+  remainingSeconds: number;
+  totalSeconds: number;
+}
+
+export interface VisualPingDto {
+  center: Vec2Dto;
+  radiusMeters: number;
+  damageType: string;
+  isBeneficial: boolean;
+  remainingSeconds: number;
+  totalSeconds: number;
+}
+
+export interface WorldTickSnapshot {
+  channelId: string; channelName: string; isPrivateInstance: boolean; otherPlayers: OtherPlayerDto[];
+  instanceId: string;
+  characterId: string;
+  serverTick: number;
+  elapsedSeconds: number;
+  areaId: string;
+  areaSeed: number;
+  isBossDoorLocked: boolean;
+  isExitUnlocked: boolean;
+  player: PlayerTickDto;
+  monsters: MonsterTickDto[];
+  groundLoot: GroundLootDto[];
+  floatingNumbers: FloatingNumberDto[];
+  visualPings: VisualPingDto[];
+  exploredBase64: string | null;
+  recentAudioVfx: string[];
+  lastStatusToast: string;
+  interactives: MapInteractiveDto[];
+}
+
+export interface TooltipLineDto {
+  text: string;
+  colorHex: string;
+  modeLabel: string;
+}
+
+export interface ItemSummaryDto {
+  instanceId: string;
+  baseItemId: string;
+  uniqueId: string | null;
+  displayName: string;
+  slot: string;
+  itemClass: string;
+  rarity: string;
+  itemLevel: number;
+  width: number;
+  height: number;
+  gridX: number;
+  gridY: number;
+  attachedComponentId: string | null;
+  monsterInfrequentId: string | null;
+  requiredLevel: number;
+  affixLines: TooltipLineDto[];
+  compareLines: TooltipLineDto[];
+}
+
+export interface SkillSlotDto {
+  slotIndex: number;
+  skillId: string;
+  skillName: string;
+  supportIds: string[];
+  manaCost: number;
+  cooldownSeconds: number;
+  estimatedDps: number;
+  damageType: string;
+}
+
+export interface DerivedStatsDto {
+  maxHealth: number;
+  maxMana: number;
+  maxEnergyShield: number;
+  strength: number;
+  dexterity: number;
+  intelligence: number;
+  accuracy: number;
+  evasion: number;
+  armour: number;
+  critChance: number;
+  critMultiplier: number;
+  blockChance: number;
+  resistances: Record<string, number>;
+}
+
+export interface InventoryAndBuildSnapshot {
+  characterId: string;
+  characterName: string;
+  archetype: string;
+  level: number;
+  unspentAttributePoints: number;
+  unspentPassivePoints: number;
+  totalPassivePointsEarned: number;
+  equipment: Record<string, ItemSummaryDto>;
+  bagItems: ItemSummaryDto[];
+  overflowItems: ItemSummaryDto[];
+  currencyStash: Record<string, number>;
+  componentStash: Record<string, number>;
+  skillBar: SkillSlotDto[];
+  unlockedSkillIds: string[];
+  unlockedSupportIds: string[];
+  allocatedPassiveIds: string[];
+  fishboneNodeRanks: Record<string, number>;
+  derivedStats: DerivedStatsDto;
+  unlockedWaypointIds: string[];
+  clearedAreaIds: string[];
+  completedActIds: string[];
+  currentAreaId: string;
+  currentEndgameTier: number;
+  highestTierUnlocked: number;
+  lastStatusToast: string;
+}
+
+export interface EnterWorldResponse {
+  instanceId: string;
+  mapTerrain: MapTerrainSnapshot;
+  worldTick: WorldTickSnapshot;
+  build: InventoryAndBuildSnapshot;
+  channel: ChannelSummaryDto;
+  recentChat: ChannelChatMessageDto[];
+}
+export interface SwitchChannelResponse extends EnterWorldResponse { success: boolean; message: string; }
+
+export interface ActionBuildResponse {
+  success: boolean;
+  message: string;
+  build: InventoryAndBuildSnapshot;
+}
+
+export interface ActionWorldResponse {
+  success: boolean;
+  message: string;
+  mapTerrain: MapTerrainSnapshot;
+  worldTick: WorldTickSnapshot;
+  build: InventoryAndBuildSnapshot;
+}
+
+export interface CatalogResponse {
+  schemaVersion: string;
+  contentVersion: string;
+  skills: Array<{
+    id: string;
+    name: string;
+    description: string;
+    damageType: string;
+    resourceCost: number;
+    cooldown: number;
+    areaOfEffect: number;
+    tags: string[];
+    requiredLevel: number;
+  }>;
+  supports: Array<{
+    id: string;
+    name: string;
+    requiredTags: string[];
+    excludedTags: string[];
+  }>;
+  passiveNodes: Array<{
+    id: string;
+    name: string;
+    description: string;
+    branch: string;
+    prerequisite: string;
+    prerequisiteNodeId: string;
+    alternativeNodes: string[];
+    isKeystone: boolean;
+    uiX?: number;
+    uiY?: number;
+  }>;
+  fishboneNodes: Array<{
+    id: string;
+    coreSkillId: string;
+    name: string;
+    description: string;
+    lane: string;
+    columnIndex: number;
+    parentNodeId: string;
+    exclusiveWithNodeId: string;
+    maxRank: number;
+  }>;
+  maps: Array<{
+    id: string;
+    name: string;
+    kind: string;
+    recommendedLevel: number;
+    tileset: string;
+    layout?: string;
+    bossId: string | null;
+    exits?: string[];
+  }>;
+  components: Array<{
+    id: string;
+    name: string;
+    applicableSlots: string[];
+    description: string;
+  }>;
+  currencies: string[];
+}
+
+export interface PartyMemberDto {
+  characterId: string;
+  userId: string;
+  name: string;
+  archetype: string;
+  level: number;
+  areaId: string;
+  health: number;
+  maxHealth: number;
+  isAlive: boolean;
+  isLeader: boolean;
+}
+
+export interface PartyDto {
+  partyId: string;
+  leaderCharacterId: string;
+  channelId: string;
+  members: PartyMemberDto[];
+}
+
+export interface PartyInviteDto {
+  inviteId: string;
+  partyId: string;
+  fromCharacterId: string;
+  fromName: string;
+  toCharacterId: string;
+  channelId: string;
+  expiresAtUtc: string;
+}
+
+export interface PartyStateDto {
+  party: PartyDto | null;
+  pendingInvites: PartyInviteDto[];
+}
+
+export interface LeaderboardEntryDto {
+  rank: number;
+  characterId: string;
+  characterName: string;
+  archetype: string;
+  level: number;
+  bossKillsCount: number;
+  highestEndgameTier: number;
+  currentAreaId: string;
+  lastChannelId: string;
+  playtimeSeconds: number;
+}
+
+export interface StashItemDto {
+  id: string;
+  baseItemId: string;
+  uniqueId: string | null;
+  displayName: string;
+  slot: string;
+  rarity: string;
+  itemLevel: number;
+  storedAtUtc: string;
+}
+
+export interface MarketListingDto {
+  id: string;
+  sellerUserId: string;
+  sellerCharacterName: string;
+  baseItemId: string;
+  uniqueId: string | null;
+  displayName: string;
+  slot: string;
+  rarity: string;
+  itemLevel: number;
+  priceOrbType: string;
+  priceAmount: number;
+  status: string;
+  createdAtUtc: string;
+  soldAtUtc: string | null;
+}
+
+export interface PendingPayoutDto {
+  id: string;
+  orbType: string;
+  amount: number;
+  sourceDescription: string;
+  createdAtUtc: string;
+}
+
+export interface EconomyActionResult {
+  success: boolean;
+  message: string;
+  statusCode: number;
+  build?: InventoryAndBuildSnapshot | null;
+}
+
+export interface LocaleResponse {
+  locale: string;
+  entries: Record<string, string>;
+}

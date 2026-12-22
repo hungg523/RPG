@@ -1,0 +1,94 @@
+type ImageEntry = {
+  img: HTMLImageElement;
+  loaded: boolean;
+  failed: boolean;
+};
+
+const cache = new Map<string, ImageEntry>();
+
+export function getImageUrlForAsset(
+  category: "tileset" | "combatant" | "skill" | "item" | "unique" | "currency" | "component" | "prop" | "uiIcon",
+  id: string
+): string {
+  switch (category) {
+    case "tileset":
+      return `/assets/tilesets/tileset_${id}.png`;
+    case "combatant":
+      return `/assets/sprites/combatants/${id}.png`;
+    case "skill":
+      return `/assets/icons/skills/${id}.png`;
+    case "unique":
+      return `/assets/icons/uniques/${id}.png`;
+    case "currency":
+      return `/assets/icons/currencies/${id}.png`;
+    case "component":
+      return `/assets/icons/components/${id}.png`;
+    case "prop":
+      return `/assets/sprites/props/${id}.png`;
+    case "uiIcon":
+      return `/assets/icons/ui/${id}.png`;
+    case "item":
+    default:
+      return `/assets/icons/items/${id}.png`;
+  }
+}
+
+export function getOrLoadImage(url: string): HTMLImageElement | null {
+  let entry = cache.get(url);
+  if (!entry) {
+    const img = new Image();
+    entry = { img, loaded: false, failed: false };
+    img.onload = () => {
+      if (entry) entry.loaded = true;
+    };
+    img.onerror = () => {
+      if (entry) entry.failed = true;
+    };
+    img.src = url;
+    cache.set(url, entry);
+  }
+  return entry.loaded && !entry.failed ? entry.img : null;
+}
+
+export function getTilesetImage(id: string): HTMLImageElement | null {
+  return getOrLoadImage(getImageUrlForAsset("tileset", id));
+}
+
+export function getCombatantImage(id: string): HTMLImageElement | null {
+  return getOrLoadImage(getImageUrlForAsset("combatant", id));
+}
+
+export function getItemImage(baseItemId: string, uniqueId?: string | null): HTMLImageElement | null {
+  if (uniqueId) {
+    const u = getOrLoadImage(getImageUrlForAsset("unique", uniqueId));
+    if (u) return u;
+  }
+  return getOrLoadImage(getImageUrlForAsset("item", baseItemId));
+}
+
+export function getCurrencyImage(id: string): HTMLImageElement | null {
+  return getOrLoadImage(getImageUrlForAsset("currency", id));
+}
+
+export function getComponentImage(id: string): HTMLImageElement | null {
+  return getOrLoadImage(getImageUrlForAsset("component", id));
+}
+
+export function getPropImage(id: string): HTMLImageElement | null {
+  return getOrLoadImage(getImageUrlForAsset("prop", id));
+}
+
+const HERO_SPRITE_BY_ARCHETYPE: Record<string, string> = {
+  ASSASSIN: "HERO_ASSASSIN",
+  VANGUARD: "HERO_VANGUARD",
+  ARCANIST: "HERO_ARCANIST",
+};
+
+export function getHeroSpriteImage(archetype: string): HTMLImageElement | null {
+  const spriteId = HERO_SPRITE_BY_ARCHETYPE[(archetype ?? "").toUpperCase()];
+  if (spriteId) {
+    const img = getCombatantImage(spriteId);
+    if (img) return img;
+  }
+  return getCombatantImage("HERO_ASHWALKER");
+}

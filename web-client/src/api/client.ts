@@ -1,0 +1,307 @@
+import type {
+  ActionBuildResponse,
+  ActionWorldResponse,
+  AuthResponse,
+  CatalogResponse,
+  CharacterSummaryDto,
+  ChannelSummaryDto,
+  ChannelChatMessageDto,
+  EconomyActionResult,
+  EnterWorldResponse,
+  LeaderboardEntryDto,
+  LocaleResponse,
+  MarketListingDto,
+  PartyDto,
+  PartyInviteDto,
+  PartyStateDto,
+  PendingPayoutDto,
+  StashItemDto,
+  SwitchChannelResponse,
+  UserProfileDto,
+} from "./types";
+
+const ACCESS_KEY = "ashwalker_access_token";
+const REFRESH_KEY = "ashwalker_refresh_token";
+
+export interface ProblemDetailsError {
+  title?: string;
+  detail?: string;
+  status?: number;
+}
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function getAccessToken(): string | null {
+  return localStorage.getItem(ACCESS_KEY);
+}
+
+export function setTokens(accessToken: string, refreshToken: string): void {
+  localStorage.setItem(ACCESS_KEY, accessToken);
+  localStorage.setItem(REFRESH_KEY, refreshToken);
+}
+
+export function clearTokens(): void {
+  localStorage.removeItem(ACCESS_KEY);
+  localStorage.removeItem(REFRESH_KEY);
+}
+
+let refreshInFlight: Promise<boolean> | null = null;
+
+async function tryRefreshTokens(): Promise<boolean> {
+  const refreshToken = localStorage.getItem(REFRESH_KEY);
+  if (!refreshToken) return false;
+  if (refreshInFlight) return refreshInFlight;
+
+  refreshInFlight = (async () => {
+    try {
+      const res = await fetch("/api/v1/auth/refresh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken }),
+      });
+      if (!res.ok) {
+        clearTokens();
+        return false;
+      }
+      const data = (await res.json()) as AuthResponse;
+      setTokens(data.accessToken, data.refreshToken);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+
+  return refreshInFlight;
+}
+
+async function request<T>(
+  path: string,
+  options: RequestInit = {},
+  allowRetry = true
+): Promise<T> {
+  const headers = new Headers(options.headers);
+  if (options.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  const token = getAccessToken();
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  const res = await fetch(path, { ...options, headers });
+
+  if (res.status === 401 && allowRetry && !path.startsWith("/api/v1/auth/")) {
+    const refreshed = await tryRefreshTokens();
+    if (refreshed) {
+      return request<T>(path, options, false);
+    }
+  }
+
+  if (!res.ok) {
+    let message = `Request failed (${res.status})`;
+    try {
+      const problem = (await res.json()) as ProblemDetailsError;
+      message = problem.detail || problem.title || message;
+    } catch {
+      // ignore non-JSON error bodies
+    }
+    throw new ApiError(message, res.status);
+  }
+
+  if (res.status === 204) {
+    return undefined as T;
+  }
+  return (await res.json()) as T;
+}
+
+export const api = {
+  register: (username: string, email: string, password: string) =>
+    request<AuthResponse>("/api/v1/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ username, email, password }),
+    }),
+
+  login: (usernameOrEmail: string, password: string) =>
+    request<AuthResponse>("/api/v1/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ usernameOrEmail, password }),
+    }),
+
+  logout: async () => {
+    const refreshToken = localStorage.getItem(REFRESH_KEY);
+    if (refreshToken) {
+      try {
+        await request<void>("/api/v1/auth/logout", {
+          method: "POST",
+          body: JSON.stringify({ refreshToken }),
+        });
+      } catch {
+        // best-effort revoke
+      }
+    }
+    clearTokens();
+  },
+
+  me: () => request<UserProfileDto>("/api/v1/auth/me"),
+
+  getCatalog: () => request<CatalogResponse>("/api/v1/catalog"),
+
+  listCharacters: () => request<CharacterSummaryDto[]>("/api/v1/characters"),
+  listChannels: () => request<ChannelSummaryDto[]>("/api/v1/channels"),
+  getChat: (instanceId: string) => request<ChannelChatMessageDto[]>(`/api/v1/instances/${instanceId}/chat`),
+  switchChannel: (instanceId: string, channelId: string) => request<SwitchChannelResponse>(`/api/v1/instances/${instanceId}/channel/switch`, { method: "POST", body: JSON.stringify({ channelId }) }),
+
+  createCharacter: (name: string, archetype: string, sandboxLevel24: boolean) =>
+    request<CharacterSummaryDto>("/api/v1/characters", {
+      method: "POST",
+      body: JSON.stringify({ name, archetype, sandboxLevel24 }),
+    }),
+
+  deleteCharacter: (characterId: string) =>
+    request<void>(`/api/v1/characters/${characterId}`, { method: "DELETE" }),
+
+  enterWorld: (characterId: string, channelId?: string) =>
+    request<EnterWorldResponse>("/api/v1/instances/enter", {
+      method: "POST",
+      body: JSON.stringify({ characterId, channelId: channelId ?? null }),
+    }),
+
+  getInstanceState: (instanceId: string) =>
+    request<EnterWorldResponse>(`/api/v1/instances/${instanceId}/state`),
+
+  saveInstance: (instanceId: string) =>
+    request<{ saved: boolean }>(`/api/v1/instances/${instanceId}/save`, {
+      method: "POST",
+    }),
+
+  equipItem: (instanceId: string, itemInstanceId: string) =>
+    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/inventory/equip`, {
+      method: "POST",
+      body: JSON.stringify({ itemInstanceId }),
+    }),
+
+  unequipSlot: (instanceId: string, slot: string) =>
+    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/inventory/unequip`, {
+      method: "POST",
+      body: JSON.stringify({ slot }),
+    }),
+
+  craftOrb: (instanceId: string, itemInstanceId: string, orbType: string) =>
+    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/inventory/craft-orb`, {
+      method: "POST",
+      body: JSON.stringify({ itemInstanceId, orbType }),
+    }),
+
+  attachComponent: (instanceId: string, itemInstanceId: string, componentId: string) =>
+    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/inventory/attach-component`, {
+      method: "POST",
+      body: JSON.stringify({ itemInstanceId, componentId }),
+    }),
+
+  allocateAttribute: (instanceId: string, attribute: string, points = 1) =>
+    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/progression/allocate-attribute`, {
+      method: "POST",
+      body: JSON.stringify({ attribute, points }),
+    }),
+
+  allocatePassive: (instanceId: string, nodeId: string) =>
+    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/progression/allocate-passive`, {
+      method: "POST",
+      body: JSON.stringify({ nodeId }),
+    }),
+
+  allocateFishbone: (instanceId: string, nodeId: string) =>
+    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/progression/allocate-fishbone`, {
+      method: "POST",
+      body: JSON.stringify({ nodeId }),
+    }),
+
+  refundFishbone: (instanceId: string, nodeId: string) =>
+    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/progression/refund-fishbone`, {
+      method: "POST",
+      body: JSON.stringify({ nodeId }),
+    }),
+
+  travelWaypoint: (instanceId: string, areaId: string, tier = 1) =>
+    request<ActionWorldResponse>(`/api/v1/instances/${instanceId}/world/waypoint`, {
+      method: "POST",
+      body: JSON.stringify({ areaId, tier }),
+    }),
+
+  openNewInstance: (instanceId: string, areaId?: string, tier?: number) =>
+    request<ActionWorldResponse>(`/api/v1/instances/${instanceId}/world/new-instance`, {
+      method: "POST",
+      body: JSON.stringify({ areaId, tier }),
+    }),
+
+  respawn: (instanceId: string) =>
+    request<ActionWorldResponse>(`/api/v1/instances/${instanceId}/world/respawn`, {
+      method: "POST",
+    }),
+
+  assignSkillSlot: (instanceId: string, slotIndex: number, skillId: string, supportIds: string[]) =>
+    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/skills/slot`, {
+      method: "POST",
+      body: JSON.stringify({ slotIndex, skillId, supportIds }),
+    }),
+
+  getLocale: (lang: "en" | "vi") => request<LocaleResponse>(`/api/v1/locale/${lang}`),
+
+  getMyParty: (instanceId?: string) =>
+    request<PartyStateDto>(`/api/v1/party/me${instanceId ? `?instanceId=${encodeURIComponent(instanceId)}` : ""}`),
+  createParty: (instanceId: string) =>
+    request<PartyDto>("/api/v1/party/create", { method: "POST", body: JSON.stringify({ instanceId }) }),
+  inviteParty: (instanceId: string, targetCharacterId: string) =>
+    request<PartyInviteDto>("/api/v1/party/invite", { method: "POST", body: JSON.stringify({ instanceId, targetCharacterId }) }),
+  respondPartyInvite: (instanceId: string, inviteId: string, accept: boolean) =>
+    request<PartyDto | { accepted: boolean }>("/api/v1/party/respond", { method: "POST", body: JSON.stringify({ instanceId, inviteId, accept }) }),
+  leaveParty: (instanceId: string) =>
+    request<{ left: boolean; party: PartyDto | null }>("/api/v1/party/leave", { method: "POST", body: JSON.stringify({ instanceId }) }),
+  kickPartyMember: (instanceId: string, targetCharacterId: string) =>
+    request<PartyDto>("/api/v1/party/kick", { method: "POST", body: JSON.stringify({ instanceId, targetCharacterId }) }),
+  warpToLeader: (instanceId: string) =>
+    request<SwitchChannelResponse>("/api/v1/party/warp-to-leader", { method: "POST", body: JSON.stringify({ instanceId }) }),
+
+  getLeaderboard: (sort = "level", limit = 25) =>
+    request<LeaderboardEntryDto[]>(`/api/v1/leaderboard?sort=${encodeURIComponent(sort)}&limit=${limit}`),
+  listStash: () => request<StashItemDto[]>("/api/v1/stash"),
+  depositStash: (instanceId: string, itemInstanceId: string) =>
+    request<EconomyActionResult>(`/api/v1/instances/${instanceId}/stash/deposit`, { method: "POST", body: JSON.stringify({ itemInstanceId }) }),
+  withdrawStash: (instanceId: string, stashItemId: string) =>
+    request<EconomyActionResult>(`/api/v1/instances/${instanceId}/stash/withdraw`, { method: "POST", body: JSON.stringify({ stashItemId }) }),
+  browseMarket: (params: { rarity?: string; slot?: string; q?: string; status?: string } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.rarity) qs.set("rarity", params.rarity);
+    if (params.slot) qs.set("slot", params.slot);
+    if (params.q) qs.set("q", params.q);
+    if (params.status) qs.set("status", params.status);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<MarketListingDto[]>(`/api/v1/market${suffix}`);
+  },
+  listPendingPayouts: () => request<PendingPayoutDto[]>("/api/v1/market/payouts"),
+  createMarketListing: (instanceId: string, itemInstanceId: string, orbType: string, priceAmount: number) =>
+    request<EconomyActionResult>(`/api/v1/instances/${instanceId}/market/list`, {
+      method: "POST",
+      body: JSON.stringify({ itemInstanceId, orbType, priceAmount }),
+    }),
+  buyMarketListing: (instanceId: string, listingId: string) =>
+    request<EconomyActionResult>(`/api/v1/instances/${instanceId}/market/buy`, {
+      method: "POST",
+      body: JSON.stringify({ listingId }),
+    }),
+  cancelMarketListing: (instanceId: string, listingId: string) =>
+    request<EconomyActionResult>(`/api/v1/instances/${instanceId}/market/cancel`, {
+      method: "POST",
+      body: JSON.stringify({ listingId }),
+    }),
+  claimMarketPayouts: (instanceId: string) =>
+    request<EconomyActionResult>(`/api/v1/instances/${instanceId}/market/claim-payouts`, { method: "POST" }),
+};

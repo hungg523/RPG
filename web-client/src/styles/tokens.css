@@ -1,0 +1,61 @@
+:root {
+  color-scheme: dark;
+
+  /* Forged-iron & aged-brass ARPG surfaces (mirrored from UiDesignTokens.cs) */
+  --bg-canvas: #0e0c0b;
+  --bg-surface: #171411;
+  --bg-elevated: #231d18;
+  --bg-header: #2f241b;
+  --bg-hover: #382c20;
+  --bg-pressed: #453624;
+
+  /* Borders */
+  --border-subtle: #4f4234;
+  --border-strong: #6e5b46;
+  --border-gold: #c8a24f;
+  --border-crimson: #9e2e28;
+
+  /* Typography */
+  --font-sans: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Code", "JetBrains Mono", ui-monospace, monospace;
+  --text-primary: #ede7db;
+  --text-secondary: #d4cab8;
+  --text-muted: #b2a89a;
+  --text-gold: #e8c36a;
+  --text-danger: #f58e80;
+  --text-success: #5ed0a4;
+
+  /* Semantic resources & combat */
+  --res-health: #b0282a;
+  --res-health-bright: #d94648;
+  --res-mana: #2863b5;
+  --res-mana-bright: #4b8fe8;
+  --res-es: #389cbd;
+  --telegraph-danger: #d94a2a;
+  --beneficial-teal: #2eb08a;
+  --interactable-gold: #f3df96;
+  --dot-violet: #ad6be1;
+
+  /* Item rarity */
+  --rarity-common: #e0ded6;
+  --rarity-magic: #5994ff;
+  --rarity-rare: #f5cc4c;
+  --rarity-unique: #eb7d29;
+
+  /* Radii & Spacing */
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --shadow-panel: 0 4px 16px rgba(0, 0, 0, 0.55);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-med: 180ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
