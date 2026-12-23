@@ -12,6 +12,14 @@ namespace Rpg.Core.AI;
 public sealed partial class EnemyAiSystem
 {
     public const float ClosePerceptionRadiusMeters = 30.0f;
+    public const string BasicMeleeSkillId = "BASIC_MELEE";
+    public const float BasicMeleeRangeMeters = 1.8f;
+    public const float BasicAttackIntervalScale = 1.5f;
+    public const float MinMonsterSeparationMeters = 0.9f;
+    public const float SeparationPushMetersPerSecond = 3.0f;
+
+    public static float BasicAttackIntervalSeconds(MonsterData template)
+        => BasicAttackIntervalScale / MathF.Max(0.2f, template.AttackSpeed);
 
     public List<AiIntent> Tick(
         float dt,
@@ -148,15 +156,16 @@ public sealed partial class EnemyAiSystem
                         monster.StateRemainingSeconds = Math.Max(0.01f, selectedSkill.WindupMs / 1000f);
                         TransitionState(monster, MonsterAiState.Windup, intents);
                     }
-                    else if (distToPlayer <= 1.8f && monster.Template.HasBasicAttack)
+                    else if (distToPlayer <= BasicMeleeRangeMeters && monster.Template.HasBasicAttack)
                     {
+                        if (!monster.IsSkillReady(BasicMeleeSkillId, clock.ElapsedSeconds)) break;
                         var basicSkill = new MonsterSkillEntry
                         {
-                            SkillId = "BASIC_MELEE",
+                            SkillId = BasicMeleeSkillId,
                             MaxRangeMeters = 2.0f,
-                            WindupMs = 250,
-                            RecoveryMs = Math.Max(200, monster.Template.CastGapMs),
-                            CooldownSeconds = 1f / MathF.Max(0.2f, monster.Template.AttackSpeed),
+                            WindupMs = 400,
+                            RecoveryMs = Math.Max(350, monster.Template.CastGapMs),
+                            CooldownSeconds = BasicAttackIntervalSeconds(monster.Template),
                             DamageScale = 1.0f,
                             DamageType = DamageType.Physical
                         };
@@ -186,6 +195,10 @@ public sealed partial class EnemyAiSystem
                         if (castSkill != null && player.IsAlive && !player.IsImmuneToDamage)
                         {
                             monster.PutSkillOnCooldown(castSkill.SkillId, castSkill.CooldownSeconds, clock.ElapsedSeconds);
+                            if (castSkill.SkillId != BasicMeleeSkillId)
+                            {
+                                monster.PutSkillOnCooldown(BasicMeleeSkillId, BasicAttackIntervalSeconds(monster.Template), clock.ElapsedSeconds);
+                            }
                             intents.Add(new AiIntent(monster.Combatant.Id, AiIntentKind.CastIntent, player.Position, player.Id, castSkill));
                         }
                         monster.StateRemainingSeconds = Math.Max(0.2, (castSkill?.RecoveryMs ?? monster.Template.CastGapMs) / 1000.0);
@@ -223,7 +236,44 @@ public sealed partial class EnemyAiSystem
             }
         }
 
+        SeparateEngagedMonsters(monsters, dt);
         return intents;
+    }
+
+    private static void SeparateEngagedMonsters(IReadOnlyList<MonsterEntity> monsters, float dt)
+    {
+        float maxPush = SeparationPushMetersPerSecond * dt;
+        for (int i = 0; i < monsters.Count; i++)
+        {
+            var a = monsters[i];
+            if (!a.Combatant.IsAlive || a.Template.Kind == CombatantKind.Boss) continue;
+            for (int j = i + 1; j < monsters.Count; j++)
+            {
+                var b = monsters[j];
+                if (!b.Combatant.IsAlive || b.Template.Kind == CombatantKind.Boss) continue;
+                if (a.State == MonsterAiState.Idle && b.State == MonsterAiState.Idle) continue;
+
+                var delta = b.Combatant.Position - a.Combatant.Position;
+                float distSq = delta.LengthSquared();
+                if (distSq >= MinMonsterSeparationMeters * MinMonsterSeparationMeters) continue;
+
+                float dist = MathF.Sqrt(distSq);
+                Vector2 dir;
+                if (dist > 0.0001f)
+                {
+                    dir = delta / dist;
+                }
+                else
+                {
+                    float ang = (a.EntityIndex * 2.399963f) - (b.EntityIndex * 1.1f);
+                    dir = new Vector2(MathF.Cos(ang), MathF.Sin(ang));
+                }
+
+                float push = MathF.Min(maxPush, (MinMonsterSeparationMeters - dist) * 0.5f);
+                a.Combatant.Position -= dir * push;
+                b.Combatant.Position += dir * push;
+            }
+        }
     }
 
     private static MonsterSkillEntry? SelectSkill(

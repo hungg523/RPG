@@ -56,6 +56,61 @@ public sealed class AiWorldAndBossTests
     }
 
     [Fact]
+    public void MeleeMonsterAttackCadenceRespectsAttackSpeedInsteadOfChainingBasicAttacks()
+    {
+        var catalog = SliceCatalogFactory.CreateSliceCatalog();
+        var clock = new GameClock();
+        var bus = new EventBus(clock);
+        var ai = new EnemyAiSystem();
+        var rng = new SeededRng(77);
+
+        var player = new Combatant("Hero", CombatantKind.Player, 20) { Position = Vector2.Zero };
+        var thrall = MonsterEntity.CreateScaled(catalog.Monsters["MON001"], 10, new Vector2(1f, 0f), 1);
+        thrall.RegisterThreat(player.Id, 10f, 0);
+
+        int casts = 0;
+        int ticks = (int)(10.0 / RuntimeConfig.FixedTickDelta);
+        for (int i = 0; i < ticks; i++)
+        {
+            clock.Advance(RuntimeConfig.FixedTickDelta);
+            casts += ai.Tick((float)RuntimeConfig.FixedTickDelta, clock, player, [thrall], rng, bus)
+                .Count(intent => intent.Kind == AiIntentKind.CastIntent);
+        }
+
+        Assert.InRange(casts, 4, 8);
+        Assert.Equal(1f, thrall.Combatant.Position.X, 3);
+    }
+
+    [Fact]
+    public void EngagedMonstersSpreadOutInsteadOfStackingOnTheSameSpot()
+    {
+        var catalog = SliceCatalogFactory.CreateSliceCatalog();
+        var clock = new GameClock();
+        var bus = new EventBus(clock);
+        var ai = new EnemyAiSystem();
+        var rng = new SeededRng(5);
+
+        var player = new Combatant("Hero", CombatantKind.Player, 20) { Position = Vector2.Zero };
+        var pack = Enumerable.Range(0, 6)
+            .Select(i => MonsterEntity.CreateScaled(catalog.Monsters["MON001"], 10, new Vector2(8f, 0f), i + 1))
+            .ToList();
+        foreach (var m in pack) m.RegisterThreat(player.Id, 10f, 0);
+
+        int ticks = (int)(6.0 / RuntimeConfig.FixedTickDelta);
+        for (int i = 0; i < ticks; i++)
+        {
+            clock.Advance(RuntimeConfig.FixedTickDelta);
+            ai.Tick((float)RuntimeConfig.FixedTickDelta, clock, player, pack, rng, bus);
+        }
+
+        for (int a = 0; a < pack.Count; a++)
+            for (int b = a + 1; b < pack.Count; b++)
+                Assert.True(
+                    Vector2.Distance(pack[a].Combatant.Position, pack[b].Combatant.Position) >= EnemyAiSystem.MinMonsterSeparationMeters * 0.8f,
+                    $"monsters {a} and {b} overlap");
+    }
+
+    [Fact]
     public void A9_A11_TAct6_BossMonotonicPhasesPhase3ImmunityCycleAndWipeReset()
     {
         var catalog = SliceCatalogFactory.CreateSliceCatalog();
