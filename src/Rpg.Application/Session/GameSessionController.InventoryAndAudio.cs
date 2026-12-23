@@ -143,6 +143,7 @@ public sealed partial class GameSessionController
             return new EquipValidationResult(false, "Item not found in satchel.");
         }
 
+        var before = Equipment.EquippedItems.Values.ToList();
         var res = Equipment.TryEquip(item, Player, Events);
         if (!res.Success)
         {
@@ -151,14 +152,111 @@ public sealed partial class GameSessionController
         }
 
         Inventory.RemoveItem(itemInstanceId);
-        if (res.DisplacedItem != null)
-        {
-            Inventory.TryAddItem(res.DisplacedItem);
-        }
+        ReturnDisplacedToInventory(before);
 
         BumpBuildVersion();
         LastStatusToast = $"Equipped {item.DisplayName}";
         return res;
+    }
+
+    /// <summary>
+    /// Equips every satchel item that raises build power (skill-bar DPS × average elemental EHP),
+    /// or fills an empty slot without lowering it. Each candidate is trial-equipped and rolled back.
+    /// </summary>
+    public int AutoEquipBest()
+    {
+        float health = Player.Health, mana = Player.Mana, shield = Player.EnergyShield;
+        var equippedNames = new List<string>();
+        for (int pass = 0; pass < 4; pass++)
+        {
+            int before = equippedNames.Count;
+            AutoEquipPass(equippedNames);
+            if (equippedNames.Count == before) break;
+        }
+
+        Player.Health = MathF.Min(health, Player.Derived.MaxHealth);
+        Player.Mana = MathF.Min(mana, Player.Derived.MaxMana);
+        Player.EnergyShield = MathF.Min(shield, Player.Derived.MaxEnergyShield);
+
+        var distinctNames = equippedNames.Distinct().ToList();
+        if (distinctNames.Count == 0)
+        {
+            LastStatusToast = "Already wearing your best gear.";
+            return 0;
+        }
+
+        BumpBuildVersion();
+        LastStatusToast = distinctNames.Count == 1
+            ? $"Equipped {distinctNames[0]}"
+            : $"Equipped {distinctNames.Count} items: {string.Join(", ", distinctNames)}";
+        return distinctNames.Count;
+    }
+
+    private void AutoEquipPass(List<string> equippedNames)
+    {
+        var candidates = Inventory.Items.Select(p => p.Item)
+            .Concat(Inventory.OverflowItems)
+            .Where(i => Catalog.BaseItems.ContainsKey(i.BaseItem.Id))
+            .OrderBy(i => i.BaseItem.Slot == ItemSlot.MainHand ? 0 : 1)
+            .ToList();
+
+        float bestScore = ScoreBuildPower();
+        foreach (var item in candidates)
+        {
+            ItemSlot[] slots = item.BaseItem.ItemClass == ItemClass.Ring
+                ? [ItemSlot.RingLeft, ItemSlot.RingRight]
+                : [item.BaseItem.Slot];
+
+            ItemSlot? chosen = null;
+            foreach (var slot in slots)
+            {
+                var snapshot = Equipment.EquippedItems.ToDictionary(kv => kv.Key, kv => kv.Value);
+                var trial = Equipment.TryEquip(item, Player, explicitRingSlot: item.BaseItem.ItemClass == ItemClass.Ring ? slot : null);
+                if (trial.Success)
+                {
+                    float score = ScoreBuildPower();
+                    bool fillsEmpty = !snapshot.ContainsKey(slot) && score >= bestScore;
+                    if (score > bestScore * 1.0001f || fillsEmpty)
+                    {
+                        bestScore = score;
+                        chosen = slot;
+                    }
+                }
+                Equipment.RestoreSnapshot(snapshot, Player);
+            }
+
+            if (chosen == null) continue;
+            var before = Equipment.EquippedItems.Values.ToList();
+            var res = Equipment.TryEquip(item, Player, Events, item.BaseItem.ItemClass == ItemClass.Ring ? chosen : null);
+            if (!res.Success) continue;
+            Inventory.RemoveItem(item.InstanceId);
+            ReturnDisplacedToInventory(before);
+            equippedNames.Add(item.DisplayName);
+            bestScore = ScoreBuildPower();
+        }
+    }
+
+    private float ScoreBuildPower()
+    {
+        float dps = 0f;
+        foreach (int slotIndex in SkillBar.Keys)
+        {
+            dps += GetComposedSlotSkill(slotIndex)?.PreviewEstimatedDps ?? 0f;
+        }
+        if (dps <= 0f) dps = MathF.Max(1f, Equipment.GetEquippedWeaponAverageDamage());
+
+        var types = Enum.GetValues<DamageType>();
+        float ehp = types.Average(t => Player.Derived.GetEffectiveHealthAgainst(t));
+        return dps * MathF.Max(1f, ehp);
+    }
+
+    private void ReturnDisplacedToInventory(IEnumerable<ItemInstance> previouslyEquipped)
+    {
+        var stillEquipped = Equipment.EquippedItems.Values.Select(i => i.InstanceId).ToHashSet();
+        foreach (var old in previouslyEquipped)
+        {
+            if (!stillEquipped.Contains(old.InstanceId)) Inventory.TryAddItem(old);
+        }
     }
 
     public bool UnequipToInventory(ItemSlot slot)

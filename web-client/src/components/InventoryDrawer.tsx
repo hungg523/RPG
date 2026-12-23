@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { LayoutGrid, List, Sparkles, Trash2, Wrench, X } from "lucide-react";
+import { LayoutGrid, List, Sparkles, Trash2, Wand2, Wrench, X } from "lucide-react";
 import { api, ApiError } from "../api/client";
 import type { CatalogResponse, InventoryAndBuildSnapshot, ItemSummaryDto } from "../api/types";
 import { getHeroPortraitUrl, getImageUrlForAsset } from "../game/assetLoader";
@@ -276,6 +276,15 @@ export function InventoryDrawer({
             <h2>{t(lang, "bag")}</h2>
             <span className="badge tabular">{t(lang, "equippedGear")} {equippedCount}/10</span>
             <span className="badge tabular">{t(lang, "satchel")} {build.bagItems.length}</span>
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              disabled={busy || (build.bagItems.length === 0 && build.overflowItems.length === 0)}
+              title={t(lang, "autoEquipHint")}
+              onClick={() => void runAction(() => api.autoEquip(instanceId), true)}
+            >
+              <Wand2 size={13} /> {t(lang, "autoEquip")}
+            </button>
           </div>
           <button type="button" className="btn btn-icon" onClick={onClose} aria-label={t(lang, "close")}>
             <X size={16} />

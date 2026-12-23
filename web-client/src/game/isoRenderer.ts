@@ -22,6 +22,9 @@ import { renderLootLayer } from "./render/lootLayer";
 import { PALETTES, renderTerrainLayer } from "./render/terrainLayer";
 import { getCanvasTheme } from "./render/themeTokens";
 import { SkillVfxSystem } from "./skillVfx";
+import { EntityAnimator } from "./render/entityAnimator";
+import { LootFx } from "./render/lootFx";
+import { MotionFx } from "./render/motionFx";
 
 export {
   ISO_HALF_H,
@@ -93,6 +96,9 @@ export function renderArena(
     state.interactiveHitboxes = [];
     state.exitPortalHitbox = null;
     state.vfx = new SkillVfxSystem();
+    state.anim = new EntityAnimator();
+    state.motionFx = new MotionFx();
+    state.lootFx = new LootFx();
   }
 
   state.vfx.ingest(tick.visualPings);
@@ -236,7 +242,7 @@ export function renderArena(
   ctx.save();
   ctx.translate(vfxShakeX, vfxShakeY);
   renderTerrainLayer(ctx, width, height, elapsed, terrain, tick, state, settings, cam, halfW, halfH, pal, tilesetKey, npcs, w2s);
-  renderLootLayer(ctx, tick, state, settings, cam, w2s);
+  renderLootLayer(ctx, tick, state, settings, cam, w2s, dt);
   renderEntityLayer(ctx, width, height, dt, elapsed, tick, state, settings, cam, halfW, halfH, pal, npcs, npcQuestMarkers, w2s);
   ctx.restore();
 }

@@ -1,11 +1,14 @@
 import type { NpcDto, Vec2Dto, WorldTickSnapshot } from "../../api/types";
 import { getCombatantImage, getHeroSheetImage, getHeroSpriteImage, getNpcSpriteImage } from "../assetLoader";
 import type { GameSettings } from "../gameSettings";
+import { computePose, deathPose, drawPosedSprite, pendingImpacts, shadowScale, type Pose, type SpriteSource } from "./entityAnimator";
 import { ISO_HALF_H, ISO_HALF_W, findNpcAtWorld, type RenderState } from "./isoMath";
 import type { Palette } from "./terrainLayer";
 import { getCanvasTheme } from "./themeTokens";
 
 const MAX_FLOATING_NUMBERS = 30;
+const PLAYER_ATTACK_SECONDS = 0.34;
+const DUST_RGB = "196,182,158";
 
 export function renderEntityLayer(
   ctx: CanvasRenderingContext2D,
@@ -26,6 +29,8 @@ export function renderEntityLayer(
 ): void {
   const theme = getCanvasTheme();
   const zoom = settings.cameraZoom;
+  const particles = settings.vfxLevel !== "low";
+  state.anim.beginFrame(dt);
   const damageColors: Record<string, string> = {
     Fire: theme.telegraphDanger,
     Cold: theme.resEs,
@@ -103,6 +108,10 @@ export function renderEntityLayer(
     ctx.restore();
   }
 
+  state.motionFx.update(dt);
+  state.motionFx.drawGround(ctx, (pt) => w2s(pt, cam), zoom);
+  state.anim.drawCorpses(ctx, (pt) => w2s(pt, cam), zoom);
+
   // Monsters & Bosses
   for (const m of tick.monsters) {
     const mp = state.smoothMonsters.get(m.id) ?? m.position;
@@ -112,9 +121,17 @@ export function renderEntityLayer(
     const isTargeted = m.id === state.hoveredTargetId || m.id === state.selectedTargetId;
     const r = (isBoss ? 25 : isElite ? 16 : 12) * zoom;
 
+    const anim = state.anim.observe(m.id, mp, m.health, dt, { aiState: m.aiState, focus: state.smoothPlayer });
+    const pose = computePose(anim, elapsed, zoom, isBoss ? 1.4 : isElite ? 1.15 : 1);
+    if (particles && state.anim.takeFootfall(anim)) {
+      state.motionFx.footstep(mp, anim.facing, isBoss ? 2.2 : isElite ? 1.4 : 0.85, DUST_RGB);
+      if (isBoss && settings.screenShake > 0) state.shakeTimer = Math.max(state.shakeTimer, 0.05);
+    }
+
     if (settings.showShadows) {
+      const sh = shadowScale(pose, zoom);
       ctx.beginPath();
-      ctx.ellipse(pos.x, pos.y + r * 0.55, r * 0.85, r * 0.35, 0, 0, Math.PI * 2);
+      ctx.ellipse(pos.x + pose.dx * 0.5, pos.y + r * 0.55, r * 0.85 * sh, r * 0.35 * sh, 0, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(0,0,0,0.45)";
       ctx.fill();
     }
@@ -130,24 +147,24 @@ export function renderEntityLayer(
     }
 
     const spr = getCombatantImage(m.templateId);
+    const flash = state.vfx.hitFlash(m.id);
     if (spr) {
-      ctx.drawImage(spr, pos.x - r, pos.y - r, r * 2, r * 2);
+      const sprite: SpriteSource = { img: spr };
+      pose.flashWhite = Math.max(pose.flashWhite, 0.85 * flash);
+      anim.corpse = { sprite, w: r * 2, h: r * 2, footDy: r };
+      drawPosedSprite(ctx, sprite, pos.x, pos.y + r, r * 2, r * 2, anim.facing, pose);
     } else {
       ctx.beginPath();
       ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
       ctx.fillStyle = isBoss ? theme.telegraphDanger : isElite ? theme.rarityRare : theme.resHealth;
       ctx.fill();
-    }
-
-    const flash = state.vfx.hitFlash(m.id);
-    if (flash > 0) {
-      ctx.save();
-      ctx.globalAlpha = 0.85 * flash;
-      ctx.fillStyle = theme.hitFlash;
-      ctx.beginPath();
-      ctx.arc(pos.x, pos.y, r + 2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      if (flash > 0) {
+        ctx.save();
+        ctx.globalAlpha = 0.85 * flash;
+        ctx.fillStyle = theme.hitFlash;
+        ctx.fill();
+        ctx.restore();
+      }
     }
 
     ctx.beginPath();
@@ -250,22 +267,25 @@ export function renderEntityLayer(
     ctx.lineWidth = 2;
     ctx.stroke();
 
+    const oAnim = state.anim.observe(o.characterId, op, o.health, dt, { isAlive: o.isAlive });
+    const oPose = o.isAlive ? computePose(oAnim, elapsed, zoom, 0.7) : deathPose(oAnim.deadSeconds, oAnim.facing, zoom);
+    if (particles && o.isAlive && state.anim.takeFootfall(oAnim)) state.motionFx.footstep(op, oAnim.facing, 0.8, DUST_RGB);
     const otherSheet = getHeroSheetImage(o.archetype);
     if (otherSheet) {
-      const frame = Math.floor(elapsed * (o.inCombat ? 9 : 5)) % 4;
-      const row = o.inCombat ? 2 : 0;
+      const moving = o.isAlive && oAnim.speed > 0.35;
+      const frame = !o.isAlive ? 0 : moving ? Math.floor(oAnim.walkPhase * 2) % 4 : Math.floor(elapsed * 5) % 4;
       const fw = otherSheet.width / 4;
       const fh = otherSheet.height / 4;
       ctx.save();
-      ctx.globalAlpha = o.isAlive ? 0.94 : 0.45;
-      ctx.drawImage(otherSheet, frame * fw, row * fh, fw, fh, oScreen.x - 22 * zoom, oScreen.y - 26 * zoom, 44 * zoom, 44 * zoom);
+      ctx.globalAlpha = 0.94;
+      drawPosedSprite(ctx, { img: otherSheet, src: [frame * fw, (moving ? 1 : 0) * fh, fw, fh] }, oScreen.x, oScreen.y + 18 * zoom, 44 * zoom, 44 * zoom, oAnim.facing, oPose);
       ctx.restore();
     } else {
       const otherImg = getHeroSpriteImage(o.archetype);
       if (otherImg) {
         ctx.save();
-        ctx.globalAlpha = o.isAlive ? 0.94 : 0.45;
-        ctx.drawImage(otherImg, oScreen.x - 20 * zoom, oScreen.y - 24 * zoom, 40 * zoom, 40 * zoom);
+        ctx.globalAlpha = 0.94;
+        drawPosedSprite(ctx, { img: otherImg }, oScreen.x, oScreen.y + 16 * zoom, 40 * zoom, 40 * zoom, oAnim.facing, oPose);
         ctx.restore();
       } else {
         ctx.beginPath();
@@ -368,9 +388,18 @@ export function renderEntityLayer(
   // Player Hero
   if (state.smoothPlayer) {
     const pScreen = w2s(state.smoothPlayer, cam);
+    const alive = tick.player.isAlive;
+    const pAnim = state.anim.observe(tick.player.id, state.smoothPlayer, tick.player.health, dt, { isAlive: alive });
+    const castTarget = state.anim.takeNewCastsFrom(tick.visualPings, state.smoothPlayer);
+    if (castTarget && alive) state.anim.startAttack(pAnim, state.smoothPlayer, castTarget, PLAYER_ATTACK_SECONDS);
+    const pPose: Pose = alive ? computePose(pAnim, elapsed, zoom, 0.7) : deathPose(pAnim.deadSeconds, pAnim.facing, zoom);
+    const pFacing = pAnim.facing;
+    if (particles && alive && state.anim.takeFootfall(pAnim)) state.motionFx.footstep(state.smoothPlayer, pAnim.facing, 1, DUST_RGB);
+
     if (settings.showShadows) {
+      const sh = shadowScale(pPose, zoom);
       ctx.beginPath();
-      ctx.ellipse(pScreen.x, pScreen.y + 11 * zoom, 15 * zoom, 6 * zoom, 0, 0, Math.PI * 2);
+      ctx.ellipse(pScreen.x, pScreen.y + 11 * zoom, 15 * zoom * sh, 6 * zoom * sh, 0, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(0,0,0,0.48)";
       ctx.fill();
     }
@@ -382,20 +411,37 @@ export function renderEntityLayer(
     ctx.lineWidth = 2;
     ctx.stroke();
 
+    if (particles) state.motionFx.drawGhosts(ctx, (pt) => w2s(pt, cam));
+
     const heroSheet = getHeroSheetImage(tick.player.archetype);
     if (heroSheet) {
-      const moving = Math.hypot(state.playerVel.x, state.playerVel.y) > 0.25;
-      const recentPing = tick.visualPings.some((vp) => vp.totalSeconds - vp.remainingSeconds < 0.28);
-      const animRow = recentPing ? 2 : moving ? 1 : tick.player.inCombat ? 3 : 0;
-      const fps = animRow === 2 ? 12 : animRow === 1 ? 10 : animRow === 3 ? 7 : 5;
-      const frame = Math.floor(elapsed * fps) % 4;
+      let row = 0;
+      let frame = Math.floor(elapsed * 5) % 4;
+      if (!alive) {
+        frame = 0;
+      } else if (pAnim.attackT > 0) {
+        row = 2;
+        frame = Math.min(3, Math.floor((1 - pAnim.attackT) * 4));
+      } else if (tick.player.activeCast) {
+        row = 3;
+        frame = Math.floor(elapsed * 9) % 4;
+      } else if (pAnim.speed > 0.35) {
+        row = 1;
+        frame = Math.floor(pAnim.walkPhase * 2) % 4;
+      }
       const fw = heroSheet.width / 4;
       const fh = heroSheet.height / 4;
-      ctx.drawImage(heroSheet, frame * fw, animRow * fh, fw, fh, pScreen.x - 24 * zoom, pScreen.y - 30 * zoom, 48 * zoom, 48 * zoom);
+      const sprite: SpriteSource = { img: heroSheet, src: [frame * fw, row * fh, fw, fh] };
+      if (particles && alive) {
+        state.motionFx.trail(tick.player.id, dt, pAnim.speed, {
+          pos: state.smoothPlayer, footDy: 18 * zoom, sprite, w: 48 * zoom, h: 48 * zoom, facing: pFacing, pose: pPose,
+        });
+      }
+      drawPosedSprite(ctx, sprite, pScreen.x, pScreen.y + 18 * zoom, 48 * zoom, 48 * zoom, pFacing, pPose);
     } else {
       const heroImg = getHeroSpriteImage(tick.player.archetype);
       if (heroImg) {
-        ctx.drawImage(heroImg, pScreen.x - 22 * zoom, pScreen.y - 26 * zoom, 44 * zoom, 44 * zoom);
+        drawPosedSprite(ctx, { img: heroImg }, pScreen.x, pScreen.y + 18 * zoom, 44 * zoom, 44 * zoom, pFacing, pPose);
       } else {
         ctx.beginPath();
         ctx.arc(pScreen.x, pScreen.y, 12 * zoom, 0, Math.PI * 2);
@@ -433,6 +479,7 @@ export function renderEntityLayer(
     ctx.textAlign = "center";
     ctx.fillText(`${tick.player.name} Lv.${tick.player.level}`, pScreen.x, pScreen.y + 30);
   }
+  state.anim.endFrame(pendingImpacts(tick.visualPings));
 
   // Skill VFX layer (iso pixel space anchored at world origin)
   ctx.save();

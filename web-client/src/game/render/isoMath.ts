@@ -1,5 +1,8 @@
 import type { MapTerrainSnapshot, MonsterTickDto, NpcDto, Vec2Dto, WorldTickSnapshot } from "../../api/types";
 import { SkillVfxSystem } from "../skillVfx";
+import { EntityAnimator } from "./entityAnimator";
+import { LootFx } from "./lootFx";
+import { MotionFx } from "./motionFx";
 
 export const ISO_HALF_W = 32;
 export const ISO_HALF_H = 16;
@@ -44,6 +47,9 @@ export interface RenderState {
   hoveredTargetId: string | null;
   selectedTargetId: string | null;
   vfx: SkillVfxSystem;
+  anim: EntityAnimator;
+  motionFx: MotionFx;
+  lootFx: LootFx;
 }
 
 export function createRenderState(): RenderState {
@@ -74,6 +80,9 @@ export function createRenderState(): RenderState {
     hoveredTargetId: null,
     selectedTargetId: null,
     vfx: new SkillVfxSystem(),
+    anim: new EntityAnimator(),
+    motionFx: new MotionFx(),
+    lootFx: new LootFx(),
   };
 }
 
