@@ -112,29 +112,42 @@ public sealed class GameInstanceManager : IHostedService
         }
     }
 
-    public async Task BindActorToAreaAsync(GameInstanceActor actor, string areaId, int tier, bool forceNew = false, Guid? preferredZoneId = null, CancellationToken ct = default)
+    public async Task<(bool RejoinedExisting, bool PreviousExpired, bool CooldownRejected, Guid? ZoneId)> BindActorToAreaAsync(GameInstanceActor actor, string areaId, int tier, bool forceNew = false, Guid? preferredZoneId = null, CancellationToken ct = default)
     {
-        bool isTown = _catalog?.Maps.TryGetValue(areaId, out var map) == true && map.Layout == Rpg.Core.World.MapLayoutKey.Hub || areaId == "AR04";
+        bool isTown = await actor.ExecuteAsync(s => s.IsTownArea(areaId), ct);
         if (isTown)
         {
             _fieldZones.DetachCharacter(actor.CharacterId);
             _characterFieldZones.TryRemove(actor.CharacterId, out _);
             var meta = await actor.ExecuteAsync(s => (s.Player.Name, Archetype: s.ActiveBuildArchetype, Level: s.Progression.Level), ct);
-            _channels.TryJoinOrMoveChannel(actor.ChannelId, actor.CharacterId, actor.OwnerUserId, meta.Name, meta.Archetype, meta.Level, areaId, false, out _, out _);
-            return;
+            await actor.ExecuteAsync(s => { s.ActiveFieldZoneId = null; s.EnterArea(areaId, tier, forcePrivateInstance: false); return true; }, ct);
+            _channels.TryJoinOrMoveChannel(actor.ChannelId, actor.CharacterId, actor.OwnerUserId, meta.Name, meta.Archetype, meta.Level, areaId, isTown: true, fieldZoneId: null, out _, out _);
+            return (false, false, false, null);
         }
         var partyId = PartyIdProvider?.Invoke(actor.CharacterId);
         var ownerKey = FieldZoneRegistry.BuildOwnerKey(partyId, actor.CharacterId);
         var zone = preferredZoneId.HasValue ? _fieldZones.GetZoneById(preferredZoneId.Value) : null;
-        if (zone == null || zone.AreaId != areaId || zone.Tier != tier || zone.IsDormant && zone.LastEmptyUtc is { } empty && DateTimeOffset.UtcNow - empty >= FieldZoneRegistry.DefaultEmptyRetentionTtl)
-            zone = _fieldZones.GetOrCreateZone(ownerKey, partyId, actor.CharacterId, actor.ChannelId, areaId, tier, _catalog, forceNew).Zone;
-        if (zone == null) return;
+        bool rejoined = zone != null && zone.AreaId == areaId && zone.Tier == tier && !(zone.IsDormant && zone.LastEmptyUtc is { } empty && DateTimeOffset.UtcNow - empty >= TimeSpan.FromMinutes(15));
+        bool expired = preferredZoneId.HasValue && zone != null && !rejoined;
+        var creation = rejoined ? null : _fieldZones.GetOrCreateZone(ownerKey, partyId, actor.CharacterId, actor.ChannelId, areaId, tier, _catalog, forceNew);
+        zone = rejoined ? zone : creation?.Zone;
+        if (zone == null) return (false, expired, creation?.CooldownRejected ?? false, null);
         _fieldZones.BindCharacterToZone(actor.CharacterId, zone.ZoneId, System.Numerics.Vector2.Zero);
         _characterFieldZones[actor.CharacterId] = zone.ZoneId;
-        await actor.ExecuteAsync(s => { s.ChannelAreaSeedResolver = _ => zone.AreaSeed; return true; }, ct);
+        await actor.ExecuteAsync(s => { s.ChannelAreaSeedResolver = _ => zone.AreaSeed; s.ActiveFieldZoneId = zone.ZoneId; s.EnterArea(areaId, tier, forcePrivateInstance: false); return true; }, ct);
         await zone.CaptureSnapshotNow(ct);
         var playerMeta = await actor.ExecuteAsync(s => (s.Player.Name, Archetype: s.ActiveBuildArchetype, Level: s.Progression.Level), ct);
-        _channels.TryJoinOrMoveChannel(actor.ChannelId, actor.CharacterId, actor.OwnerUserId, playerMeta.Name, playerMeta.Archetype, playerMeta.Level, areaId, false, out _, out _);
+        _channels.TryJoinOrMoveChannel(actor.ChannelId, actor.CharacterId, actor.OwnerUserId, playerMeta.Name, playerMeta.Archetype, playerMeta.Level, areaId, isTown: false, fieldZoneId: zone.ZoneId, out _, out _);
+        return (rejoined, expired, creation?.CooldownRejected ?? false, zone.ZoneId);
+    }
+
+    public IReadOnlyList<ActiveFieldInstanceDto> GetActiveFieldInstances(Guid characterId) =>
+        _fieldZones.ListZonesForOwner(FieldZoneRegistry.BuildOwnerKey(PartyIdProvider?.Invoke(characterId), characterId));
+
+    public InventoryAndBuildSnapshot BuildEnrichedBuildSnapshot(GameSessionController session, Guid characterId)
+    {
+        var build = GameSnapshotMapper.BuildInventoryAndBuild(session, characterId);
+        return build with { ActiveFieldZoneId = session.ActiveFieldZoneId, ActiveFieldInstances = GetActiveFieldInstances(characterId) };
     }
 
     public Task StartAsync(CancellationToken cancellationToken)
@@ -252,12 +265,16 @@ public sealed class GameInstanceManager : IHostedService
             })
         {
             PersistedRowVersion = rec.RowVersion,
+            FieldZoneSnapshotProvider = zoneId => _fieldZones.GetZoneById(zoneId)?.LatestSnapshot,
+            OnOccupantMoved = (zoneId, pos) => _fieldZones.GetZoneById(zoneId)?.UpdateOccupantPosition(characterId, pos),
+            FieldInstancesProvider = (partyId, charId) => _fieldZones.ListZonesForOwner(FieldZoneRegistry.BuildOwnerKey(partyId, charId)),
             PartyMonstersProvider = (cid, area) => PartyMonstersProvider?.Invoke(cid, area),
             OnVitalsUpdated = (cid, area, hp, maxHp, alive, lvl) => OnMemberVitalsUpdated?.Invoke(cid, area, hp, maxHp, alive, lvl),
             OnMilestoneReached = reason => CheckpointSaveAsync(instanceId, reason, forceImmediate: reason != "loot", _cts.Token)
         };
         _instances[instanceId] = actor;
         _characterToInstance[characterId] = instanceId;
+        await BindActorToAreaAsync(actor, initialArea, rec.SaveModel.CurrentEndgameTier, ct: ct);
 
         string groupName = GameHub.GroupName(instanceId);
         actor.StartLoop(
@@ -316,15 +333,15 @@ public sealed class GameInstanceManager : IHostedService
             return new(false, null, err.StartsWith("CHANNEL_FULL", StringComparison.Ordinal) ? 409 : 400, err);
         }
 
+        await actor.ExecuteAsync(s => { actor.UpdateChannelBinding(joinedDef!.Id, joinedDef.Name); return true; }, ct);
+        var binding = await BindActorToAreaAsync(actor, meta.AreaId, meta.Tier, ct: ct);
+        if (binding.CooldownRejected)
+            return new(false, null, 429, "A new field instance is on cooldown.");
         var result = await actor.ExecuteAsync(s =>
         {
-            actor.UpdateChannelBinding(joinedDef!.Id, joinedDef.Name);
-            s.ChannelAreaSeedResolver = areaId => ChannelDirectory.GetSharedAreaSeed(joinedDef.Id, areaId);
-            s.EnterArea(meta.AreaId, meta.Tier, forcePrivateInstance: false);
             actor.MarkDirty();
             var pair = actor.BuildCurrentSnapshots(s, includeExplored: true);
-            var build = GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId);
-            return (pair.Map, pair.Tick, build);
+            return (pair.Map, pair.Tick, build: BuildEnrichedBuildSnapshot(s, actor.CharacterId));
         }, ct);
 
         await MoveConnectionsChannelAsync(instanceId, prevChannelId, joinedDef!.Id, ct);

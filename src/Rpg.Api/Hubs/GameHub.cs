@@ -244,8 +244,13 @@ public sealed class GameHub : Hub
         var owned = _instances.GetOwnedActor(userId, instanceId);
         if (!owned.Success || owned.Value == null) return;
 
-        var zone = _instances.GetFieldZoneForCharacter(owned.Value.CharacterId);
-        if (zone != null) { await zone.ExecuteAsync(session => session.TryPickupGroundLootById(itemInstanceId)); return; }
+        var actor = owned.Value;
+        if (actor.ActiveFieldZoneId is { } zoneId && _instances.FieldZones.GetZoneById(zoneId) is { } zone)
+        {
+            var claimed = await zone.ExecuteAsync(session => { int i = session.GroundLoot.FindIndex(g => g.Item.InstanceId == itemInstanceId); if (i < 0) return (Rpg.Core.Items.ItemInstance?)null; var item = session.GroundLoot[i].Item; session.GroundLoot.RemoveAt(i); return item; });
+            if (claimed != null) await actor.ExecuteAsync(session => { session.Inventory.TryAddItem(claimed); actor.MarkDirty(); return true; });
+            return;
+        }
         await owned.Value.ExecuteAsync(session =>
         {
             session.TryPickupGroundLootById(itemInstanceId);
@@ -260,7 +265,7 @@ public sealed class GameHub : Hub
         var owned = _instances.GetOwnedActor(userId, instanceId);
         if (!owned.Success || owned.Value == null) return;
 
-        var zone = _instances.GetFieldZoneForCharacter(owned.Value.CharacterId);
+        var zone = owned.Value.ActiveFieldZoneId is { } zoneId ? _instances.FieldZones.GetZoneById(zoneId) : null;
         if (zone != null) { await zone.ExecuteAsync(session => { session.TryInteractById(interactiveId, out _); return true; }); return; }
         var navScreen = await owned.Value.ExecuteAsync(session =>
         {
