@@ -151,7 +151,7 @@ export function NpcDialogueModal({
                       type="button"
                       className="btn btn-primary btn-sm"
                       disabled={busy}
-                      onClick={() => void runQuest(() => api.turnInQuest(instanceId, q.id))}
+                      onClick={() => void runQuest(() => api.turnInQuest(instanceId, q.id, npc.id))}
                     >
                       {t(activeLang, "completeQuest")}
                     </button>

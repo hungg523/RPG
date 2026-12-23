@@ -178,6 +178,7 @@ public sealed class DropTableAndContentNormalizationTests
             // Data-driven B01 encounter progression triggers ACT03 + waypoints + story flag
             var session = new GameSessionController(seed: 42UL, initializeStarterLoadout: false);
             session.PrepareRichPreviewState("AR03", "ASHWALKER_MALE");
+            session.UnlockedWaypointIds.Clear();
             var boss = session.ActiveMonsters.Single(m => m.Template.Id == "B01");
             var actions = session.TickBossChoreography(boss, dt: 0.1f, aliveTransitionAdds: 0);
             Assert.NotNull(session.ActiveBossChoreographer);
@@ -185,7 +186,8 @@ public sealed class DropTableAndContentNormalizationTests
             session.StepSimulationTicks(1);
             Assert.Contains("ACT03", session.WorldMap.CompletedActIds);
             Assert.Contains("B01_DEFEATED", session.StoryFlags);
-            Assert.Contains("AR14", session.UnlockedWaypointIds);
+            Assert.Contains("AR09", session.UnlockedWaypointIds);
+            Assert.DoesNotContain("AR14", session.UnlockedWaypointIds);
         }
         finally
         {

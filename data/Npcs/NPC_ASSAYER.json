@@ -13,7 +13,7 @@
     {
       "id": "ASY_1",
       "voiceCode": "V3",
-      "text": "Drops like rain, cools the skin, swallows tallow, rings like pin. Bring pure Flame Crystal \u2014 dead Old Kingdom gold buys nothing here.",
+      "text": "Drops like rain, cools the skin, swallows tallow, rings like pin. Bring pure Flame Crystal — dead Old Kingdom gold buys nothing here.",
       "unlockCondition": null
     },
     {
@@ -25,8 +25,14 @@
     {
       "id": "ASY_3",
       "voiceCode": "V3",
-      "text": "The Keep's shard rings against six distant wounds now. Set the Resonance Dial to any site — Ashglass, Stillmere, Roarcliff, the Fen, Deepmouth, or the folded mile — and weigh what comes back.",
+      "text": "The Keep's shard rings against six distant wounds now. Set the Resonance Dial to Ashglass first — weigh what comes back before waking the northern four.",
       "unlockCondition": "flag:B01_DEFEATED"
+    },
+    {
+      "id": "ASY_4",
+      "voiceCode": "V3",
+      "text": "The caldera shard answered clean. Four breaches wake together now — Stillmere, Roarcliff, Weeping Fen, Deepmouth — and beyond them the folded mile awaits.",
+      "unlockCondition": "flag:ENDGAME_INITIATED"
     }
   ]
 }

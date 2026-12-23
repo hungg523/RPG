@@ -337,6 +337,10 @@ public static class GameSnapshotMapper
             .ToList();
 
         var currencies = session.CurrencyStash.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value);
+        if (session.FlameDustBalance > 0)
+        {
+            currencies["CUR_FLAME_DUST"] = (int)Math.Min(int.MaxValue, session.FlameDustBalance);
+        }
         var components = new Dictionary<string, int>(session.ComponentStash, StringComparer.Ordinal);
 
         var skillBar = session.SkillBar

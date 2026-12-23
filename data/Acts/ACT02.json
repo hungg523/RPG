@@ -3,16 +3,17 @@
   "titleKey": "loc.act.act02.title",
   "order": 2,
   "areaIds": [
-    "AR02"
+    "AR02",
+    "AR07"
   ],
   "gateInType": "ActCompleted",
   "gateInRefId": "ACT01",
   "completionType": "ExitReached",
-  "completionRefId": "AR02",
+  "completionRefId": "AR07",
   "unlocks": [
     {
       "kind": "Area",
-      "refId": "AR03"
+      "refId": "AR08"
     }
   ],
   "flavorKey": "loc.act.act02.flavor"

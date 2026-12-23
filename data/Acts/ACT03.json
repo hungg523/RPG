@@ -3,6 +3,7 @@
   "titleKey": "loc.act.act03.title",
   "order": 3,
   "areaIds": [
+    "AR08",
     "AR03"
   ],
   "gateInType": "ActCompleted",
@@ -10,6 +11,10 @@
   "completionType": "ExitReached",
   "completionRefId": "AR03",
   "unlocks": [
+    {
+      "kind": "Area",
+      "refId": "AR09"
+    },
     {
       "kind": "EndgameTier",
       "refId": "T1"

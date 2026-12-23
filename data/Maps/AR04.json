@@ -15,11 +15,15 @@
   "respawnPolicy": "OnEnter",
   "exits": [
     {
+      "toAreaId": "AR05",
+      "gate": "None"
+    },
+    {
       "toAreaId": "AR02",
       "gate": "None"
     },
     {
-      "toAreaId": "AR05",
+      "toAreaId": "AR08",
       "gate": "None"
     },
     {
@@ -27,7 +31,7 @@
       "gate": "None"
     },
     {
-      "toAreaId": "AR03",
+      "toAreaId": "AR09",
       "gate": "None"
     }
   ],

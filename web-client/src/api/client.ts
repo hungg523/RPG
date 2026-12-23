@@ -333,8 +333,11 @@ export const api = {
     request<import("./types").TalkNpcResponse>(`/api/v1/instances/${instanceId}/npcs/${encodeURIComponent(npcId)}/talk`, { method: "POST" }),
   acceptQuest: (instanceId: string, questId: string) =>
     request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/quests/${encodeURIComponent(questId)}/accept`, { method: "POST" }),
-  turnInQuest: (instanceId: string, questId: string) =>
-    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/quests/${encodeURIComponent(questId)}/turn-in`, { method: "POST" }),
+  turnInQuest: (instanceId: string, questId: string, npcId?: string) =>
+    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/quests/${encodeURIComponent(questId)}/turn-in`, {
+      method: "POST",
+      ...(npcId ? { body: JSON.stringify({ npcId }) } : {}),
+    }),
 
   getMyParty: (instanceId?: string) =>
     request<PartyStateDto>(`/api/v1/party/me${instanceId ? `?instanceId=${encodeURIComponent(instanceId)}` : ""}`),

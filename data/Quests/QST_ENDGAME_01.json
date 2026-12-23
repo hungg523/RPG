@@ -35,7 +35,12 @@
     "flameDust": 600,
     "dropTableId": "DRP_CURRENCY_POOL",
     "passivePoints": 0,
-    "unlockWaypointIds": null,
+    "unlockWaypointIds": [
+      "AR10",
+      "AR11",
+      "AR12",
+      "AR13"
+    ],
     "unlockActId": null,
     "setFlags": [
       "ENDGAME_INITIATED"

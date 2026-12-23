@@ -55,7 +55,7 @@ public sealed class QuestEngine
         if (!_catalog.TryGetValue(questId, out var def)) return null;
         if (!States.TryGetValue(questId, out var state) || state.Status != QuestStatus.ReadyToTurnIn)
             return null;
-        if (!string.IsNullOrEmpty(def.TurnInNpcId) && !string.IsNullOrEmpty(npcId) &&
+        if (!string.IsNullOrEmpty(def.TurnInNpcId) &&
             !string.Equals(def.TurnInNpcId, npcId, StringComparison.OrdinalIgnoreCase))
             return null;
 

@@ -15,7 +15,7 @@
   "respawnPolicy": "OnEnter",
   "exits": [
     {
-      "toAreaId": "AR02",
+      "toAreaId": "AR04",
       "gate": "None"
     }
   ],

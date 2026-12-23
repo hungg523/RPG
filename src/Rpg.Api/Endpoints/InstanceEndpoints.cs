@@ -25,6 +25,7 @@ public sealed record AllocateAttributeRequest(string Attribute, int Points = 1);
 public sealed record AllocateNodeRequest(string NodeId);
 public sealed record AssignSkillSlotRequest(int SlotIndex, string SkillId, IReadOnlyList<string> SupportIds);
 public sealed record WaypointRequest(string AreaId, int Tier = 1);
+public sealed record TurnInQuestRequest(string? NpcId = null);
 public sealed record NewMapInstanceRequest(string? AreaId = null, int? Tier = null);
 
 public sealed record ActionBuildResponse(bool Success, string Message, InventoryAndBuildSnapshot Build);
@@ -319,9 +320,22 @@ public static class InstanceEndpoints
             Guid instanceId, string questId, ClaimsPrincipal user, GameInstanceManager m, CancellationToken ct) =>
             RunBuildAction(instanceId, user, m, s => s.AcceptQuest(questId), ct));
 
-        group.MapPost("/{instanceId:guid}/quests/{questId}/turn-in", (
-            Guid instanceId, string questId, ClaimsPrincipal user, GameInstanceManager m, CancellationToken ct) =>
-            RunBuildAction(instanceId, user, m, s => s.TurnInQuest(questId), ct));
+        group.MapPost("/{instanceId:guid}/quests/{questId}/turn-in", async (
+            Guid instanceId, string questId, HttpContext http, ClaimsPrincipal user, GameInstanceManager m, CancellationToken ct) =>
+        {
+            string? reqNpcId = http.Request.Query.TryGetValue("npcId", out var qNpc) ? qNpc.ToString() : null;
+            if (string.IsNullOrWhiteSpace(reqNpcId) && http.Request.ContentLength > 0 &&
+                (http.Request.ContentType?.Contains("json", StringComparison.OrdinalIgnoreCase) ?? false))
+            {
+                var body = await http.Request.ReadFromJsonAsync<TurnInQuestRequest>(cancellationToken: ct);
+                reqNpcId = body?.NpcId;
+            }
+            return await RunBuildAction(instanceId, user, m, s =>
+            {
+                string? effectiveNpcId = !string.IsNullOrWhiteSpace(reqNpcId) ? reqNpcId.Trim() : s.LastTalkedNpcId;
+                return s.TurnInQuest(questId, effectiveNpcId);
+            }, ct);
+        });
 
         return group;
     }

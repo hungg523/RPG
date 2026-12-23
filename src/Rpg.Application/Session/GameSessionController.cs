@@ -76,6 +76,8 @@ public sealed partial class GameSessionController
     public HashSet<string> UnlockedWaypointIds { get; } = new(StringComparer.Ordinal);
     public HashSet<string> StoryFlags { get; } = new(StringComparer.Ordinal);
     public Dictionary<CurrencyOrbType, int> CurrencyStash { get; } = new();
+    public long FlameDustBalance { get; private set; }
+    public string? LastTalkedNpcId { get; private set; }
     public Dictionary<string, int> ComponentStash { get; } = new(StringComparer.Ordinal);
     public bool IsCampaignCompleted => WorldMap.CompletedActIds.Contains("ACT03");
     public Dictionary<int, (string SkillId, List<string> SupportIds)> SkillBar { get; } = new();
@@ -181,10 +183,13 @@ public sealed partial class GameSessionController
         MapData? map;
         if (areaId == "AR04")
         {
-            string nextHubTarget = !WorldMap.ClearedAreaIds.Contains("AR01") ? "AR01"
-                : !WorldMap.ClearedAreaIds.Contains("AR02") ? "AR02"
-                : !WorldMap.ClearedAreaIds.Contains("AR03") ? "AR03"
-                : "AR01";
+            string nextHubTarget = !WorldMap.CompletedActIds.Contains("ACT01")
+                ? (WorldMap.ClearedAreaIds.Contains("AR05") ? "AR06" : "AR05")
+                : !WorldMap.CompletedActIds.Contains("ACT02")
+                    ? (WorldMap.ClearedAreaIds.Contains("AR02") ? "AR07" : "AR02")
+                    : !WorldMap.CompletedActIds.Contains("ACT03")
+                        ? (WorldMap.ClearedAreaIds.Contains("AR08") ? "AR03" : "AR08")
+                        : "AR09";
 
             Catalog.Maps.TryGetValue("AR04", out var baseHub);
             map = new MapData
@@ -200,7 +205,7 @@ public sealed partial class GameSessionController
                 SpawnTableId = baseHub?.SpawnTableId ?? Catalog.LootTables.Keys.First(),
                 MapModifiersAllowed = false,
                 MaxMapModifiers = 0,
-                Exits = [new MapExitDef(nextHubTarget), new MapExitDef("AR05"), new MapExitDef("AR01"), new MapExitDef("AR03")],
+                Exits = [new MapExitDef(nextHubTarget), new MapExitDef("AR05"), new MapExitDef("AR02"), new MapExitDef("AR08"), new MapExitDef("AR01"), new MapExitDef("AR09")],
                 Checkpoints = [new System.Numerics.Vector2(0, 0)],
                 VignetteKey = baseHub?.VignetteKey ?? "vig.ar04",
                 MotifKey = baseHub?.MotifKey ?? "motif.lamps"
@@ -239,6 +244,7 @@ public sealed partial class GameSessionController
         ActiveMonsters.AddRange(spawned);
         ActiveRarePacks.Clear();
         ActiveBossChoreographer = null;
+        LastTalkedNpcId = null;
         _announcedBossAggroIds.Clear();
         _transitionAddIds.Clear();
         _enragedBossIds.Clear();
@@ -268,8 +274,12 @@ public sealed partial class GameSessionController
         UnlockedWaypointIds.Add(areaId);
         if (areaId == "AR04")
         {
-            UnlockedWaypointIds.UnionWith(["AR02", "AR05"]);
+            UnlockedWaypointIds.Add("AR05");
             RefillAllFlaskCharges();
+        }
+        else if (areaId is "AR08" or "AR03")
+        {
+            UnlockManualLore("LRE012");
         }
         else if (string.Equals(TownReturnAreaId, areaId, StringComparison.OrdinalIgnoreCase))
         {
@@ -333,16 +343,14 @@ public sealed partial class GameSessionController
 
         return map.Id switch
         {
-            "AR01" => (!WorldMap.ClearedAreaIds.Contains("AR01") || !WorldMap.CompletedActIds.Contains("ACT01"))
-                ? "AR04"
-                : map.Exits[0].ToAreaId,
-            "AR04" => !WorldMap.ClearedAreaIds.Contains("AR02")
-                ? "AR02"
-                : !WorldMap.ClearedAreaIds.Contains("AR03")
-                    ? "AR03"
-                    : "AR01",
-            "AR02" or "AR05" or "AR06" or "AR07" or "AR08"
-                or "AR09" or "AR10" or "AR11" or "AR12" or "AR13" or "AR14" => map.Exits[0].ToAreaId,
+            "AR01" => "AR04",
+            "AR04" => !WorldMap.CompletedActIds.Contains("ACT01")
+                ? (WorldMap.ClearedAreaIds.Contains("AR05") ? "AR06" : "AR05")
+                : !WorldMap.CompletedActIds.Contains("ACT02")
+                    ? (WorldMap.ClearedAreaIds.Contains("AR02") ? "AR07" : "AR02")
+                    : !WorldMap.CompletedActIds.Contains("ACT03")
+                        ? (WorldMap.ClearedAreaIds.Contains("AR08") ? "AR03" : "AR08")
+                        : "AR09",
             "AR03" => "AR04",
             _ => map.Exits[0].ToAreaId
         };
@@ -372,27 +380,60 @@ public sealed partial class GameSessionController
         if (map.Id == "AR01")
         {
             WorldMap.ClearedAreaIds.Add("AR01");
+            UnlockedWaypointIds.UnionWith(["AR04", "AR05"]);
+        }
+        else if (map.Id == "AR05")
+        {
+            WorldMap.ClearedAreaIds.Add("AR05");
+            UnlockedWaypointIds.Add("AR06");
+        }
+        else if (map.Id == "AR06")
+        {
+            WorldMap.ClearedAreaIds.Add("AR06");
             WorldMap.CompletedActIds.Add("ACT01");
-            UnlockedWaypointIds.UnionWith(["AR04", "AR02", "AR05"]);
+            UnlockedWaypointIds.UnionWith(["AR02", "AR04"]);
+            UnlockManualLore("LRE010", "LRE015");
         }
         else if (map.Id == "AR02")
         {
             WorldMap.ClearedAreaIds.Add("AR02");
+            UnlockedWaypointIds.Add("AR07");
+        }
+        else if (map.Id == "AR07")
+        {
+            WorldMap.ClearedAreaIds.Add("AR07");
             WorldMap.CompletedActIds.Add("ACT02");
+            UnlockedWaypointIds.Add("AR08");
+            UnlockManualLore("LRE011", "LRE014");
+        }
+        else if (map.Id == "AR08")
+        {
+            WorldMap.ClearedAreaIds.Add("AR08");
             UnlockedWaypointIds.Add("AR03");
+            UnlockManualLore("LRE012");
         }
         else if (map.Id == "AR03")
         {
             WorldMap.ClearedAreaIds.Add("AR03");
             WorldMap.CompletedActIds.Add("ACT03");
             WorldMap.UnlockEndgameTiers(4);
-            UnlockedWaypointIds.UnionWith(["AR01", "AR02", "AR03", "AR04", "AR05", "AR06", "AR07", "AR08", "AR09", "AR10", "AR11", "AR12", "AR13", "AR14"]);
+            UnlockedWaypointIds.UnionWith(["AR01", "AR02", "AR03", "AR04", "AR05", "AR06", "AR07", "AR08", "AR09"]);
+            UnlockManualLore("LRE012");
+        }
+        else if (map.Id == "AR09")
+        {
+            WorldMap.ClearedAreaIds.Add("AR09");
+            UnlockedWaypointIds.UnionWith(["AR10", "AR11", "AR12", "AR13"]);
+        }
+        else if (map.Id is "AR10" or "AR11" or "AR12" or "AR13")
+        {
+            WorldMap.ClearedAreaIds.Add(map.Id);
+            UnlockedWaypointIds.Add("AR14");
         }
         else
         {
             WorldMap.ClearedAreaIds.Add(map.Id);
             UnlockedWaypointIds.Add(targetArea);
-            if (map.Id == "AR06") UnlockedWaypointIds.Add("AR07");
         }
 
         EnterArea(targetArea, WorldMap.CurrentEndgameTier);

@@ -53,6 +53,8 @@ public sealed partial class GameSessionController
         TownReturnPosition = null;
         UnlockedLoreIds.Clear();
         UnlockedWaypointIds.Clear();
+        FlameDustBalance = 0;
+        LastTalkedNpcId = null;
         BestiaryMastery.RestoreKillCounts(null);
         MaterialMastery.RestoreXp(null);
         UnlockedCraftingBlueprints.Clear();
@@ -138,6 +140,7 @@ public sealed partial class GameSessionController
             if (Vector2.DistanceSquared(worldPos, cachePos) <= rSq)
             {
                 IntroSupplyCacheOpened = true;
+                UnlockManualLore("LRE013");
                 Events.Publish(new Rpg.Core.Events.CombatEvent(Rpg.Core.Events.CombatEventKind.PropInteracted, Player.Id, Guid.Empty, RefId: "SUPPLY_CACHE"));
                 foreach (var grant in Quests.RecordProgress(QuestObjectiveKind.InteractProp, "SUPPLY_CACHE", 1, playerLevel: Progression.Level))
                     ApplyQuestRewards(grant);
@@ -183,7 +186,10 @@ public sealed partial class GameSessionController
 
             if (Vector2.DistanceSquared(worldPos, new Vector2(5.2f, 3.2f)) <= rSq)
             {
-                UnlockedWaypointIds.UnionWith(["AR04", "AR05", "AR02"]);
+                UnlockedWaypointIds.UnionWith(["AR04", "AR05"]);
+                if (WorldMap.CompletedActIds.Contains("ACT01")) UnlockedWaypointIds.Add("AR02");
+                if (WorldMap.CompletedActIds.Contains("ACT02")) UnlockedWaypointIds.Add("AR08");
+                if (WorldMap.CompletedActIds.Contains("ACT03")) UnlockedWaypointIds.Add("AR09");
                 navigateScreen = "Map";
                 LastStatusToast = "Activated Hearthfall Waygate Obelisk.";
                 return true;

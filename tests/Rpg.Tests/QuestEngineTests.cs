@@ -24,8 +24,16 @@ public sealed class QuestEngineTests
         Assert.Equal(QuestStatus.ReadyToTurnIn, session.Quests.States["QST_PROLOGUE_01"].Status);
         Assert.Equal("TurnIn", session.Quests.GetNpcMarker("NPC_ODVAR"));
 
+        // Strict NPC turn-in guard rejects null or wrong npcId when TurnInNpcId is required
+        Assert.False(session.TurnInQuest("QST_PROLOGUE_01", null).Success);
+        Assert.False(session.TurnInQuest("QST_PROLOGUE_01", "NPC_SMITH").Success);
+        Assert.Equal(QuestStatus.ReadyToTurnIn, session.Quests.States["QST_PROLOGUE_01"].Status);
+
+        int chaosBefore = session.CurrencyStash.GetValueOrDefault(Rpg.Core.Items.CurrencyOrbType.Chaos, 0);
         var turnIn = session.TurnInQuest("QST_PROLOGUE_01", "NPC_ODVAR");
         Assert.True(turnIn.Success);
+        Assert.Equal(50, session.FlameDustBalance);
+        Assert.Equal(chaosBefore, session.CurrencyStash.GetValueOrDefault(Rpg.Core.Items.CurrencyOrbType.Chaos, 0));
         Assert.Contains("PROLOGUE_DONE", session.StoryFlags);
         Assert.Equal(QuestStatus.Available, session.Quests.States["QST_ACT1_01"].Status);
         Assert.Equal("Available", session.Quests.GetNpcMarker("NPC_ODVAR"));
@@ -91,10 +99,57 @@ public sealed class QuestEngineTests
             Assert.False(badReport.L3SemanticPassed);
             Assert.Contains(badReport.Errors, e => e.Contains("NPC_MISSING", StringComparison.Ordinal));
             Assert.Contains(badReport.Errors, e => e.Contains("Quest prerequisite cycle detected", StringComparison.OrdinalIgnoreCase));
+
+            // Validator catches missing quest prereqs and unreachable orphan maps
+            reloaded.Quests["QST_BAD_PREREQ"] = new QuestDefinition("QST_BAD_PREREQ", "ACT01", QuestCategory.Side, "loc.a", "loc.a", 1, ["QST_DOES_NOT_EXIST"], [], null, null, false, [new("S1", "loc.s", "AR04", [new("O1", QuestObjectiveKind.EnterArea, "AR04")])], new());
+            reloaded.Maps["AR99"] = reloaded.Maps["AR01"] with { Id = "AR99", Exits = [] };
+            var orphanReport = ContentValidator.Validate(reloaded, strictSliceCounts: false);
+            Assert.Contains(orphanReport.Errors, e => e.Contains("QST_DOES_NOT_EXIST", StringComparison.Ordinal));
+            Assert.Contains(orphanReport.Errors, e => e.Contains("Unreachable maps detected", StringComparison.OrdinalIgnoreCase) && e.Contains("AR99", StringComparison.Ordinal));
         }
         finally
         {
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
         }
+    }
+
+    [Fact]
+    public void ManualLore_AllSevenEntries_UnlockThroughGameplay_AndSplitQuestStepsWork()
+    {
+        var session = new GameSessionController(seed: 777UL, initializeStarterLoadout: false);
+        session.StartNewCampaignCharacter("LoreHero", "ASHWALKER_MALE", trueLevel1Starter: true);
+
+        // LRE013 via SKL001 supply cache / cast
+        Assert.True(session.TryInteractWorldObjectAt(new System.Numerics.Vector2(6f, 2f), out _));
+        Assert.Contains("LRE013", session.UnlockedLoreIds);
+
+        // LRE016 via Odvar / Prologue completion
+        session.EnterArea("AR04", tier: 1);
+        Assert.True(session.TalkToNpc("NPC_ODVAR").Success);
+        Assert.Contains("LRE016", session.UnlockedLoreIds);
+
+        // LRE010 & LRE015 via Corvin
+        session.EnterArea("AR06", tier: 1);
+        Assert.True(session.TalkToNpc("NPC_CORVIN").Success);
+        Assert.Contains("LRE010", session.UnlockedLoreIds);
+        Assert.Contains("LRE015", session.UnlockedLoreIds);
+
+        // LRE011 & LRE014 via Ilvara Lectern
+        session.EnterArea("AR02", tier: 1);
+        Assert.True(session.TalkToNpc("NPC_ILVARA_LECTERN").Success);
+        Assert.Contains("LRE011", session.UnlockedLoreIds);
+        Assert.Contains("LRE014", session.UnlockedLoreIds);
+
+        // LRE012 via Pass of Spears (AR08) / Warlord's Keep (AR03)
+        session.EnterArea("AR08", tier: 1);
+        Assert.Contains("LRE012", session.UnlockedLoreIds);
+
+        // Split quest steps have distinct target areas matching each boss
+        Assert.Equal(2, session.Catalog.Quests["QST_ACT3_01"].Steps.Count);
+        Assert.Equal("AR08", session.Catalog.Quests["QST_ACT3_01"].Steps[0].TargetAreaId);
+        Assert.Equal("AR03", session.Catalog.Quests["QST_ACT3_01"].Steps[1].TargetAreaId);
+        Assert.Equal(2, session.Catalog.Quests["QST_ENDGAME_02"].Steps.Count);
+        Assert.Equal("AR10", session.Catalog.Quests["QST_ENDGAME_02"].Steps[0].TargetAreaId);
+        Assert.Equal("AR14", session.Catalog.Quests["QST_ENDGAME_02"].Steps[1].TargetAreaId);
     }
 }

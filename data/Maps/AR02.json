@@ -15,11 +15,11 @@
   "respawnPolicy": "OnEnter",
   "exits": [
     {
-      "toAreaId": "AR03",
+      "toAreaId": "AR07",
       "gate": "None"
     }
   ],
-  "bossId": null,
+  "bossId": "SB02",
   "achievementIds": [
     "ACH002",
     "ACH007"

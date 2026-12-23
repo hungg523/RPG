@@ -10,7 +10,7 @@ internal static partial class SliceCatalogItemsAndWorld
     {
         AddCoreMap(reg, "AR04", "Hearthfall Sanctuary", MapKind.Campaign, 1, "hub", MapLayoutKey.Hub,
             MapSizePreset.Small, 0, "LTT_AR01", "LOT_AR01", false, 0, false, null, 1,
-            [new MapExitDef("AR02"), new MapExitDef("AR05"), new MapExitDef("AR01"), new MapExitDef("AR03")],
+            [new MapExitDef("AR05"), new MapExitDef("AR02"), new MapExitDef("AR08"), new MapExitDef("AR01"), new MapExitDef("AR09")],
             [], [new Vector2(0, 0)], "vig.ar04", "motif.lamps");
 
         AddCoreMap(reg, "AR05", "The Glass March", MapKind.Campaign, 4, "fields", MapLayoutKey.Linear,
@@ -37,38 +37,38 @@ internal static partial class SliceCatalogItemsAndWorld
             [new Vector2(14, 0), new Vector2(28, 5), new Vector2(40, -4), new Vector2(50, 0)],
             [new Vector2(0, 0), new Vector2(34, 0)], "vig.ar08", "motif.gates");
 
-        AddCoreMap(reg, "AR09", "Ashglass Caldera", MapKind.EndgameMap, 20, "caldera", MapLayoutKey.ArenaSingle,
-            MapSizePreset.Large, 80, "LTT_AR03", "LOT_AR03", true, 5, true, "B04", 20,
+        AddCoreMap(reg, "AR09", "Ashglass Caldera", MapKind.EndgameMap, 25, "caldera", MapLayoutKey.ArenaSingle,
+            MapSizePreset.Large, 80, "LTT_AR09", "LOT_AR03", true, 5, true, "B04", 25,
             [new MapExitDef("AR04", ExitGateType.BossAlive)],
             [new Vector2(14, 0), new Vector2(28, 5), new Vector2(46, 0)],
             [new Vector2(0, 0), new Vector2(32, 0)], "vig.ar09", "motif.ash");
 
-        AddCoreMap(reg, "AR10", "Stillmere", MapKind.EndgameMap, 20, "crypt", MapLayoutKey.ArenaSingle,
-            MapSizePreset.Large, 80, "LTT_AR03", "LOT_AR03", true, 5, true, "B05", 20,
+        AddCoreMap(reg, "AR10", "Stillmere", MapKind.EndgameMap, 28, "crypt", MapLayoutKey.Rooms,
+            MapSizePreset.Large, 80, "LTT_AR10_11", "LOT_AR03", true, 5, true, "B05", 28,
             [new MapExitDef("AR04", ExitGateType.BossAlive)],
             [new Vector2(14, 0), new Vector2(28, -5), new Vector2(46, 0)],
             [new Vector2(0, 0), new Vector2(32, 0)], "vig.ar10", "motif.rosters");
 
-        AddCoreMap(reg, "AR11", "Roarcliff", MapKind.EndgameMap, 20, "keep", MapLayoutKey.ArenaSingle,
-            MapSizePreset.Large, 80, "LTT_AR03", "LOT_AR03", true, 5, true, "B05", 20,
+        AddCoreMap(reg, "AR11", "Roarcliff", MapKind.EndgameMap, 30, "keep", MapLayoutKey.Linear,
+            MapSizePreset.Large, 80, "LTT_AR10_11", "LOT_AR03", true, 5, true, "B05", 30,
             [new MapExitDef("AR04", ExitGateType.BossAlive)],
             [new Vector2(14, 0), new Vector2(28, 5), new Vector2(46, 0)],
             [new Vector2(0, 0), new Vector2(32, 0)], "vig.ar11", "motif.gates");
 
-        AddCoreMap(reg, "AR12", "Weeping Fen", MapKind.EndgameMap, 20, "crypt", MapLayoutKey.ArenaSingle,
-            MapSizePreset.Large, 85, "LTT_AR03", "LOT_AR03", true, 5, true, "B05", 20,
+        AddCoreMap(reg, "AR12", "Weeping Fen", MapKind.EndgameMap, 32, "crypt", MapLayoutKey.Rooms,
+            MapSizePreset.Large, 85, "LTT_AR12_14", "LOT_AR03", true, 5, true, "B05", 32,
             [new MapExitDef("AR04", ExitGateType.BossAlive)],
             [new Vector2(14, 0), new Vector2(28, 4), new Vector2(48, 0)],
             [new Vector2(0, 0), new Vector2(34, 0)], "vig.ar12", "motif.rosters");
 
-        AddCoreMap(reg, "AR13", "Deepmouth", MapKind.EndgameMap, 20, "crypt", MapLayoutKey.ArenaSingle,
-            MapSizePreset.Large, 85, "LTT_AR03", "LOT_AR03", true, 5, true, "B05", 20,
+        AddCoreMap(reg, "AR13", "Deepmouth", MapKind.EndgameMap, 35, "crypt", MapLayoutKey.Crossroads,
+            MapSizePreset.Large, 85, "LTT_AR12_14", "LOT_AR03", true, 5, true, "B05", 35,
             [new MapExitDef("AR04", ExitGateType.BossAlive)],
             [new Vector2(14, 0), new Vector2(28, -4), new Vector2(48, 0)],
             [new Vector2(0, 0), new Vector2(34, 0)], "vig.ar13", "motif.rosters");
 
-        AddCoreMap(reg, "AR14", "The Sundered Mile", MapKind.EndgameMap, 20, "fields", MapLayoutKey.ArenaSingle,
-            MapSizePreset.Large, 85, "LTT_AR03", "LOT_AR03", true, 5, true, "B06", 20,
+        AddCoreMap(reg, "AR14", "The Sundered Mile", MapKind.EndgameMap, 38, "fields", MapLayoutKey.ArenaSingle,
+            MapSizePreset.Large, 85, "LTT_AR12_14", "LOT_AR03", true, 5, true, "B06", 38,
             [new MapExitDef("AR04", ExitGateType.BossAlive)],
             [new Vector2(14, 0), new Vector2(28, 5), new Vector2(48, 0)],
             [new Vector2(0, 0), new Vector2(34, 0)], "vig.ar14", "motif.ash");
