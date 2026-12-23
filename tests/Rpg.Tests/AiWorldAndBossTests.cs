@@ -201,4 +201,208 @@ public sealed class AiWorldAndBossTests
         Assert.Equal(2, tracker.UnlockedIds.Count);
         Assert.Empty(tracker.RecordEvent("BossKilled", "B01", 1)); // already unlocked -> never re-fires
     }
+
+    [Fact]
+    public void MonsterLeash_ReturningIgnoresDamageAndCc_HealsOnArrival_AndRespectsReAggroGrace()
+    {
+        var catalog = SliceCatalogFactory.CreateSliceCatalog();
+        var clock = new GameClock();
+        var bus = new EventBus(clock);
+        var ai = new EnemyAiSystem();
+        var rng = new SeededRng(101);
+
+        var player = new Combatant("Hero", CombatantKind.Player, 20) { Position = Vector2.Zero };
+        var mob = MonsterEntity.CreateScaled(catalog.Monsters["MON001"], 10, new Vector2(5f, 0f), 1);
+        mob.RegisterThreat(player.Id, 20f, clock.ElapsedSeconds);
+        mob.Combatant.ApplyDamage(mob.Combatant.MaxHealth * 0.4f);
+        float hpAtLeash = mob.Combatant.Health;
+
+        // Drag strictly past 18m leash radius
+        mob.Combatant.Position = new Vector2(26f, 0f);
+        var intents = ai.Tick((float)RuntimeConfig.FixedTickDelta, clock, player, [mob], rng, bus);
+        Assert.Equal(MonsterAiState.Returning, mob.State);
+        Assert.True(mob.Combatant.IsImmuneToDamage);
+        Assert.Contains(intents, i => i.Kind == AiIntentKind.StateTransitionIntent && i.ToState == MonsterAiState.Returning);
+
+        // Returning ignores CC (stun/freeze) and threat/damage
+        mob.Combatant.IsStunned = true;
+        mob.Combatant.ApplyDamage(500f);
+        mob.RegisterThreat(player.Id, 999f, clock.ElapsedSeconds);
+        Assert.Equal(hpAtLeash, mob.Combatant.Health);
+        float xBefore = mob.Combatant.Position.X;
+        clock.Advance(RuntimeConfig.FixedTickDelta);
+        ai.Tick((float)RuntimeConfig.FixedTickDelta, clock, player, [mob], rng, bus);
+        Assert.Equal(MonsterAiState.Returning, mob.State);
+        Assert.True(mob.Combatant.Position.X < xBefore);
+
+        // Complete return to spawn
+        mob.Combatant.IsStunned = false;
+        for (int i = 0; i < 600 && mob.State == MonsterAiState.Returning; i++)
+        {
+            clock.Advance(RuntimeConfig.FixedTickDelta);
+            ai.Tick((float)RuntimeConfig.FixedTickDelta, clock, player, [mob], rng, bus);
+        }
+        Assert.Equal(MonsterAiState.Idle, mob.State);
+        Assert.False(mob.Combatant.IsImmuneToDamage);
+        Assert.Equal(mob.Combatant.MaxHealth, mob.Combatant.Health);
+
+        // Within 1.5s re-aggro grace, passive proximity does not re-aggro
+        player.Position = new Vector2(7f, 0f);
+        clock.Advance(0.5);
+        ai.Tick((float)RuntimeConfig.FixedTickDelta, clock, player, [mob], rng, bus, hasLineOfSight: (_, _) => true);
+        Assert.Equal(MonsterAiState.Idle, mob.State);
+
+        // Direct hit immediately breaks grace and re-aggroes
+        mob.RegisterThreat(player.Id, 10f, clock.ElapsedSeconds);
+        Assert.Equal(MonsterAiState.Chase, mob.State);
+    }
+
+    [Fact]
+    public void MonsterLeash_WallAwareMovement_AndFailsafeWarpWhenBoxedIn()
+    {
+        var catalog = SliceCatalogFactory.CreateSliceCatalog();
+        var clock = new GameClock();
+        var bus = new EventBus(clock);
+        var ai = new EnemyAiSystem();
+        var rng = new SeededRng(202);
+
+        var player = new Combatant("Hero", CombatantKind.Player, 20) { Position = new Vector2(30f, 0f) };
+        var mob = MonsterEntity.CreateScaled(catalog.Monsters["MON001"], 10, Vector2.Zero, 1);
+        mob.RegisterThreat(player.Id, 20f, 0);
+        mob.Combatant.Position = new Vector2(22f, 0f);
+
+        // Completely boxed in: resolveMove returns current position
+        int ticks = (int)((RuntimeConfig.MonsterReturnStuckSnapSeconds + 0.5f) / RuntimeConfig.FixedTickDelta);
+        for (int i = 0; i < ticks && mob.State != MonsterAiState.Idle; i++)
+        {
+            clock.Advance(RuntimeConfig.FixedTickDelta);
+            ai.Tick(
+                (float)RuntimeConfig.FixedTickDelta,
+                clock,
+                player,
+                [mob],
+                rng,
+                bus,
+                resolveMove: (from, _) => from,
+                findNearestWalkable: (p, _) => p);
+        }
+
+        Assert.Equal(MonsterAiState.Idle, mob.State);
+        Assert.Equal(Vector2.Zero, mob.Combatant.Position);
+    }
+
+    [Fact]
+    public void MonsterLeash_DisengagesOnTargetSeparationAndNoLos_AndClampsFleeingInsideLeash()
+    {
+        var catalog = SliceCatalogFactory.CreateSliceCatalog();
+        var clock = new GameClock();
+        var bus = new EventBus(clock);
+        var ai = new EnemyAiSystem();
+        var rng = new SeededRng(303);
+
+        // 1. Target separation triggers Returning after NormalDisengageSeconds
+        var player = new Combatant("Hero", CombatantKind.Player, 20) { Position = new Vector2(36f, 0f) };
+        var mob = MonsterEntity.CreateScaled(catalog.Monsters["MON001"], 10, Vector2.Zero, 1);
+        mob.RegisterThreat(player.Id, 20f, 0);
+        mob.Combatant.Position = new Vector2(4f, 0f);
+
+        int sepTicks = (int)((RuntimeConfig.NormalDisengageSeconds + 0.5f) / RuntimeConfig.FixedTickDelta);
+        for (int i = 0; i < sepTicks && mob.State != MonsterAiState.Returning; i++)
+        {
+            clock.Advance(RuntimeConfig.FixedTickDelta);
+            ai.Tick((float)RuntimeConfig.FixedTickDelta, clock, player, [mob], rng, bus);
+        }
+        Assert.Equal(MonsterAiState.Returning, mob.State);
+
+        // 2. No-LOS staleness triggers Returning after NormalNoLosLeashSeconds when beyond aggro radius
+        var mobNoLos = MonsterEntity.CreateScaled(catalog.Monsters["MON001"], 10, Vector2.Zero, 2);
+        player.Position = new Vector2(15f, 0f);
+        mobNoLos.RegisterThreat(player.Id, 20f, clock.ElapsedSeconds);
+        mobNoLos.Combatant.Position = new Vector2(12f, 0f);
+        int noLosTicks = (int)((RuntimeConfig.NormalNoLosLeashSeconds + 0.5f) / RuntimeConfig.FixedTickDelta);
+        for (int i = 0; i < noLosTicks && mobNoLos.State != MonsterAiState.Returning; i++)
+        {
+            clock.Advance(RuntimeConfig.FixedTickDelta);
+            ai.Tick((float)RuntimeConfig.FixedTickDelta, clock, player, [mobNoLos], rng, bus, hasLineOfSight: (_, _) => false);
+        }
+        Assert.Equal(MonsterAiState.Returning, mobNoLos.State);
+
+        // 3. Fleeing monster clamps inside leash instead of self-leashing to full HP
+        var fleer = MonsterEntity.CreateScaled(catalog.Monsters["MON002"], 10, Vector2.Zero, 3);
+        player.Position = new Vector2(14f, 0f);
+        fleer.RegisterThreat(player.Id, 20f, clock.ElapsedSeconds);
+        fleer.Combatant.Position = new Vector2(16.5f, 0f);
+        fleer.Combatant.Health = fleer.Combatant.MaxHealth * 0.1f;
+        fleer.State = MonsterAiState.Retreat;
+        fleer.StateRemainingSeconds = 1.5;
+
+        clock.Advance(RuntimeConfig.FixedTickDelta);
+        ai.Tick((float)RuntimeConfig.FixedTickDelta, clock, player, [fleer], rng, bus);
+        Assert.NotEqual(MonsterAiState.Returning, fleer.State);
+        Assert.True(Vector2.Distance(fleer.Combatant.Position, fleer.SpawnPosition) <= fleer.Template.LeashRadiusMeters);
+    }
+
+    [Fact]
+    public void BossArenaBound_NeverLeashesInsideArena_AndResetsWhenPlayerLeavesOpenRoom()
+    {
+        var catalog = SliceCatalogFactory.CreateSliceCatalog();
+        var clock = new GameClock();
+        var bus = new EventBus(clock);
+        var ai = new EnemyAiSystem();
+        var rng = new SeededRng(404);
+
+        var boss = MonsterEntity.CreateScaled(catalog.Monsters["B01"], 10, new Vector2(42f, 0f), 1);
+        var ctrl = new BossController(boss.Template.PhaseThresholds);
+        var player = new Combatant("Hero", CombatantKind.Player, 20) { Position = new Vector2(12f, 18f) }; // ~35m from spawn!
+        boss.RegisterThreat(player.Id, 50f, 0);
+        boss.Combatant.Position = new Vector2(14f, 16f); // >30m from spawn
+        ctrl.OnBossAggro(boss, bus);
+
+        // Inside arena: boss never leashes regardless of distance from spawn
+        for (int i = 0; i < 60; i++)
+        {
+            clock.Advance(RuntimeConfig.FixedTickDelta);
+            ai.Tick((float)RuntimeConfig.FixedTickDelta, clock, player, [boss], rng, bus, bossController: ctrl, isInsideBossArena: _ => true);
+        }
+        Assert.NotEqual(MonsterAiState.Returning, boss.State);
+
+        // Outside open boss room for >= BossArenaResetSeconds -> resets via Returning -> BossController.ResetOnPlayerWipe
+        boss.Combatant.Health = boss.Combatant.MaxHealth * 0.5f;
+        int leaveTicks = (int)((RuntimeConfig.BossArenaResetSeconds + 0.5f) / RuntimeConfig.FixedTickDelta);
+        for (int i = 0; i < leaveTicks && boss.State != MonsterAiState.Returning; i++)
+        {
+            clock.Advance(RuntimeConfig.FixedTickDelta);
+            ai.Tick((float)RuntimeConfig.FixedTickDelta, clock, player, [boss], rng, bus, bossController: ctrl, isInsideBossArena: _ => false);
+        }
+        Assert.Equal(MonsterAiState.Returning, boss.State);
+
+        for (int i = 0; i < 800 && boss.State == MonsterAiState.Returning; i++)
+        {
+            clock.Advance(RuntimeConfig.FixedTickDelta);
+            ai.Tick((float)RuntimeConfig.FixedTickDelta, clock, player, [boss], rng, bus, bossController: ctrl, isInsideBossArena: _ => false);
+        }
+        Assert.Equal(MonsterAiState.Idle, boss.State);
+        Assert.Equal(boss.Combatant.MaxHealth, boss.Combatant.Health);
+        Assert.False(ctrl.AreArenaDoorsLocked);
+    }
+
+    [Fact]
+    public void GameSession_ReturningMonsterClearsDoTs_AndShowsEvadeText()
+    {
+        var session = new Rpg.Application.Session.GameSessionController(seed: 20261225UL);
+        session.EnterArea("AR02", tier: 1);
+        var mob = session.ActiveMonsters.First(m => m.Combatant.IsAlive && m.Template.Kind != CombatantKind.Boss);
+        mob.SpawnPosition = new Vector2(0f, 0f);
+        mob.Combatant.Position = new Vector2(24f, 0f);
+        mob.RegisterThreat(session.Player.Id, 20f, session.Clock.ElapsedSeconds);
+
+        var ignite = session.Catalog.StatusEffects["STE001"];
+        Assert.True(session.DoTs.ApplyStatus(ignite, session.Player, mob.Combatant, 25f, session.Clock.ElapsedSeconds));
+        Assert.NotEmpty(session.DoTs.GetEffectsOnTarget(mob.Combatant.Id));
+
+        session.StepSimulationTicks(2);
+        Assert.Equal(MonsterAiState.Returning, mob.State);
+        Assert.Empty(session.DoTs.GetEffectsOnTarget(mob.Combatant.Id));
+        Assert.True(mob.Combatant.IsImmuneToDamage);
+    }
 }

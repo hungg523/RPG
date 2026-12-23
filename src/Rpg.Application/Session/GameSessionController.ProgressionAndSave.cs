@@ -119,7 +119,6 @@ public sealed partial class GameSessionController
                     m.Combatant.Position = ResolveSafeCheckpointPushPosition(m.Combatant.Position, checkpoint, safeRadius);
                     m.ResetCooldownsAndThreat();
                     m.PendingSkill = null;
-                    m.IsReturningToSpawn = false;
                     m.State = MonsterAiState.Idle;
                 }
                 continue;
@@ -133,9 +132,12 @@ public sealed partial class GameSessionController
 
             if (isFullWipe || tooCloseToCheckpoint)
             {
+                if (m.State == MonsterAiState.Returning)
+                {
+                    m.Combatant.IsImmuneToDamage = false;
+                }
                 m.ResetCooldownsAndThreat();
                 m.PendingSkill = null;
-                m.IsReturningToSpawn = false;
                 m.State = MonsterAiState.Idle;
             }
         }

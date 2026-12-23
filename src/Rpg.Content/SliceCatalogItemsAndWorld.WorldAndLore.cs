@@ -485,7 +485,8 @@ internal static partial class SliceCatalogItemsAndWorld
         {
             Id = id, Name = key, Kind = kind, MaxHealth = hp, BaseDamage = baseDmg, AttackSpeed = aps,
             BaseResistances = resistances ?? new Dictionary<DamageType, float>(),
-            MoveSpeedMeters = speed, AggroRadiusMeters = aggro, LeashRadiusMeters = 30f,
+            MoveSpeedMeters = speed, AggroRadiusMeters = aggro,
+            LeashRadiusMeters = kind == CombatantKind.EliteMonster ? RuntimeConfig.EliteLeashRadiusMeters : RuntimeConfig.NormalLeashRadiusMeters,
             ExperienceReward = xp, SpawnCost = cost, CanFlee = canFlee, RetreatThreshold = retreatThresh,
             IsImmuneToStun = isImmuneToStun, IsImmuneToFreeze = isImmuneToFreeze,
             AiBehavior = ai, SkillIds = skillIds, SkillEntries = skillEntries,
