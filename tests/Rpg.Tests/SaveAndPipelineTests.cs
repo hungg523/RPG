@@ -226,7 +226,7 @@ public sealed partial class SaveAndPipelineTests
 
         // T-SCENE1/T-SCENE3: 1m = 64px (`D-T10`), 14 canonical campaign/endgame maps preserve vignettes & tilesets
         Assert.Equal(64f, RuntimeConfig.PixelsPerMeter);
-        Assert.Equal(14, catalog.Maps.Count);
+        Assert.Equal(16, catalog.Maps.Count);
         foreach (var map in catalog.Maps.Values)
         {
             Assert.False(string.IsNullOrWhiteSpace(map.Tileset));

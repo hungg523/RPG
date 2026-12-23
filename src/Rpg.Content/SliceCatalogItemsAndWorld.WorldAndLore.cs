@@ -162,23 +162,23 @@ internal static partial class SliceCatalogItemsAndWorld
         {
             Id = "ACT01", TitleKey = "loc.act.act01.title", Order = 1, AreaIds = ["AR01", "AR04", "AR05", "AR06"],
             GateInType = ActGateType.None, CompletionType = ActCompletionType.ExitReached, CompletionRefId = "AR06",
-            Unlocks = [new ActUnlockDef("Area", "AR02")], FlavorKey = "loc.act.act01.flavor"
+            Unlocks = [new ActUnlockDef("Area", "AR02"), new ActUnlockDef("Area", "AR15")], FlavorKey = "loc.act.act01.flavor"
         };
         Loc.Register("loc.act.act01.title", "Act I — The Ashfall");
         Loc.Register("loc.act.act01.flavor", "Nineteen years after the Veil tore, the furrows still smolder.");
 
         reg.Acts["ACT02"] = new ActData
         {
-            Id = "ACT02", TitleKey = "loc.act.act02.title", Order = 2, AreaIds = ["AR02", "AR07"],
+            Id = "ACT02", TitleKey = "loc.act.act02.title", Order = 2, AreaIds = ["AR15", "AR02", "AR07"],
             GateInType = ActGateType.ActCompleted, GateInRefId = "ACT01", CompletionType = ActCompletionType.ExitReached, CompletionRefId = "AR07",
-            Unlocks = [new ActUnlockDef("Area", "AR08")], FlavorKey = "loc.act.act02.flavor"
+            Unlocks = [new ActUnlockDef("Area", "AR08"), new ActUnlockDef("Area", "AR16")], FlavorKey = "loc.act.act02.flavor"
         };
         Loc.Register("loc.act.act02.title", "Act II — Beneath the Waterline");
         Loc.Register("loc.act.act02.flavor", "The Bone Guard holds its rounds in black miasma.");
 
         reg.Acts["ACT03"] = new ActData
         {
-            Id = "ACT03", TitleKey = "loc.act.act03.title", Order = 3, AreaIds = ["AR08", "AR03"],
+            Id = "ACT03", TitleKey = "loc.act.act03.title", Order = 3, AreaIds = ["AR16", "AR08", "AR03"],
             GateInType = ActGateType.ActCompleted, GateInRefId = "ACT02", CompletionType = ActCompletionType.ExitReached, CompletionRefId = "AR03",
             Unlocks = [new ActUnlockDef("Area", "AR09"), new ActUnlockDef("EndgameTier", "T1")], FlavorKey = "loc.act.act03.flavor"
         };

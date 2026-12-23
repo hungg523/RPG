@@ -17,7 +17,20 @@ public sealed class MapGenerationExpansionTests
         Assert.Equal(32, ProceduralMapGenerator.MaxPropsPerMap);
         Assert.Equal(14, ProceduralMapGenerator.MinPropsPerMap);
         var maps = SliceCatalogFactory.CreateSliceCatalog().Maps.Values.ToArray();
-        Assert.Equal(14, maps.Length);
+        Assert.Equal(16, maps.Length);
+        foreach (var townId in new[] { "AR04", "AR15", "AR16" })
+        {
+            var town = Assert.Single(maps, m => m.Id == townId);
+            Assert.True(town.IsTown);
+            var generatedTown = ProceduralMapGenerator.Generate(town, 0x12345678UL);
+            for (int x = 0; x < generatedTown.Width; x++) for (int y = 0; y < generatedTown.Height; y++)
+                if (ProceduralMapGenerator.IsWalkableTile(generatedTown.Tiles[x, y]))
+                {
+                    var pos = generatedTown.GridToWorldCenter(x, y);
+                    Assert.InRange(pos.X, -3f, 10.999f);
+                    Assert.InRange(pos.Y, -7f, 7.999f);
+                }
+        }
         foreach (var data in maps)
         {
             var a = ProceduralMapGenerator.Generate(data, 0x12345678UL);
