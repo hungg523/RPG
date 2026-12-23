@@ -1,0 +1,48 @@
+{
+  "id": "AFX_COLD_DMG",
+  "slot": "Prefix",
+  "displayName": "loc.afx.afx_cold_dmg.name",
+  "scope": "Global",
+  "modifierTemplate": {
+    "id": "AFX_COLD_DMG",
+    "type": "DamageAdded",
+    "mode": "Added",
+    "appliesTo": "Cold",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 3,
+      "max": 6,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 7,
+      "max": 11,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 12,
+      "max": 18,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 19,
+      "max": 26,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 380,
+  "tags": [
+    "Weapon",
+    "Jewelry",
+    "Gloves"
+  ],
+  "statGroup": "AddedCold"
+}

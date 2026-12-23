@@ -1,0 +1,48 @@
+{
+  "id": "AFX_DMG_CONV_FIRE",
+  "slot": "Suffix",
+  "displayName": "loc.afx.afx_dmg_conv_fire.name",
+  "scope": "Global",
+  "modifierTemplate": {
+    "id": "AFX_DMG_CONV_FIRE",
+    "type": "DamageConversion",
+    "mode": "Added",
+    "appliesTo": "PhysicalToFire",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 0.08,
+      "max": 0.12,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 0.14,
+      "max": 0.2,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 0.22,
+      "max": 0.3,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 0.32,
+      "max": 0.45,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 220,
+  "tags": [
+    "Weapon",
+    "Gloves",
+    "Amulet"
+  ],
+  "statGroup": "ConvPhysFire"
+}

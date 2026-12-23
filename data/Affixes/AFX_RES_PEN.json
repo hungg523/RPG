@@ -1,0 +1,48 @@
+{
+  "id": "AFX_RES_PEN",
+  "slot": "Suffix",
+  "displayName": "loc.afx.afx_res_pen.name",
+  "scope": "Global",
+  "modifierTemplate": {
+    "id": "AFX_RES_PEN",
+    "type": "ResistancePenetration",
+    "mode": "Added",
+    "appliesTo": "All",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 2,
+      "max": 4,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 5,
+      "max": 7,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 8,
+      "max": 11,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 12,
+      "max": 16,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 280,
+  "tags": [
+    "Weapon",
+    "Amulet",
+    "Gloves"
+  ],
+  "statGroup": "ResPenetration"
+}

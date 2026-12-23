@@ -1,0 +1,47 @@
+{
+  "id": "AFX_BLOCK_EFF",
+  "slot": "Suffix",
+  "displayName": "loc.afx.afx_block_eff.name",
+  "scope": "Global",
+  "modifierTemplate": {
+    "id": "AFX_BLOCK_EFF",
+    "type": "BlockEffectiveness",
+    "mode": "Added",
+    "appliesTo": "Shield",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 5,
+      "max": 9,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 10,
+      "max": 16,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 17,
+      "max": 24,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 25,
+      "max": 35,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 320,
+  "tags": [
+    "Shield",
+    "OffHand"
+  ],
+  "statGroup": "BlockEffect"
+}

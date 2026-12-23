@@ -1,0 +1,49 @@
+{
+  "id": "AFX_ALL_RES",
+  "slot": "Suffix",
+  "displayName": "loc.afx.afx_all_res.name",
+  "scope": "Global",
+  "modifierTemplate": {
+    "id": "AFX_ALL_RES",
+    "type": "AllElementalResistance",
+    "mode": "Added",
+    "appliesTo": "All",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 4,
+      "max": 6,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 7,
+      "max": 10,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 11,
+      "max": 14,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 15,
+      "max": 18,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 300,
+  "tags": [
+    "Defensive",
+    "Armour",
+    "Jewelry",
+    "Shield"
+  ],
+  "statGroup": "AllElemResist"
+}

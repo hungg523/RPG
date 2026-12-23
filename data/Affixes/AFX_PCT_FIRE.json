@@ -1,0 +1,48 @@
+{
+  "id": "AFX_PCT_FIRE",
+  "slot": "Prefix",
+  "displayName": "loc.afx.afx_pct_fire.name",
+  "scope": "Global",
+  "modifierTemplate": {
+    "id": "AFX_PCT_FIRE",
+    "type": "DamageMultiplier",
+    "mode": "Increased",
+    "appliesTo": "Fire",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 0.08,
+      "max": 0.14,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 0.15,
+      "max": 0.24,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 0.25,
+      "max": 0.36,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 0.38,
+      "max": 0.52,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 360,
+  "tags": [
+    "Weapon",
+    "Caster",
+    "Jewelry"
+  ],
+  "statGroup": "PctFire"
+}
