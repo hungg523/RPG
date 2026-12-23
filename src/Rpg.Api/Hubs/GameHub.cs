@@ -50,6 +50,7 @@ public sealed class GameHub : Hub
 
         var actor = owned.Value;
         Context.Items[InstanceKey] = instanceId;
+        _instances.RegisterConnection(instanceId, Context.ConnectionId);
         Context.Items[ChannelKey] = actor.ChannelId;
         await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(instanceId));
         await Groups.AddToGroupAsync(Context.ConnectionId, ChannelGroupName(actor.ChannelId));
@@ -130,6 +131,7 @@ public sealed class GameHub : Hub
             return;
 
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName(instanceId));
+        _instances.UnregisterConnection(instanceId, Context.ConnectionId);
         if (Context.Items.TryGetValue(ChannelKey, out var chObj) && chObj is string chId && !string.IsNullOrWhiteSpace(chId))
         {
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, ChannelGroupName(chId));
@@ -144,6 +146,7 @@ public sealed class GameHub : Hub
                 if (owned.Value.ConnectedClients == 0)
                 {
                     _channels.LeaveChannel(owned.Value.CharacterId);
+                    _instances.FieldZones.DetachCharacter(owned.Value.CharacterId);
                 }
                 if (owned.Value.IsDirty || owned.Value.ConnectedClients == 0)
                 {
@@ -241,6 +244,8 @@ public sealed class GameHub : Hub
         var owned = _instances.GetOwnedActor(userId, instanceId);
         if (!owned.Success || owned.Value == null) return;
 
+        var zone = _instances.GetFieldZoneForCharacter(owned.Value.CharacterId);
+        if (zone != null) { await zone.ExecuteAsync(session => session.TryPickupGroundLootById(itemInstanceId)); return; }
         await owned.Value.ExecuteAsync(session =>
         {
             session.TryPickupGroundLootById(itemInstanceId);
@@ -255,6 +260,8 @@ public sealed class GameHub : Hub
         var owned = _instances.GetOwnedActor(userId, instanceId);
         if (!owned.Success || owned.Value == null) return;
 
+        var zone = _instances.GetFieldZoneForCharacter(owned.Value.CharacterId);
+        if (zone != null) { await zone.ExecuteAsync(session => { session.TryInteractById(interactiveId, out _); return true; }); return; }
         var navScreen = await owned.Value.ExecuteAsync(session =>
         {
             session.TryInteractById(interactiveId, out var nav);
@@ -388,10 +395,12 @@ public sealed class GameHub : Hub
                 var owned = _instances.GetOwnedActor(userId, instanceId);
                 if (owned.Success && owned.Value != null)
                 {
+                    _instances.UnregisterConnection(instanceId, Context.ConnectionId);
                     owned.Value.OnClientDisconnected();
                     if (owned.Value.ConnectedClients == 0)
                     {
                         _channels.LeaveChannel(owned.Value.CharacterId);
+                        _instances.FieldZones.DetachCharacter(owned.Value.CharacterId);
                     }
                     if (owned.Value.IsDirty || owned.Value.ConnectedClients == 0)
                     {
