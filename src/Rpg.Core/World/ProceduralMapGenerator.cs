@@ -311,11 +311,11 @@ public static class ProceduralMapGenerator
     private const int BossDoorMinY = -4;
     private const int BossDoorMaxY = 4;
 
-    private const float BlockingPropClearance = 3.5f;
+    private const float BlockingPropClearance = 4.0f;
     private const float BlockingPropInteractiveClearance = 4.5f;
-    private const float DecorPropClearance = 1.5f;
-    private const float PropSpacing = 2.2f;
-    private const float BlockingPropSpacing = 4.5f;
+    private const float DecorPropClearance = 3.2f;
+    private const float PropSpacing = 2.8f;
+    private const float BlockingPropSpacing = 4.8f;
 
     public static GeneratedMapInstance Generate(MapData map, ulong areaSeed)
     {
@@ -1117,11 +1117,16 @@ public static class ProceduralMapGenerator
             for (int k = 0; k < propCount && inst.Props.Count < MaxPropsPerMap; k++)
             {
                 float a = angle0 + k * MathF.Tau / propCount;
-                var pos = scene.Center + new Vector2(MathF.Cos(a), MathF.Sin(a)) * 3.2f;
-                var desc = descriptors[rng.NextInt(0, descriptors.Count)];
-                bool blocking = desc.BlocksMovement && CanPlaceBlockingProp(inst, map, pos);
-                if (!blocking && !CanPlaceDecorProp(inst, pos)) continue;
-                AddProp(inst, map, desc, pos, blocking, rng);
+                foreach (float radius in new[] { 3.4f, 3.0f, 3.8f })
+                foreach (float nudge in new[] { 0f, 0.25f, -0.25f })
+                {
+                    var pos = scene.Center + new Vector2(MathF.Cos(a + nudge), MathF.Sin(a + nudge)) * radius;
+                    var desc = PickWeightedDescriptor(descriptors, rng);
+                    bool blocking = desc.BlocksMovement;
+                    if (blocking ? !CanPlaceBlockingProp(inst, map, pos, desc.PropType) : !CanPlaceDecorProp(inst, map, pos, desc.PropType)) continue;
+                    AddProp(inst, map, desc, pos, blocking, rng);
+                    break;
+                }
             }
 
             int breakCount = rng.NextInt(2, 4);
@@ -1129,7 +1134,10 @@ public static class ProceduralMapGenerator
             for (int k = 0; k < breakCount && inst.Breakables.Count < MaxBreakablesPerMap; k++)
             {
                 float a = b0 + k * MathF.Tau / breakCount;
-                TryAddBreakable(inst, map, scene.Center + new Vector2(MathF.Cos(a), MathF.Sin(a)) * 2.4f);
+                bool added = false;
+                foreach (float radius in new[] { 2.5f, 2.2f, 2.9f })
+                foreach (float nudge in new[] { 0f, 0.25f, -0.25f })
+                    if (!added && TryAddBreakable(inst, map, scene.Center + new Vector2(MathF.Cos(a + nudge), MathF.Sin(a + nudge)) * radius)) added = true;
             }
         }
     }
@@ -1138,7 +1146,16 @@ public static class ProceduralMapGenerator
     private static void PopulateScatteredBreakables(GeneratedMapInstance inst, MapData map, SeededRng rng)
     {
         int desired = Math.Min(MaxBreakablesPerMap, rng.NextInt(8, MaxBreakablesPerMap + 1));
-        for (int attempt = 0; inst.Breakables.Count < desired && attempt < 3000; attempt++)
+        var anchors = CandidatePositions(inst, rng).Where(p => IsPerimeterBand(inst, p) || IsRoadsideBand(inst, p)).ToList();
+        foreach (var anchor in anchors)
+        {
+            if (inst.Breakables.Count >= desired) break;
+            int cluster = rng.NextInt(2, 4);
+            float start = rng.NextRange(0f, MathF.Tau);
+            for (int i = 0; i < cluster && inst.Breakables.Count < desired; i++)
+                TryAddBreakable(inst, map, anchor + new Vector2(MathF.Cos(start + i * 0.8f), MathF.Sin(start + i * 0.8f)) * rng.NextRange(1.6f, 2.4f));
+        }
+        for (int attempt = 0; inst.Breakables.Count < desired && attempt < 12000; attempt++)
         {
             var pos = new Vector2(rng.NextRange(2f, 80f), rng.NextRange(-22f, 22f));
             TryAddBreakable(inst, map, pos);
@@ -1147,11 +1164,13 @@ public static class ProceduralMapGenerator
 
     private static bool TryAddBreakable(GeneratedMapInstance inst, MapData map, Vector2 pos)
     {
-        if (!IsWalkableTile(inst.GetTileAtWorld(pos), bossDoorLocked: true)) return false;
-        if (Vector2.Distance(pos, inst.EntryPortalPosition) < 2f || Vector2.Distance(pos, inst.ExitPortalPosition) < 2f) return false;
-        foreach (var o in inst.Interactives) if (Vector2.Distance(pos, o.Position) < 2f) return false;
-        foreach (var b in inst.Breakables) if (Vector2.Distance(pos, b.Position) < 1.5f) return false;
-        if (inst.OverlapsBlockingProp(pos)) return false;
+        if (!IsBreakableAllowedTile(inst.GetTileAtWorld(pos)) || !HasWallInsetClearance(inst, pos)) return false;
+        if (Vector2.Distance(pos, inst.EntryPortalPosition) < 3f || Vector2.Distance(pos, inst.ExitPortalPosition) < 3f) return false;
+        foreach (var cp in map.Checkpoints) if (Vector2.Distance(pos, cp) < 3f) return false;
+        if (map.Id == "AR01" && Vector2.Distance(pos, new Vector2(6f, 2f)) < 3f) return false;
+        foreach (var o in inst.Interactives) if (Vector2.Distance(pos, o.Position) < 2.2f) return false;
+        foreach (var b in inst.Breakables) if (Vector2.Distance(pos, b.Position) < 1.6f) return false;
+        foreach (var p in inst.Props) if (Vector2.Distance(pos, p.Position) < 1.8f) return false;
         inst.Breakables.Add(new MapBreakableObject
         {
             Id = $"{map.Id}_BRK_{inst.Breakables.Count:D2}",
@@ -1271,29 +1290,47 @@ public static class ProceduralMapGenerator
     private static void PopulateBiomeProps(GeneratedMapInstance inst, MapData map, SeededRng rng)
     {
         var descriptors = MapBiomePropCatalog.GetDescriptorsForArea(map.Id, map.Tileset);
-        int desired = Math.Max(inst.Props.Count, rng.NextInt(MinPropsPerMap + 4, MaxPropsPerMap + 1));
-        for (int attempt = 0; inst.Props.Count < desired && attempt < 4000; attempt++)
+        int desired = Math.Min(32, Math.Max(inst.Props.Count, rng.NextInt(MinPropsPerMap + 4, MaxPropsPerMap + 1)));
+        var candidates = CandidatePositions(inst, rng).ToList();
+        foreach (bool roadside in new[] { true, false })
         {
-            float x = rng.NextRange(4f, Math.Min(82f, inst.Width + inst.OriginX - 2f));
-            float y = rng.NextRange(-23f, 23f);
-            var pos = new Vector2(x, y);
-            var desc = descriptors[rng.NextInt(0, descriptors.Count)];
-            bool blocking = desc.BlocksMovement && rng.NextInt(0, 3) != 0;
-            if (blocking ? !CanPlaceBlockingProp(inst, map, pos) : !CanPlaceDecorProp(inst, pos)) continue;
-            AddProp(inst, map, desc, pos, blocking, rng);
+            int target = roadside ? Math.Max(1, (int)MathF.Ceiling((desired - inst.Props.Count) * .35f)) : Math.Max(1, (int)MathF.Ceiling((desired - inst.Props.Count) * .45f));
+            int added = 0;
+            foreach (var pos in candidates)
+            {
+                if (inst.Props.Count >= desired || added >= target) break;
+                if (roadside ? !IsRoadsideBand(inst, pos) : !IsPerimeterBand(inst, pos)) continue;
+                if (roadside && inst.Props.Any(p => IsRoadsideBand(inst, p.Position) && Vector2.Distance(p.Position, pos) < 4.5f)) continue;
+                var desc = PickWeightedDescriptor(descriptors, rng, roadside ? false : true);
+                bool blocking = desc.BlocksMovement;
+                if (blocking ? !CanPlaceBlockingProp(inst, map, pos, desc.PropType) : !CanPlaceDecorProp(inst, map, pos, desc.PropType)) continue;
+                AddProp(inst, map, desc, pos, blocking, rng); added++;
+            }
+        }
+        for (int attempt = 0; inst.Props.Count < desired && attempt < 30000; attempt++)
+        {
+            var pos = candidates[rng.NextInt(0, candidates.Count)];
+            var desc = PickWeightedDescriptor(descriptors, rng);
+            if (desc.BlocksMovement ? !CanPlaceBlockingProp(inst, map, pos, desc.PropType) : !CanPlaceDecorProp(inst, map, pos, desc.PropType)) continue;
+            AddProp(inst, map, desc, pos, desc.BlocksMovement, rng);
         }
     }
 
-    private static bool CanPlaceDecorProp(GeneratedMapInstance inst, Vector2 pos)
+    private static bool CanPlaceDecorProp(GeneratedMapInstance inst, MapData map, Vector2 pos, string propType)
     {
-        if (!IsWalkableTile(inst.GetTileAtWorld(pos), bossDoorLocked: true)) return false;
+        if (!IsPropAllowedTile(inst.GetTileAtWorld(pos), propType) || !HasWallInsetClearance(inst, pos) || IsNearSecretTrove(inst, pos)) return false;
+        if (Vector2.Distance(pos, inst.EntryPortalPosition) < DecorPropClearance || Vector2.Distance(pos, inst.ExitPortalPosition) < DecorPropClearance) return false;
+        foreach (var cp in map.Checkpoints) if (Vector2.Distance(pos, cp) < 3f) return false;
+        if (map.Id == "AR01" && Vector2.Distance(pos, new Vector2(6f, 2f)) < 3f) return false;
+        foreach (var o in inst.Interactives) if (Vector2.Distance(pos, o.Position) < 2.6f) return false;
+        foreach (var sp in inst.SpawnAnchors) if (Vector2.Distance(pos, sp) < 1.6f) return false;
         foreach (var p in inst.Props) if (Vector2.Distance(p.Position, pos) < PropSpacing) return false;
         return true;
     }
 
-    private static bool CanPlaceBlockingProp(GeneratedMapInstance inst, MapData map, Vector2 pos)
+    private static bool CanPlaceBlockingProp(GeneratedMapInstance inst, MapData map, Vector2 pos, string propType)
     {
-        if (!CanPlaceDecorProp(inst, pos)) return false;
+        if (!CanPlaceDecorProp(inst, map, pos, propType) || IsNearSecretTrove(inst, pos)) return false;
         for (int dx = -2; dx <= 2; dx++)
             for (int dy = -2; dy <= 2; dy++)
                 if (!IsWalkableTile(inst.GetTileAtWorld(pos + new Vector2(dx, dy)), bossDoorLocked: true)) return false;
@@ -1304,11 +1341,66 @@ public static class ProceduralMapGenerator
         }
         if (Vector2.Distance(pos, inst.EntryPortalPosition) < BlockingPropClearance) return false;
         if (Vector2.Distance(pos, inst.ExitPortalPosition) < BlockingPropClearance) return false;
-        foreach (var p in map.Checkpoints) if (Vector2.Distance(pos, p) < BlockingPropClearance) return false;
-        foreach (var p in inst.SpawnAnchors) if (Vector2.Distance(pos, p) < BlockingPropClearance) return false;
+        foreach (var p in map.Checkpoints) if (Vector2.Distance(pos, p) < 3.8f) return false;
+        foreach (var p in inst.SpawnAnchors) if (Vector2.Distance(pos, p) < 3.5f) return false;
         foreach (var o in inst.Interactives) if (Vector2.Distance(pos, o.Position) < BlockingPropInteractiveClearance) return false;
-        foreach (var b in inst.Breakables) if (Vector2.Distance(pos, b.Position) < 1.5f) return false;
+        foreach (var other in inst.Props.Where(p => p.BlocksMovement)) if (Vector2.Distance(pos, other.Position) < BlockingPropSpacing) return false;
+        foreach (var b in inst.Breakables) if (Vector2.Distance(pos, b.Position) < 1.8f) return false;
         return true;
+    }
+
+    private static bool IsPropAllowedTile(MapTileType tile, string propType)
+        => tile == MapTileType.ShallowWater
+            ? propType is "PROP_REED_CLUSTER" or "PROP_FLOODED_STATUE" or "PROP_ACID_VENT"
+            : tile is MapTileType.Floor or MapTileType.SanctumFloor;
+
+    private static bool IsBreakableAllowedTile(MapTileType tile)
+        => tile is MapTileType.Floor or MapTileType.SanctumFloor;
+
+    private static bool HasWallInsetClearance(GeneratedMapInstance inst, Vector2 pos, float inset = 0.85f)
+    {
+        for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++)
+        {
+            if (x == 0 && y == 0) continue;
+            if (!IsWalkableTile(inst.GetTileAtWorld(pos + new Vector2(x * inset, y * inset)), bossDoorLocked: true)) return false;
+        }
+        return true;
+    }
+
+    private static bool IsNearSecretTrove(GeneratedMapInstance inst, Vector2 pos, float radius = 4f)
+        => inst.Interactives.Any(i => i.Kind == MapInteractiveKind.TreasureTrove && Vector2.Distance(pos, i.Position) < radius);
+
+    private static BiomePropDescriptor PickWeightedDescriptor(IReadOnlyList<BiomePropDescriptor> descriptors, SeededRng rng, bool? preferPerimeter = null)
+    {
+        var pool = preferPerimeter.HasValue ? descriptors.Where(d => d.PreferPerimeter == preferPerimeter.Value).ToArray() : descriptors.ToArray();
+        if (pool.Length == 0) pool = descriptors.ToArray();
+        float total = pool.Sum(d => MathF.Max(0f, d.Weight));
+        float roll = rng.NextRange(0f, total);
+        foreach (var d in pool) { roll -= MathF.Max(0f, d.Weight); if (roll <= 0f) return d; }
+        return pool[^1];
+    }
+
+    private static bool IsPerimeterBand(GeneratedMapInstance inst, Vector2 pos)
+        => IsBand(inst, pos, new[] { 1.4f, 2.2f }, MapTileType.Wall, MapTileType.Void, MapTileType.HazardWater);
+
+    private static bool IsRoadsideBand(GeneratedMapInstance inst, Vector2 pos)
+        => IsBand(inst, pos, new[] { 1.2f, 1.8f, 2.6f }, MapTileType.Road);
+
+    private static bool IsBand(GeneratedMapInstance inst, Vector2 pos, float[] radii, params MapTileType[] target)
+    {
+        if (inst.GetTileAtWorld(pos) is not (MapTileType.Floor or MapTileType.SanctumFloor)) return false;
+        foreach (float radius in radii) for (int i = 0; i < 8; i++)
+        {
+            float a = i * MathF.Tau / 8f;
+            if (target.Contains(inst.GetTileAtWorld(pos + new Vector2(MathF.Cos(a), MathF.Sin(a)) * radius))) return true;
+        }
+        return false;
+    }
+
+    private static IEnumerable<Vector2> CandidatePositions(GeneratedMapInstance inst, SeededRng rng)
+    {
+        for (int i = 0; i < 24000; i++)
+            yield return new Vector2(rng.NextRange(2f, 82f), rng.NextRange(-23f, 23f));
     }
 
     private static void AddProp(GeneratedMapInstance inst, MapData map, BiomePropDescriptor desc, Vector2 pos, bool blocking, SeededRng rng)
