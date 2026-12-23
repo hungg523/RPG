@@ -85,6 +85,31 @@ internal static partial class SliceCatalogItemsAndWorld
         AddAffix(reg, "AFX_BLOCK", AffixSlotKind.Prefix, "Bulwark", AffixScope.Global, ModifierType.BlockChance, ModifierMode.Added, "Shield", "BlockChance", 320, ["Shield", "OffHand"],
             Tiers((1, 3, 5), (15, 6, 8), (35, 9, 12), (60, 13, 16)));
 
+        AddAffix(reg, "AFX_COLD_DMG", AffixSlotKind.Prefix, "Rime-Forged", AffixScope.Global, ModifierType.DamageAdded, ModifierMode.Added, "Cold", "AddedCold", 380, ["Weapon", "Jewelry", "Gloves"],
+            Tiers((1, 3, 6), (15, 7, 11), (35, 12, 18), (60, 19, 26)));
+        AddAffix(reg, "AFX_LIGHT_DMG", AffixSlotKind.Prefix, "Storm-Arced", AffixScope.Global, ModifierType.DamageAdded, ModifierMode.Added, "Lightning", "AddedLightning", 380, ["Weapon", "Jewelry", "Gloves"],
+            Tiers((1, 3, 7), (15, 8, 12), (35, 13, 20), (60, 21, 29)));
+        AddAffix(reg, "AFX_ACID_DMG", AffixSlotKind.Prefix, "Caustic", AffixScope.Global, ModifierType.DamageAdded, ModifierMode.Added, "Acid", "AddedAcid", 360, ["Weapon", "Jewelry", "Gloves"],
+            Tiers((1, 3, 6), (15, 7, 11), (35, 12, 18), (60, 19, 26)));
+        AddAffix(reg, "AFX_CHAOS_DMG", AffixSlotKind.Prefix, "Rift-Etched", AffixScope.Global, ModifierType.DamageAdded, ModifierMode.Added, "Chaos", "AddedChaos", 320, ["Weapon", "Jewelry", "Gloves"],
+            Tiers((1, 3, 6), (15, 7, 11), (35, 12, 18), (60, 19, 26)));
+        AddAffix(reg, "AFX_PCT_FIRE", AffixSlotKind.Prefix, "Cinder-Born", AffixScope.Global, ModifierType.DamageMultiplier, ModifierMode.Increased, "Fire", "PctFire", 360, ["Weapon", "Caster", "Jewelry"],
+            Tiers((1, 0.08f, 0.14f), (15, 0.15f, 0.24f), (35, 0.25f, 0.36f), (60, 0.38f, 0.52f)));
+        AddAffix(reg, "AFX_PCT_COLD", AffixSlotKind.Prefix, "Stillmere", AffixScope.Global, ModifierType.DamageMultiplier, ModifierMode.Increased, "Cold", "PctCold", 360, ["Weapon", "Caster", "Jewelry"],
+            Tiers((1, 0.08f, 0.14f), (15, 0.15f, 0.24f), (35, 0.25f, 0.36f), (60, 0.38f, 0.52f)));
+        AddAffix(reg, "AFX_PCT_LIGHT", AffixSlotKind.Prefix, "Roarcliff", AffixScope.Global, ModifierType.DamageMultiplier, ModifierMode.Increased, "Lightning", "PctLightning", 360, ["Weapon", "Caster", "Jewelry"],
+            Tiers((1, 0.08f, 0.14f), (15, 0.15f, 0.24f), (35, 0.25f, 0.36f), (60, 0.38f, 0.52f)));
+        AddAffix(reg, "AFX_PCT_ACID", AffixSlotKind.Prefix, "Fen-Soaked", AffixScope.Global, ModifierType.DamageMultiplier, ModifierMode.Increased, "Acid", "PctAcid", 340, ["Weapon", "Acid", "Jewelry"],
+            Tiers((1, 0.08f, 0.14f), (15, 0.15f, 0.24f), (35, 0.25f, 0.36f), (60, 0.38f, 0.52f)));
+        AddAffix(reg, "AFX_PCT_CHAOS", AffixSlotKind.Prefix, "Veil-Torn", AffixScope.Global, ModifierType.DamageMultiplier, ModifierMode.Increased, "Chaos", "PctChaos", 320, ["Weapon", "Chaos", "Jewelry"],
+            Tiers((1, 0.08f, 0.14f), (15, 0.15f, 0.24f), (35, 0.25f, 0.36f), (60, 0.38f, 0.52f)));
+        AddAffix(reg, "AFX_PCT_HEALTH", AffixSlotKind.Prefix, "Vigorous", AffixScope.Global, ModifierType.Health, ModifierMode.Increased, "Health", "PctHealth", 360, ["Chest", "Helm", "Amulet", "Shield"],
+            Tiers((1, 0.04f, 0.07f), (15, 0.08f, 0.11f), (35, 0.12f, 0.16f), (60, 0.17f, 0.22f)));
+        AddAffix(reg, "AFX_PCT_ES", AffixSlotKind.Prefix, "Aegis-Woven", AffixScope.Global, ModifierType.EnergyShield, ModifierMode.Increased, "EnergyShield", "PctES", 360, ["Caster", "Armour", "OffHand", "Amulet"],
+            Tiers((1, 0.08f, 0.14f), (15, 0.15f, 0.22f), (35, 0.24f, 0.34f), (60, 0.36f, 0.48f)));
+        AddAffix(reg, "AFX_PCT_EVA", AffixSlotKind.Prefix, "Wind-Stepped", AffixScope.Global, ModifierType.Evasion, ModifierMode.Increased, "Evasion", "PctEvasion", 360, ["Armour", "Boots", "OffHand"],
+            Tiers((1, 0.08f, 0.14f), (15, 0.15f, 0.22f), (35, 0.24f, 0.34f), (60, 0.36f, 0.48f)));
+
         // 10 Suffixes
         AddAffix(reg, "AFX_STR", AffixSlotKind.Suffix, "of Brawn", AffixScope.Global, ModifierType.Strength, ModifierMode.Added, "Strength", "StrengthStat", 440, ["Strength", "Weapon", "Armour", "Jewelry"],
             Tiers((1, 5, 9), (15, 10, 16), (35, 17, 25), (60, 26, 36)));
@@ -106,6 +131,30 @@ internal static partial class SliceCatalogItemsAndWorld
             Tiers((1, 2, 4), (15, 4, 6), (35, 6, 9), (60, 10, 14)));
         AddAffix(reg, "AFX_CRIT_MULT", AffixSlotKind.Suffix, "of Destruction", AffixScope.Global, ModifierType.CriticalMultiplier, ModifierMode.Added, "All", "CritMult", 340, ["Weapon", "Jewelry"],
             Tiers((1, 0.10f, 0.18f), (15, 0.20f, 0.30f), (35, 0.32f, 0.45f), (60, 0.48f, 0.65f)));
+        AddAffix(reg, "AFX_SPELL_SPD", AffixSlotKind.Suffix, "of Casting", AffixScope.Global, ModifierType.SpellSpeed, ModifierMode.Increased, "Spell", "SpellSpeed", 380, ["Wand", "Staff", "Caster", "Jewelry", "Gloves"],
+            Tiers((1, 0.05f, 0.08f), (15, 0.09f, 0.13f), (35, 0.14f, 0.19f), (60, 0.20f, 0.26f)));
+        AddAffix(reg, "AFX_ALL_RES", AffixSlotKind.Suffix, "of the Bastion", AffixScope.Global, ModifierType.AllElementalResistance, ModifierMode.Added, "All", "AllElemResist", 300, ["Defensive", "Armour", "Jewelry", "Shield"],
+            Tiers((1, 4, 6), (15, 7, 10), (35, 11, 14), (60, 15, 18)));
+        AddAffix(reg, "AFX_PHYS_RES", AffixSlotKind.Suffix, "of Ironplate", AffixScope.Global, ModifierType.PhysicalResistance, ModifierMode.Added, "Physical", "PhysResist", 340, ["Defensive", "Armour", "Shield"],
+            Tiers((1, 3, 5), (15, 6, 9), (35, 10, 14), (60, 15, 20)));
+        AddAffix(reg, "AFX_ACID_RES", AffixSlotKind.Suffix, "of Antidote", AffixScope.Global, ModifierType.AcidResistance, ModifierMode.Added, "Acid", "AcidResist", 400, ["Defensive", "Armour", "Jewelry"],
+            Tiers((1, 6, 10), (15, 11, 16), (35, 17, 23), (60, 24, 30)));
+        AddAffix(reg, "AFX_CDR", AffixSlotKind.Suffix, "of Tempo", AffixScope.Global, ModifierType.CooldownReduction, ModifierMode.Reduced, "All", "CooldownReduction", 300, ["Boots", "Helm", "Amulet", "Caster"],
+            Tiers((1, 0.03f, 0.05f), (15, 0.06f, 0.08f), (35, 0.09f, 0.12f), (60, 0.13f, 0.16f)));
+        AddAffix(reg, "AFX_RES_PEN", AffixSlotKind.Suffix, "of Sundering", AffixScope.Global, ModifierType.ResistancePenetration, ModifierMode.Added, "All", "ResPenetration", 280, ["Weapon", "Amulet", "Gloves"],
+            Tiers((1, 2, 4), (15, 5, 7), (35, 8, 11), (60, 12, 16)));
+        AddAffix(reg, "AFX_ACCURACY", AffixSlotKind.Suffix, "of True-Sight", AffixScope.Global, ModifierType.Accuracy, ModifierMode.Added, "Accuracy", "AccuracyFlat", 400, ["Weapon", "Gloves", "Helm", "Ring", "Quiver"],
+            Tiers((1, 20, 38), (15, 42, 70), (35, 75, 115), (60, 125, 180)));
+        AddAffix(reg, "AFX_DOT_MULT", AffixSlotKind.Suffix, "of Decay", AffixScope.Global, ModifierType.DamageOverTimeMultiplier, ModifierMode.Added, "All", "DotMult", 320, ["Weapon", "Amulet", "Gloves", "Acid", "Chaos"],
+            Tiers((1, 0.06f, 0.10f), (15, 0.11f, 0.16f), (35, 0.17f, 0.24f), (60, 0.25f, 0.34f)));
+        AddAffix(reg, "AFX_BLOCK_EFF", AffixSlotKind.Suffix, "of Deflection", AffixScope.Global, ModifierType.BlockEffectiveness, ModifierMode.Added, "Shield", "BlockEffect", 320, ["Shield", "OffHand"],
+            Tiers((1, 5, 9), (15, 10, 16), (35, 17, 24), (60, 25, 35)));
+        AddAffix(reg, "AFX_RES_COST", AffixSlotKind.Suffix, "of Thrift", AffixScope.Global, ModifierType.ResourceCost, ModifierMode.Reduced, "All", "ResourceCostRed", 340, ["Caster", "Helm", "Boots", "Jewelry"],
+            Tiers((1, 0.04f, 0.06f), (15, 0.07f, 0.10f), (35, 0.11f, 0.14f), (60, 0.15f, 0.18f)));
+        AddAffix(reg, "AFX_PCT_MANA", AffixSlotKind.Suffix, "of the Wellspring", AffixScope.Global, ModifierType.Mana, ModifierMode.Increased, "Mana", "PctMana", 360, ["Caster", "Jewelry", "OffHand", "Helm"],
+            Tiers((1, 0.06f, 0.10f), (15, 0.11f, 0.16f), (35, 0.17f, 0.24f), (60, 0.25f, 0.34f)));
+        AddAffix(reg, "AFX_DMG_CONV_FIRE", AffixSlotKind.Suffix, "of the Furnace", AffixScope.Global, ModifierType.DamageConversion, ModifierMode.Added, "PhysicalToFire", "ConvPhysFire", 220, ["Weapon", "Gloves", "Amulet"],
+            Tiers((1, 0.08f, 0.12f), (15, 0.14f, 0.20f), (35, 0.22f, 0.30f), (60, 0.32f, 0.45f)));
 
         // 6 Uniques (`UNI001-UNI006` matching `21` §8.9 exact names, bases & lore!)
         AddUnique(reg, "UNI001", "The Long Vigil", "BASE006", 20, "Boss", "B01",
