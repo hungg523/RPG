@@ -19,6 +19,7 @@ import {
   type MinimapSize,
   type PerfOverlayMode,
   type QualityPreset,
+  type RendererBackend,
   type RmbSkillSlot,
   type SkillRangeRingMode,
   type VfxLevel,
@@ -191,6 +192,14 @@ export function SettingsDrawer({ lang, onLangChange, onClose }: Props) {
                 </div>
               </div>
               <div className="settings-grid">
+                <label className="settings-card settings-cell">
+                  <span className="muted tiny-label">{t(lang, "rendererBackend")}</span>
+                  <select className="input" aria-label={t(lang, "rendererBackend")} value={settings.rendererBackend} onChange={(e) => patch({ rendererBackend: e.target.value as RendererBackend })}>
+                    <option value="auto">{t(lang, "optRendererAuto")}</option>
+                    <option value="webgl">{t(lang, "optRendererWebgl")}</option>
+                    <option value="canvas2d">{t(lang, "optRendererCanvas2d")}</option>
+                  </select>
+                </label>
                 <label className="settings-card settings-cell">
                   <span className="muted tiny-label">{t(lang, "resolutionScale")}</span>
                   <select className="input" aria-label={t(lang, "resolutionScale")} value={settings.dprScale} onChange={(e) => patch({ dprScale: e.target.value as DprScale })}>

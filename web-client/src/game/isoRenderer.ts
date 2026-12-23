@@ -57,7 +57,8 @@ export function renderArena(
   state: RenderState,
   settingsOverride?: GameSettings,
   npcs: readonly NpcDto[] = [],
-  npcQuestMarkers?: Readonly<Record<string, string>>
+  npcQuestMarkers?: Readonly<Record<string, string>>,
+  uiOverlayCtx?: CanvasRenderingContext2D | null
 ): void {
   const settings = settingsOverride ?? getGameSettings();
   if (state.lastSeed !== terrain?.areaSeed || state.smoothZoom === null) state.smoothZoom = settings.cameraZoom;
@@ -266,6 +267,14 @@ export function renderArena(
   renderLightingLayer(ctx, width, height, elapsed, terrain, tick, state, settings, cam, zoom, halfW, halfH, w2s);
   renderAtmosphereLayer(ctx,width,height,elapsed,terrain,settings,cam);
   // Deferred World-UI (x-ray, HP bars, names, cast bars, damage numbers) stays unaffected by lighting/vignette.
-  flushWorldUiOverlay(ctx, width, height, tick, state, settings, cam, w2s);
+  if (uiOverlayCtx) {
+    uiOverlayCtx.clearRect(0, 0, width, height);
+    uiOverlayCtx.save();
+    uiOverlayCtx.translate(vfxShakeX, vfxShakeY);
+    flushWorldUiOverlay(uiOverlayCtx, width, height, tick, state, settings, cam, w2s);
+    uiOverlayCtx.restore();
+  } else {
+    flushWorldUiOverlay(ctx, width, height, tick, state, settings, cam, w2s);
+  }
   ctx.restore();
 }

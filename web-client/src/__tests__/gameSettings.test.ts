@@ -70,6 +70,28 @@ describe("gameSettings", () => {
     }
   });
 
+  it("persists renderer backend selections and normalizes invalid values", async () => {
+    const mod = await import("../game/gameSettings");
+    expect(mod.DEFAULT_GAME_SETTINGS.rendererBackend).toBe("auto");
+    expect(mod.updateGameSettings({ rendererBackend: "webgl" }).rendererBackend).toBe("webgl");
+    expect(JSON.parse(localStorage.getItem("ashwalker_settings_v1") ?? "{}").rendererBackend).toBe("webgl");
+
+    vi.resetModules();
+    const reloaded = await import("../game/gameSettings");
+    expect(reloaded.getGameSettings().rendererBackend).toBe("webgl");
+
+    vi.resetModules();
+    localStorage.setItem("ashwalker_settings_v1", JSON.stringify({ rendererBackend: "invalid" }));
+    const normalized = await import("../game/gameSettings");
+    expect(normalized.getGameSettings().rendererBackend).toBe("auto");
+  });
+
+  it("updates renderer backend with quality presets", async () => {
+    const mod = await import("../game/gameSettings");
+    expect(mod.applyQualityPreset("low").rendererBackend).toBe("canvas2d");
+    expect(mod.applyQualityPreset("high").rendererBackend).toBe("auto");
+  });
+
   it("falls back to uncapped (0) for invalid FPS cap values", async () => {
     const mod = await import("../game/gameSettings");
     for (const bad of [75, 360, -1, "144", null, Number.NaN]) {

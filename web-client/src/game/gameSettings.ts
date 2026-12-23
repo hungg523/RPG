@@ -1,9 +1,15 @@
 export type QualityPreset = "low" | "medium" | "high";
+export type RendererBackend = "auto" | "webgl" | "canvas2d";
 export type DprScale = "0.75" | "1.0" | "auto";
 /** `0` = uncapped (native monitor refresh rate, supports 144/240/360Hz+ displays). */
 export type FpsCap = 0 | 30 | 60 | 90 | 120 | 144 | 165 | 240;
 
 export const FPS_CAP_VALUES: readonly FpsCap[] = [30, 60, 90, 120, 144, 165, 240, 0];
+export const RENDERER_BACKEND_VALUES: readonly RendererBackend[] = ["auto", "webgl", "canvas2d"];
+
+export function isValidRendererBackend(v: unknown): v is RendererBackend {
+  return typeof v === "string" && (RENDERER_BACKEND_VALUES as readonly string[]).includes(v);
+}
 
 export function isValidFpsCap(v: unknown): v is FpsCap {
   return typeof v === "number" && (FPS_CAP_VALUES as readonly number[]).includes(v);
@@ -51,6 +57,7 @@ export interface GameKeybindings {
 export interface GameSettings {
   // Graphics
   qualityPreset: QualityPreset;
+  rendererBackend: RendererBackend;
   dprScale: DprScale;
   fpsCap: FpsCap;
   vfxLevel: VfxLevel;
@@ -107,6 +114,7 @@ export const DEFAULT_KEYBINDINGS: GameKeybindings = {
 
 export const DEFAULT_GAME_SETTINGS: GameSettings = {
   qualityPreset: "high",
+  rendererBackend: "auto",
   dprScale: "auto",
   fpsCap: 0,
   vfxLevel: "high",
@@ -133,9 +141,9 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
 };
 
 const PRESET_PATCHES: Record<QualityPreset, Partial<GameSettings>> = {
-  low: { qualityPreset: "low", dprScale: "0.75", fpsCap: 30, vfxLevel: "low", showShadows: false, damageNumbers: "crits" },
-  medium: { qualityPreset: "medium", dprScale: "1.0", fpsCap: 60, vfxLevel: "medium", showShadows: true, damageNumbers: "all" },
-  high: { qualityPreset: "high", dprScale: "auto", fpsCap: 0, vfxLevel: "high", showShadows: true, damageNumbers: "all" },
+  low: { qualityPreset: "low", rendererBackend: "canvas2d", dprScale: "0.75", fpsCap: 30, vfxLevel: "low", showShadows: false, damageNumbers: "crits" },
+  medium: { qualityPreset: "medium", rendererBackend: "auto", dprScale: "1.0", fpsCap: 60, vfxLevel: "medium", showShadows: true, damageNumbers: "all" },
+  high: { qualityPreset: "high", rendererBackend: "auto", dprScale: "auto", fpsCap: 0, vfxLevel: "high", showShadows: true, damageNumbers: "all" },
 };
 
 type Listener = (settings: GameSettings) => void;
@@ -161,6 +169,9 @@ function normalizeSettings(raw: Partial<GameSettings> | null | undefined): GameS
   merged.cursorLookAhead = clamp(Number(merged.cursorLookAhead) || 0, 0, 0.25);
   merged.screenShake = clamp(Number(merged.screenShake) || 0, 0, 1);
   merged.minimapOpacity = clamp(Number(merged.minimapOpacity) || 0.95, 0.4, 1.0);
+  if (!isValidRendererBackend(merged.rendererBackend)) {
+    merged.rendererBackend = "auto";
+  }
   if (isValidPerfOverlayMode(raw?.perfOverlayMode)) {
     merged.perfOverlayMode = raw.perfOverlayMode;
     merged.showPerfOverlay = merged.perfOverlayMode !== "off";

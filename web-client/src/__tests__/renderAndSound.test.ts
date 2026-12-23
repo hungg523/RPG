@@ -11,6 +11,7 @@ import { renderMinimap } from "../game/minimapRenderer";
 import { renderAtmosphereLayer } from "../game/render/atmosphereLayer";
 import { drawPosedSprite, neutralPose } from "../game/render/entityAnimator";
 import { DEFAULT_GAME_SETTINGS } from "../game/gameSettings";
+import { Canvas2DWorldRenderer, shouldUseWebglBackend } from "../game/render/worldRenderer";
 import { SkillVfxSystem } from "../game/skillVfx";
 import {
   getSoundSettings,
@@ -588,5 +589,40 @@ describe("SkillVfxSystem & VFX theme tokens", () => {
       expect(color).toMatch(hex6);
     }
     const theme=getCanvasTheme(); for(const key of ["tileRoad","tileSanctum","tileShallowWater","frostGlow","acidGlow","chasmGlow","ambushBeacon"] as const) expect(theme[key]).toMatch(hex6);
+  });
+
+  it("selects WebGL2 or Canvas2D renderer backend cleanly based on preset and capability", () => {
+    expect(shouldUseWebglBackend({ ...DEFAULT_GAME_SETTINGS, qualityPreset: "high", rendererBackend: "auto" }, true)).toBe(true);
+    expect(shouldUseWebglBackend({ ...DEFAULT_GAME_SETTINGS, qualityPreset: "low", rendererBackend: "auto" }, true)).toBe(false);
+    expect(shouldUseWebglBackend({ ...DEFAULT_GAME_SETTINGS, qualityPreset: "high", rendererBackend: "canvas2d" }, true)).toBe(false);
+    expect(shouldUseWebglBackend({ ...DEFAULT_GAME_SETTINGS, qualityPreset: "low", rendererBackend: "webgl" }, true)).toBe(true);
+    expect(shouldUseWebglBackend({ ...DEFAULT_GAME_SETTINGS, qualityPreset: "high", rendererBackend: "webgl" }, false)).toBe(false);
+
+    const ctx = {
+      setTransform: vi.fn(),
+      fillRect: vi.fn(),
+      fillText: vi.fn(),
+    } as unknown as CanvasRenderingContext2D;
+    const fakeCanvas = { width: 0, height: 0, getContext: vi.fn(() => ctx) } as unknown as HTMLCanvasElement;
+    const renderer = new Canvas2DWorldRenderer(fakeCanvas);
+    expect(renderer.backend).toBe("canvas2d");
+    expect(() =>
+      renderer.render({
+        width: 320,
+        height: 180,
+        dpr: 2,
+        dt: 0.016,
+        elapsed: 0.5,
+        terrain: null,
+        tick: null,
+        state: createRenderState(),
+        settings: DEFAULT_GAME_SETTINGS,
+        npcs: [],
+      })
+    ).not.toThrow();
+    expect(fakeCanvas.width).toBe(640);
+    expect(fakeCanvas.height).toBe(360);
+    expect(ctx.setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 0, 0);
+    renderer.dispose();
   });
 });

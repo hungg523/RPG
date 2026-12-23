@@ -4,7 +4,8 @@ import type { MapTerrainSnapshot, NpcDto, WorldTickSnapshot } from "../api/types
 import { updateGameAudio } from "../game/gameAudio";
 import type { GameSettings } from "../game/gameSettings";
 import { EMPTY_PERF_SNAPSHOT, PerfTelemetryCollector, renderPerfGraph, type PerfSnapshot } from "../game/perfTelemetry";
-import { renderArena, type RenderState } from "../game/isoRenderer";
+import { type RenderState } from "../game/isoRenderer";
+import { WorldRendererController } from "../game/render/worldRenderer";
 import { evaluateGroundLoot } from "../game/lootFilter";
 import { renderMinimap } from "../game/minimapRenderer";
 
@@ -57,6 +58,8 @@ export function useGameLoop({
     let lastMinimapAt = -Infinity;
     let lastMinimapSeed: MapTerrainSnapshot["areaSeed"] | undefined;
     let lastPerfGraphAt = -Infinity;
+    let rendererController: WorldRendererController | null = null;
+    let attachedCanvas: HTMLCanvasElement | null = null;
     const collector = new PerfTelemetryCollector();
 
     const frame = (now: number) => {
@@ -95,6 +98,11 @@ export function useGameLoop({
       const canvas = canvasRef.current;
       const drawStart = performance.now();
       if (canvas) {
+        if (attachedCanvas !== canvas) {
+          rendererController?.dispose();
+          rendererController = new WorldRendererController(canvas);
+          attachedCanvas = canvas;
+        }
         const dpr = cfg.dprScale === "0.75"
           ? 0.75
           : cfg.dprScale === "1.0"
@@ -102,27 +110,19 @@ export function useGameLoop({
             : Math.min(2, window.devicePixelRatio || 1);
         const w = canvas.clientWidth;
         const h = canvas.clientHeight;
-        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
-          canvas.width = Math.floor(w * dpr);
-          canvas.height = Math.floor(h * dpr);
-        }
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          renderArena(
-            ctx,
-            w,
-            h,
-            dt,
-            elapsed,
-            terrainRef.current,
-            tickRef.current,
-            renderStateRef.current,
-            cfg,
-            npcsRef.current,
-            npcMarkersRef.current
-          );
-        }
+        rendererController?.render({
+          width: w,
+          height: h,
+          dpr,
+          dt,
+          elapsed,
+          terrain: terrainRef.current,
+          tick: tickRef.current,
+          state: renderStateRef.current,
+          settings: cfg,
+          npcs: npcsRef.current,
+          npcQuestMarkers: npcMarkersRef.current,
+        });
       }
 
       const mini = minimapRef.current;
@@ -186,7 +186,12 @@ export function useGameLoop({
     };
 
     rafId = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      rendererController?.dispose();
+      rendererController = null;
+      attachedCanvas = null;
+    };
   }, [canvasRef, minimapRef, perfCanvasRef, hubRef, terrainRef, tickRef, renderStateRef, settingsRef, npcsRef, npcMarkersRef, pausedRef]);
 
   return { fps, pingMs, perf };
