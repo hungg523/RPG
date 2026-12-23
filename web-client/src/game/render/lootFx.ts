@@ -1,4 +1,5 @@
 import type { Vec2Dto } from "../../api/types";
+import { playSfx } from "../soundEngine";
 import { impactRemaining } from "./entityAnimator";
 
 const FLIGHT_SECONDS = 0.55;
@@ -141,6 +142,7 @@ export class LootFx {
 
     if (!d.landed && d.age >= FLIGHT_SECONDS) {
       d.landed = true;
+      playSfx(tier >= 3 ? "LOOT_LAND_UNIQUE" : tier === 2 ? "LOOT_LAND_RARE" : "LOOT_LAND");
       if (particles) this.emitLanding(pos, color, tier);
     }
 

@@ -10,7 +10,15 @@ import { renderMinimap } from "../game/minimapRenderer";
 import { renderAtmosphereLayer } from "../game/render/atmosphereLayer";
 import { DEFAULT_GAME_SETTINGS } from "../game/gameSettings";
 import { SkillVfxSystem } from "../game/skillVfx";
-import { getSoundSettings, playSfx, setSoundMuted, setSoundVolume } from "../game/soundEngine";
+import {
+  getSoundSettings,
+  playSfx,
+  resolveCue,
+  setAmbienceVolume,
+  setMusicVolume,
+  setSoundMuted,
+  setSoundVolume,
+} from "../game/soundEngine";
 import { EMPTY_PERF_SNAPSHOT, PerfTelemetryCollector, renderPerfGraph } from "../game/perfTelemetry";
 
 describe("performance telemetry", () => {
@@ -239,7 +247,7 @@ describe("soundEngine caching and pooling", () => {
     vi.restoreAllMocks();
   });
 
-  it("caches settings in memory without re-reading storage and reuses pooled Audio instances", () => {
+  it("caches settings in memory without re-reading storage and persists each channel", () => {
     const storage = new Map<string, string>();
     const getItem = vi.fn((k: string) => storage.get(k) ?? null);
     const setItem = vi.fn((k: string, v: string) => {
@@ -247,38 +255,28 @@ describe("soundEngine caching and pooling", () => {
     });
     vi.stubGlobal("localStorage", { getItem, setItem });
 
-    const instances: Array<{ volume: number; currentTime: number; paused: boolean; ended: boolean; play: () => Promise<void> }> = [];
-    class FakeAudio {
-      volume = 1;
-      currentTime = 0;
-      paused = true;
-      ended = false;
-      play = vi.fn(() => {
-        this.paused = true;
-        return Promise.resolve();
-      });
-      constructor() {
-        instances.push(this);
-      }
-    }
-    vi.stubGlobal("Audio", FakeAudio);
-
     setSoundMuted(false);
     setSoundVolume(0.6);
-    expect(getSoundSettings()).toEqual({ volume: 0.6, muted: false });
+    setMusicVolume(0.2);
+    setAmbienceVolume(1.7);
+    expect(getSoundSettings()).toEqual({ volume: 0.6, muted: false, music: 0.2, ambience: 1 });
     const readsAfterInit = getItem.mock.calls.length;
-    expect(getSoundSettings()).toEqual({ volume: 0.6, muted: false });
+    expect(getSoundSettings().volume).toBe(0.6);
     expect(getItem.mock.calls.length).toBe(readsAfterInit);
+    expect(storage.get("ashwalker_music_volume")).toBe("0.2");
+  });
 
-    const nowSpy = vi.spyOn(Date, "now");
-    nowSpy.mockReturnValue(1000);
-    playSfx("SFX_HIT_PHYS");
-    nowSpy.mockReturnValue(1200);
-    playSfx("SFX_HIT_PHYS");
+  it("resolves cues: server hit/kill keys are replaced by impact-timed client cues, unknown SFX fall back to wav", () => {
+    expect(resolveCue("SFX_HIT_PHYS")).toBeNull();
+    expect(resolveCue("SFX_LOOT_DROP")).toBeNull();
+    expect(resolveCue("SFX_BOSS_PHASE")?.files).toEqual(["sfx/phase_change.ogg"]);
+    expect(resolveCue("STEP_GRASS")?.files).toHaveLength(4);
+    expect(resolveCue("SFX_NEW_THING")?.files).toEqual(["SFX_NEW_THING.wav"]);
+    expect(resolveCue("NOT_A_CUE")).toBeNull();
+  });
 
-    expect(instances.length).toBe(1);
-    expect(instances[0].volume).toBeCloseTo(0.6, 5);
-    expect(instances[0].play).toHaveBeenCalledTimes(2);
+  it("never throws when Web Audio is unavailable", () => {
+    expect(() => playSfx("IMPACT")).not.toThrow();
   });
 });
 

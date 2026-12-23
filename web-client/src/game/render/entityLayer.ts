@@ -1,5 +1,6 @@
 import type { MapTerrainSnapshot, NpcDto, Vec2Dto, WorldTickSnapshot } from "../../api/types";
 import { getCombatantImage, getHeroSheetImage, getHeroSpriteImage, getNpcSpriteImage } from "../assetLoader";
+import { playFootstep } from "../gameAudio";
 import type { GameSettings } from "../gameSettings";
 import { computePose, deathPose, drawPosedSprite, pendingImpacts, shadowScale, type Pose, type SpriteSource } from "./entityAnimator";
 import { ISO_HALF_H, ISO_HALF_W, findNpcAtWorld, type RenderState } from "./isoMath";
@@ -255,8 +256,9 @@ export function renderEntityLayer(
 
           const anim = state.anim.observe(m.id, mp, m.health, dt, { aiState: m.aiState, focus: smoothPlayer });
           const pose = computePose(anim, elapsed, zoom, isBoss ? 1.4 : isElite ? 1.15 : 1);
-          if (particles && state.anim.takeFootfall(anim)) {
-            state.motionFx.footstep(mp, anim.facing, isBoss ? 2.2 : isElite ? 1.4 : 0.85, DUST_RGB);
+          if (state.anim.takeFootfall(anim)) {
+            if (particles) state.motionFx.footstep(mp, anim.facing, isBoss ? 2.2 : isElite ? 1.4 : 0.85, DUST_RGB);
+            if (isBoss) playFootstep(true);
             if (isBoss && settings.screenShake > 0) state.shakeTimer = Math.max(state.shakeTimer, 0.05);
           }
 
@@ -280,7 +282,7 @@ export function renderEntityLayer(
           if (spr) {
             const sprite: SpriteSource = { img: spr };
             pose.flashWhite = Math.max(pose.flashWhite, 0.85 * flash);
-            anim.corpse = { sprite, w: r * 2, h: r * 2, footDy: r };
+            anim.corpse = { sprite, w: r * 2, h: r * 2, footDy: r, heavy: isBoss };
             drawPosedSprite(ctx, sprite, pos.x, pos.y + r, r * 2, r * 2, anim.facing, pose);
           } else {
             ctx.beginPath();
@@ -524,7 +526,10 @@ export function renderEntityLayer(
           if (castTarget && alive) state.anim.startAttack(pAnim, smoothPlayer, castTarget, PLAYER_ATTACK_SECONDS);
           const pPose: Pose = alive ? computePose(pAnim, elapsed, zoom, 0.7) : deathPose(pAnim.deadSeconds, pAnim.facing, zoom);
           const pFacing = pAnim.facing;
-          if (particles && alive && state.anim.takeFootfall(pAnim)) state.motionFx.footstep(smoothPlayer, pAnim.facing, 1, DUST_RGB);
+          if (alive && state.anim.takeFootfall(pAnim)) {
+            if (particles) state.motionFx.footstep(smoothPlayer, pAnim.facing, 1, DUST_RGB);
+            playFootstep();
+          }
 
           if (settings.showShadows) {
             const sh = shadowScale(pPose, zoom);

@@ -27,6 +27,7 @@ import { SkillVfxSystem } from "./skillVfx";
 import { EntityAnimator } from "./render/entityAnimator";
 import { LootFx } from "./render/lootFx";
 import { MotionFx } from "./render/motionFx";
+import { pixelFx } from "./render/pixelFx";
 
 export {
   ISO_HALF_H,
@@ -104,6 +105,7 @@ export function renderArena(
     state.brokenBreakableIds.clear();
     state.seenUnbrokenBreakableIds.clear();
     state.debrisParticles = [];
+    pixelFx.reset();
   }
 
   state.vfx.ingest(tick.visualPings);
@@ -248,8 +250,13 @@ export function renderArena(
   ctx.translate(vfxShakeX, vfxShakeY);
   renderTerrainLayer(ctx, width, height, elapsed, terrain, tick, state, settings, cam, halfW, halfH, pal, tilesetKey, npcs, w2s);
   renderClientDecor(ctx,width,height,elapsed,terrain,state.decodedTiles,cam,zoom,w2s);
+  const toScreen = (p: Vec2Dto) => w2s(p, cam);
+  pixelFx.loop("portal", settings.vfxLevel !== "low" && tick.isExitUnlocked ? terrain.exitPortalPosition : null);
+  pixelFx.update(dt);
+  pixelFx.draw(ctx, toScreen, zoom, "ground");
   renderLootLayer(ctx, tick, state, settings, cam, w2s, dt);
   renderEntityLayer(ctx, width, height, dt, elapsed, tick, state, settings, cam, halfW, halfH, pal, npcs, npcQuestMarkers, w2s, terrain);
+  pixelFx.draw(ctx, toScreen, zoom, "overlay");
   renderAtmosphereLayer(ctx,width,height,elapsed,terrain,settings);
   ctx.restore();
 }

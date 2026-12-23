@@ -16,6 +16,11 @@ import type {
 } from "../api/types";
 import { hydrateCurrencyCatalog } from "../game/currencyDisplay";
 import { cyclePerfOverlayMode, getGameSettings, subscribeGameSettings, updateGameSettings, type GameSettings } from "../game/gameSettings";
+import { playSfx } from "../game/soundEngine";
+import { hasSeenPrologue, markPrologueSeen, PROLOGUE } from "../game/story/prologue";
+import { preloadWorld } from "../game/worldPreload";
+import { LoadingScreen } from "./LoadingScreen";
+import { StoryCutscene } from "./StoryCutscene";
 import {
   createRenderState,
   findInteractiveHitboxAtScreen,
@@ -28,7 +33,7 @@ import {
 } from "../game/isoRenderer";
 import { useGameHubSession, type HubNavigateScreen } from "../hooks/useGameHubSession";
 import { useGameLoop } from "../hooks/useGameLoop";
-import { getSavedLang, hydrateServerLocale, t, type UiLang } from "../i18n/uiText";
+import { getSavedLang, hydrateServerLocale, t, tServer, type UiLang } from "../i18n/uiText";
 import { CharacterDrawer } from "./CharacterDrawer";
 import { ContextMenu, type ContextMenuState } from "./ContextMenu";
 import { CrucibleDrawer } from "./CrucibleDrawer";
@@ -55,6 +60,8 @@ interface Props {
 
 const MAX_TOASTS = 4;
 const TOAST_TTL_MS = 4500;
+const MIN_LOADING_MS = 1200;
+const LOAD_TIMEOUT_MS = 15000;
 
 export function GameView({ initialSession, userId, catalog, onExitToRoster }: Props) {
   const instanceId = initialSession.instanceId;
@@ -141,6 +148,16 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
   useEffect(() => {
     npcMarkersRef.current = build.npcQuestMarkers;
   }, [build.npcQuestMarkers]);
+
+  const prevDrawerRef = useRef<DrawerKind>(null);
+  useEffect(() => {
+    const prev = prevDrawerRef.current;
+    prevDrawerRef.current = drawer;
+    if (drawer === prev) return;
+    if (drawer === "inventory") playSfx("UI_INVENTORY");
+    else if (drawer) playSfx("UI_OPEN");
+    else playSfx("UI_CLOSE");
+  }, [drawer]);
 
   useEffect(() => {
     settingsRef.current = settings;
@@ -240,6 +257,24 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
       setEvictedReason(reason || t(lang, "instanceEvicted"));
     },
   });
+
+  const [loadProgress, setLoadProgress] = useState(0);
+  const [assetsReady, setAssetsReady] = useState(false);
+  const [loadingVisible, setLoadingVisible] = useState(true);
+  const [showPrologue, setShowPrologue] = useState(() => !hasSeenPrologue(initialSession.worldTick.characterId));
+  useEffect(() => {
+    let cancelled = false;
+    const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+    const started = performance.now();
+    void Promise.race([preloadWorld(initialSession, (p) => !cancelled && setLoadProgress(p)), sleep(LOAD_TIMEOUT_MS)])
+      .then(() => sleep(MIN_LOADING_MS - (performance.now() - started)))
+      .then(() => {
+        if (!cancelled) setAssetsReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [initialSession]);
 
   const { pingMs, perf } = useGameLoop({
     canvasRef,
@@ -841,6 +876,29 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
       )}
 
       <ContextMenu menu={ctxMenu} onClose={() => setCtxMenu(null)} />
+
+      {showPrologue && !loadingVisible && (
+        <StoryCutscene
+          shots={PROLOGUE}
+          lang={lang}
+          title={tServer(lang, "loc.act.act01.title", "Act I — The Ashfall")}
+          subtitle={tServer(lang, "loc.act.act01.flavor", "")}
+          onDone={() => {
+            markPrologueSeen(initialSession.worldTick.characterId);
+            setShowPrologue(false);
+          }}
+        />
+      )}
+
+      {loadingVisible && (
+        <LoadingScreen
+          overlay
+          progress={assetsReady ? (connected ? 1 : 0.95) : loadProgress * 0.9}
+          label={t(lang, assetsReady ? "loadingConnecting" : "loadingAssets")}
+          done={assetsReady && connected}
+          onHidden={() => setLoadingVisible(false)}
+        />
+      )}
     </div>
   );
 }

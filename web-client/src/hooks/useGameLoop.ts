@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameHubClient } from "../api/gameHub";
 import type { MapTerrainSnapshot, NpcDto, WorldTickSnapshot } from "../api/types";
+import { updateGameAudio } from "../game/gameAudio";
 import type { GameSettings } from "../game/gameSettings";
 import { EMPTY_PERF_SNAPSHOT, PerfTelemetryCollector, renderPerfGraph, type PerfSnapshot } from "../game/perfTelemetry";
 import { renderArena, type RenderState } from "../game/isoRenderer";
@@ -67,6 +68,8 @@ export function useGameLoop({
         lastServerTick = currentTick.serverTick;
         lastServerTickAt = now;
       }
+
+      updateGameAudio(terrainRef.current, tickRef.current, dt);
 
       const canvas = canvasRef.current;
       const drawStart = performance.now();

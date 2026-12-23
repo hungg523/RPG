@@ -1,4 +1,5 @@
 import type { Vec2Dto } from "../../api/types";
+import { playSfx } from "../soundEngine";
 
 const HIT_SECONDS = 0.24;
 const MONSTER_ATTACK_SECONDS = 0.3;
@@ -55,6 +56,7 @@ export interface CorpseVisual {
   w: number;
   h: number;
   footDy: number;
+  heavy?: boolean;
 }
 
 interface Corpse extends CorpseVisual {
@@ -106,8 +108,12 @@ export class EntityAnimator {
     this.frame++;
     for (let i = this.corpses.length - 1; i >= 0; i--) {
       const c = this.corpses[i];
-      if (c.delay > 0) c.delay -= dt;
-      else c.age += dt;
+      if (c.delay > 0) {
+        c.delay -= dt;
+        continue;
+      }
+      if (c.age === 0) playSfx(c.heavy ? "BOSS_DIE" : "MONSTER_DIE");
+      c.age += dt;
       if (c.age >= CORPSE_SECONDS) this.corpses.splice(i, 1);
     }
   }
