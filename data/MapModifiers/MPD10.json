@@ -1,0 +1,16 @@
+{
+  "id": "MPD10",
+  "nameKey": "loc.mpd.mpd10.name",
+  "scope": "Player",
+  "modifier": {
+    "id": "MPD10",
+    "type": "Mana",
+    "mode": "Reduced",
+    "appliesTo": "Mana",
+    "value": 0.15,
+    "priority": 0,
+    "description": ""
+  },
+  "weight": 85,
+  "requiresMapFlag": "mapModifiersAllowed"
+}

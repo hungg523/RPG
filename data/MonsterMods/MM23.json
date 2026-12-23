@@ -1,0 +1,31 @@
+{
+  "id": "MM23",
+  "name": "loc.mm.mm23.name",
+  "scope": "OnHit",
+  "weight": 80,
+  "modifiers": [
+    {
+      "id": "MM23_R",
+      "type": "LightningResistance",
+      "mode": "Added",
+      "appliesTo": "Lightning",
+      "value": 25,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MM23_D",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Lightning",
+      "value": 0.14,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": [],
+  "excludedModIds": [],
+  "minAreaLevel": 8,
+  "rewardBonusMultiplier": 0.12
+}

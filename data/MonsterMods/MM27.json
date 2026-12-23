@@ -1,0 +1,33 @@
+{
+  "id": "MM27",
+  "name": "loc.mm.mm27.name",
+  "scope": "Aura",
+  "weight": 75,
+  "modifiers": [
+    {
+      "id": "MM27_E",
+      "type": "AllElementalResistance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 16,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MM27_P",
+      "type": "PhysicalResistance",
+      "mode": "Added",
+      "appliesTo": "Physical",
+      "value": 12,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": [],
+  "excludedModIds": [
+    "MM06"
+  ],
+  "minAreaLevel": 10,
+  "rewardBonusMultiplier": 0.14
+}

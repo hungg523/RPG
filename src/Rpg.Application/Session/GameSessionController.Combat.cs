@@ -741,7 +741,13 @@ public sealed partial class GameSessionController
                     Player.MarkDamageTaken(Clock.ElapsedSeconds);
                     Player.ApplyDamage(enemyHit.FinalDamage);
                     string? hitStatusId = attacker.AppliedModIds.Contains("MM07") || attacker.AppliedModIds.Contains("MM25") ? "STE002" : attacker.AppliedModIds.Contains("MM21") ? "STE004" : attacker.AppliedModIds.Contains("MM22") ? "STE008" : attacker.AppliedModIds.Contains("MM23") ? "STE006" : null;
-                    if (hitStatusId != null && Catalog.StatusEffects.TryGetValue(hitStatusId, out var hitStatus)) DoTs.ApplyStatus(hitStatus, attacker.Combatant, Player, hitStatus.BaseDps, Clock.ElapsedSeconds, hitStatusId == "STE002" ? 3.5f : hitStatusId == "STE004" ? 4f : 3f);
+                    if (hitStatusId != null && Catalog.StatusEffects.TryGetValue(hitStatusId, out var hitStatus))
+                    {
+                        float ailmentDps = hitStatus.Category == Rpg.Core.Status.StatusCategory.DamageOverTime
+                            ? MathF.Max(hitStatus.BaseDps, enemyHit.FinalDamage * MathF.Max(0.20f, hitStatus.AilmentShare))
+                            : 0f;
+                        DoTs.ApplyStatus(hitStatus, attacker.Combatant, Player, ailmentDps, Clock.ElapsedSeconds, hitStatusId == "STE002" ? 3.5f : hitStatusId == "STE004" ? 4f : 3f);
+                    }
                     if (attacker.AppliedModIds.Contains("MM24")) attacker.Combatant.Health = MathF.Min(attacker.Combatant.MaxHealth, attacker.Combatant.Health + MathF.Min(attacker.Combatant.MaxHealth * 0.05f, enemyHit.FinalDamage * 0.35f));
                     WorldMap.TookDamageInCurrentArea = true;
                     AddFloatingNumber(

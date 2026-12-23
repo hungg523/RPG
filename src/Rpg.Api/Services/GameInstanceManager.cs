@@ -560,7 +560,7 @@ public sealed class GameInstanceManager : IHostedService
                 s.Player.Name,
                 s.Progression.Level,
                 s.WorldMap.CurrentArea?.Id ?? string.Empty,
-                s.WorldMap.CurrentArea?.Name ?? string.Empty,
+                s.WorldMap.CurrentArea != null ? Rpg.Core.Common.Loc.Key(s.WorldMap.CurrentArea.Name) : string.Empty,
                 s.ActiveMonsters.Count(m => m.Combatant.IsAlive)), probeCts.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }

@@ -1,0 +1,16 @@
+{
+  "id": "MPD06",
+  "nameKey": "loc.mpd.mpd06.name",
+  "scope": "Monster",
+  "modifier": {
+    "id": "MPD06",
+    "type": "AttackSpeed",
+    "mode": "Increased",
+    "appliesTo": "Attack",
+    "value": 0.2,
+    "priority": 0,
+    "description": ""
+  },
+  "weight": 95,
+  "requiresMapFlag": "mapModifiersAllowed"
+}

@@ -1,0 +1,33 @@
+{
+  "id": "MM28",
+  "name": "loc.mm.mm28.name",
+  "scope": "OnDeath",
+  "weight": 75,
+  "modifiers": [
+    {
+      "id": "MM28_R",
+      "type": "ColdResistance",
+      "mode": "Added",
+      "appliesTo": "Cold",
+      "value": 20,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MM28_D",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Cold",
+      "value": 0.12,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": [],
+  "excludedModIds": [
+    "MM05"
+  ],
+  "minAreaLevel": 8,
+  "rewardBonusMultiplier": 0.14
+}

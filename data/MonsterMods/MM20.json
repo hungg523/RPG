@@ -1,0 +1,33 @@
+{
+  "id": "MM20",
+  "name": "loc.mm.mm20.name",
+  "scope": "Offensive",
+  "weight": 75,
+  "modifiers": [
+    {
+      "id": "MM20_A",
+      "type": "AttackSpeed",
+      "mode": "Increased",
+      "appliesTo": "Attack",
+      "value": 0.22,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MM20_C",
+      "type": "CriticalChance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 8,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": [],
+  "excludedModIds": [
+    "MM04"
+  ],
+  "minAreaLevel": 12,
+  "rewardBonusMultiplier": 0.14
+}

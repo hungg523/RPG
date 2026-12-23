@@ -1,0 +1,31 @@
+{
+  "id": "MM17",
+  "name": "loc.mm.mm17.name",
+  "scope": "Offensive",
+  "weight": 80,
+  "modifiers": [
+    {
+      "id": "MM17_D",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "All",
+      "value": 0.28,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MM17_C",
+      "type": "CriticalMultiplier",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 0.35,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": [],
+  "excludedModIds": [],
+  "minAreaLevel": 8,
+  "rewardBonusMultiplier": 0.14
+}

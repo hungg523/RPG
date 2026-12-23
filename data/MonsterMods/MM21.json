@@ -1,0 +1,26 @@
+{
+  "id": "MM21",
+  "name": "loc.mm.mm21.name",
+  "scope": "OnHit",
+  "weight": 85,
+  "modifiers": [
+    {
+      "id": "MM21_D",
+      "type": "DamageOverTime",
+      "mode": "Increased",
+      "appliesTo": "Physical",
+      "value": 0.22,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": [
+    "Melee",
+    "Beast",
+    "Fast"
+  ],
+  "excludedModIds": [],
+  "minAreaLevel": 5,
+  "rewardBonusMultiplier": 0.11
+}

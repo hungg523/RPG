@@ -1,0 +1,31 @@
+{
+  "id": "MM26",
+  "name": "loc.mm.mm26.name",
+  "scope": "Aura",
+  "weight": 75,
+  "modifiers": [
+    {
+      "id": "MM26_D",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Attack",
+      "value": 0.15,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MM26_A",
+      "type": "AttackSpeed",
+      "mode": "Increased",
+      "appliesTo": "Attack",
+      "value": 0.1,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": [],
+  "excludedModIds": [],
+  "minAreaLevel": 8,
+  "rewardBonusMultiplier": 0.14
+}

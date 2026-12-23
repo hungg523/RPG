@@ -1,0 +1,16 @@
+{
+  "id": "MPD12",
+  "nameKey": "loc.mpd.mpd12.name",
+  "scope": "Loot",
+  "modifier": {
+    "id": "MPD12",
+    "type": "DamageMultiplier",
+    "mode": "More",
+    "appliesTo": "Loot",
+    "value": 1.75,
+    "priority": 0,
+    "description": ""
+  },
+  "weight": 45,
+  "requiresMapFlag": "mapModifiersAllowed"
+}

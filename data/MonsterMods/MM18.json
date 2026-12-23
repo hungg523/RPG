@@ -1,0 +1,35 @@
+{
+  "id": "MM18",
+  "name": "loc.mm.mm18.name",
+  "scope": "Offensive",
+  "weight": 85,
+  "modifiers": [
+    {
+      "id": "MM18_S",
+      "type": "SpellSpeed",
+      "mode": "Increased",
+      "appliesTo": "Spell",
+      "value": 0.24,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MM18_D",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Spell",
+      "value": 0.18,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": [
+    "Ranged",
+    "Caster",
+    "Artillery"
+  ],
+  "excludedModIds": [],
+  "minAreaLevel": 6,
+  "rewardBonusMultiplier": 0.12
+}

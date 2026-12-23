@@ -245,7 +245,7 @@ public sealed class AdminOpsModule : IRpgApiModule
             catalog.Supports.Count, catalog.Maps.Count, catalog.Quests.Count, catalog.Npcs.Count, catalog.LoreEntries.Count);
 
         var monsterMods = catalog.MonsterModPool.Select(m => new Contracts.AdminMonsterModSummaryDto(
-            m.Id, m.Name, m.Scope.ToString(), m.Weight, m.MinAreaLevel, m.RewardBonusMultiplier,
+            m.Id, Rpg.Core.Common.Loc.Key(m.Name), m.Scope.ToString(), m.Weight, m.MinAreaLevel, m.RewardBonusMultiplier,
             m.AllowedTags, m.ExcludedModIds, FormatModifiers(m.Modifiers))).ToArray();
         var rarePacks = packs.Select(p => new Contracts.AdminRarePackSummaryDto(
             p.PackId, Rpg.Core.Common.Loc.Key(p.NameKey), p.TelegraphColorHex, Rpg.Core.Common.Loc.Key(p.CounterplayHintKey),
