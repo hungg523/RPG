@@ -1,6 +1,7 @@
 import type { MapTerrainSnapshot, NpcDto, Vec2Dto, WorldTickSnapshot } from "../api/types";
 import { getGameSettings, type GameSettings } from "./gameSettings";
-import { renderEntityLayer } from "./render/entityLayer";
+import { flushWorldUiOverlay, renderEntityLayer } from "./render/entityLayer";
+import { renderLightingLayer } from "./render/lightingLayer";
 import {
   ISO_HALF_H,
   ISO_HALF_W,
@@ -260,8 +261,11 @@ export function renderArena(
   pixelFx.update(dt);
   pixelFx.draw(ctx, toScreen, zoom, "ground");
   renderLootLayer(ctx, tick, state, settings, cam, w2s, dt);
-  renderEntityLayer(ctx, width, height, simDt, elapsed, tick, state, settings, cam, halfW, halfH, pal, npcs, npcQuestMarkers, w2s, terrain);
+  renderEntityLayer(ctx, width, height, simDt, elapsed, tick, state, settings, cam, halfW, halfH, pal, npcs, npcQuestMarkers, w2s, terrain, true);
   pixelFx.draw(ctx, toScreen, zoom, "overlay");
+  renderLightingLayer(ctx, width, height, elapsed, terrain, tick, state, settings, cam, zoom, halfW, halfH, w2s);
   renderAtmosphereLayer(ctx,width,height,elapsed,terrain,settings,cam);
+  // Deferred World-UI (x-ray, HP bars, names, cast bars, damage numbers) stays unaffected by lighting/vignette.
+  flushWorldUiOverlay(ctx, width, height, tick, state, settings, cam, w2s);
   ctx.restore();
 }

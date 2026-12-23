@@ -41,7 +41,7 @@
   background: var(--grad-panel-ornate);
   border: 1px solid var(--border-gold);
   border-radius: var(--radius-md);
-  box-shadow: var(--bevel-ornate);
+  box-shadow: var(--frame-bevel-brass);
   animation: game-panel-in 160ms var(--ease-out);
   display: flex;
   flex-direction: column;
@@ -778,7 +778,7 @@
   background: var(--grad-panel-ornate);
   border: 1px solid var(--border-gold);
   border-radius: var(--radius-sm);
-  box-shadow: var(--bevel-ornate);
+  box-shadow: var(--frame-bevel-brass);
   animation: game-panel-in 120ms var(--ease-out);
 }
 
@@ -1085,7 +1085,7 @@
   background: var(--grad-panel-ornate);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  box-shadow: var(--bevel-ornate);
+  box-shadow: var(--frame-bevel-iron);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1405,4 +1405,14 @@
   .crucible-recipe-grid,
   .codex-grid { grid-template-columns: 1fr; }
   .crucible-slots-row { grid-template-columns: repeat(2, 1fr); }
+}
+
+
+@media (max-height: 760px) {
+  .drawer-panel { max-height: var(--drawer-max-h-720); }
+  .drawer-header { padding: 8px 12px; }
+  .drawer-body { min-height: 0; overflow-y: auto; }
+}
+@media (min-width: 1600px) {
+  .drawer-panel, .drawer-panel.dual-pane { width: min(var(--surface-measure-max), 92vw); }
 }

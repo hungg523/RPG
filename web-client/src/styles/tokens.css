@@ -85,6 +85,8 @@
   --z-local-overlay: 4;
   --z-local-badge: 6;
   --shadow-panel: 0 4px 16px rgba(0, 0, 0, 0.55);
+  --surface-measure-max: 1180px;
+  --drawer-max-h-720: calc(100vh - 96px);
 
   /* Motion */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -109,6 +111,9 @@
   /* ARPG Bevels, rims, glows & text shadows */
   --bevel-panel: inset 0 1px 0 rgba(255, 228, 174, 0.11), inset 0 -1px 0 rgba(0, 0, 0, 0.7), 0 8px 26px rgba(0, 0, 0, 0.72);
   --bevel-ornate: inset 0 1px 0 rgba(232, 195, 106, 0.30), inset 0 0 0 1px rgba(200, 162, 79, 0.18), inset 0 -2px 6px rgba(0, 0, 0, 0.78), 0 12px 36px rgba(0, 0, 0, 0.82);
+  --frame-bevel-iron: inset 0 1px 0 rgba(196, 184, 164, 0.24), inset 0 0 0 1px rgba(108, 96, 80, 0.52), inset 0 -2px 0 rgba(0, 0, 0, 0.82), 0 8px 22px rgba(0, 0, 0, 0.72);
+  --frame-bevel-brass: inset 0 1px 0 rgba(255, 231, 174, 0.48), inset 0 0 0 1px rgba(200, 162, 79, 0.42), inset 0 -2px 0 rgba(0, 0, 0, 0.78), 0 8px 22px rgba(0, 0, 0, 0.72);
+  --frame-corner-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M1 6V1h5M1 3l3 3M3 1l3 3' fill='none' stroke='%23c8a24f' stroke-width='1'/%3E%3Ccircle cx='2' cy='2' r='1' fill='%23e8c36a'/%3E%3C/svg%3E");
   --bevel-inset: inset 0 2px 6px rgba(0, 0, 0, 0.78), inset 0 -1px 0 rgba(255, 226, 170, 0.07);
   --bevel-btn: inset 0 1px 0 rgba(255, 234, 188, 0.18), inset 0 -1px 0 rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.52);
   --bevel-btn-pressed: inset 0 2px 5px rgba(0, 0, 0, 0.8);

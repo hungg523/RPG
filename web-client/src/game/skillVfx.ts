@@ -1,7 +1,7 @@
 import type { Vec2Dto, VisualPingDto } from "../api/types";
 import { playImpact } from "./gameAudio";
 import { pixelFx } from "./render/pixelFx";
-import { VFX_ACCENTS, VFX_ARCANE_PALETTE, VFX_PALETTES, type VfxPalette } from "./render/themeTokens";
+import { DAMAGE_LIGHT_COLORS, VFX_ACCENTS, VFX_ARCANE_PALETTE, VFX_PALETTES, type VfxPalette } from "./render/themeTokens";
 
 // Mirrors ISO_HALF_W / ISO_HALF_H in isoRenderer (kept local to avoid a circular import).
 const HW = 32;
@@ -200,6 +200,46 @@ abstract class Effect {
   protected phase(start: number, duration: number) {
     return clamp01((this.age - start) / duration);
   }
+  /**
+   * Writes this effect's emissive light (world meters) into `out`; returns false when it emits none.
+   * Pre-impact: a travelling glow from origin to center. Post-impact: a bright burst that settles into a
+   * sustained glow for long-lived ground pools / novas.
+   */
+  light(out: VfxLightSource): boolean {
+    const c = this.cast;
+    const delay = Math.max(0, c.delay);
+    out.color = DAMAGE_LIGHT_COLORS[c.damageType] ?? DAMAGE_LIGHT_COLORS.Physical;
+    if (delay > 0.02 && this.age < delay) {
+      const p = clamp01(this.age / delay);
+      out.x = c.originW.x + (c.centerW.x - c.originW.x) * p;
+      out.y = c.originW.y + (c.centerW.y - c.originW.y) * p;
+      out.radiusMeters = 2.6 * c.power;
+      out.intensity = 0.7;
+      return true;
+    }
+    const span = Math.max(0.05, this.lifetime - delay);
+    const since = Math.max(0, this.age - delay);
+    const k = clamp01(since / span);
+    if (k >= 1) return false;
+    const burstPeak = Math.max(0, 1 - since / 0.35);
+    const sustain = span > 1.2 ? 0.55 * (1 - k * k) : 0.35 * (1 - k);
+    const intensity = Math.min(1.2, (burstPeak * 0.9 + sustain) * c.power);
+    if (intensity <= 0.01) return false;
+    out.x = c.centerW.x;
+    out.y = c.centerW.y;
+    out.radiusMeters = (Math.max(1.5, c.radius) + 2) * (0.85 + 0.3 * burstPeak);
+    out.intensity = intensity;
+    return true;
+  }
+}
+
+/** Emissive light sample in world meters, consumed by the dynamic lighting pass. */
+export interface VfxLightSource {
+  x: number;
+  y: number;
+  radiusMeters: number;
+  color: string;
+  intensity: number;
 }
 
 class Flash extends Effect {
@@ -208,6 +248,10 @@ class Flash extends Effect {
     super(sys, cast);
   }
   update() {}
+  /** Sub-flash of a parent effect whose own light already covers the burst. */
+  light(): boolean {
+    return false;
+  }
   draw(ctx: CanvasRenderingContext2D) {
     const t = this.phase(0, 0.18);
     drawGlow(ctx, this.pal.core, this.at, (14 + 46 * easeOut(t)) * this.scale, 1 - t);
@@ -776,6 +820,7 @@ export class SkillVfxSystem {
   private trauma = 0;
   private hitStop = 0;
   private flashes = new Map<string, number>();
+  private lightPool: VfxLightSource[] = [];
   readonly shake: P = { x: 0, y: 0 };
 
   /** True when a ping is rendered by a dedicated effect instead of the legacy ellipse. */
@@ -887,6 +932,26 @@ export class SkillVfxSystem {
   /** Adds camera trauma (unified screen shake), clamped to [0, 1]. */
   addTrauma(amount: number): void {
     this.trauma = Math.min(1, this.trauma + Math.max(0, amount));
+  }
+
+  /**
+   * Appends active emissive skill lights (projectiles, explosions, ground pools, novas) to `out` in world
+   * meters, at most `maxLights` entries. Zero-allocation after warm-up: appended objects come from an
+   * internal pool and are overwritten by the next call, so consume them before collecting again.
+   */
+  collectLightSources(out: VfxLightSource[], maxLights = 16): void {
+    let used = 0;
+    const limit = Math.max(0, maxLights);
+    for (let i = 0; i < this.effects.length && used < limit; i++) {
+      let slot = this.lightPool[used];
+      if (!slot) {
+        slot = { x: 0, y: 0, radiusMeters: 0, color: DAMAGE_LIGHT_COLORS.Physical, intensity: 0 };
+        this.lightPool[used] = slot;
+      }
+      if (!this.effects[i].light(slot)) continue;
+      out.push(slot);
+      used++;
+    }
   }
 
   hitFlash(monsterId: string): number {

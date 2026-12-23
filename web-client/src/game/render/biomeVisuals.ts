@@ -273,6 +273,19 @@ export function drawDirectionalShadow(
   const castRy = Math.max(baseRy * 0.88, baseRy * (0.9 + Math.min(0.45, Math.abs(offsetY) / Math.max(8, baseRy * 2.4))));
   const tilt = Math.atan2(profile.sunDy, profile.sunDx) * 0.35;
 
+  if (typeof document !== "undefined" && typeof ctx.drawImage === "function") {
+    const sprite = getShadowBlobCanvas();
+    if (sprite) {
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.22;
+      ctx.drawImage(sprite, footX + offsetX - castRx, footY + offsetY - 1.5 * zoom - castRy, castRx * 2, castRy * 2);
+      ctx.globalAlpha = alpha * 0.34;
+      ctx.drawImage(sprite, footX - baseRx * 0.82, footY - 1.2 * zoom - baseRy * 0.72, baseRx * 1.64, baseRy * 1.44);
+      ctx.restore();
+      return;
+    }
+  }
+
   ctx.save();
   ctx.fillStyle = theme.shadowInk;
 
@@ -288,6 +301,25 @@ export function drawDirectionalShadow(
   ctx.ellipse(footX, footY - 1.2 * zoom, baseRx * 0.82, baseRy * 0.72, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+}
+
+let shadowBlobCanvas: HTMLCanvasElement | null = null;
+function getShadowBlobCanvas(): HTMLCanvasElement | null {
+  if (shadowBlobCanvas) return shadowBlobCanvas;
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  if (!ctx || typeof ctx.createRadialGradient !== "function") return null;
+  const gradient = ctx.createRadialGradient(32, 32, 3, 32, 32, 32);
+  gradient.addColorStop(0, "rgba(0,0,0,0.72)");
+  gradient.addColorStop(0.52, "rgba(0,0,0,0.34)");
+  gradient.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 64, 64);
+  shadowBlobCanvas = canvas;
+  return canvas;
 }
 
 /**

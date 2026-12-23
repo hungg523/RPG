@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MapTerrainSnapshot, MonsterTickDto, VisualPingDto, WorldTickSnapshot } from "../api/types";
 import { createRenderState, screenToWorld, worldToScreen } from "../game/isoRenderer";
-import { renderEntityLayer } from "../game/render/entityLayer";
+import { flushWorldUiOverlay, renderEntityLayer } from "../game/render/entityLayer";
+import { renderLightingLayer } from "../game/render/lightingLayer";
 import { drawBreakable, renderPropLayer } from "../game/render/propLayer";
 import type { Palette } from "../game/render/terrainLayer";
 import { VFX_ACCENTS, VFX_ARCANE_PALETTE, VFX_PALETTES, getCanvasTheme } from "../game/render/themeTokens";
@@ -302,6 +303,103 @@ describe("prop rendering and map DTO additions", () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it("defers World-UI until flushWorldUiOverlay so HP bars draw strictly after world entities and post passes", () => {
+    const grad = { addColorStop: vi.fn() };
+    const callOrder: string[] = [];
+    const ctx = {
+      save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(), rotate: vi.fn(),
+      createRadialGradient: vi.fn(() => grad), beginPath: vi.fn(), ellipse: vi.fn(),
+      arc: vi.fn((x: number, y: number) => callOrder.push(`arc:${x.toFixed(0)},${y.toFixed(0)}`)),
+      moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), fill: vi.fn(), stroke: vi.fn(),
+      strokeRect: vi.fn(), rect: vi.fn(),
+      fillRect: vi.fn((_x: number, _y: number, _w: number, h: number) => callOrder.push(`fillRect:h${h}`)),
+      fillText: vi.fn(), drawImage: vi.fn(), measureText: vi.fn(() => ({ width: 20 })), setLineDash: vi.fn(),
+      globalAlpha: 1,
+    } as unknown as CanvasRenderingContext2D;
+
+    vi.stubGlobal("Image", class { src = ""; onload: (() => void) | null = null; onerror: (() => void) | null = null; });
+    try {
+      const state = createRenderState();
+      state.smoothPlayer = { x: 5, y: 5 };
+      const monster = (id: string, x: number, y: number) => ({
+        id, templateId: "MONSTER_TEST", name: id, kind: "Monster", rarity: "Normal",
+        level: 1, position: { x, y }, health: 4, maxHealth: 10, isImmuneToDamage: false, dotCount: 0, bossPhase: 0,
+      });
+      const tick = {
+        player: { id: "hero", name: "Hero", archetype: "VANGUARD", level: 1, position: { x: 5, y: 5 }, health: 100, maxHealth: 100, isAlive: true },
+        monsters: [monster("mob-back", 1, 1), monster("mob-front", 8, 8)],
+        visualPings: [],
+        floatingNumbers: [{ text: "42", position: { x: 8, y: 8 }, isCritical: false, isDot: false, isImmune: false, remainingSeconds: 0.5, totalSeconds: 0.8 }],
+      } as unknown as WorldTickSnapshot;
+      const pal = { mote: getCanvasTheme().textMuted } as Palette;
+      const w2s = (pt: { x: number; y: number }) => ({ x: pt.x * 10, y: pt.y * 10 });
+      const settings = { ...DEFAULT_GAME_SETTINGS, healthBars: "always" as const, damageNumbers: "all" as const };
+      const fillText = ctx.fillText as unknown as ReturnType<typeof vi.fn>;
+
+      renderEntityLayer(ctx, 400, 300, 0.016, 1, tick, state, settings, { x: 0, y: 0 }, 32, 16, pal, [], undefined, w2s, undefined, true);
+      expect(callOrder.filter((c) => c === "fillRect:h6")).toHaveLength(0);
+      expect(fillText.mock.calls.some((c) => c[0] === "42")).toBe(false);
+
+      callOrder.push("post-pass"); // stands in for overlay pixelFx / lighting / atmosphere
+      flushWorldUiOverlay(ctx, 400, 300, tick, state, settings, { x: 0, y: 0 }, w2s);
+
+      const bodyIdx = ["arc:10,10", "arc:50,50", "arc:80,80"].map((key) => callOrder.lastIndexOf(key));
+      for (const idx of bodyIdx) expect(idx).toBeGreaterThanOrEqual(0);
+      const postIdx = callOrder.indexOf("post-pass");
+      expect(postIdx).toBeGreaterThan(Math.max(...bodyIdx));
+      const hpBarIdx = callOrder.map((c, i) => (c === "fillRect:h6" ? i : -1)).filter((i) => i >= 0);
+      expect(hpBarIdx.length).toBe(4);
+      expect(Math.min(...hpBarIdx)).toBeGreaterThan(postIdx);
+      expect(fillText.mock.calls.some((c) => c[0] === "42")).toBe(true);
+
+      // Flush is idempotent per frame: a second call draws nothing new.
+      const before = callOrder.length;
+      flushWorldUiOverlay(ctx, 400, 300, tick, state, settings, { x: 0, y: 0 }, w2s);
+      expect(callOrder.length).toBe(before);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("renderLightingLayer no-ops safely in headless and low-VFX modes", () => {
+    const ctx = {
+      save: vi.fn(), restore: vi.fn(), drawImage: vi.fn(), fillRect: vi.fn(),
+      globalAlpha: 1, globalCompositeOperation: "source-over",
+    } as unknown as CanvasRenderingContext2D;
+    const terrain = {
+      areaId: "AR02", tileset: "crypt", areaSeed: 1, originX: 0, originY: 0, width: 4, height: 4,
+      activeCheckpoint: { x: 1, y: 1 }, exitPortalPosition: { x: 2, y: 2 }, isExitUnlocked: true, interactives: [],
+    } as unknown as MapTerrainSnapshot;
+    const tick = {
+      player: { position: { x: 1, y: 1 } }, isExitUnlocked: true, interactives: [], groundLoot: [],
+      exploredBase64: "AAAA", otherPlayers: [], visualPings: [], floatingNumbers: [], monsters: [],
+    } as unknown as WorldTickSnapshot;
+    const state = createRenderState();
+    const w2s = (pt: { x: number; y: number }) => ({ x: pt.x * 10, y: pt.y * 10 });
+    const run = (vfxLevel: "low" | "medium" | "high") =>
+      renderLightingLayer(ctx, 400, 300, 1, terrain, tick, state, { ...DEFAULT_GAME_SETTINGS, vfxLevel }, { x: 0, y: 0 }, 1, 32, 16, w2s);
+
+    // Headless (no document): every preset is a no-op.
+    expect(typeof document).toBe("undefined");
+    expect(() => run("high")).not.toThrow();
+    expect(() => run("medium")).not.toThrow();
+
+    // Low VFX: no-op even when a DOM exists (offscreen canvas would otherwise be created).
+    const createElement = vi.fn(() => ({ width: 0, height: 0, getContext: () => null }));
+    vi.stubGlobal("document", { createElement });
+    try {
+      expect(() => run("low")).not.toThrow();
+      expect(createElement).not.toHaveBeenCalled();
+      // DOM present but 2d context unavailable: graceful no-op without touching the main canvas.
+      expect(() => run("high")).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(ctx.drawImage).not.toHaveBeenCalled();
+    expect(ctx.fillRect).not.toHaveBeenCalled();
+    expect(ctx.save).not.toHaveBeenCalled();
+  });
 });
 
 describe("soundEngine caching and pooling", () => {
@@ -403,6 +501,46 @@ describe("SkillVfxSystem & VFX theme tokens", () => {
     expect(trauma()).toBeCloseTo(0.32, 5);
     vfx.addTrauma(5);
     expect(trauma()).toBe(1);
+  });
+
+  it("collectLightSources emits world-space lights for active skill effects and clears after expiry", () => {
+    const vfx = new SkillVfxSystem();
+    const out: Array<{ x: number; y: number; radiusMeters: number; color: string; intensity: number }> = [];
+    vfx.collectLightSources(out);
+    expect(out).toHaveLength(0);
+
+    vfx.ingest([{
+      center: { x: 6, y: 3 }, radiusMeters: 2.5, damageType: "Cold", isBeneficial: false,
+      remainingSeconds: 1, totalSeconds: 1, skillId: "SKL002", origin: { x: 0, y: 0 },
+      impactDelaySeconds: 0, hitTargetIds: [], hitPositions: [], anyCritical: false, sequence: 21,
+    }, {
+      center: { x: 10, y: 0 }, radiusMeters: 1.5, damageType: "Fire", isBeneficial: false,
+      remainingSeconds: 1, totalSeconds: 1, skillId: "SKL001", origin: { x: 0, y: 0 },
+      impactDelaySeconds: 0.5, hitTargetIds: [], hitPositions: [], anyCritical: false, sequence: 22,
+    }]);
+    vfx.update(0.1);
+    vfx.collectLightSources(out);
+    expect(out.length).toBeGreaterThanOrEqual(2);
+    for (const l of out) {
+      expect(l.intensity).toBeGreaterThan(0);
+      expect(l.radiusMeters).toBeGreaterThan(0);
+      expect(l.color).toMatch(/^rgb\(\d+,\d+,\d+\)$/);
+    }
+    // Nova light sits on the cast center (world meters); the projectile travels between origin and target.
+    expect(out.some((l) => l.x === 6 && l.y === 3)).toBe(true);
+    expect(out.some((l) => l.x > 0 && l.x < 10 && l.y === 0)).toBe(true);
+
+    // maxLights caps appended entries; pooled objects are reused (zero allocation after warm-up).
+    const first = out[0];
+    out.length = 0;
+    vfx.collectLightSources(out, 1);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toBe(first);
+
+    for (let i = 0; i < 20; i++) vfx.update(0.25);
+    out.length = 0;
+    vfx.collectLightSources(out);
+    expect(out).toHaveLength(0);
   });
 
   it("keeps all centralized VFX palettes in valid #rrggbb format", () => {

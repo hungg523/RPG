@@ -23,7 +23,28 @@ export type AssetCategory =
   | "uiIcon";
 
 const cache = new Map<string, ImageEntry>();
+const mipmapCache = new WeakMap<HTMLImageElement, Map<number, HTMLCanvasElement>>();
 let cachedWebpSupport: boolean | null = null;
+
+export function getMipmappedSprite(img: HTMLImageElement, targetPx: number): CanvasImageSource {
+  if (typeof document === "undefined" || !img.complete || img.naturalWidth <= 0 || img.naturalWidth < targetPx * 1.8) return img;
+  const level = targetPx >= 96 ? 128 : 64;
+  let levels = mipmapCache.get(img);
+  if (!levels) { levels = new Map(); mipmapCache.set(img, levels); }
+  const cached = levels.get(level);
+  if (cached) return cached;
+  const canvas = document.createElement("canvas");
+  const ratio = level / img.naturalWidth;
+  canvas.width = level;
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * ratio));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return img;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  levels.set(level, canvas);
+  return canvas;
+}
 
 function supportsWebpAssets(): boolean {
   if (cachedWebpSupport !== null) return cachedWebpSupport;

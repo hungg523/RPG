@@ -662,6 +662,8 @@
   min-width: 260px;
   padding: 8px 12px;
   pointer-events: auto;
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--frame-bevel-iron);
 }
 
 .boss-row {
@@ -794,6 +796,12 @@
   align-items: center;
   gap: 8px;
   pointer-events: none;
+  border: 1px solid var(--border-gold);
+  box-shadow: var(--frame-bevel-brass);
+}
+
+@media (max-height: 760px) {
+  .hud-bottom, .hud-dock { margin-bottom: 6px; }
 }
 
 .target-frame.rare {

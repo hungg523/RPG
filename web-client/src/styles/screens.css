@@ -773,3 +773,8 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+@media (min-width: 1600px) {
+  .auth-stage .auth-card, .roster-shell { max-width: min(var(--surface-measure-max), 92vw); }
+}

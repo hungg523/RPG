@@ -294,6 +294,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--frame-bevel-iron);
 }
 
 .auth-title {

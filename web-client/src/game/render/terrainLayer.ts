@@ -23,6 +23,8 @@ export type Palette = BiomePalette;
 export const PALETTES: Record<string, BiomePalette> = BIOME_PALETTES;
 
 const MAX_OFFSCREEN_DIM = 6144;
+const CHUNK_TILES = 16;
+const MAX_TERRAIN_CHUNKS = 24;
 const LANDMARK_SCENE_KINDS = [
   "AmbushCaravan",
   "WardenOutpost",
@@ -44,15 +46,25 @@ const decorImgBuffers: Record<DecorFamily, (HTMLImageElement | null)[]> = {
 };
 const landmarkImgMap = new Map<string, HTMLImageElement | null>();
 
-interface TerrainCache {
+interface TerrainChunk {
   canvas: HTMLCanvasElement;
   key: string;
+  logicalW: number;
+  logicalH: number;
   offsetX: number;
   offsetY: number;
   bakeZoom: number;
+  dpr: number;
 }
 
-let terrainCache: TerrainCache | null = null;
+const terrainChunkCache = new Map<string, TerrainChunk>();
+let lastTerrainBaseKey = "";
+
+function resolveChunkDpr(dprScale: GameSettings["dprScale"]): number {
+  if (dprScale === "0.75") return 0.75;
+  if (dprScale === "1.0") return 1;
+  return typeof window !== "undefined" ? Math.min(2, window.devicePixelRatio || 1) : 1;
+}
 
 function hashCell(u: number, v: number, seed: number): number {
   let h = (u * 374761393 + v * 668265263 + seed * 1442695041) | 0;
@@ -140,6 +152,7 @@ function drawWallExtrusion(
 
   const capH = 20 * zoom;
   // Left shaded rock face
+  ctx.save();
   ctx.fillStyle = theme.wallFaceLeft;
   ctx.beginPath();
   ctx.moveTo(p3.x, p3.y);
@@ -148,8 +161,15 @@ function drawWallExtrusion(
   ctx.lineTo(p3.x, p3.y - capH);
   ctx.closePath();
   ctx.fill();
+  if (tex) {
+    ctx.clip();
+    ctx.globalAlpha = 0.24;
+    ctx.drawImage(tex, p3.x, p2.y - capH - halfH, halfW * 1.15, capH + halfH * 1.1);
+  }
+  ctx.restore();
 
   // Right rock face
+  ctx.save();
   ctx.fillStyle = theme.wallFaceRight;
   ctx.beginPath();
   ctx.moveTo(p2.x, p2.y);
@@ -158,6 +178,12 @@ function drawWallExtrusion(
   ctx.lineTo(p2.x, p2.y - capH);
   ctx.closePath();
   ctx.fill();
+  if (tex) {
+    ctx.clip();
+    ctx.globalAlpha = 0.34;
+    ctx.drawImage(tex, p2.x - halfW * 0.1, p2.y - capH - halfH, halfW * 1.15, capH + halfH * 1.1);
+  }
+  ctx.restore();
 
   // Top plateau
   ctx.save();
@@ -256,18 +282,15 @@ function drawFallbackSingleTile(
   }
 }
 
-function getOrBuildTerrainCache(
+function buildTerrainBaseKey(
   terrain: MapTerrainSnapshot,
-  tiles: Uint8Array | null,
-  halfW: number,
-  halfH: number,
-  zoom: number,
+  biomeKey: BiomeProfileKey,
+  bakeZoom: number,
   pitch: number,
+  dpr: number,
   showShadows: boolean,
   isBossDoorLocked: boolean,
-  biomeKey: BiomeProfileKey,
   tilesetKey: string,
-  pal: Palette,
   biomeGroundImg: HTMLImageElement | null,
   floorImg: HTMLImageElement | null,
   floorAltImg: HTMLImageElement | null,
@@ -279,30 +302,17 @@ function getOrBuildTerrainCache(
   cliffImgs: (HTMLImageElement | null)[],
   decorImgs: Record<DecorFamily, (HTMLImageElement | null)[]>,
   landmarkImgs: Map<string, HTMLImageElement | null>
-): TerrainCache | null {
-  if (typeof document === "undefined" || !tiles || terrain.width <= 0 || terrain.height <= 0) {
-    return null;
-  }
-
-  const profile = BIOME_VISUAL_PROFILES[biomeKey];
-  const mistPad = Math.ceil(profile.voidMistRadiusTiles * halfW * 0.75 + 24 * zoom);
-  const capPad = Math.ceil(52 * zoom) + mistPad;
-  const cacheW = Math.ceil((terrain.width + terrain.height) * halfW + mistPad * 2 + 8);
-  const cacheH = Math.ceil((terrain.width + terrain.height) * halfH + capPad + mistPad + 8);
-  if (cacheW > MAX_OFFSCREEN_DIM || cacheH > MAX_OFFSCREEN_DIM) {
-    return null;
-  }
-
+): string {
   const cliffMask = cliffImgs.map((img) => (img ? "1" : "0")).join("");
   const decorCount = Object.values(decorImgs).reduce((acc, arr) => acc + arr.filter(Boolean).length, 0);
   const landmarkMask = LANDMARK_SCENE_KINDS.map((k) => (landmarkImgs.get(k) ? "1" : "0")).join("");
-
-  const key = [
+  return [
     terrain.areaId,
     terrain.areaSeed,
     biomeKey,
-    zoom,
-    pitch,
+    bakeZoom.toFixed(2),
+    pitch.toFixed(3),
+    dpr.toFixed(2),
     showShadows ? 1 : 0,
     isBossDoorLocked ? 1 : 0,
     tilesetKey,
@@ -319,28 +329,93 @@ function getOrBuildTerrainCache(
     landmarkMask,
     terrain.scenes?.length ?? 0,
   ].join("|");
+}
 
-  if (terrainCache && terrainCache.key === key) {
-    return terrainCache;
+function getOrBuildTerrainChunk(
+  terrain: MapTerrainSnapshot,
+  tiles: Uint8Array | null,
+  cx: number,
+  cy: number,
+  baseKey: string,
+  halfW: number,
+  halfH: number,
+  zoom: number,
+  pitch: number,
+  dpr: number,
+  showShadows: boolean,
+  isBossDoorLocked: boolean,
+  biomeKey: BiomeProfileKey,
+  pal: Palette,
+  biomeGroundImg: HTMLImageElement | null,
+  floorImg: HTMLImageElement | null,
+  _floorAltImg: HTMLImageElement | null,
+  wallImg: HTMLImageElement | null,
+  secretWallImg: HTMLImageElement | null,
+  bossDoorImg: HTMLImageElement | null,
+  waterImg: HTMLImageElement | null,
+  bridgeImg: HTMLImageElement | null,
+  cliffImgs: (HTMLImageElement | null)[],
+  decorImgs: Record<DecorFamily, (HTMLImageElement | null)[]>,
+  landmarkImgs: Map<string, HTMLImageElement | null>
+): TerrainChunk | null {
+  if (typeof document === "undefined" || !tiles || terrain.width <= 0 || terrain.height <= 0) {
+    return null;
   }
 
-  const canvas = terrainCache?.canvas ?? document.createElement("canvas");
-  canvas.width = cacheW;
-  canvas.height = cacheH;
+  if (lastTerrainBaseKey !== baseKey) {
+    terrainChunkCache.clear();
+    lastTerrainBaseKey = baseKey;
+  }
+
+  const chunkKey = `${baseKey}|${cx},${cy}`;
+  const existing = terrainChunkCache.get(chunkKey);
+  if (existing) {
+    terrainChunkCache.delete(chunkKey);
+    terrainChunkCache.set(chunkKey, existing);
+    return existing;
+  }
+
+  const w = terrain.width;
+  const h = terrain.height;
+  const gx0 = cx * CHUNK_TILES;
+  const gy0 = cy * CHUNK_TILES;
+  const gx1 = Math.min(w, gx0 + CHUNK_TILES);
+  const gy1 = Math.min(h, gy0 + CHUNK_TILES);
+  const cw = gx1 - gx0;
+  const ch = gy1 - gy0;
+  if (cw <= 0 || ch <= 0) return null;
+
+  const profile = BIOME_VISUAL_PROFILES[biomeKey];
+  const mistPad = Math.ceil(profile.voidMistRadiusTiles * halfW * 0.75 + 28 * zoom);
+  const capPad = Math.ceil(68 * zoom) + mistPad;
+  const botPad = Math.ceil(28 * zoom) + mistPad;
+  const logicalW = Math.ceil((cw + ch) * halfW + mistPad * 2 + 8);
+  const logicalH = Math.ceil((cw + ch) * halfH + capPad + botPad + 8);
+  const physW = Math.ceil(logicalW * dpr);
+  const physH = Math.ceil(logicalH * dpr);
+  if (physW > MAX_OFFSCREEN_DIM || physH > MAX_OFFSCREEN_DIM) {
+    return null;
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = physW;
+  canvas.height = physH;
   const octx = canvas.getContext("2d");
   if (!octx) return null;
 
   const theme = getCanvasTheme();
-  octx.clearRect(0, 0, cacheW, cacheH);
-  const offsetX = terrain.height * halfW + mistPad + 4;
+  octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  octx.clearRect(0, 0, logicalW, logicalH);
+
+  const chunkOriginX = terrain.originX + gx0;
+  const chunkOriginY = terrain.originY + gy0;
+  const offsetX = ch * halfW + mistPad + 4;
   const offsetY = capPad + 4;
-  const w = terrain.width;
-  const h = terrain.height;
   const seed = terrain.areaSeed;
 
   const localPoint = (wx: number, wy: number): Vec2Dto => {
-    const dx = wx - terrain.originX;
-    const dy = wy - terrain.originY;
+    const dx = wx - chunkOriginX;
+    const dy = wy - chunkOriginY;
     return {
       x: (dx - dy) * halfW + offsetX,
       y: (dx + dy) * halfH + offsetY,
@@ -356,8 +431,8 @@ function getOrBuildTerrainCache(
   if (typeof octx.createRadialGradient === "function") {
     const mistR = profile.voidMistRadiusTiles * halfW * 0.85;
     octx.save();
-    for (let gy = 0; gy < h; gy++) {
-      for (let gx = 0; gx < w; gx++) {
+    for (let gy = gy0; gy < gy1; gy++) {
+      for (let gx = gx0; gx < gx1; gx++) {
         const t = tiles[gy * w + gx];
         if (t === 0) continue;
         const touchesVoid =
@@ -386,119 +461,137 @@ function getOrBuildTerrainCache(
     octx.restore();
   }
 
-  // --- PASS 2: Seamless world-space ground (zero checkerboard / zero grid lines) ---
+  // --- PASS 2: Seamless world-space ground (zero checkerboard / zero chunk seams) ---
   octx.save();
   octx.beginPath();
-  for (let gy = 0; gy < h; gy++) {
+  let hasFloor = false;
+  for (let gy = gy0; gy < gy1; gy++) {
     const v = terrain.originY + gy;
-    for (let gx = 0; gx < w; gx++) {
+    for (let gx = gx0; gx < gx1; gx++) {
       const t = tiles[gy * w + gx];
       if (!isWalkableFloor(t)) continue;
+      hasFloor = true;
       const u = terrain.originX + gx;
       traceDiamond(octx, localPoint(u, v), localPoint(u + 1, v), localPoint(u + 1, v + 1), localPoint(u, v + 1));
     }
   }
-  octx.fillStyle = pal.floor;
-  octx.fill();
-  octx.clip();
+  if (hasFloor) {
+    octx.fillStyle = pal.floor;
+    octx.fill();
+    octx.clip();
 
-  // Fill entire clipped ground with seamless world-space tiled biome ground texture
-  const groundSource = biomeGroundImg ?? floorImg;
-  if (groundSource && typeof octx.createPattern === "function") {
-    const pattern = octx.createPattern(groundSource, "repeat");
-    if (pattern) {
-      const scale = Math.max(0.45, zoom * 0.85);
-      octx.save();
-      if (typeof DOMMatrix !== "undefined" && typeof pattern.setTransform === "function") {
-        try {
-          pattern.setTransform(new DOMMatrix().scale(scale, scale * 0.72));
-        } catch {
-          // Draw pattern untransformed when DOMMatrix.scale is unavailable or throws.
-        }
-      }
-      octx.globalAlpha = biomeGroundImg ? 0.94 : 0.45;
-      octx.fillStyle = pattern;
-      octx.fillRect(0, 0, cacheW, cacheH);
-      octx.restore();
-    }
-  }
-
-  // Macro tonal variation patches (4-8 tile warm sunlit crests & cool dark troughs)
-  if (typeof octx.createRadialGradient === "function") {
-    const patchStep = 5;
-    for (let gy = 0; gy < h; gy += patchStep) {
-      for (let gx = 0; gx < w; gx += patchStep) {
-        if (!isWalkableFloor(getTileAtGrid(gx, gy))) continue;
-        const jx = gx + hashFloat(gx, gy, seed + 5) * patchStep;
-        const jy = gy + hashFloat(gx, gy, seed + 13) * patchStep;
-        const center = localPoint(terrain.originX + jx, terrain.originY + jy);
-        const radius = (3.4 + hashFloat(gx, gy, seed + 29) * 4.2) * halfW;
-        const isWarm = hashFloat(gx, gy, seed + 41) > 0.46;
+    const groundSource = biomeGroundImg ?? floorImg;
+    if (groundSource && typeof octx.createPattern === "function") {
+      const pattern = octx.createPattern(groundSource, "repeat");
+      if (pattern) {
+        const scale = Math.max(0.45, zoom * 0.85);
+        const worldOrigin = localPoint(terrain.originX, terrain.originY);
         octx.save();
-        octx.translate(center.x, center.y);
-        octx.scale(1, 0.56);
-        const mg = octx.createRadialGradient(0, 0, radius * 0.1, 0, 0, radius);
-        mg.addColorStop(0, isWarm ? profile.tokens.keyLight : profile.tokens.coolFill);
-        mg.addColorStop(1, "rgba(0,0,0,0)");
-        octx.globalAlpha = isWarm ? 0.65 : 0.48;
-        octx.fillStyle = mg;
-        octx.beginPath();
-        octx.arc(0, 0, radius, 0, Math.PI * 2);
-        octx.fill();
+        if (typeof DOMMatrix !== "undefined" && typeof pattern.setTransform === "function") {
+          try {
+            pattern.setTransform(
+              new DOMMatrix()
+                .translate(worldOrigin.x, worldOrigin.y)
+                .scale(scale, scale * pitch * 2)
+                .rotate(45)
+            );
+          } catch {
+            // Draw pattern untransformed when DOMMatrix transforms are unavailable.
+          }
+        }
+        octx.globalAlpha = biomeGroundImg ? 0.94 : 0.45;
+        octx.fillStyle = pattern;
+        octx.fillRect(0, 0, logicalW, logicalH);
         octx.restore();
       }
     }
-  }
 
-  // Soft feathered overlays for Road (7), SanctumFloor (8), ShallowWater (9), Bridge (4)
-  for (let gy = 0; gy < h; gy++) {
-    const v = terrain.originY + gy;
-    for (let gx = 0; gx < w; gx++) {
-      const t = tiles[gy * w + gx];
-      if (t !== 7 && t !== 8 && t !== 9 && t !== 4) continue;
-      const u = terrain.originX + gx;
-      const c = localPoint(u + 0.5, v + 0.5);
-      if (t === 4) {
-        const p0 = localPoint(u, v);
-        const p1 = localPoint(u + 1, v);
-        const p2 = localPoint(u + 1, v + 1);
-        const p3 = localPoint(u, v + 1);
-        drawDiamond(octx, p0, p1, p2, p3, theme.tileBridge, undefined);
-        if (bridgeImg) {
+    // Macro tonal variation patches aligned to world 5-tile grid so chunks match seamlessly
+    if (typeof octx.createRadialGradient === "function") {
+      const patchStep = 5;
+      const startGx = Math.max(0, Math.floor((gx0 - patchStep) / patchStep) * patchStep);
+      const startGy = Math.max(0, Math.floor((gy0 - patchStep) / patchStep) * patchStep);
+      const endGx = Math.min(w, gx1 + patchStep);
+      const endGy = Math.min(h, gy1 + patchStep);
+      for (let gy = startGy; gy < endGy; gy += patchStep) {
+        for (let gx = startGx; gx < endGx; gx += patchStep) {
+          if (!isWalkableFloor(getTileAtGrid(gx, gy))) continue;
+          const jx = gx + hashFloat(gx, gy, seed + 5) * patchStep;
+          const jy = gy + hashFloat(gx, gy, seed + 13) * patchStep;
+          const center = localPoint(terrain.originX + jx, terrain.originY + jy);
+          const radius = (3.4 + hashFloat(gx, gy, seed + 29) * 4.2) * halfW;
+          const isWarm = hashFloat(gx, gy, seed + 41) > 0.46;
           octx.save();
+          octx.translate(center.x, center.y);
+          octx.scale(1, 0.56);
+          const mg = octx.createRadialGradient(0, 0, radius * 0.1, 0, 0, radius);
+          mg.addColorStop(0, isWarm ? profile.tokens.keyLight : profile.tokens.coolFill);
+          mg.addColorStop(1, "rgba(0,0,0,0)");
+          octx.globalAlpha = isWarm ? 0.65 : 0.48;
+          octx.fillStyle = mg;
           octx.beginPath();
-          traceDiamond(octx, p0, p1, p2, p3);
-          octx.clip();
-          octx.globalAlpha = 0.62;
-          octx.drawImage(bridgeImg, p3.x, p0.y, halfW * 2, halfH * 2);
+          octx.arc(0, 0, radius, 0, Math.PI * 2);
+          octx.fill();
           octx.restore();
         }
-        continue;
       }
+    }
 
-      if (typeof octx.createRadialGradient === "function") {
-        const blendR = halfW * 1.38;
-        const tint = t === 7 ? profile.tokens.roadBlend : t === 8 ? profile.tokens.sanctumBlend : profile.tokens.shallowWaterEdge;
-        octx.save();
-        octx.translate(c.x, c.y);
-        octx.scale(1, pitch * 1.08);
-        const sg = octx.createRadialGradient(0, 0, blendR * 0.16, 0, 0, blendR);
-        sg.addColorStop(0, tint);
-        sg.addColorStop(1, "rgba(0,0,0,0)");
-        octx.fillStyle = sg;
-        octx.beginPath();
-        octx.arc(0, 0, blendR, 0, Math.PI * 2);
-        octx.fill();
-        octx.restore();
+    // Soft feathered overlays for Road (7), SanctumFloor (8), ShallowWater (9), Bridge (4)
+    const padGy0 = Math.max(0, gy0 - 1);
+    const padGy1 = Math.min(h, gy1 + 1);
+    const padGx0 = Math.max(0, gx0 - 1);
+    const padGx1 = Math.min(w, gx1 + 1);
+    for (let gy = padGy0; gy < padGy1; gy++) {
+      const v = terrain.originY + gy;
+      for (let gx = padGx0; gx < padGx1; gx++) {
+        const t = tiles[gy * w + gx];
+        if (t !== 7 && t !== 8 && t !== 9 && t !== 4) continue;
+        const u = terrain.originX + gx;
+        const c = localPoint(u + 0.5, v + 0.5);
+        if (t === 4) {
+          if (gx < gx0 || gx >= gx1 || gy < gy0 || gy >= gy1) continue;
+          const p0 = localPoint(u, v);
+          const p1 = localPoint(u + 1, v);
+          const p2 = localPoint(u + 1, v + 1);
+          const p3 = localPoint(u, v + 1);
+          drawDiamond(octx, p0, p1, p2, p3, theme.tileBridge, undefined);
+          if (bridgeImg) {
+            octx.save();
+            octx.beginPath();
+            traceDiamond(octx, p0, p1, p2, p3);
+            octx.clip();
+            octx.globalAlpha = 0.62;
+            octx.drawImage(bridgeImg, p3.x, p0.y, halfW * 2, halfH * 2);
+            octx.restore();
+          }
+          continue;
+        }
+
+        if (typeof octx.createRadialGradient === "function") {
+          const blendR = halfW * 1.38;
+          const tint = t === 7 ? profile.tokens.roadBlend : t === 8 ? profile.tokens.sanctumBlend : profile.tokens.shallowWaterEdge;
+          octx.save();
+          octx.translate(c.x, c.y);
+          octx.scale(1, pitch * 1.08);
+          const sg = octx.createRadialGradient(0, 0, blendR * 0.16, 0, 0, blendR);
+          sg.addColorStop(0, tint);
+          sg.addColorStop(1, "rgba(0,0,0,0)");
+          octx.fillStyle = sg;
+          octx.beginPath();
+          octx.arc(0, 0, blendR, 0, Math.PI * 2);
+          octx.fill();
+          octx.restore();
+        }
       }
     }
   }
   octx.restore();
 
-  // Deep water (3) & boss door (5) tiles
-  for (let gy = 0; gy < h; gy++) {
+  // Deep water (3) & boss door (5) tiles with soft shoreline edge blending
+  for (let gy = gy0; gy < gy1; gy++) {
     const v = terrain.originY + gy;
-    for (let gx = 0; gx < w; gx++) {
+    for (let gx = gx0; gx < gx1; gx++) {
       const t = tiles[gy * w + gx];
       if (t !== 3 && t !== 5) continue;
       const u = terrain.originX + gx;
@@ -518,38 +611,65 @@ function getOrBuildTerrainCache(
         octx.drawImage(tex, p3.x, p0.y, halfW * 2, halfH * 2);
         octx.restore();
       }
+      if (t === 3 && typeof octx.createRadialGradient === "function") {
+        const touchesFloor =
+          isWalkableFloor(getTileAtGrid(gx - 1, gy)) ||
+          isWalkableFloor(getTileAtGrid(gx + 1, gy)) ||
+          isWalkableFloor(getTileAtGrid(gx, gy - 1)) ||
+          isWalkableFloor(getTileAtGrid(gx, gy + 1));
+        if (touchesFloor) {
+          const c = localPoint(u + 0.5, v + 0.5);
+          const shoreR = halfW * 1.28;
+          octx.save();
+          octx.translate(c.x, c.y);
+          octx.scale(1, pitch * 1.04);
+          const sg = octx.createRadialGradient(0, 0, shoreR * 0.25, 0, 0, shoreR);
+          sg.addColorStop(0, "rgba(0,0,0,0)");
+          sg.addColorStop(0.68, profile.tokens.shallowWaterEdge);
+          sg.addColorStop(1, "rgba(0,0,0,0)");
+          octx.globalAlpha = 0.58;
+          octx.fillStyle = sg;
+          octx.beginPath();
+          octx.arc(0, 0, shoreR, 0, Math.PI * 2);
+          octx.fill();
+          octx.restore();
+        }
+      }
     }
   }
 
-  // --- PASS 3: Baked high-density static micro-decals (220-340 per map, 0ms/frame!) ---
+  // --- PASS 3: Baked deterministic per-cell micro-decals (chunk-local, zero seams) ---
   const families: DecorFamily[] = [profile.primaryDecor, profile.primaryDecor, profile.secondaryDecor, profile.tertiaryDecor];
   const excluded: Vec2Dto[] = [terrain.activeCheckpoint];
   if (terrain.exitPortalPosition) excluded.push(terrain.exitPortalPosition);
-  const targetDecals = Math.min(340, Math.max(220, Math.floor((w * h) * 0.14)));
-  for (let i = 0; i < targetDecals; i++) {
-    const gx = Math.floor(hashFloat(i, 1, seed + 101) * w);
-    const gy = Math.floor(hashFloat(i, 2, seed + 103) * h);
-    if (getTileAtGrid(gx, gy) !== 1) continue;
-    const wx = terrain.originX + gx + 0.18 + hashFloat(i, 3, seed + 107) * 0.64;
-    const wy = terrain.originY + gy + 0.18 + hashFloat(i, 4, seed + 109) * 0.64;
-    if (excluded.some((p) => Math.hypot(wx - p.x, wy - p.y) < 2.2)) continue;
-    const fam = families[Math.floor(hashFloat(i, 5, seed + 113) * families.length)];
-    const variant = Math.floor(hashFloat(i, 6, seed + 127) * 4);
-    const img = decorImgs[fam]?.[variant] ?? null;
-    if (!img) continue;
-    const sp = localPoint(wx, wy);
-    const size = (15 + hashFloat(i, 7, seed + 131) * 11) * zoom;
-    const flip = hashFloat(i, 8, seed + 137) > 0.5 ? -1 : 1;
-    octx.save();
-    octx.translate(sp.x, sp.y);
-    octx.scale(flip, 1);
-    octx.globalAlpha = 0.52 + hashFloat(i, 9, seed + 139) * 0.28;
-    octx.drawImage(img, -size * 0.5, -size * 0.68, size, size);
-    octx.restore();
+  for (let gy = gy0; gy < gy1; gy++) {
+    for (let gx = gx0; gx < gx1; gx++) {
+      if (tiles[gy * w + gx] !== 1) continue;
+      if (hashFloat(gx, gy, seed + 101) > 0.14) continue;
+      const wx = terrain.originX + gx + 0.18 + hashFloat(gx, gy, seed + 107) * 0.64;
+      const wy = terrain.originY + gy + 0.18 + hashFloat(gx, gy, seed + 109) * 0.64;
+      if (excluded.some((p) => Math.hypot(wx - p.x, wy - p.y) < 2.2)) continue;
+      const fam = families[Math.floor(hashFloat(gx, gy, seed + 113) * families.length)];
+      const variant = Math.floor(hashFloat(gx, gy, seed + 127) * 4);
+      const img = decorImgs[fam]?.[variant] ?? null;
+      if (!img) continue;
+      const sp = localPoint(wx, wy);
+      const size = (15 + hashFloat(gx, gy, seed + 131) * 11) * zoom;
+      const flip = hashFloat(gx, gy, seed + 137) > 0.5 ? -1 : 1;
+      octx.save();
+      octx.translate(sp.x, sp.y);
+      octx.scale(flip, 1);
+      octx.globalAlpha = 0.52 + hashFloat(gx, gy, seed + 139) * 0.28;
+      octx.drawImage(img, -size * 0.5, -size * 0.68, size, size);
+      octx.restore();
+    }
   }
 
-  // --- PASS 4: Baked 256×256 Multi-Tile Landmarks (MapSceneStamp) ---
+  // --- PASS 4: Baked 256×256 Multi-Tile Landmarks owned by this chunk ---
   for (const scene of terrain.scenes ?? []) {
+    const sgx = Math.floor(scene.center.x) - terrain.originX;
+    const sgy = Math.floor(scene.center.y) - terrain.originY;
+    if (sgx < gx0 || sgx >= gx1 || sgy < gy0 || sgy >= gy1) continue;
     const sp = localPoint(scene.center.x, scene.center.y);
     const landmarkImg = landmarkImgs.get(scene.sceneKind) ?? null;
     const drawSize = Math.max(118, Math.min(256, scene.radiusMeters * halfW * 1.15)) * Math.max(0.85, zoom * 0.95);
@@ -567,12 +687,11 @@ function getOrBuildTerrainCache(
 
   // --- PASS 5: Extruded walls + directional cliff shadows + organic cliff rock stamps ---
   const loadedCliffs = cliffImgs.filter((img): img is HTMLImageElement => img !== null);
-  for (let gy = 0; gy < h; gy++) {
+  for (let gy = gy0; gy < gy1; gy++) {
     const v = terrain.originY + gy;
-    for (let gx = 0; gx < w; gx++) {
+    for (let gx = gx0; gx < gx1; gx++) {
       const t = tiles[gy * w + gx];
       if (isWalkableFloor(t)) {
-        // Soft directional wall shadow onto adjacent floor tile
         if (showShadows) {
           const p0 = localPoint(terrain.originX + gx, v);
           const p1 = localPoint(terrain.originX + gx + 1, v);
@@ -610,7 +729,6 @@ function getOrBuildTerrainCache(
       const p3 = localPoint(u, v + 1);
       drawWallExtrusion(octx, t, p0, p1, p2, p3, halfW, halfH, zoom, showShadows, pal, wallImg, secretWallImg);
 
-      // Stamp organic cliff-rock outcrops along edges bordering Floor or Void to break diamond symmetry
       if (loadedCliffs.length > 0 && t === 2) {
         const edgeFloor =
           isWalkableFloor(getTileAtGrid(gx + 1, gy)) ||
@@ -645,8 +763,10 @@ function getOrBuildTerrainCache(
   // --- PASS 6: Subtle foreground mist wisps hugging outer void cliffs ---
   if (typeof octx.createRadialGradient === "function") {
     const wispR = profile.voidMistRadiusTiles * halfW * 0.52;
-    for (let gy = 0; gy < h; gy += 2) {
-      for (let gx = 0; gx < w; gx += 2) {
+    const startGy = gy0 + (gy0 % 2);
+    const startGx = gx0 + (gx0 % 2);
+    for (let gy = startGy; gy < gy1; gy += 2) {
+      for (let gx = startGx; gx < gx1; gx += 2) {
         if (!isWallTile(getTileAtGrid(gx, gy))) continue;
         const facesVoid =
           getTileAtGrid(gx + 1, gy) === 0 || getTileAtGrid(gx, gy + 1) === 0;
@@ -668,8 +788,23 @@ function getOrBuildTerrainCache(
     }
   }
 
-  terrainCache = { canvas, key, offsetX, offsetY, bakeZoom: zoom };
-  return terrainCache;
+  const chunk: TerrainChunk = {
+    canvas,
+    key: chunkKey,
+    logicalW,
+    logicalH,
+    offsetX,
+    offsetY,
+    bakeZoom: zoom,
+    dpr,
+  };
+  terrainChunkCache.set(chunkKey, chunk);
+  while (terrainChunkCache.size > MAX_TERRAIN_CHUNKS) {
+    const oldest = terrainChunkCache.keys().next().value;
+    if (oldest === undefined) break;
+    terrainChunkCache.delete(oldest);
+  }
+  return chunk;
 }
 
 export function renderTerrainLayer(
@@ -726,60 +861,114 @@ export function renderTerrainLayer(
     landmarkImgMap.set(kind, getLandmarkImage(kind));
   }
 
-  // Bake terrain at a single stable zoom that fits MAX_OFFSCREEN_DIM, then scale smoothly on blit.
-  // Eliminates 54MB map rebakes during wheel zoom and removes the >1.21x zoom fallback cliff.
-  const spanTiles = terrain.width + terrain.height;
-  const unitMistPad = profile.voidMistRadiusTiles * ISO_HALF_W * 0.75 + 24;
-  const unitW = spanTiles * ISO_HALF_W + unitMistPad * 2;
-  const unitH = spanTiles * ISO_HALF_W * pitch + 52 + unitMistPad * 2;
-  const maxFitZoom = Math.min(
-    (MAX_OFFSCREEN_DIM - 16) / Math.max(1, unitW),
-    (MAX_OFFSCREEN_DIM - 16) / Math.max(1, unitH)
-  );
-  const bakeZoom = Math.max(0.5, Math.min(1.15, Math.floor(maxFitZoom * 20) / 20));
+  // DPR-aware 16x16 chunked terrain cache: bakes only viewport-visible chunks at native DPR
+  // and scales smoothly during wheel zoom (zero 54MB hitches, zero >1.21x zoom fallback).
+  const chunkDpr = resolveChunkDpr(settings.dprScale);
+  const bakeZoom = 1.0;
   const bakeHalfW = ISO_HALF_W * bakeZoom;
   const bakeHalfH = bakeHalfW * pitch;
+  const canUseChunkCache =
+    typeof document !== "undefined" &&
+    state.decodedTiles !== null &&
+    terrain.width > 0 &&
+    terrain.height > 0;
 
-  const cache = getOrBuildTerrainCache(
-    terrain,
-    state.decodedTiles,
-    bakeHalfW,
-    bakeHalfH,
-    bakeZoom,
-    pitch,
-    settings.showShadows,
-    tick.isBossDoorLocked,
-    biomeKey,
-    tilesetKey,
-    pal,
-    biomeGroundImg,
-    floorImg,
-    floorAltImg,
-    wallImg,
-    secretWallImg,
-    bossDoorImg,
-    waterImg,
-    bridgeImg,
-    cliffImgBuffer,
-    decorImgBuffers,
-    landmarkImgMap
-  );
+  let renderedViaChunks = false;
+  if (canUseChunkCache) {
+    const baseKey = buildTerrainBaseKey(
+      terrain,
+      biomeKey,
+      bakeZoom,
+      pitch,
+      chunkDpr,
+      settings.showShadows,
+      tick.isBossDoorLocked,
+      tilesetKey,
+      biomeGroundImg,
+      floorImg,
+      floorAltImg,
+      wallImg,
+      secretWallImg,
+      bossDoorImg,
+      waterImg,
+      bridgeImg,
+      cliffImgBuffer,
+      decorImgBuffers,
+      landmarkImgMap
+    );
+    const numCx = Math.ceil(terrain.width / CHUNK_TILES);
+    const numCy = Math.ceil(terrain.height / CHUNK_TILES);
+    const span = Math.ceil(Math.max(width / Math.max(1, halfW * 2), height / Math.max(1, halfH * 2)) + 8);
+    const minCx = Math.max(0, Math.floor((cam.x - span - terrain.originX) / CHUNK_TILES) - 1);
+    const maxCx = Math.min(numCx - 1, Math.floor((cam.x + span - terrain.originX) / CHUNK_TILES) + 1);
+    const minCy = Math.max(0, Math.floor((cam.y - span - terrain.originY) / CHUNK_TILES) - 1);
+    const maxCy = Math.min(numCy - 1, Math.floor((cam.y + span - terrain.originY) / CHUNK_TILES) + 1);
 
-  if (cache) {
-    const originScreen = w2s({ x: terrain.originX, y: terrain.originY }, cam);
-    const scale = zoom / cache.bakeZoom;
-    if (Math.abs(scale - 1) < 0.0005) {
-      ctx.drawImage(cache.canvas, originScreen.x - cache.offsetX, originScreen.y - cache.offsetY);
-    } else {
-      ctx.drawImage(
-        cache.canvas,
-        originScreen.x - cache.offsetX * scale,
-        originScreen.y - cache.offsetY * scale,
-        cache.canvas.width * scale,
-        cache.canvas.height * scale
-      );
+    // Draw visible chunks in isometric back-to-front diagonal order (cx + cy ascending).
+    const minDiag = minCx + minCy;
+    const maxDiag = maxCx + maxCy;
+    const scale = zoom / bakeZoom;
+    let builtAny = false;
+    for (let diag = minDiag; diag <= maxDiag; diag++) {
+      const cxStart = Math.max(minCx, diag - maxCy);
+      const cxEnd = Math.min(maxCx, diag - minCy);
+      for (let cx = cxStart; cx <= cxEnd; cx++) {
+        const cy = diag - cx;
+        const chunkOriginX = terrain.originX + cx * CHUNK_TILES;
+        const chunkOriginY = terrain.originY + cy * CHUNK_TILES;
+        const chunkScreen = w2s({ x: chunkOriginX, y: chunkOriginY }, cam);
+        const approxSpanX = CHUNK_TILES * halfW * 2 + 280 * zoom;
+        const approxSpanY = CHUNK_TILES * halfH * 2 + 280 * zoom;
+        if (
+          chunkScreen.x + approxSpanX < -64 ||
+          chunkScreen.x - approxSpanX > width + 64 ||
+          chunkScreen.y + approxSpanY < -64 ||
+          chunkScreen.y - approxSpanY > height + 64
+        ) {
+          continue;
+        }
+        const chunk = getOrBuildTerrainChunk(
+          terrain,
+          state.decodedTiles,
+          cx,
+          cy,
+          baseKey,
+          bakeHalfW,
+          bakeHalfH,
+          bakeZoom,
+          pitch,
+          chunkDpr,
+          settings.showShadows,
+          tick.isBossDoorLocked,
+          biomeKey,
+          pal,
+          biomeGroundImg,
+          floorImg,
+          floorAltImg,
+          wallImg,
+          secretWallImg,
+          bossDoorImg,
+          waterImg,
+          bridgeImg,
+          cliffImgBuffer,
+          decorImgBuffers,
+          landmarkImgMap
+        );
+        if (!chunk) continue;
+        builtAny = true;
+        ctx.drawImage(
+          chunk.canvas,
+          chunkScreen.x - chunk.offsetX * scale,
+          chunkScreen.y - chunk.offsetY * scale,
+          chunk.logicalW * scale,
+          chunk.logicalH * scale
+        );
+      }
     }
-  } else {
+    renderedViaChunks = builtAny;
+  }
+
+  if (!renderedViaChunks) {
     const span = Math.ceil(Math.max(width / Math.max(1, halfW * 2), height / Math.max(1, halfH * 2)) + 6);
     const minU = Math.floor(cam.x) - span;
     const maxU = minU + span * 2;

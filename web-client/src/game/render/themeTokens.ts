@@ -121,6 +121,8 @@ export interface BiomeAtmosphereTokens {
   sanctumBlend: string;
   shallowWaterEdge: string;
   runePulse: string;
+  /** Opaque multiply-blend ambient RGB for the half-res dynamic lightmap. */
+  ambientLight: string;
 }
 
 export const BIOME_ATMOSPHERE_TOKENS: Record<string, BiomeAtmosphereTokens> = {
@@ -136,6 +138,7 @@ export const BIOME_ATMOSPHERE_TOKENS: Record<string, BiomeAtmosphereTokens> = {
     sanctumBlend: "rgba(68,54,44,0.42)",
     shallowWaterEdge: "rgba(46,72,78,0.42)",
     runePulse: "rgba(217,106,48,0.26)",
+    ambientLight: "rgb(138,132,126)",
   },
   glass_march: {
     keyLight: "rgba(232,148,74,0.17)",
@@ -149,6 +152,7 @@ export const BIOME_ATMOSPHERE_TOKENS: Record<string, BiomeAtmosphereTokens> = {
     sanctumBlend: "rgba(90,62,40,0.44)",
     shallowWaterEdge: "rgba(64,82,76,0.38)",
     runePulse: "rgba(224,154,67,0.28)",
+    ambientLight: "rgb(148,136,122)",
   },
   frost: {
     keyLight: "rgba(176,226,245,0.13)",
@@ -162,6 +166,7 @@ export const BIOME_ATMOSPHERE_TOKENS: Record<string, BiomeAtmosphereTokens> = {
     sanctumBlend: "rgba(56,80,98,0.46)",
     shallowWaterEdge: "rgba(86,154,182,0.45)",
     runePulse: "rgba(127,212,255,0.34)",
+    ambientLight: "rgb(130,140,148)",
   },
   fen: {
     keyLight: "rgba(148,186,96,0.10)",
@@ -175,6 +180,7 @@ export const BIOME_ATMOSPHERE_TOKENS: Record<string, BiomeAtmosphereTokens> = {
     sanctumBlend: "rgba(48,62,46,0.45)",
     shallowWaterEdge: "rgba(68,108,74,0.50)",
     runePulse: "rgba(143,230,74,0.30)",
+    ambientLight: "rgb(118,128,112)",
   },
   chasm: {
     keyLight: "rgba(172,110,236,0.14)",
@@ -188,6 +194,7 @@ export const BIOME_ATMOSPHERE_TOKENS: Record<string, BiomeAtmosphereTokens> = {
     sanctumBlend: "rgba(66,46,96,0.48)",
     shallowWaterEdge: "rgba(92,64,132,0.44)",
     runePulse: "rgba(177,112,245,0.36)",
+    ambientLight: "rgb(112,96,124)",
   },
   keep: {
     keyLight: "rgba(156,192,220,0.11)",
@@ -201,6 +208,7 @@ export const BIOME_ATMOSPHERE_TOKENS: Record<string, BiomeAtmosphereTokens> = {
     sanctumBlend: "rgba(62,66,78,0.48)",
     shallowWaterEdge: "rgba(44,72,88,0.44)",
     runePulse: "rgba(62,166,191,0.28)",
+    ambientLight: "rgb(124,126,138)",
   },
   caldera: {
     keyLight: "rgba(245,122,46,0.18)",
@@ -214,6 +222,7 @@ export const BIOME_ATMOSPHERE_TOKENS: Record<string, BiomeAtmosphereTokens> = {
     sanctumBlend: "rgba(92,50,34,0.46)",
     shallowWaterEdge: "rgba(148,72,34,0.44)",
     runePulse: "rgba(245,122,46,0.34)",
+    ambientLight: "rgb(122,102,94)",
   },
   crypt: {
     keyLight: "rgba(96,178,148,0.10)",
@@ -227,6 +236,7 @@ export const BIOME_ATMOSPHERE_TOKENS: Record<string, BiomeAtmosphereTokens> = {
     sanctumBlend: "rgba(38,54,64,0.48)",
     shallowWaterEdge: "rgba(36,88,82,0.48)",
     runePulse: "rgba(46,176,138,0.30)",
+    ambientLight: "rgb(104,102,122)",
   },
   spear_pass: {
     keyLight: "rgba(210,184,132,0.12)",
@@ -240,6 +250,7 @@ export const BIOME_ATMOSPHERE_TOKENS: Record<string, BiomeAtmosphereTokens> = {
     sanctumBlend: "rgba(70,68,66,0.46)",
     shallowWaterEdge: "rgba(58,76,92,0.42)",
     runePulse: "rgba(199,154,76,0.28)",
+    ambientLight: "rgb(134,132,136)",
   },
   hub: {
     keyLight: "rgba(240,194,82,0.16)",
@@ -253,8 +264,53 @@ export const BIOME_ATMOSPHERE_TOKENS: Record<string, BiomeAtmosphereTokens> = {
     sanctumBlend: "rgba(116,94,60,0.46)",
     shallowWaterEdge: "rgba(58,92,98,0.42)",
     runePulse: "rgba(240,194,82,0.30)",
+    ambientLight: "rgb(168,154,136)",
   },
 };
+
+/** Opaque rgb() emitter colors stamped additively into the dynamic lightmap (see lightingLayer.ts). */
+export const LIGHT_COLORS = {
+  playerLantern: "rgb(255,196,128)",
+  brazierFire: "rgb(255,150,64)",
+  magmaEmber: "rgb(240,104,44)",
+  sanctuaryLantern: "rgb(255,214,140)",
+  wardPylon: "rgb(110,214,226)",
+  frostLight: "rgb(140,206,255)",
+  acidLight: "rgb(150,232,86)",
+  chasmLight: "rgb(176,116,248)",
+  portal: "rgb(72,214,190)",
+  checkpoint: "rgb(240,200,110)",
+  shrine: "rgb(244,214,140)",
+  corruptedShrine: "rgb(176,104,232)",
+  wellspring: "rgb(76,200,160)",
+  lootRare: "rgb(245,204,96)",
+  lootUnique: "rgb(240,140,60)",
+  fire: "rgb(255,140,52)",
+  cold: "rgb(120,200,255)",
+  lightning: "rgb(150,186,255)",
+  chaos: "rgb(170,86,240)",
+  acid: "rgb(130,226,70)",
+  physical: "rgb(236,222,196)",
+  /** Lightmap fill for unexplored fog-of-war cells (multiplied, so near-black reads as deep shadow). */
+  fogOfWar: "rgb(10,9,12)",
+} as const;
+
+/** Damage type → dynamic skill light color. */
+export const DAMAGE_LIGHT_COLORS: Readonly<Record<string, string>> = {
+  Fire: LIGHT_COLORS.fire,
+  Cold: LIGHT_COLORS.cold,
+  Lightning: LIGHT_COLORS.lightning,
+  Chaos: LIGHT_COLORS.chaos,
+  Acid: LIGHT_COLORS.acid,
+  Physical: LIGHT_COLORS.physical,
+};
+
+/** Player occlusion x-ray silhouette (aged-brass fill + cyan rim) drawn when tall geometry hides the hero. */
+export const OCCLUSION_XRAY_TOKENS = {
+  silhouette: "rgb(201,162,82)",
+  outline: "rgba(116,214,232,0.85)",
+  footRing: "rgba(116,214,232,0.55)",
+} as const;
 
 export interface VfxPalette {
   core: string;

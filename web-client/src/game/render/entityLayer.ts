@@ -1,12 +1,12 @@
 import type { ActiveHazardDto, MapTerrainSnapshot, MonsterTickDto, NpcDto, Vec2Dto, WorldTickSnapshot } from "../../api/types";
-import { getCombatantImage, getHeroSheetImage, getHeroSpriteImage, getNpcSpriteImage } from "../assetLoader";
+import { getCombatantImage, getHeroSheetImage, getHeroSpriteImage, getMipmappedSprite, getNpcSpriteImage } from "../assetLoader";
 import { playFootstep } from "../gameAudio";
 import type { GameSettings } from "../gameSettings";
 import { computePose, deathPose, drawPosedSprite, pendingImpacts, shadowScale, type Pose, type SpriteSource } from "./entityAnimator";
 import { ISO_HALF_H, ISO_HALF_W, findNpcAtWorld, type RenderState } from "./isoMath";
 import type { Palette } from "./terrainLayer";
 import { drawDirectionalShadow, resolveBiomeProfile } from "./biomeVisuals";
-import { CANVAS_FONTS, getCanvasTheme } from "./themeTokens";
+import { CANVAS_FONTS, OCCLUSION_XRAY_TOKENS, getCanvasTheme } from "./themeTokens";
 import { drawBreakable, drawSingleProp } from "./propLayer";
 
 const MAX_FLOATING_NUMBERS = 30;
@@ -42,6 +42,79 @@ interface OverlaySlot {
 
 const overlayPool: OverlaySlot[] = [];
 let overlayCount = 0;
+
+/** Per-frame context captured by renderEntityLayer for the (possibly deferred) World-UI flush. */
+const deferredUi = {
+  npcs: [] as readonly NpcDto[],
+  npcQuestMarkers: undefined as Readonly<Record<string, string>> | undefined,
+  zoom: 1,
+  elapsed: 0,
+  pending: false,
+};
+
+/** Player occlusion x-ray: set when a foreground prop or adjacent south/east wall hides the hero. */
+const xray = {
+  occluded: false,
+  hasSprite: false,
+  sprite: null as SpriteSource | null,
+  footX: 0,
+  footY: 0,
+  w: 0,
+  h: 0,
+  facing: 1,
+  pose: null as Pose | null,
+  x: 0,
+  y: 0,
+};
+
+const silhouetteCache = new Map<string, HTMLCanvasElement>();
+const silhouetteImageIds = new WeakMap<object, number>();
+let nextSilhouetteImageId = 1;
+const SILHOUETTE_CACHE_LIMIT = 64;
+
+function getSilhouette(sprite: SpriteSource): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null;
+  const img = sprite.img as unknown as object;
+  let id = silhouetteImageIds.get(img);
+  if (id === undefined) { id = nextSilhouetteImageId++; silhouetteImageIds.set(img, id); }
+  const [sx, sy, sw, sh] = sprite.src ?? [
+    0,
+    0,
+    (sprite.img as HTMLImageElement).naturalWidth || (sprite.img as HTMLCanvasElement).width,
+    (sprite.img as HTMLImageElement).naturalHeight || (sprite.img as HTMLCanvasElement).height,
+  ];
+  if (!(sw > 0 && sh > 0)) return null;
+  const key = `${id}:${sx},${sy},${sw},${sh}`;
+  const cached = silhouetteCache.get(key);
+  if (cached) return cached;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(sw);
+  canvas.height = Math.ceil(sh);
+  const sctx = canvas.getContext("2d");
+  if (!sctx) return null;
+  try { sctx.drawImage(sprite.img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height); } catch { return null; }
+  sctx.globalCompositeOperation = "source-atop";
+  sctx.fillStyle = OCCLUSION_XRAY_TOKENS.silhouette;
+  sctx.fillRect(0, 0, canvas.width, canvas.height);
+  silhouetteCache.set(key, canvas);
+  if (silhouetteCache.size > SILHOUETTE_CACHE_LIMIT) silhouetteCache.delete(silhouetteCache.keys().next().value!);
+  return canvas;
+}
+
+function isWallTile(tiles: Uint8Array, terrain: MapTerrainSnapshot, gx: number, gy: number): boolean {
+  if (gx < 0 || gy < 0 || gx >= terrain.width || gy >= terrain.height) return false;
+  const t = tiles[gy * terrain.width + gx];
+  return t === 2 || t === 6;
+}
+
+/** True when a south/east wall tile stands directly in front of (screen-below) the player tile. */
+function wallOccludesPlayer(state: RenderState, terrain: MapTerrainSnapshot | undefined, pos: Vec2Dto): boolean {
+  const tiles = state.decodedTiles;
+  if (!terrain || !tiles || !(terrain.width > 0) || !(terrain.height > 0)) return false;
+  const px = Math.floor(pos.x) - terrain.originX;
+  const py = Math.floor(pos.y) - terrain.originY;
+  return isWallTile(tiles, terrain, px + 1, py) || isWallTile(tiles, terrain, px, py + 1) || isWallTile(tiles, terrain, px + 1, py + 1);
+}
 
 function enqueueOverlay(kind: OverlayKind, index: number, x: number, y: number, r = 0, flag = false): void {
   let slot = overlayPool[overlayCount];
@@ -110,6 +183,17 @@ const FLOAT_OVERLAP_X = 30;
 const placedFloatX: number[] = [];
 const placedFloatY: number[] = [];
 
+function recordXraySprite(sprite: SpriteSource, footX: number, footY: number, w: number, h: number, facing: number, pose: Pose): void {
+  xray.hasSprite = true;
+  xray.sprite = sprite;
+  xray.footX = footX;
+  xray.footY = footY;
+  xray.w = w;
+  xray.h = h;
+  xray.facing = facing;
+  xray.pose = pose;
+}
+
 function enqueueDrawSlot(kind: DrawKind, depth: number, index: number, screenX = 0, screenY = 0): void {
   const slotIdx = activeDrawQueue.length;
   let slot = drawSlotPool[slotIdx];
@@ -142,10 +226,20 @@ export function renderEntityLayer(
   npcs: readonly NpcDto[],
   npcQuestMarkers: Readonly<Record<string, string>> | undefined,
   w2s: (pt: Vec2Dto, c: Vec2Dto) => Vec2Dto,
-  terrain?: MapTerrainSnapshot
+  terrain?: MapTerrainSnapshot,
+  deferWorldUi = false
 ): void {
   const theme = getCanvasTheme();
   const zoom = state.smoothZoom ?? settings.cameraZoom;
+  deferredUi.npcs = npcs;
+  deferredUi.npcQuestMarkers = npcQuestMarkers;
+  deferredUi.zoom = zoom;
+  deferredUi.elapsed = elapsed;
+  deferredUi.pending = false;
+  xray.occluded = false;
+  xray.hasSprite = false;
+  xray.sprite = null;
+  xray.pose = null;
   const particles = settings.vfxLevel !== "low";
   const biomeProfile = resolveBiomeProfile(terrain?.areaId, terrain?.tileset);
   state.anim.beginFrame(dt);
@@ -342,6 +436,7 @@ export function renderEntityLayer(
             pScreen.x <= x + w + 14 &&
             pScreen.y >= y - 14 &&
             pScreen.y <= y + h + 14;
+          if (overlaps) xray.occluded = true;
           drawSingleProp(ctx, prop, scratchScreen, elapsed, settings, zoom, overlaps ? 0.45 : 1, biomeProfile);
           break;
         }
@@ -446,7 +541,8 @@ export function renderEntityLayer(
             ctx.globalAlpha = 0.62;
           }
           if (spr) {
-            const sprite: SpriteSource = { img: spr };
+            const dpr = typeof window !== "undefined" ? Math.min(2, window.devicePixelRatio || 1) : 1;
+            const sprite: SpriteSource = { img: getMipmappedSprite(spr, r * 2 * dpr) };
             pose.flashWhite = Math.max(pose.flashWhite, 0.85 * flash);
             anim.corpse = { sprite, w: r * 2, h: r * 2, footDy: r, heavy: isBoss };
             drawPosedSprite(ctx, sprite, pos.x, pos.y + r, r * 2, r * 2, anim.facing, pose);
@@ -541,7 +637,8 @@ export function renderEntityLayer(
           const npcImg = getNpcSpriteImage(npc.spriteId);
           if (npcImg) {
             const size = 46 * zoom;
-            ctx.drawImage(npcImg, nScreen.x - size / 2, nScreen.y - size * 0.66, size, size);
+            const dpr = typeof window !== "undefined" ? Math.min(2, window.devicePixelRatio || 1) : 1;
+            ctx.drawImage(getMipmappedSprite(npcImg, size * dpr), nScreen.x - size / 2, nScreen.y - size * 0.66, size, size);
           } else {
             ctx.beginPath();
             ctx.arc(nScreen.x, nScreen.y - 6 * zoom, 11 * zoom, 0, Math.PI * 2);
@@ -604,10 +701,13 @@ export function renderEntityLayer(
               });
             }
             drawPosedSprite(ctx, sprite, pScreen.x, pScreen.y + 18 * zoom, 48 * zoom, 48 * zoom, pFacing, pPose);
+            recordXraySprite(sprite, pScreen.x, pScreen.y + 18 * zoom, 48 * zoom, 48 * zoom, pFacing, pPose);
           } else {
             const heroImg = getHeroSpriteImage(tick.player.archetype);
             if (heroImg) {
-              drawPosedSprite(ctx, { img: heroImg }, pScreen.x, pScreen.y + 18 * zoom, 44 * zoom, 44 * zoom, pFacing, pPose);
+              const sprite: SpriteSource = { img: heroImg };
+              drawPosedSprite(ctx, sprite, pScreen.x, pScreen.y + 18 * zoom, 44 * zoom, 44 * zoom, pFacing, pPose);
+              recordXraySprite(sprite, pScreen.x, pScreen.y + 18 * zoom, 44 * zoom, 44 * zoom, pFacing, pPose);
             } else {
               ctx.beginPath();
               ctx.arc(pScreen.x, pScreen.y, 12 * zoom, 0, Math.PI * 2);
@@ -630,6 +730,9 @@ export function renderEntityLayer(
             ctx.restore();
           }
           enqueueOverlay("player", 0, pScreen.x, pScreen.y);
+          xray.x = pScreen.x;
+          xray.y = pScreen.y;
+          if (!xray.occluded && alive && wallOccludesPlayer(state, terrain, smoothPlayer)) xray.occluded = true;
           break;
         }
       }
@@ -665,9 +768,71 @@ export function renderEntityLayer(
   ctx.restore();
 
   // World-UI overlay pass: after sprites, debris and VFX so nothing occludes bars, names or cast bars.
-  drawWorldOverlays(ctx, theme, tick, settings, npcs, npcQuestMarkers, zoom, elapsed);
+  // When deferred, the caller flushes it after lighting/atmosphere so World-UI stays bright and crisp.
+  deferredUi.pending = true;
+  if (!deferWorldUi) flushWorldUiOverlay(ctx, width, height, tick, state, settings, cam, w2s);
+}
 
-  // Floating damage numbers: hash scatter, anti-overlap lanes, ease-out rise, fade (capped at 30)
+/**
+ * Draws the World-UI overlay queued by the last renderEntityLayer call: player occlusion x-ray, HP bars,
+ * names, cast bars, markers and floating damage numbers. No-op when nothing is pending (idempotent per frame).
+ */
+export function flushWorldUiOverlay(
+  ctx: CanvasRenderingContext2D,
+  _width: number,
+  _height: number,
+  tick: WorldTickSnapshot,
+  _state: RenderState,
+  settings: GameSettings,
+  cam: Vec2Dto,
+  w2s: (pt: Vec2Dto, c: Vec2Dto) => Vec2Dto
+): void {
+  if (!deferredUi.pending) return;
+  deferredUi.pending = false;
+  const theme = getCanvasTheme();
+  if (xray.occluded && tick.player.isAlive) drawOcclusionXray(ctx, deferredUi.zoom);
+  drawWorldOverlays(ctx, theme, tick, settings, deferredUi.npcs, deferredUi.npcQuestMarkers, deferredUi.zoom, deferredUi.elapsed);
+  drawFloatingNumbers(ctx, theme, tick, settings, cam, w2s);
+}
+
+/** Translucent aged-brass silhouette + cyan rim of the hero, drawn over occluding props/walls. */
+function drawOcclusionXray(ctx: CanvasRenderingContext2D, zoom: number): void {
+  ctx.save();
+  const sil = xray.hasSprite && xray.sprite ? getSilhouette(xray.sprite) : null;
+  if (sil && xray.pose) {
+    const pose = xray.pose;
+    const facing = (xray.facing >= 0 ? 1 : -1) * Math.max(0.15, Math.abs(xray.facing));
+    ctx.save();
+    ctx.translate(xray.footX + pose.dx, xray.footY + pose.dy);
+    ctx.rotate(pose.rot);
+    ctx.scale(facing * pose.sx, pose.sy);
+    ctx.globalAlpha = 0.42;
+    ctx.drawImage(sil, -xray.w / 2, -xray.h, xray.w, xray.h);
+    ctx.restore();
+  }
+  // Geometric rim: body capsule + foot ring (also the fallback when no sprite is loaded).
+  ctx.globalAlpha = 0.9;
+  ctx.strokeStyle = OCCLUSION_XRAY_TOKENS.outline;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.ellipse(xray.x, xray.y - 4 * zoom, 9 * zoom, 19 * zoom, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = OCCLUSION_XRAY_TOKENS.footRing;
+  ctx.beginPath();
+  ctx.ellipse(xray.x, xray.y + 12 * zoom, 15 * zoom, 6.5 * zoom, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Floating damage numbers: hash scatter, anti-overlap lanes, ease-out rise, fade (capped at 30). */
+function drawFloatingNumbers(
+  ctx: CanvasRenderingContext2D,
+  theme: ReturnType<typeof getCanvasTheme>,
+  tick: WorldTickSnapshot,
+  settings: GameSettings,
+  cam: Vec2Dto,
+  w2s: (pt: Vec2Dto, c: Vec2Dto) => Vec2Dto
+): void {
   if (settings.damageNumbers !== "off") {
     placedFloatX.length = 0;
     placedFloatY.length = 0;
