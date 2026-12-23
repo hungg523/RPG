@@ -279,6 +279,11 @@ export function renderEntityLayer(
 
           const spr = getCombatantImage(m.templateId);
           const flash = state.vfx.hitFlash(m.id);
+          const isReturning = m.aiState === "Returning";
+          if (isReturning) {
+            ctx.save();
+            ctx.globalAlpha = 0.62;
+          }
           if (spr) {
             const sprite: SpriteSource = { img: spr };
             pose.flashWhite = Math.max(pose.flashWhite, 0.85 * flash);
@@ -296,6 +301,9 @@ export function renderEntityLayer(
               ctx.fill();
               ctx.restore();
             }
+          }
+          if (isReturning) {
+            ctx.restore();
           }
 
           ctx.beginPath();
@@ -336,7 +344,7 @@ export function renderEntityLayer(
             ctx.restore();
           }
 
-          if (m.isImmuneToDamage) {
+          if (m.isImmuneToDamage && !isReturning) {
             ctx.beginPath();
             ctx.arc(pos.x, pos.y, r + 8, 0, Math.PI * 2);
             ctx.strokeStyle = theme.resEs;
