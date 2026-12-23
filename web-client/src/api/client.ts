@@ -24,6 +24,11 @@ import type {
   DeepHealthDto,
   EconomyAuditLogDto,
   DevPromoteSelfResult,
+  AdminInstanceDetailDto,
+  AdminUserSummaryDto,
+  AdminCatalogOverviewDto,
+  AdminMarketListingDto,
+  AdminActionResultDto,
 } from "./types";
 
 const ACCESS_KEY = "ashwalker_access_token";
@@ -423,6 +428,48 @@ export const api = {
   checkpointDb: () => request<void>("/api/v1/admin/db/checkpoint", { method: "POST" }),
   auditSaves: () => request<import("./types").AuditSavesResult>("/api/v1/admin/db/audit-saves"),
   getEconomySummary: () => request<import("./types").EconomySummaryDto>("/api/v1/admin/economy/summary"),
-  getEconomyAudit: (limit = 100) => request<EconomyAuditLogDto[]>(`/api/v1/admin/economy/audit?limit=${limit}`),
+  getEconomyAudit: (limit = 100, actionType?: string, search?: string) => {
+    const qs = new URLSearchParams({ limit: String(limit) });
+    if (actionType && actionType !== "All") qs.set("actionType", actionType);
+    if (search && search.trim()) qs.set("search", search.trim());
+    return request<EconomyAuditLogDto[]>(`/api/v1/admin/economy/audit?${qs.toString()}`);
+  },
+  getAdminInstances: () => request<AdminInstanceDetailDto[]>("/api/v1/admin/instances"),
+  saveAdminInstance: (instanceId: string) =>
+    request<AdminActionResultDto>(`/api/v1/admin/instances/${encodeURIComponent(instanceId)}/save`, {
+      method: "POST",
+    }),
+  drainAdminInstance: (instanceId: string, reason?: string) =>
+    request<AdminActionResultDto>(`/api/v1/admin/instances/${encodeURIComponent(instanceId)}/drain`, {
+      method: "POST",
+      body: JSON.stringify({ reason: reason?.trim() || null }),
+    }),
+  getAdminUsers: (params?: { search?: string; role?: string; limit?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.search?.trim()) qs.set("search", params.search.trim());
+    if (params?.role && params.role !== "All") qs.set("role", params.role);
+    if (params?.limit) qs.set("limit", String(params.limit));
+    const q = qs.toString();
+    return request<AdminUserSummaryDto[]>(`/api/v1/admin/users${q ? `?${q}` : ""}`);
+  },
+  updateAdminUserRole: (userId: string, role: "Player" | "Admin") =>
+    request<AdminActionResultDto>(`/api/v1/admin/users/${encodeURIComponent(userId)}/role`, {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    }),
+  kickAdminUser: (userId: string, reason?: string) =>
+    request<AdminActionResultDto>(`/api/v1/admin/users/${encodeURIComponent(userId)}/kick`, {
+      method: "POST",
+      body: JSON.stringify({ reason: reason?.trim() || null }),
+    }),
+  getAdminCatalogOverview: () => request<AdminCatalogOverviewDto>("/api/v1/admin/catalog/overview"),
+  getAdminMarketListings: (status = "Active", limit = 100) => {
+    const qs = new URLSearchParams({ status, limit: String(limit) });
+    return request<AdminMarketListingDto[]>(`/api/v1/admin/economy/listings?${qs.toString()}`);
+  },
+  cancelAdminMarketListing: (listingId: string) =>
+    request<AdminActionResultDto>(`/api/v1/admin/economy/listings/${encodeURIComponent(listingId)}/cancel`, {
+      method: "POST",
+    }),
   devPromoteSelf: () => request<DevPromoteSelfResult>("/api/v1/admin/dev/promote-self", { method: "POST" }),
 };
