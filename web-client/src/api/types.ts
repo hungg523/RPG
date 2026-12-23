@@ -45,6 +45,9 @@ export interface MapInteractiveDto {
   guardingWaveSpawned: boolean;
 }
 
+export interface MapSceneDto { id: string; sceneKind: string; center: Vec2Dto; radiusMeters: number; biomeProfile: string; label: string; hasAmbush: boolean; ambushTriggered?: boolean; }
+export interface MapBreakableDto { id: string; breakableType: string; position: Vec2Dto; isBroken: boolean; }
+
 export interface MapPropDto {
   id: string;
   propType: string;
@@ -77,6 +80,8 @@ export interface MapTerrainSnapshot {
   questObjective: string;
   interactives: MapInteractiveDto[];
   props?: MapPropDto[];
+  scenes?: MapSceneDto[];
+  biomeProfile?: string;
 }
 
 export interface ActiveStatusDto {
@@ -273,6 +278,7 @@ export interface WorldTickSnapshot {
   trackedQuest?: TrackedQuestSummaryDto | null;
   audioVfxEvents?: AudioVfxEventDto[];
   spireFloor?: SpireFloorDto | null;
+  breakables?: MapBreakableDto[];
 }
 
 export interface TooltipLineDto {

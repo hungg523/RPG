@@ -1,4 +1,4 @@
-import type { MapPropDto, MapTerrainSnapshot, Vec2Dto } from "../../api/types";
+import type { MapBreakableDto, MapPropDto, MapTerrainSnapshot, Vec2Dto } from "../../api/types";
 import { getPropImage } from "../assetLoader";
 import type { GameSettings } from "../gameSettings";
 import { getCanvasTheme } from "./themeTokens";
@@ -10,6 +10,7 @@ const LUMINOUS_PROPS = new Set([
   "PROP_WARD_PYLON",
   "PROP_CRATER_SHARD",
   "PROP_OBSIDIAN_SPIRE",
+  "PROP_FROST_BRAZIER", "PROP_ACID_VENT", "PROP_CHASM_CRYSTAL", "PROP_DEEP_OBELISK", "PROP_ICE_SPIRE", "PROP_FROZEN_SHARD",
 ]);
 
 function drawFallback(ctx: CanvasRenderingContext2D, prop: MapPropDto, x: number, footY: number, size: number): void {
@@ -36,7 +37,7 @@ function drawFallback(ctx: CanvasRenderingContext2D, prop: MapPropDto, x: number
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = theme.flameCrystal;
+    ctx.fillStyle = /FROST|ICE/.test(prop.propType) ? theme.frostGlow : /ACID/.test(prop.propType) ? theme.acidGlow : /CHASM|OBSIDIAN/.test(prop.propType) ? theme.chasmGlow : theme.flameCrystal;
     ctx.beginPath();
     ctx.arc(x, footY - size * 0.7, size * 0.11, 0, Math.PI * 2);
     ctx.fill();
@@ -53,6 +54,29 @@ function drawFallback(ctx: CanvasRenderingContext2D, prop: MapPropDto, x: number
   ctx.restore();
 }
 
+export function drawSingleProp(ctx: CanvasRenderingContext2D, prop: MapPropDto, sp: Vec2Dto, elapsed: number, settings: GameSettings, zoom: number, alpha = 1): void {
+  const theme=getCanvasTheme(), size=56*prop.scale*zoom;
+  ctx.save(); ctx.globalAlpha=alpha;
+  if(settings.showShadows){ctx.globalAlpha*=.28;ctx.fillStyle=theme.shadowInk;ctx.beginPath();ctx.ellipse(sp.x,sp.y-size*.04,size*.38,size*.13,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=alpha;}
+  if(LUMINOUS_PROPS.has(prop.propType)){const col=/FROST|ICE/.test(prop.propType)?theme.frostGlow:/ACID/.test(prop.propType)?theme.acidGlow:/CHASM|OBSIDIAN|DEEP/.test(prop.propType)?theme.chasmGlow:/WARD/.test(prop.propType)?theme.damageLightning:/SANCTUARY/.test(prop.propType)?theme.interactableGold:theme.flameCrystal; const r=size*.72;const g=ctx.createRadialGradient(sp.x,sp.y-size*.3,0,sp.x,sp.y-size*.3,r);g.addColorStop(0,col);g.addColorStop(1,"transparent");ctx.globalAlpha=alpha*.16*(.85+Math.sin(elapsed*2.4+sp.x)*.15);ctx.fillStyle=g;ctx.beginPath();ctx.arc(sp.x,sp.y-size*.3,r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=alpha;}
+  const image=getPropImage(prop.propType); if(image)ctx.drawImage(image,sp.x-size*.5,sp.y-size*.82,size,size);else drawFallback(ctx,prop,sp.x,sp.y,size);ctx.restore();
+}
+export function drawBreakable(ctx: CanvasRenderingContext2D, b: MapBreakableDto, sp: Vec2Dto, settings: GameSettings, zoom: number): void {
+  const theme = getCanvasTheme();
+  const img=getPropImage(b.breakableType), size=44*zoom;
+  if(b.isBroken)return; if(img){ctx.drawImage(img,sp.x-size/2,sp.y-size*.8,size,size);return;}
+  ctx.save();
+  if (settings.showShadows) {
+    ctx.fillStyle = theme.shadowInk;
+    ctx.globalAlpha = 0.28;
+    ctx.beginPath();
+    ctx.ellipse(sp.x, sp.y - size * 0.03, size * 0.38, size * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  ctx.fillStyle=theme.bgSurface;ctx.strokeStyle=theme.borderSubtle;ctx.lineWidth=2*zoom;ctx.beginPath();ctx.moveTo(sp.x,sp.y-size);ctx.lineTo(sp.x+size*.38,sp.y-size*.68);ctx.lineTo(sp.x+size*.3,sp.y);ctx.lineTo(sp.x-size*.3,sp.y);ctx.lineTo(sp.x-size*.38,sp.y-size*.68);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+}
+
 export function renderPropLayer(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -65,7 +89,6 @@ export function renderPropLayer(
   w2s: (pt: Vec2Dto, c: Vec2Dto) => Vec2Dto
 ): void {
   if (!terrain.props || terrain.props.length === 0) return;
-  const theme = getCanvasTheme();
   const props = [...terrain.props].sort((a, b) =>
     a.position.x + a.position.y - (b.position.x + b.position.y));
   const margin = 128 * zoom;
@@ -73,38 +96,6 @@ export function renderPropLayer(
   for (const prop of props) {
     const sp = w2s(prop.position, cam);
     if (sp.x < -margin || sp.x > width + margin || sp.y < -margin || sp.y > height + margin) continue;
-    const size = 56 * prop.scale * zoom;
-    if (settings.showShadows) {
-      ctx.save();
-      ctx.globalAlpha = 0.28;
-      ctx.fillStyle = theme.shadowInk;
-      ctx.beginPath();
-      ctx.ellipse(sp.x, sp.y - size * 0.04, size * 0.38, size * 0.13, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    if (LUMINOUS_PROPS.has(prop.propType)) {
-      const pulse = 0.75 + Math.sin(elapsed * 2.4 + prop.position.x + prop.position.y) * 0.12;
-      const color = prop.propType.includes("WARD") ? theme.damageLightning
-        : prop.propType.includes("SANCTUARY") ? theme.interactableGold
-          : prop.propType.includes("CRATER") || prop.propType.includes("OBSIDIAN") ? theme.telegraphDanger
-            : theme.flameCrystal;
-      const radius = size * 0.72;
-      const gradient = ctx.createRadialGradient(sp.x, sp.y - size * 0.3, 0, sp.x, sp.y - size * 0.3, radius);
-      gradient.addColorStop(0, color);
-      gradient.addColorStop(1, "transparent");
-      ctx.save();
-      ctx.globalAlpha = 0.18 * pulse;
-      ctx.fillStyle = gradient;
-      ctx.beginPath();
-      ctx.arc(sp.x, sp.y - size * 0.3, radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    const image = getPropImage(prop.propType);
-    if (image) ctx.drawImage(image, sp.x - size * 0.5, sp.y - size * 0.82, size, size);
-    else drawFallback(ctx, prop, sp.x, sp.y, size);
+    drawSingleProp(ctx,prop,sp,elapsed,settings,zoom);
   }
 }

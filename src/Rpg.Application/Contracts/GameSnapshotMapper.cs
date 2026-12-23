@@ -73,6 +73,9 @@ public static class GameSnapshotMapper
             QuestObjective: session.GetActiveQuestObjectiveText(),
             Interactives: MapInteractives(session),
             Props: inst?.Props.Select(p => new MapPropDto(p.Id, p.PropType, ToDto(p.Position), p.Scale, p.BlocksMovement, p.CollisionRadius, p.Variant)).ToList(),
+            Scenes: inst?.Scenes.Select(scene => new MapSceneDto(scene.Id, scene.SceneKind, ToDto(scene.Center), scene.RadiusMeters, scene.BiomeProfile, scene.Label, scene.HasAmbush,
+                scene.HasAmbush && inst.Interactives.Any(i => i.Kind == MapInteractiveKind.AmbushBeacon && (i.GuardingWaveSpawned || i.IsActivated)))).ToList(),
+            BiomeProfile: inst?.BiomeProfile,
             ChannelId: channelId,
             ChannelName: channelName,
             IsPrivateInstance: session.IsPrivateMapInstance);
@@ -319,7 +322,8 @@ public static class GameSnapshotMapper
             ActiveHazards: hazards.Count > 0 ? hazards : null,
             TrackedQuest: BuildTrackedQuestSummary(session),
             AudioVfxEvents: session.SequencedAudioVfxEvents.TakeLast(12).ToList(),
-            SpireFloor: MapSpireFloor(session));
+            SpireFloor: MapSpireFloor(session),
+            Breakables: session.WorldMap.CurrentMapInstance?.Breakables.Select(b => new MapBreakableDto(b.Id, b.BreakableType, ToDto(b.Position), b.IsBroken)).ToList());
     }
 
     public static InventoryAndBuildSnapshot BuildInventoryAndBuild(GameSessionController session, Guid characterId)

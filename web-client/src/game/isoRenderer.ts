@@ -19,7 +19,8 @@ import {
   type RenderState,
 } from "./render/isoMath";
 import { renderLootLayer } from "./render/lootLayer";
-import { renderPropLayer } from "./render/propLayer";
+import { renderClientDecor } from "./render/clientDecor";
+import { renderAtmosphereLayer } from "./render/atmosphereLayer";
 import { PALETTES, renderTerrainLayer } from "./render/terrainLayer";
 import { getCanvasTheme } from "./render/themeTokens";
 import { SkillVfxSystem } from "./skillVfx";
@@ -100,6 +101,9 @@ export function renderArena(
     state.anim = new EntityAnimator();
     state.motionFx = new MotionFx();
     state.lootFx = new LootFx();
+    state.brokenBreakableIds.clear();
+    state.seenUnbrokenBreakableIds.clear();
+    state.debrisParticles = [];
   }
 
   state.vfx.ingest(tick.visualPings);
@@ -243,8 +247,9 @@ export function renderArena(
   ctx.save();
   ctx.translate(vfxShakeX, vfxShakeY);
   renderTerrainLayer(ctx, width, height, elapsed, terrain, tick, state, settings, cam, halfW, halfH, pal, tilesetKey, npcs, w2s);
-  renderPropLayer(ctx, width, height, elapsed, terrain, settings, cam, zoom, w2s);
+  renderClientDecor(ctx,width,height,elapsed,terrain,state.decodedTiles,cam,zoom,w2s);
   renderLootLayer(ctx, tick, state, settings, cam, w2s, dt);
-  renderEntityLayer(ctx, width, height, dt, elapsed, tick, state, settings, cam, halfW, halfH, pal, npcs, npcQuestMarkers, w2s);
+  renderEntityLayer(ctx, width, height, dt, elapsed, tick, state, settings, cam, halfW, halfH, pal, npcs, npcQuestMarkers, w2s, terrain);
+  renderAtmosphereLayer(ctx,width,height,elapsed,terrain,settings);
   ctx.restore();
 }

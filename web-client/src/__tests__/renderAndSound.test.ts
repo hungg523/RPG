@@ -1,8 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { MapTerrainSnapshot, MonsterTickDto, VisualPingDto } from "../api/types";
-import { screenToWorld, worldToScreen } from "../game/isoRenderer";
-import { renderPropLayer } from "../game/render/propLayer";
-import { VFX_ACCENTS, VFX_ARCANE_PALETTE, VFX_PALETTES } from "../game/render/themeTokens";
+import type { MapTerrainSnapshot, MonsterTickDto, VisualPingDto, WorldTickSnapshot } from "../api/types";
+import { createRenderState, screenToWorld, worldToScreen } from "../game/isoRenderer";
+import { renderEntityLayer } from "../game/render/entityLayer";
+import { drawBreakable, renderPropLayer } from "../game/render/propLayer";
+import type { Palette } from "../game/render/terrainLayer";
+import { VFX_ACCENTS, VFX_ARCANE_PALETTE, VFX_PALETTES, getCanvasTheme } from "../game/render/themeTokens";
+import { getClientDecor } from "../game/render/clientDecor";
+import { renderAtmosphereLayer } from "../game/render/atmosphereLayer";
 import { DEFAULT_GAME_SETTINGS } from "../game/gameSettings";
 import { SkillVfxSystem } from "../game/skillVfx";
 import { getSoundSettings, playSfx, setSoundMuted, setSoundVolume } from "../game/soundEngine";
@@ -19,6 +23,26 @@ describe("isoMath coordinate transforms", () => {
 });
 
 describe("prop rendering and map DTO additions", () => {
+  it("initializes breakable shatter tracking and debris state", () => {
+    const state=createRenderState();
+    expect(state.brokenBreakableIds.size).toBe(0);
+    expect(state.seenUnbrokenBreakableIds.size).toBe(0);
+    expect(state.debrisParticles).toEqual([]);
+  });
+  it("generates deterministic client decor on populated maps", () => {
+    const terrain={areaSeed:33,areaId:"AR10",width:16,height:16,originX:0,originY:0} as MapTerrainSnapshot;
+    const tiles=new Uint8Array(256).fill(1);
+    const a=getClientDecor(terrain,tiles), b=getClientDecor(terrain,tiles);
+    expect(a).toEqual(b); expect(a.length).toBeGreaterThanOrEqual(60); expect(a.length).toBeLessThanOrEqual(95);
+  });
+  it("safely renders atmosphere and breakables for representative areas",()=>{
+    const grad={addColorStop:vi.fn()};
+    const ctx={save:vi.fn(),restore:vi.fn(),createRadialGradient:vi.fn(()=>grad),fillRect:vi.fn(),beginPath:vi.fn(),ellipse:vi.fn(),arc:vi.fn(),fill:vi.fn(),moveTo:vi.fn(),lineTo:vi.fn(),closePath:vi.fn(),stroke:vi.fn(),rect:vi.fn(),fillText:vi.fn(),measureText:vi.fn(()=>({width:10})),setLineDash:vi.fn()} as unknown as CanvasRenderingContext2D;
+    for(const areaId of ["AR01","AR02","AR03","AR04","AR10","AR11"]){expect(()=>renderAtmosphereLayer(ctx,200,100,1,{areaId} as MapTerrainSnapshot,DEFAULT_GAME_SETTINGS)).not.toThrow();}
+    vi.stubGlobal("Image", class { src = ""; onload: (() => void) | null = null; onerror: (() => void) | null = null; });
+    try { expect(()=>drawBreakable(ctx,{id:"box",breakableType:"BREAK_CRATE",position:{x:0,y:0},isBroken:false},{x:20,y:20},DEFAULT_GAME_SETTINGS,1)).not.toThrow(); }
+    finally { vi.unstubAllGlobals(); }
+  });
   it("safely renders empty and populated props with typed terrain and monster rarity", () => {
     const monster: MonsterTickDto = {
       id: "rare-1", templateId: "MONSTER_TEST", name: "Rare Beast", kind: "Monster", rarity: "Rare",
@@ -44,6 +68,93 @@ describe("prop rendering and map DTO additions", () => {
       { x: 0, y: 0 }, 1, w2s)).not.toThrow();
     expect(ctx.beginPath).toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+
+  it("unified Y-sorts props/entities, fades occluding props, and emits shatter debris", () => {
+    const grad = { addColorStop: vi.fn() };
+    const callOrder: string[] = [];
+    const alphas: number[] = [];
+    let currentAlpha = 1;
+    const ctx = {
+      save: vi.fn(),
+      restore: vi.fn(() => { currentAlpha = 1; }),
+      translate: vi.fn(),
+      scale: vi.fn(),
+      createRadialGradient: vi.fn(() => grad),
+      beginPath: vi.fn(),
+      ellipse: vi.fn((x: number, y: number) => callOrder.push(`ellipse:${x.toFixed(0)},${y.toFixed(0)}`)),
+      arc: vi.fn((x: number, y: number) => callOrder.push(`arc:${x.toFixed(0)},${y.toFixed(0)}`)),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      closePath: vi.fn(),
+      fill: vi.fn(() => alphas.push(currentAlpha)),
+      stroke: vi.fn(),
+      strokeRect: vi.fn(),
+      rect: vi.fn(),
+      fillRect: vi.fn(),
+      fillText: vi.fn(),
+      drawImage: vi.fn(),
+      measureText: vi.fn(() => ({ width: 20 })),
+      setLineDash: vi.fn(),
+      get globalAlpha() { return currentAlpha; },
+      set globalAlpha(v: number) { currentAlpha = v; },
+    } as unknown as CanvasRenderingContext2D;
+
+    vi.stubGlobal("Image", class { src = ""; onload: (() => void) | null = null; onerror: (() => void) | null = null; });
+    try {
+      const state = createRenderState();
+      state.smoothPlayer = { x: 5, y: 5 }; // depth 10
+      const terrain = {
+        props: [{
+          id: "prop-front", propType: "PROP_BOULDER",
+          position: { x: 5.1, y: 5.1 }, // depth 10.2 > playerDepth 10, overlaps player screen point
+          scale: 1, blocksMovement: true, collisionRadius: 0.5,
+        }],
+      } as MapTerrainSnapshot;
+      const baseTick = {
+        player: { id: "hero", name: "Hero", archetype: "VANGUARD", level: 1, position: { x: 5, y: 5 }, health: 100, maxHealth: 100, isAlive: true },
+        monsters: [{
+          id: "mob-back", templateId: "MONSTER_TEST", name: "Back Mob", kind: "Monster", rarity: "Normal",
+          level: 1, position: { x: 1, y: 1 }, health: 10, maxHealth: 10, isImmuneToDamage: false, dotCount: 0, bossPhase: 0,
+        }],
+        visualPings: [],
+        floatingNumbers: [],
+        breakables: [{ id: "crate-1", breakableType: "BREAK_CRATE", position: { x: 3, y: 3 }, isBroken: false }],
+      } as unknown as WorldTickSnapshot;
+      const npcs = [{ id: "npc-1", name: "Smith", worldX: 4, worldY: 4, spriteId: "NPC_SMITH", faction: "Hearthfall" }];
+      const pal = { mote: getCanvasTheme().textMuted } as Palette;
+      // Map world coords to deterministic screen coords so order checks are unambiguous.
+      const w2s = (pt: { x: number; y: number }) => ({ x: pt.x * 10, y: pt.y * 10 });
+
+      renderEntityLayer(ctx, 400, 300, 0.016, 1, baseTick, state, DEFAULT_GAME_SETTINGS, { x: 0, y: 0 }, 32, 16, pal, npcs as never, undefined, w2s, terrain);
+
+      expect(state.seenUnbrokenBreakableIds.has("crate-1")).toBe(true);
+      expect(state.brokenBreakableIds.size).toBe(0);
+      expect(state.debrisParticles.length).toBe(0);
+
+      // Lower-depth monster (x=1,y=1 -> 10,10) must draw before higher-depth player (x=5,y=5 -> 50,50).
+      const mobIdx = callOrder.findIndex((c) => c === "arc:10,10");
+      const heroIdx = callOrder.findIndex((c) => c === "arc:50,50");
+      expect(mobIdx).toBeGreaterThanOrEqual(0);
+      expect(heroIdx).toBeGreaterThan(mobIdx);
+
+      // Prop at (5.1, 5.1) overlaps player at (5, 5) with depth > playerDepth -> rendered with alpha 0.45.
+      expect(alphas).toContain(0.45);
+
+      // Frame 2: crate shatters (isBroken: false -> true) -> emits 6-8 debris particles and updates tracking sets.
+      const shatteredTick = {
+        ...baseTick,
+        breakables: [{ id: "crate-1", breakableType: "BREAK_CRATE", position: { x: 3, y: 3 }, isBroken: true }],
+      } as unknown as WorldTickSnapshot;
+      renderEntityLayer(ctx, 400, 300, 0.016, 1.1, shatteredTick, state, DEFAULT_GAME_SETTINGS, { x: 0, y: 0 }, 32, 16, pal, npcs as never, undefined, w2s, terrain);
+
+      expect(state.seenUnbrokenBreakableIds.has("crate-1")).toBe(false);
+      expect(state.brokenBreakableIds.has("crate-1")).toBe(true);
+      expect(state.debrisParticles.length).toBeGreaterThanOrEqual(6);
+      expect(state.debrisParticles.length).toBeLessThanOrEqual(8);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
@@ -144,5 +255,6 @@ describe("SkillVfxSystem & VFX theme tokens", () => {
     for (const color of Object.values(VFX_ACCENTS)) {
       expect(color).toMatch(hex6);
     }
+    const theme=getCanvasTheme(); for(const key of ["tileRoad","tileSanctum","tileShallowWater","frostGlow","acidGlow","chasmGlow","ambushBeacon"] as const) expect(theme[key]).toMatch(hex6);
   });
 });

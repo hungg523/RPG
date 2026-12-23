@@ -112,6 +112,7 @@ public sealed partial class GameSessionController
             .ToList();
         bool snapsToTarget = skill.Targeting is SkillTargeting.Projectile or SkillTargeting.SingleTarget;
         var impactPos = snapsToTarget && hitPositions.Count > 0 ? hitPositions[0] : aimPos;
+        TryShatterBreakablesAlongImpact(Player.Position, impactPos, composed.EffectiveAreaOfEffect);
         float impactDelay = SkillPresentationTiming.ImpactDelaySeconds(skill, System.Numerics.Vector2.Distance(Player.Position, impactPos));
         float pingSeconds = MathF.Max(0.75f, impactDelay + 0.4f);
 
@@ -181,6 +182,47 @@ public sealed partial class GameSessionController
 
         HandleDefeatedMonsters();
         LastStatusToast = $"Cast {Loc.Key(skill.Name)}";
+    }
+
+    internal bool ShatterBreakable(MapBreakableObject breakable)
+    {
+        if (breakable.IsBroken) return false;
+        breakable.IsBroken = true;
+        int dust = Rng.NextInt(4, 13);
+        FlameDustBalance += dust;
+        if (Rng.NextInt(0, 100) < 20) GrantFlaskCharge(1);
+        if (Rng.NextInt(0, 100) < 12)
+        {
+            string material = Rng.NextInt(0, 2) == 0 ? "MAT_IRONSHARD" : "MAT_FALLGLASSDUST";
+            ComponentStash[material] = ComponentStash.GetValueOrDefault(material) + 1;
+        }
+        AddFloatingNumber($"+{dust} Dust", breakable.Position, isCritical: false, isDot: false, isImmune: false);
+        RecordAudioVfx("SFX_HIT_PHYS");
+        return true;
+    }
+
+    internal int TryShatterBreakablesAlongImpact(System.Numerics.Vector2 origin, System.Numerics.Vector2 impactPos, float radiusMeters)
+    {
+        if (WorldMap.CurrentMapInstance is not { Breakables.Count: > 0 } inst) return 0;
+
+        static float DistanceToSegmentSquared(System.Numerics.Vector2 point, System.Numerics.Vector2 start, System.Numerics.Vector2 end)
+        {
+            var delta = end - start;
+            float lengthSquared = delta.LengthSquared();
+            float t = lengthSquared <= 0.0001f ? 0f : Math.Clamp(System.Numerics.Vector2.Dot(point - start, delta) / lengthSquared, 0f, 1f);
+            return System.Numerics.Vector2.DistanceSquared(point, start + delta * t);
+        }
+
+        float impactRadiusSq = MathF.Pow(MathF.Max(2.2f, radiusMeters + 0.8f), 2f);
+        int shattered = 0;
+        foreach (var b in inst.Breakables.Where(b => !b.IsBroken &&
+                     (System.Numerics.Vector2.DistanceSquared(b.Position, impactPos) <= impactRadiusSq ||
+                      DistanceToSegmentSquared(b.Position, origin, impactPos) <= 1.25f * 1.25f)))
+        {
+            if (ShatterBreakable(b)) shattered++;
+        }
+        if (shattered > 0) BumpBuildVersion();
+        return shattered;
     }
 
     public int TickRealTime(float deltaSeconds)

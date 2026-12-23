@@ -40,6 +40,9 @@ function drawStaticTerrain(
       else if (tile === 3) ctx.fillStyle = theme.minimapWater;
       else if (tile === 4) ctx.fillStyle = theme.minimapBridge;
       else if (tile === 5) ctx.fillStyle = isBossDoorLocked ? theme.resHealth : theme.beneficialTeal;
+      else if (tile === 7) ctx.fillStyle = theme.tileRoad;
+      else if (tile === 8) ctx.fillStyle = theme.tileSanctum;
+      else if (tile === 9) ctx.fillStyle = theme.tileShallowWater;
       else ctx.fillStyle = theme.minimapFloor;
 
       ctx.fillRect(offX + x * scale, offY + y * scale, cellSize, cellSize);
@@ -118,7 +121,7 @@ export function renderMinimap(
   for (const obj of tick.interactives) {
     if (obj.isActivated) continue;
     const ip = toMini(obj.position.x, obj.position.y);
-    ctx.fillStyle = obj.isCorruptedShrine ? theme.dotViolet : obj.kind === "Wellspring" ? theme.resEs : theme.interactableGold;
+    ctx.fillStyle = obj.isCorruptedShrine ? theme.dotViolet : /ambush|beacon/i.test(`${obj.id} ${obj.kind}`) ? theme.ambushBeacon : obj.kind === "Wellspring" ? theme.resEs : theme.interactableGold;
     ctx.fillRect(ip.x - 1.8, ip.y - 1.8, 3.6, 3.6);
   }
 

@@ -10,6 +10,7 @@ public sealed partial class GameSessionController
 {
     public bool IsTrueStarterMode { get; private set; }
     public bool IntroSupplyCacheOpened { get; private set; }
+    private readonly Dictionary<string, HashSet<Guid>> _ambushGuardianIds = [];
 
     /// <summary>
     /// Starts a fresh expedition either as a true Level 1 starter in Prologue `AR01`
@@ -66,6 +67,7 @@ public sealed partial class GameSessionController
         _announcedBossAggroIds.Clear();
         _transitionAddIds.Clear();
         _enragedBossIds.Clear();
+        _ambushGuardianIds.Clear();
         WorldMap.ResetCampaignProgress(initialTierUnlocked: 1);
         SeedStarterCraftingResources();
 
@@ -214,6 +216,17 @@ public sealed partial class GameSessionController
             {
                 return ActivateProceduralInteractive(targetObj);
             }
+            if (areaId == "AR01" && IntroSupplyCacheOpened && Vector2.DistanceSquared(worldPos, new Vector2(6f, 2f)) <= 1.5f * 1.5f)
+            {
+                return false;
+            }
+            float brRSq = MathF.Min(rSq, 1.6f * 1.6f);
+            var breakable = mapInst.Breakables.FirstOrDefault(b => !b.IsBroken && Vector2.DistanceSquared(b.Position, worldPos) <= brRSq);
+            if (breakable != null && ShatterBreakable(breakable))
+            {
+                BumpBuildVersion();
+                return true;
+            }
         }
 
         return false;
@@ -310,6 +323,61 @@ public sealed partial class GameSessionController
 
     private bool ActivateProceduralInteractive(MapInteractiveObject obj)
     {
+        if (obj.Kind == MapInteractiveKind.AmbushBeacon)
+        {
+            if (obj.IsActivated) return false;
+            if (!obj.GuardingWaveSpawned)
+            {
+                obj.GuardingWaveSpawned = true;
+                var spawnedIds = new HashSet<Guid>();
+                var monsters = Catalog.GetCombinedMonsters().Values.ToList();
+                var normalTemplates = monsters.Where(m => m.Kind == Rpg.Core.Stats.CombatantKind.NormalMonster).ToList();
+                var leaderTemplate = normalTemplates.Count > 0 ? normalTemplates[Rng.NextInt(0, normalTemplates.Count)] : monsters.First(m => m.Kind != Rpg.Core.Stats.CombatantKind.Boss);
+                int level = Math.Max(1, WorldMap.EffectiveMonsterLevel);
+                var mapMods = WorldMap.BuildSummedMonsterModifiers();
+                for (int i = 0; i < 3; i++)
+                {
+                    float angle = i * (MathF.Tau / 3f);
+                    var candidate = obj.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 2.8f;
+                    var spawn = WorldMap.CurrentMapInstance?.FindNearestWalkablePosition(candidate) ?? candidate;
+                    var modPool = Catalog.MonsterMods.Values.ToList();
+                    var mods = i == 0 && modPool.Count > 0 ? new[] { modPool[Rng.NextInt(0, modPool.Count)] } : null;
+                    var escort = MonsterEntity.CreateScaled(leaderTemplate, level, spawn, Rng.NextInt(10000, int.MaxValue), mapMods, mods, i == 0 ? MonsterRarity.Magic : MonsterRarity.Normal);
+                    ActiveMonsters.Add(escort);
+                    spawnedIds.Add(escort.Combatant.Id);
+                }
+                var rareCandidate = obj.Position + new Vector2(0f, 2.8f);
+                var rareSpawn = WorldMap.CurrentMapInstance?.FindNearestWalkablePosition(rareCandidate) ?? rareCandidate;
+                var rarePack = RareAffixPackRoller.RollPack(Catalog.MonsterMods.Values.ToList(), Rng, 2);
+                var leader = MonsterEntity.CreateScaled(leaderTemplate, level, rareSpawn, Rng.NextInt(10000, int.MaxValue), mapMods, rarePack.SelectedMods, MonsterRarity.Rare, rarePack);
+                ActiveMonsters.Add(leader);
+                spawnedIds.Add(leader.Combatant.Id);
+                ActiveRarePacks[leader.Combatant.Id] = rarePack;
+                _ambushGuardianIds[obj.Id] = spawnedIds;
+                RecordAudioVfx("SFX_BOSS_PHASE");
+                LastStatusToast = "Ambush awakened! Slay the guardians to claim the cache.";
+                return true;
+            }
+            if (_ambushGuardianIds.TryGetValue(obj.Id, out var guardianIds) &&
+                ActiveMonsters.Any(m => m.Combatant.IsAlive && guardianIds.Contains(m.Combatant.Id)))
+            {
+                LastStatusToast = "Defeat the ambush guardians first!";
+                return false;
+            }
+            obj.IsActivated = true;
+            _ambushGuardianIds.Remove(obj.Id);
+            FlameDustBalance += Rng.NextInt(45, 76);
+            GrantRandomOrbAndComponent(orbCount: 1, componentCount: 1);
+            var ambushBases = Catalog.BaseItems.Values.ToList();
+            if (ambushBases.Count > 0)
+            {
+                GroundLoot.Add(new GroundLootEntry(AffixAndLootGenerator.GenerateItem(ambushBases[Rng.NextInt(0, ambushBases.Count)], ItemRarity.Rare, Math.Max(1, WorldMap.MinimumLootItemLevel), Catalog.Affixes.Values.ToList(), Rng), obj.Position + new Vector2(0.8f, 0.4f)));
+            }
+            Progression.GrantExperience(100, Player, Events);
+            BumpBuildVersion(); RecordAudioVfx("SFX_LEVEL_UP");
+            LastStatusToast = "Ambush cleared! Claimed cache and Flame Dust.";
+            return true;
+        }
         if (obj.Kind == MapInteractiveKind.FlameVein)
         {
             obj.IsActivated = true;

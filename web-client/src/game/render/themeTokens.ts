@@ -42,6 +42,9 @@ export interface CanvasThemeTokens {
   bossVulnerable: string;
   bossEnraged: string;
   hitFlash: string;
+  tileRoad: string; tileSanctum: string; tileShallowWater: string;
+  wallFaceLeft: string; wallFaceRight: string; wallAoShadow: string;
+  frostGlow: string; acidGlow: string; chasmGlow: string; ambushBeacon: string;
 }
 
 export interface BiomePalette {
@@ -153,6 +156,9 @@ const FALLBACK_THEME: CanvasThemeTokens = {
   bossVulnerable: "#2eb08a",
   bossEnraged: "#e03e2f",
   hitFlash: "#ffffff",
+  tileRoad: "#383129", tileSanctum: "#2c2420", tileShallowWater: "#193340",
+  wallFaceLeft: "#1e1b18", wallFaceRight: "#2c2722", wallAoShadow: "rgba(0,0,0,0.34)",
+  frostGlow: "#7fd4ff", acidGlow: "#8fe64a", chasmGlow: "#b170f5", ambushBeacon: "#ff7a36",
 };
 
 let cachedTheme: CanvasThemeTokens | null = null;
@@ -212,6 +218,9 @@ export function getCanvasTheme(): CanvasThemeTokens {
     bossVulnerable: readVar(styles, "--beneficial-teal", FALLBACK_THEME.bossVulnerable),
     bossEnraged: FALLBACK_THEME.bossEnraged,
     hitFlash: FALLBACK_THEME.hitFlash,
+    tileRoad: FALLBACK_THEME.tileRoad, tileSanctum: FALLBACK_THEME.tileSanctum, tileShallowWater: FALLBACK_THEME.tileShallowWater,
+    wallFaceLeft: FALLBACK_THEME.wallFaceLeft, wallFaceRight: FALLBACK_THEME.wallFaceRight, wallAoShadow: FALLBACK_THEME.wallAoShadow,
+    frostGlow: FALLBACK_THEME.frostGlow, acidGlow: FALLBACK_THEME.acidGlow, chasmGlow: FALLBACK_THEME.chasmGlow, ambushBeacon: FALLBACK_THEME.ambushBeacon,
   };
   return cachedTheme;
 }

@@ -35,6 +35,7 @@ function resolveInteractivePropId(id: string, kind: string, displayName: string)
   if (/shrine/i.test(token)) return "PROP_SHRINE";
   if (/waypoint/i.test(token)) return "PROP_WAYPOINT";
   if (/resonance|dial/i.test(token)) return "PROP_RESONANCE_DIAL";
+  if (/ambush|beacon/i.test(token)) return "PROP_EMBER_BRAZIER";
   if (/vein/i.test(token)) return "PROP_FLAME_VEIN";
   return "PROP_TREASURE";
 }
@@ -82,6 +83,9 @@ function drawSingleTile(
   } else if (t === 5) {
     fill = isBossDoorLocked ? theme.tileBossLocked : theme.tileBossOpen;
     tex = bossDoorImg ?? wallImg;
+  } else if (t === 7) { fill=theme.tileRoad; tex=floorImg;
+  } else if (t === 8) { fill=theme.tileSanctum; tex=floorAltImg ?? floorImg;
+  } else if (t === 9) { fill=theme.tileShallowWater; tex=waterImg ?? floorImg;
   }
 
   drawDiamond(ctx, p0, p1, p2, p3, fill, "rgba(0,0,0,0.22)");
@@ -101,17 +105,26 @@ function drawSingleTile(
   }
 
   if (showShadows && (t === 2 || t === 6)) {
-    const capH = 14 * zoom;
+    const capH = 18 * zoom;
+    ctx.fillStyle=theme.wallFaceLeft;ctx.beginPath();ctx.moveTo(p3.x,p3.y);ctx.lineTo(p2.x,p2.y);ctx.lineTo(p2.x,p2.y-capH);ctx.lineTo(p3.x,p3.y-capH);ctx.closePath();ctx.fill();
+    ctx.fillStyle=theme.wallFaceRight;ctx.beginPath();ctx.moveTo(p2.x,p2.y);ctx.lineTo(p1.x,p1.y);ctx.lineTo(p1.x,p1.y-capH);ctx.lineTo(p2.x,p2.y-capH);ctx.closePath();ctx.fill();
     ctx.beginPath();
     ctx.moveTo(p0.x, p0.y - capH);
     ctx.lineTo(p1.x, p1.y - capH);
     ctx.lineTo(p2.x, p2.y - capH);
     ctx.lineTo(p3.x, p3.y - capH);
     ctx.closePath();
-    ctx.fillStyle = t === 6 ? "rgba(200,162,79,0.26)" : "rgba(255,255,255,0.06)";
+    ctx.fillStyle = t === 6 ? theme.interactableGold : fill;
+    ctx.globalAlpha=t===6?.42:.95;
     ctx.fill();
-    ctx.strokeStyle = t === 6 ? "rgba(200,162,79,0.55)" : "rgba(0,0,0,0.35)";
+    ctx.strokeStyle = theme.wallAoShadow;
     ctx.stroke();
+    ctx.globalAlpha=1;
+  }
+  if ([1,4,7,8,9].includes(t)) {
+    const mark = hashCell(u,v,seed);
+    if (mark < 20) { ctx.save(); ctx.strokeStyle=theme.borderSubtle; ctx.globalAlpha=.22; ctx.lineWidth=Math.max(.5,zoom*.65); ctx.beginPath(); ctx.moveTo(p0.x+halfW*.2,p0.y+halfH*.55); ctx.lineTo(p0.x+halfW*.34,p0.y+halfH*.7); ctx.lineTo(p0.x+halfW*.3,p0.y+halfH*.86); ctx.stroke(); ctx.restore(); }
+    else if (mark < 29) { ctx.save(); ctx.fillStyle=theme.beneficialTeal; ctx.globalAlpha=.2; ctx.beginPath(); ctx.arc((p0.x+p2.x)/2,(p0.y+p2.y)/2,Math.max(.6,zoom),0,Math.PI*2); ctx.fill(); ctx.restore(); }
   }
 }
 
@@ -214,6 +227,14 @@ function getOrBuildTerrainCache(
         waterImg,
         bridgeImg
       );
+      if ([1,4,7,8,9].includes(t)) {
+        const p0=localPoint(u,v), p1=localPoint(u+1,v), p3=localPoint(u,v+1);
+        const north=gy>0?tiles[(gy-1)*terrain.width+gx]:0, west=gx>0?tiles[gy*terrain.width+gx-1]:0;
+        octx.save(); octx.strokeStyle=getCanvasTheme().wallAoShadow; octx.globalAlpha=.48; octx.lineWidth=Math.max(1,zoom*2);
+        if(north===2||north===6){octx.beginPath();octx.moveTo(p0.x,p0.y);octx.lineTo(p1.x,p1.y);octx.stroke();}
+        if(west===2||west===6){octx.beginPath();octx.moveTo(p0.x,p0.y);octx.lineTo(p3.x,p3.y);octx.stroke();}
+        octx.restore();
+      }
     }
   }
 
@@ -326,6 +347,22 @@ export function renderTerrainLayer(
     }
   }
 
+  for (const scene of terrain.scenes ?? []) {
+    const sp = w2s(scene.center, cam);
+    const r = scene.radiusMeters * halfW;
+    if (sp.x + r < 0 || sp.x - r > width || sp.y + r * .5 < 0 || sp.y - r * .5 > height) continue;
+    const kind = scene.sceneKind;
+    const color = /ChoirRitualCircle|ChasmAltar/.test(kind) ? (/ChasmAltar/.test(kind) ? theme.chasmGlow : theme.telegraphDanger)
+      : kind === "FrozenRift" ? theme.frostGlow : kind === "BlightGrove" ? theme.acidGlow
+        : /WardenOutpost|AmbushCaravan/.test(kind) ? (/Ambush/.test(kind) ? theme.interactableGold : theme.borderSubtle) : null;
+    if (!color) continue;
+    ctx.save(); ctx.globalAlpha=.4; ctx.strokeStyle=color; ctx.lineWidth=1.5*zoom;
+    ctx.setLineDash(/ChoirRitualCircle|ChasmAltar/.test(kind) ? [5*zoom,4*zoom] : []);
+    ctx.beginPath(); ctx.ellipse(sp.x,sp.y,r,r*.5,0,0,Math.PI*2); ctx.stroke();
+    if (/ChoirRitualCircle|ChasmAltar/.test(kind)) { ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(sp.x,sp.y-r*.22);ctx.lineTo(sp.x+r*.22,sp.y);ctx.lineTo(sp.x,sp.y+r*.22);ctx.lineTo(sp.x-r*.22,sp.y);ctx.closePath();ctx.stroke(); }
+    ctx.restore();
+  }
+
   // Subtle warm sanctuary lamplight pools in AR04 hub
   if (tilesetKey === "hub" || terrain.areaId === "AR04") {
     const lightPoints: Vec2Dto[] = [
@@ -415,7 +452,7 @@ export function renderTerrainLayer(
     if (obj.isActivated) continue;
     const pos = w2s(obj.position, cam);
     const propId = resolveInteractivePropId(obj.id, obj.kind, obj.displayName);
-    const col = obj.isCorruptedShrine ? theme.dotViolet
+    const col = /ambush|beacon/i.test(`${obj.id} ${obj.kind}`) ? theme.ambushBeacon : obj.isCorruptedShrine ? theme.dotViolet
       : propId === "PROP_FLAME_VEIN" ? theme.flameCrystal
         : propId === "PROP_WELLSPRING" ? theme.beneficialTeal
           : theme.interactableGold;
