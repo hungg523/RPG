@@ -224,6 +224,7 @@ export function updateGameSettings(patch: Partial<GameSettings>): GameSettings {
     next.showPerfOverlay = patch.perfOverlayMode !== "off";
   } else if (patch.showPerfOverlay !== undefined) {
     next.perfOverlayMode = patch.showPerfOverlay ? "graph" : "off";
+    next.showPerfOverlay = patch.showPerfOverlay;
   }
   return persistAndNotify(next);
 }

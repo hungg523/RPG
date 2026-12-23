@@ -1403,7 +1403,6 @@
 .perf-compact,
 .perf-panel {
   color: var(--text-primary);
-  text-shadow: 0 1px 2px var(--bg-canvas);
   cursor: pointer;
   font-family: inherit;
 }
@@ -1457,14 +1456,14 @@
 
 .perf-metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .perf-metric-bar { position: relative; min-width: 0; height: 18px; overflow: hidden; background: var(--bg-canvas); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
-.perf-metric-fill { position: absolute; inset: 0 auto 0 0; opacity: 0.45; }
+.perf-metric-fill { position: absolute; inset: 0 auto 0 0; opacity: 0.35; }
 .fill-cpu { background: var(--res-health); }
-.fill-mem { background: var(--res-mana); }
-.fill-p95 { background: var(--res-es); }
-.fill-ent { background: var(--beneficial-teal); }
-.fill-net { background: var(--text-gold); }
-.fill-tick { background: var(--text-secondary); }
-.perf-metric-text { position: relative; z-index: 1; display: block; padding: 2px 4px; color: var(--text-primary); font-size: 9px; font-weight: 700; line-height: 13px; text-shadow: 0 1px 2px var(--bg-canvas); white-space: nowrap; }
+.fill-mem { background: var(--beneficial-teal); }
+.fill-p95 { background: var(--res-mana); }
+.fill-ent { background: var(--border-gold); }
+.fill-net { background: var(--text-success); }
+.fill-tick { background: var(--res-es); }
+.perf-metric-text { position: relative; z-index: 1; display: block; padding: 2px 4px; color: var(--text-primary); font-size: 9px; font-weight: 700; line-height: 13px; white-space: nowrap; }
 .perf-footer { display: flex; align-items: center; justify-content: space-between; color: var(--text-secondary); font-size: 9px; font-weight: 700; }
 .perf-hotkey { padding: 1px 4px; color: var(--text-gold); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
 
