@@ -226,6 +226,11 @@ export const api = {
       body: JSON.stringify({ itemInstanceId }),
     }),
 
+  autoEquip: (instanceId: string) =>
+    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/inventory/auto-equip`, {
+      method: "POST",
+    }),
+
   unequipSlot: (instanceId: string, slot: string) =>
     request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/inventory/unequip`, {
       method: "POST",

@@ -710,6 +710,29 @@
         }
       }
     },
+    "/api/v1/instances/{instanceId}/inventory/auto-equip": {
+      "post": {
+        "tags": [
+          "Instances"
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/instances/{instanceId}/inventory/craft-orb": {
       "post": {
         "tags": [
@@ -3606,6 +3629,10 @@
           "totalSeconds": {
             "type": "number",
             "format": "float"
+          },
+          "delaySeconds": {
+            "type": "number",
+            "format": "float"
           }
         },
         "additionalProperties": false
@@ -5257,6 +5284,39 @@
           "totalSeconds": {
             "type": "number",
             "format": "float"
+          },
+          "skillId": {
+            "type": "string",
+            "nullable": true
+          },
+          "origin": {
+            "$ref": "#/components/schemas/Vec2Dto"
+          },
+          "impactDelaySeconds": {
+            "type": "number",
+            "format": "float"
+          },
+          "hitTargetIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "nullable": true
+          },
+          "hitPositions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vec2Dto"
+            },
+            "nullable": true
+          },
+          "anyCritical": {
+            "type": "boolean"
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
           }
         },
         "additionalProperties": false

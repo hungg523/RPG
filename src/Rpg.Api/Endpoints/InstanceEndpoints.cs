@@ -142,6 +142,14 @@ public static class InstanceEndpoints
                 return (ok, s.LastStatusToast);
             }, ct));
 
+        group.MapPost("/{instanceId:guid}/inventory/auto-equip", (
+            Guid instanceId, ClaimsPrincipal user, GameInstanceManager m, CancellationToken ct) =>
+            RunBuildAction(instanceId, user, m, s =>
+            {
+                s.AutoEquipBest();
+                return (true, s.LastStatusToast);
+            }, ct));
+
         group.MapPost("/{instanceId:guid}/inventory/craft-orb", (
             Guid instanceId, ClaimsPrincipal user, [FromBody] CraftOrbRequest req, GameInstanceManager m, CancellationToken ct) =>
             RunBuildAction(instanceId, user, m, s =>

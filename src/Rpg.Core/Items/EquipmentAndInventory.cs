@@ -113,6 +113,13 @@ public sealed class EquipmentManager
         return removed;
     }
 
+    public void RestoreSnapshot(IReadOnlyDictionary<ItemSlot, ItemInstance> snapshot, Combatant character)
+    {
+        _equipped.Clear();
+        foreach (var kv in snapshot) _equipped[kv.Key] = kv.Value;
+        SyncModifiersToCharacter(character);
+    }
+
     public void SyncModifiersToCharacter(Combatant character)
     {
         var mods = new List<Modifier>();
