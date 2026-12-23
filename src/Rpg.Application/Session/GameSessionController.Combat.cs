@@ -20,7 +20,11 @@ public sealed partial class GameSessionController
     private readonly Combatant _externalAttackerScratch = new("Enemy", CombatantKind.NormalMonster, 1);
     private readonly HashSet<Guid> _summonedMinionIds = [];
     private readonly HashSet<Guid> _hymnBuffedIds = [];
+    private readonly HashSet<Guid> _warBannerAuraBuffedIds = [];
+    private readonly HashSet<Guid> _sanctuaryAuraBuffedIds = [];
     private readonly List<PendingDeathBurst> _pendingDeathBursts = [];
+    private const int MonsterAuraPulseIntervalTicks = 60;
+    private const float MonsterAuraRadiusMeters = 6.0f;
 
     public sealed record MirroredSkillCastPrep(
         bool Success,
@@ -783,10 +787,15 @@ public sealed partial class GameSessionController
                 }
             }
 
+            if ((Clock.TickCount % MonsterAuraPulseIntervalTicks) == 30)
+            {
+                PulseMonsterModAuras();
+            }
+
             HandleDefeatedMonsters();
             TickPendingDeathBursts(dt);
 
-            var respawned = SpawnSystem.TickRespawns(Clock, Player, WorldMap.EffectiveMonsterLevel, WorldMap.BuildSummedMonsterModifiers(), WorldMap.CurrentMapInstance, Catalog.MonsterMods.Values.ToList(), Rng);
+            var respawned = SpawnSystem.TickRespawns(Clock, Player, WorldMap.EffectiveMonsterLevel, WorldMap.BuildSummedMonsterModifiers(), WorldMap.CurrentMapInstance, Catalog.MonsterModPool, Rng);
             if (respawned.Count > 0)
             {
                 ActiveMonsters.AddRange(respawned);
@@ -795,6 +804,46 @@ public sealed partial class GameSessionController
 
             AdvanceTransientVisuals(dt);
         }
+    }
+
+    /// <summary>
+    /// Periodic aura pulse for MM26 (War-Banner Aura) and MM27 (Sanctuary Aura) carriers.
+    /// Grants nearby alive allies a single non-stacking temporary buff per aura kind; dedup is tracked per ally Id.
+    /// </summary>
+    private void PulseMonsterModAuras()
+    {
+        const float radiusSq = MonsterAuraRadiusMeters * MonsterAuraRadiusMeters;
+        foreach (var carrier in ActiveMonsters)
+        {
+            if (!carrier.Combatant.IsAlive) continue;
+            bool warBanner = carrier.AppliedModIds.Contains("MM26");
+            bool sanctuary = carrier.AppliedModIds.Contains("MM27");
+            if (!warBanner && !sanctuary) continue;
+
+            foreach (var ally in ActiveMonsters)
+            {
+                if (ReferenceEquals(ally, carrier) || !ally.Combatant.IsAlive) continue;
+                if (System.Numerics.Vector2.DistanceSquared(ally.Combatant.Position, carrier.Combatant.Position) > radiusSq) continue;
+                bool changed = (warBanner && TryGrantWarBannerAura(ally.Combatant)) | (sanctuary && TryGrantSanctuaryAura(ally.Combatant));
+                if (changed) ally.Combatant.RecomputeStats(preserveRatios: true);
+            }
+        }
+    }
+
+    private bool TryGrantWarBannerAura(Combatant ally)
+    {
+        if (!_warBannerAuraBuffedIds.Add(ally.Id)) return false;
+        ally.AddTemporaryModifier(new Rpg.Core.Modifiers.Modifier { Id = "AURA_MM26_DMG", Type = ModifierType.DamageMultiplier, Mode = ModifierMode.Increased, AppliesTo = "Attack", Value = 0.10f });
+        ally.AddTemporaryModifier(new Rpg.Core.Modifiers.Modifier { Id = "AURA_MM26_HASTE", Type = ModifierType.AttackSpeed, Mode = ModifierMode.Increased, AppliesTo = "Attack", Value = 0.08f });
+        return true;
+    }
+
+    private bool TryGrantSanctuaryAura(Combatant ally)
+    {
+        if (!_sanctuaryAuraBuffedIds.Add(ally.Id)) return false;
+        ally.AddTemporaryModifier(new Rpg.Core.Modifiers.Modifier { Id = "AURA_MM27_RES", Type = ModifierType.AllElementalResistance, Mode = ModifierMode.Added, AppliesTo = "All", Value = 10f });
+        ally.AddTemporaryModifier(new Rpg.Core.Modifiers.Modifier { Id = "AURA_MM27_PHYS", Type = ModifierType.PhysicalResistance, Mode = ModifierMode.Added, AppliesTo = "Physical", Value = 8f });
+        return true;
     }
 
     private void AdvanceTransientVisuals(float dt)
@@ -1086,6 +1135,8 @@ public sealed partial class GameSessionController
             m.DeadAtSeconds = Clock.ElapsedSeconds;
             _summonedMinionIds.Remove(m.Combatant.Id);
             _hymnBuffedIds.Remove(m.Combatant.Id);
+            _warBannerAuraBuffedIds.Remove(m.Combatant.Id);
+            _sanctuaryAuraBuffedIds.Remove(m.Combatant.Id);
 
             var deathModId = m.AppliedModIds.FirstOrDefault(id => id is "MM05" or "MM28" or "MM29");
             if (m.Template.Tags.Contains("Volatile", StringComparer.OrdinalIgnoreCase) || deathModId != null)

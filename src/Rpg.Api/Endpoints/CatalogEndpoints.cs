@@ -269,6 +269,7 @@ public static class CatalogEndpoints
             loreEntries,
             achievements,
             monsters,
-            crucibleRecipes);
+            crucibleRecipes,
+            ContentHash: string.IsNullOrEmpty(catalog.ContentHash) ? catalog.ComputeContentHash() : catalog.ContentHash);
     }
 }
