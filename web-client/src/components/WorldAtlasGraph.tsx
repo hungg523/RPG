@@ -36,6 +36,8 @@ const FIXED_CENTERS: Record<string, { x: number; y: number }> = {
   AR02: { x: 168, y: 100 },
   AR03: { x: 292, y: 118 },
   AR04: { x: 198, y: 215 },
+  AR15: { x: 120, y: 174 },
+  AR16: { x: 348, y: 166 },
   AR05: { x: 70, y: 292 },
   AR06: { x: 168, y: 352 },
   AR07: { x: 264, y: 326 },
@@ -68,6 +70,8 @@ const FALLBACK_LINKS: Array<readonly [string, string]> = [
   ["AR12", "AR14"],
   ["AR13", "AR14"],
   ["AR14", "AR04"],
+  ["AR04", "AR15"], ["AR15", "AR02"], ["AR15", "AR07"], ["AR15", "AR08"],
+  ["AR04", "AR16"], ["AR16", "AR08"], ["AR16", "AR03"], ["AR16", "AR09"], ["AR16", "AR10"],
 ];
 
 function isPinnacle(m: AtlasMap): boolean {
@@ -281,6 +285,8 @@ export function WorldAtlasGraph(props: WorldAtlasGraphProps) {
                   "atlas-node-box",
                   unlocked ? "unlocked" : "",
                   isPinnacle(m) ? "pinnacle" : "",
+                  Boolean(m.isHub || ["AR04", "AR15", "AR16"].includes(m.id)) ? "town" : "",
+                  Boolean(m.isHub || ["AR04", "AR15", "AR16"].includes(m.id)) ? "town" : "",
                   isCurrent ? "current" : "",
                   selected ? "selected" : "",
                 ]

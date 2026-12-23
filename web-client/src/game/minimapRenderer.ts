@@ -17,8 +17,13 @@ function isBitSet(bits: Uint8Array | null, idx: number): boolean {
   return (bits[byteIdx] & (1 << (idx & 7))) !== 0;
 }
 
+export function isTownArea(terrainOrId: MapTerrainSnapshot | string): boolean {
+  const areaId = typeof terrainOrId === "string" ? terrainOrId : terrainOrId.areaId;
+  return typeof terrainOrId !== "string" && terrainOrId.isTown != null ? terrainOrId.isTown : ["AR04", "AR15", "AR16"].includes(areaId);
+}
+
 export function isWorldExplored(terrain: MapTerrainSnapshot, explored: Uint8Array | null, wx: number, wy: number): boolean {
-  if (terrain.areaId === "AR04") return true;
+  if (isTownArea(terrain)) return true;
   if (!explored) return false;
   const gx = Math.floor(wx) - terrain.originX;
   const gy = Math.floor(wy) - terrain.originY;
@@ -54,7 +59,7 @@ function drawStaticTerrain(
       const tile = tiles[idx];
       if (tile === 0) continue;
       if (explored && !isBitSet(explored, idx)) continue;
-      if (!explored && terrain.areaId !== "AR04") {
+      if (!explored && !isTownArea(terrain)) {
         const dx = terrain.originX + x + 0.5 - playerPos.x;
         const dy = terrain.originY + y + 0.5 - playerPos.y;
         if (dx * dx + dy * dy > 13 * 13) continue;
@@ -107,7 +112,7 @@ export function renderMinimap(
   const offY = (height - terrain.height * scale) * 0.5;
 
   if (cachedTiles) {
-    const pendingVisionCell = !cachedExplored && terrain.areaId !== "AR04"
+    const pendingVisionCell = !cachedExplored && !isTownArea(terrain)
       ? `|${Math.floor(tick.player.position.x)},${Math.floor(tick.player.position.y)}`
       : "";
     const key = `${terrain.areaSeed}|${cachedExploredB64 ?? ""}${pendingVisionCell}|${tick.isBossDoorLocked ? 1 : 0}|${width}x${height}`;
@@ -136,7 +141,7 @@ export function renderMinimap(
     x: offX + (wx - terrain.originX) * scale,
     y: offY + (wy - terrain.originY) * scale,
   });
-  const isHub = terrain.areaId === "AR04";
+  const isHub = isTownArea(terrain);
   const isVisibleMarker = (wx: number, wy: number) => isWorldExplored(terrain, cachedExplored, wx, wy) || (!cachedExplored && !isHub && isWithinSight(tick, wx, wy, 13));
 
   // Checkpoint waypoint marker
