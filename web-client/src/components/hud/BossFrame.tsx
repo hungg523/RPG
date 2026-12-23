@@ -44,6 +44,18 @@ export function BossFrame({ lang, monsters }: Props) {
             <strong className="boss-name">{boss.name}</strong>
             <span className="badge tabular">Lv.{boss.level}</span>
             <span className="badge">{phase}/{maxPhases}</span>
+            {boss.bossIsVulnerable && (
+              <span className="badge boss-state-vulnerable">{t(lang, "bossVulnerable")}</span>
+            )}
+            {boss.bossIsEnraged && (
+              <span className="badge boss-state-enraged">{t(lang, "bossEnraged")}</span>
+            )}
+            {boss.bossChoreographyState &&
+              boss.bossChoreographyState !== "Combat" &&
+              boss.bossChoreographyState !== "Vulnerable" &&
+              boss.bossChoreographyState !== "Enraged" && (
+                <span className="badge">{boss.bossChoreographyState}</span>
+              )}
             {boss.isImmuneToDamage && (
               <span className="badge target-immune">
                 <Shield size={12} /> {t(lang, "immune")}

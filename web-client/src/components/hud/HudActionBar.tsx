@@ -1,6 +1,7 @@
 import {
   Backpack,
   Compass,
+  Flame,
   GitBranch,
   LogOut,
   Map as MapIcon,
@@ -18,7 +19,7 @@ import { formatKeybindLabel, updateGameSettings, type GameSettings, type RmbSkil
 import { t, type UiLang } from "../../i18n/uiText";
 import type { ContextMenuState } from "../ContextMenu";
 
-export type DrawerKind = null | "inventory" | "character" | "map" | "economy" | "settings";
+export type DrawerKind = null | "inventory" | "character" | "map" | "economy" | "settings" | "crucible";
 
 interface Props {
   lang: UiLang;
@@ -28,7 +29,7 @@ interface Props {
   settings: GameSettings;
   drawer: DrawerKind;
   pendingPayoutCount: number;
-  onToggleDrawer: (kind: Exclude<DrawerKind, null>, charTab?: "stats" | "passives" | "skills" | "fishbone" | "quests") => void;
+  onToggleDrawer: (kind: Exclude<DrawerKind, null>, charTab?: "stats" | "passives" | "skills" | "fishbone" | "quests" | "codex") => void;
   onExit: () => void;
   onCastSkill: (slotIndex: number) => void;
   onUseFlask: (kind: "Life" | "Mana") => void;
@@ -220,6 +221,16 @@ export function HudActionBar({
               <span className="hud-micro-label">{t(lang, "market")}</span>
               <span className="hud-kbd">{formatKeybindLabel(kb.market)}</span>
               {pendingPayoutCount > 0 && <span className="hud-inline-pill gold tabular">{pendingPayoutCount}</span>}
+            </button>
+            <button
+              type="button"
+              className={`hud-micro-btn ${drawer === "crucible" ? "active" : ""}`}
+              title={t(lang, "crucibleTitle")}
+              aria-label={t(lang, "crucibleTitle")}
+              onClick={() => onToggleDrawer("crucible")}
+            >
+              <Flame size={13} />
+              <span className="hud-micro-label">{t(lang, "crucibleTitle")}</span>
             </button>
           </div>
           <div className="hud-micro-group">

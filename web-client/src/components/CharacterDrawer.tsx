@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Activity, GitBranch, Network, Plus, ScrollText, Swords, X } from "lucide-react";
+import { Activity, BookOpen, GitBranch, Network, Plus, ScrollText, Swords, X } from "lucide-react";
 import { api, ApiError } from "../api/client";
 import type { CatalogResponse, InventoryAndBuildSnapshot } from "../api/types";
 import { formatReadableId, getArchetypeLabel, getDamageTypeLabel, getQuestStatusLabel } from "../game/displayNames";
 import { useDialogA11y } from "../hooks/useDialogA11y";
 import { t, type UiLang } from "../i18n/uiText";
+import { BestiaryCodexPanel } from "./BestiaryCodexPanel";
 import { FishboneTreeGraph, PassiveTreeGraph, SkillBarCustomizer } from "./SkillTreeGraph";
 
 interface Props {
@@ -14,7 +15,7 @@ interface Props {
   onBuildUpdated: (build: InventoryAndBuildSnapshot, toast: string) => void;
   onClose: () => void;
   lang?: UiLang;
-  initialTab?: "stats" | "passives" | "fishbone" | "skills" | "quests";
+  initialTab?: "stats" | "passives" | "fishbone" | "skills" | "quests" | "codex";
 }
 
 const PLAYER_RESISTANCE_CAP = 50;
@@ -28,7 +29,7 @@ export function CharacterDrawer({
   lang = "en",
   initialTab = "stats",
 }: Props) {
-  const [tab, setTab] = useState<"stats" | "passives" | "fishbone" | "skills" | "quests">(initialTab);
+  const [tab, setTab] = useState<"stats" | "passives" | "fishbone" | "skills" | "quests" | "codex">(initialTab);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -59,6 +60,7 @@ export function CharacterDrawer({
     { id: "fishbone" as const, icon: Network, label: t(lang, "fishbone") },
     { id: "skills" as const, icon: Swords, label: t(lang, "skills") },
     { id: "quests" as const, icon: ScrollText, label: t(lang, "questsTab") },
+    { id: "codex" as const, icon: BookOpen, label: t(lang, "codexTab") },
   ];
 
   const loreList = build.unlockedLoreIds ?? [];
@@ -220,6 +222,10 @@ export function CharacterDrawer({
               onBuildUpdated={onBuildUpdated}
               onError={setError}
             />
+          )}
+
+          {tab === "codex" && (
+            <BestiaryCodexPanel lang={lang} build={build} catalog={catalog} />
           )}
 
           {tab === "quests" && (

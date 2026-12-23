@@ -39,6 +39,8 @@ export interface CanvasThemeTokens {
   tileBridge: string;
   tileBossLocked: string;
   tileBossOpen: string;
+  bossVulnerable: string;
+  bossEnraged: string;
 }
 
 export interface BiomePalette {
@@ -113,6 +115,8 @@ const FALLBACK_THEME: CanvasThemeTokens = {
   tileBridge: "#6e5628",
   tileBossLocked: "#6e251c",
   tileBossOpen: "#1f5e4b",
+  bossVulnerable: "#2eb08a",
+  bossEnraged: "#e03e2f",
 };
 
 let cachedTheme: CanvasThemeTokens | null = null;
@@ -169,6 +173,8 @@ export function getCanvasTheme(): CanvasThemeTokens {
     tileBridge: FALLBACK_THEME.tileBridge,
     tileBossLocked: FALLBACK_THEME.tileBossLocked,
     tileBossOpen: FALLBACK_THEME.tileBossOpen,
+    bossVulnerable: readVar(styles, "--beneficial-teal", FALLBACK_THEME.bossVulnerable),
+    bossEnraged: FALLBACK_THEME.bossEnraged,
   };
   return cachedTheme;
 }

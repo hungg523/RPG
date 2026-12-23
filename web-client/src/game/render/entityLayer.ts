@@ -144,6 +144,30 @@ export function renderEntityLayer(
     ctx.lineWidth = isTargeted ? 2.4 : 1.8;
     ctx.stroke();
 
+    // G1: Rare Affix Pack aura ring
+    if (m.rarePackColorHex && /^#[0-9a-fA-F]{6}$/.test(m.rarePackColorHex)) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, r + 5.5, 0, Math.PI * 2);
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = m.rarePackColorHex;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // G2: Boss choreography vulnerable / enraged ring
+    if (isBoss && (m.bossIsVulnerable || m.bossIsEnraged)) {
+      ctx.save();
+      const pulseR = r + 10 + Math.sin(elapsed * 8) * 2;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, pulseR, 0, Math.PI * 2);
+      ctx.strokeStyle = m.bossIsVulnerable ? theme.bossVulnerable : theme.bossEnraged;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (m.isImmuneToDamage) {
       ctx.beginPath();
       ctx.arc(pos.x, pos.y, r + 8, 0, Math.PI * 2);

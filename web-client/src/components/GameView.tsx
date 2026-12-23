@@ -31,6 +31,7 @@ import { useGameLoop } from "../hooks/useGameLoop";
 import { getSavedLang, hydrateServerLocale, t, type UiLang } from "../i18n/uiText";
 import { CharacterDrawer } from "./CharacterDrawer";
 import { ContextMenu, type ContextMenuState } from "./ContextMenu";
+import { CrucibleDrawer } from "./CrucibleDrawer";
 import { InventoryDrawer } from "./InventoryDrawer";
 import { MapDrawer } from "./MapDrawer";
 import { NpcDialogueModal } from "./NpcDialogueModal";
@@ -41,6 +42,7 @@ import { ChatWidget } from "./hud/ChatWidget";
 import { HudActionBar, type DrawerKind } from "./hud/HudActionBar";
 import { HudTopBar } from "./hud/HudTopBar";
 import { LiveEventBanner, type SystemAnnouncementBanner } from "./hud/LiveEventBanner";
+import { SpireBanner } from "./hud/SpireBanner";
 import { TargetFrame } from "./hud/TargetFrame";
 import { ToastStack, type ToastItem, type ToastTone } from "./hud/ToastStack";
 
@@ -63,8 +65,8 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
   const [chatOpen, setChatOpen] = useState(false);
   const [unreadChat, setUnreadChat] = useState(0);
   const [pendingPayoutCount, setPendingPayoutCount] = useState(0);
-  const [mapTab, setMapTab] = useState<"atlas" | "channels">("atlas");
-  const [charTab, setCharTab] = useState<"stats" | "passives" | "fishbone" | "skills" | "quests">("stats");
+  const [mapTab, setMapTab] = useState<"atlas" | "channels" | "spire">("atlas");
+  const [charTab, setCharTab] = useState<"stats" | "passives" | "fishbone" | "skills" | "quests" | "codex">("stats");
   const [lang, setLang] = useState<UiLang>(() => getSavedLang());
   const [settings, setSettings] = useState<GameSettings>(() => getGameSettings());
   const [ctxMenu, setCtxMenu] = useState<ContextMenuState | null>(null);
@@ -196,6 +198,8 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
     } else if (screen === "character") {
       setCharTab("stats");
       setDrawer("character");
+    } else if (screen === "crucible") {
+      setDrawer("crucible");
     } else {
       setDrawer(screen);
     }
@@ -629,6 +633,15 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
         onDismissAnnouncement={() => setAnnouncement(null)}
       />
 
+      <SpireBanner
+        instanceId={instanceId}
+        lang={lang}
+        floor={tick.spireFloor}
+        aliveMonsters={tick.monsters.filter((m) => m.health > 0).length}
+        onWorldUpdated={handleWorldUpdated}
+        onToast={pushToast}
+      />
+
       <BossFrame lang={lang} monsters={tick.monsters} />
       <TargetFrame lang={lang} target={targetMonster} />
 
@@ -732,6 +745,16 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
           }}
         />
       )}
+      {drawer === "crucible" && (
+        <CrucibleDrawer
+          instanceId={instanceId}
+          build={build}
+          lang={lang}
+          catalog={catalog}
+          onBuildUpdated={(next, msg) => { setBuild(next); pushToast(msg, "info"); }}
+          onClose={() => setDrawer(null)}
+        />
+      )}
       {drawer === "settings" && (
         <SettingsDrawer lang={lang} onLangChange={setLang} onClose={() => setDrawer(null)} />
       )}
@@ -779,9 +802,12 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
             } else if (screen === "Inventory") {
               void refreshBuild();
               setDrawer("inventory");
+            } else if (screen === "Crucible") {
+              void refreshBuild();
+              setDrawer("crucible");
             } else {
               void refreshBuild();
-              setCharTab(screen === "Lore" ? "quests" : "stats");
+              setCharTab(screen === "Lore" ? "codex" : "stats");
               setDrawer("character");
             }
           }}

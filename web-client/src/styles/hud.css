@@ -1420,3 +1420,25 @@
   .skill-slot { width: 34px; height: 34px; }
   .boss-hud { top: 8px; bottom: auto; }
 }
+
+/* Package A: Endless Spire Banner & G1/G2 State Badges */
+.spire-banner {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  max-width: min(760px, calc(100vw - 32px));
+}
+.spire-banner-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.spire-banner-title { color: var(--text-gold); font-size: 13px; }
+.spire-banner-actions { display: flex; align-items: center; gap: 6px; }
+.spire-milestone-badge { border-color: var(--telegraph-danger); color: var(--telegraph-danger); }
+.boss-state-vulnerable { border-color: var(--beneficial-teal); color: var(--beneficial-teal); }
+.boss-state-enraged { border-color: var(--telegraph-danger); color: var(--telegraph-danger); }
+.target-counterplay-hint { margin-top: 3px; color: var(--text-gold); }

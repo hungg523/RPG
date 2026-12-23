@@ -13,7 +13,7 @@ import type {
 } from "../api/types";
 import { playAudioEventsDelta, playSfx } from "../game/soundEngine";
 
-export type HubNavigateScreen = "inventory" | "map" | "economy" | "character" | "quests";
+export type HubNavigateScreen = "inventory" | "map" | "economy" | "character" | "quests" | "crucible";
 
 interface Options {
   instanceId: string;
@@ -168,6 +168,8 @@ export function useGameHubSession({
           void callbacksRef.current.onRefreshBuild();
           if (screen === "Inventory") {
             callbacksRef.current.onOpenDrawer("inventory");
+          } else if (screen === "Crucible") {
+            callbacksRef.current.onOpenDrawer("crucible");
           } else if (screen === "Map") {
             callbacksRef.current.onOpenDrawer("map");
           } else if (screen === "Stash" || screen === "Market") {

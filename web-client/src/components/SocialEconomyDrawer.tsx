@@ -64,7 +64,7 @@ export function SocialEconomyDrawer({
   const [confirmAction, setConfirmAction] = useState<PendingConfirm | null>(null);
   const [inspectedPreview, setInspectedPreview] = useState<ItemTooltipData | null>(null);
 
-  const [sort, setSort] = useState<"level" | "bosses" | "tier" | "playtime">("level");
+  const [sort, setSort] = useState<"level" | "bosses" | "tier" | "spire" | "playtime">("level");
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntryDto[]>([]);
   const [stash, setStash] = useState<StashItemDto[]>([]);
   const [listings, setListings] = useState<MarketListingDto[]>([]);
@@ -256,9 +256,9 @@ export function SocialEconomyDrawer({
             <section className="satchel-section">
               <div className="drawer-section-head">
                 <div className="filter-pills">
-                  {(["level", "bosses", "tier", "playtime"] as const).map((s) => (
+                  {(["level", "bosses", "tier", "spire", "playtime"] as const).map((s) => (
                     <button key={s} type="button" className={`filter-pill ${sort === s ? "active" : ""}`} onClick={() => setSort(s)}>
-                      {s === "level" ? t(lang, "levelLabel") : s === "bosses" ? t(lang, "bossKills") : s === "tier" ? t(lang, "endgameTier") : t(lang, "playtime")}
+                      {s === "level" ? t(lang, "levelLabel") : s === "bosses" ? t(lang, "bossKills") : s === "tier" ? t(lang, "endgameTier") : s === "spire" ? t(lang, "spireSort") : t(lang, "playtime")}
                     </button>
                   ))}
                 </div>
@@ -293,6 +293,7 @@ export function SocialEconomyDrawer({
                           <span className="badge">Lv.{row.level}</span>
                           <span className="muted">{row.bossKillsCount}</span>
                           <span className="muted">T{row.highestEndgameTier}</span>
+                          <span className="muted">F{row.highestSpireFloor ?? 0}</span>
                           <span className="muted">{formatPlaytime(row.playtimeSeconds)}</span>
                         </div>
                       </div>

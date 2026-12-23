@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Compass, Home, Lock, RefreshCw, Shield, Skull, Users, X } from "lucide-react";
+import { Compass, Home, Lock, RefreshCw, Shield, Skull, TowerControl, Users, X } from "lucide-react";
 import { api, ApiError } from "../api/client";
 import type {
   ActionWorldResponse,
@@ -22,7 +22,7 @@ interface Props {
   catalog: CatalogResponse | null;
   onWorldUpdated: (res: ActionWorldResponse) => void;
   onClose: () => void;
-  initialTab?: "atlas" | "channels";
+  initialTab?: "atlas" | "channels" | "spire";
   currentChannelId?: string;
   onChannelSwitched?: (res: SwitchChannelResponse) => void;
   party?: PartyDto | null;
@@ -102,6 +102,33 @@ export function MapDrawer({
     () => maps.find((m) => m.id === selectedAreaId) ?? maps.find((m) => m.id === build.currentAreaId) ?? maps[0] ?? null,
     [maps, selectedAreaId, build.currentAreaId]
   );
+
+  async function enterSpire(advanceNext = false) {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api.enterSpireFloor(instanceId, advanceNext);
+      onWorldUpdated(res);
+      onClose();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t(lang, "spireError"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function abandonSpire() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api.abandonSpire(instanceId);
+      onWorldUpdated(res);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t(lang, "spireError"));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function switchChannel(id: string) {
     setBusy(true);
@@ -248,11 +275,76 @@ export function MapDrawer({
             >
               <Users size={14} /> {t(lang, "channels")}
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "spire"}
+              className={`drawer-tab ${tab === "spire" ? "active" : ""}`}
+              onClick={() => setTab("spire")}
+            >
+              <TowerControl size={14} /> {t(lang, "spireTab")}
+            </button>
           </div>
 
           {error && <div className="error-banner" role="alert">{error}</div>}
 
-          {tab === "channels" ? (
+          {tab === "spire" ? (
+            <section className="satchel-section spire-panel">
+              <div className="hero-summary-banner">
+                <div>
+                  <div className="hero-banner-title inline-icon-row">
+                    <TowerControl size={16} />
+                    {t(lang, "endlessSpire")}
+                  </div>
+                  <div className="muted small-label">{t(lang, "spireSubtitle")}</div>
+                </div>
+                <div className="hero-banner-vitals tabular">
+                  <span className="badge">{t(lang, "spireHighestFloor")}: F{build.highestSpireFloor ?? 0}</span>
+                </div>
+              </div>
+
+              <div className="node-card spire-info-card">
+                <div className="small-label">{t(lang, "spireFreeEntry")}</div>
+                <div className="muted small-label">{t(lang, "spireMilestoneRule")}</div>
+                {build.activeSpireFloor && (
+                  <div className="drawer-section-head">
+                    <span className="badge tabular">
+                      {t(lang, "spireFloor")} {build.activeSpireFloor.floorNumber} · Lv.{build.activeSpireFloor.effectiveMonsterLevel}
+                    </span>
+                    <span className="tiny-label muted tabular">
+                      HP ×{build.activeSpireFloor.hpMultiplier.toFixed(2)} / DMG ×{build.activeSpireFloor.damageMultiplier.toFixed(2)}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="atlas-actions">
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={busy}
+                  onClick={() => void enterSpire(Boolean(build.activeSpireFloor?.isCleared))}
+                >
+                  <TowerControl size={14} />
+                  {build.activeSpireFloor?.isCleared
+                    ? t(lang, "nextFloor")
+                    : build.activeSpireFloor
+                      ? t(lang, "continueSpire")
+                      : t(lang, "enterSpire")}
+                </button>
+                {build.activeSpireFloor && (
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={busy}
+                    onClick={() => void abandonSpire()}
+                  >
+                    {t(lang, "abandonSpire")}
+                  </button>
+                )}
+              </div>
+            </section>
+          ) : tab === "channels" ? (
             <>
               <button type="button" className="btn" onClick={() => void loadChannels()}>
                 <RefreshCw size={14} /> {t(lang, "refresh")}

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Shield } from "lucide-react";
 import type { MonsterTickDto } from "../../api/types";
 import { getImageUrlForAsset, getPortraitUrl } from "../../game/assetLoader";
-import { t, type UiLang } from "../../i18n/uiText";
+import { t, tServer, type UiLang } from "../../i18n/uiText";
 
 interface Props {
   lang: UiLang;
@@ -53,8 +53,11 @@ export function TargetFrame({ lang, target }: Props) {
         <div className="target-track">
           <span className="target-track-fill" style={{ transform: `scaleX(${pct})` }} />
         </div>
-        {(target.affixNames?.length || target.activeStatuses?.length || resists.length > 0) && (
+        {(target.rarePackNameKey || target.affixNames?.length || target.activeStatuses?.length || resists.length > 0) && (
           <div className="target-meta-row">
+            {target.rarePackNameKey && (
+              <span className="target-chip affix">{tServer(lang, target.rarePackNameKey)}</span>
+            )}
             {target.affixNames?.slice(0, 3).map((af) => (
               <span key={af} className="target-chip affix">{af}</span>
             ))}
@@ -68,6 +71,11 @@ export function TargetFrame({ lang, target }: Props) {
                 {dt} {Math.round(val)}%
               </span>
             ))}
+          </div>
+        )}
+        {target.rarePackCounterplayKey && (
+          <div className="tiny-label muted target-counterplay-hint">
+            {tServer(lang, target.rarePackCounterplayKey)}
           </div>
         )}
       </div>
