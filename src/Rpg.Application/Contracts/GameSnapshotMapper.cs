@@ -187,6 +187,8 @@ public static class GameSnapshotMapper
             float teleTotal = m.PendingSkill != null ? MathF.Max(0.05f, m.PendingSkill.WindupMs / 1000f) : 0f;
             float teleRem = m.PendingSkill != null ? MathF.Max(0f, (float)m.StateRemainingSeconds) : 0f;
             bool isBoss = m.Template.Kind == CombatantKind.Boss;
+            session.ActiveRarePacks.TryGetValue(m.Combatant.Id, out var rarePack);
+            var choreo = isBoss ? session.ActiveBossChoreographer : null;
 
             monsters.Add(new MonsterTickDto(
                 Id: m.Combatant.Id,
@@ -199,7 +201,7 @@ public static class GameSnapshotMapper
                 MaxHealth: m.Combatant.MaxHealth,
                 IsImmuneToDamage: m.Combatant.IsImmuneToDamage,
                 DotCount: session.DoTs.GetEffectsOnTarget(m.Combatant.Id).Count,
-                BossPhase: isBoss ? bossPhase : 0,
+                BossPhase: isBoss ? (choreo != null ? Math.Max(bossPhase, choreo.CurrentPhase) : bossPhase) : 0,
                 AiState: m.State.ToString(),
                 AffixNames: affixNames.Count > 0 ? affixNames : null,
                 ActiveStatuses: statuses.Count > 0 ? statuses : null,
@@ -209,7 +211,14 @@ public static class GameSnapshotMapper
                 TelegraphSkillName: teleSkill,
                 TelegraphRemainingSeconds: teleRem,
                 TelegraphTotalSeconds: teleTotal,
-                BossMaxPhases: isBoss ? bossMaxPhases : 0));
+                BossMaxPhases: isBoss ? bossMaxPhases : 0,
+                RarePackId: rarePack?.Pack.PackId,
+                RarePackNameKey: rarePack?.Pack.NameKey,
+                RarePackColorHex: rarePack?.Pack.TelegraphColorHex,
+                RarePackCounterplayKey: rarePack?.Pack.CounterplayHintKey,
+                BossChoreographyState: choreo?.State.ToString(),
+                BossIsVulnerable: choreo?.IsVulnerable ?? false,
+                BossIsEnraged: choreo?.IsEnraged ?? false));
         }
 
         var loot = session.GroundLoot
@@ -299,7 +308,8 @@ public static class GameSnapshotMapper
             OtherPlayers: otherPlayers ?? [],
             ActiveHazards: hazards.Count > 0 ? hazards : null,
             TrackedQuest: BuildTrackedQuestSummary(session),
-            AudioVfxEvents: session.SequencedAudioVfxEvents.TakeLast(12).ToList());
+            AudioVfxEvents: session.SequencedAudioVfxEvents.TakeLast(12).ToList(),
+            SpireFloor: MapSpireFloor(session));
     }
 
     public static InventoryAndBuildSnapshot BuildInventoryAndBuild(GameSessionController session, Guid characterId)
@@ -426,7 +436,32 @@ public static class GameSnapshotMapper
             NpcQuestMarkers: npcMarkers,
             UnlockedLoreIds: session.UnlockedLoreIds.OrderBy(x => x, StringComparer.Ordinal).ToList(),
             UnlockedAchievementIds: session.Achievements.UnlockedIds.OrderBy(x => x, StringComparer.Ordinal).ToList(),
-            TownReturnAreaId: session.TownReturnAreaId);
+            TownReturnAreaId: session.TownReturnAreaId,
+            BestiaryEntries: session.BestiaryMastery.GetAllEntries()
+                .Select(b => new BestiaryEntryDto(b.MonsterId, b.KillCount, b.IntelLevel.ToString(), b.WeaknessIntelUnlocked, b.TacticalIntelUnlocked))
+                .ToList(),
+            MaterialMastery: Enum.GetValues<MaterialFamily>()
+                .Select(f => new MaterialMasteryDto(f.ToString(), session.MaterialMastery.GetXp(f), session.MaterialMastery.GetRank(f), session.MaterialMastery.GetYieldMultiplier(f)))
+                .ToList(),
+            UnlockedBlueprintIds: session.UnlockedCraftingBlueprints.OrderBy(x => x, StringComparer.Ordinal).ToList(),
+            HighestSpireFloor: session.SpireRun.HighestFloorCleared,
+            ActiveSpireFloor: MapSpireFloor(session));
+    }
+
+    private static SpireFloorDto? MapSpireFloor(GameSessionController session)
+    {
+        if (session.ActiveSpireFloor is not { } f) return null;
+        return new SpireFloorDto(
+            f.FloorNumber,
+            f.FloorSeed,
+            f.EffectiveMonsterLevel,
+            f.HpMultiplier,
+            f.DamageMultiplier,
+            f.MapModifierCount,
+            f.IsBossMilestone,
+            f.MilestoneBossId,
+            f.RewardComponentCount,
+            session.IsCurrentSpireFloorCleared);
     }
 
     private static ItemSummaryDto MapItem(GameSessionController session, ItemInstance item, int gridX, int gridY)

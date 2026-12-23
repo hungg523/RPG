@@ -122,13 +122,37 @@ public sealed partial class GameSessionController
             if (targetMonster.Template.Kind == CombatantKind.Boss)
             {
                 WorldMap.CurrentBossController?.OnBossAggro(targetMonster, Events);
+                AnnounceBossAggro(targetMonster);
             }
 
             if (i < res.Hits.Count)
             {
                 var h = res.Hits[i];
+                float bonusFactor = 1f;
+                if (!h.Immune && h.FinalDamage > 0f)
+                {
+                    if (targetMonster.Template.Kind == CombatantKind.Boss && ActiveBossChoreographer?.IsVulnerable == true)
+                        bonusFactor *= 1.25f;
+                    var bestiaryMods = BestiaryMastery.GetModifiersAgainst(targetMonster.Template.Id);
+                    if (bestiaryMods.Count > 0)
+                    {
+                        float inc = bestiaryMods.Where(x => x.Mode == ModifierMode.Increased).Sum(x => x.Value);
+                        float more = bestiaryMods.Where(x => x.Mode == ModifierMode.More).Aggregate(1f, (acc, x) => acc * (1f + x.Value));
+                        bonusFactor *= (1f + inc) * more;
+                    }
+                    if (bonusFactor > 1.001f && targetMonster.Combatant.IsAlive)
+                    {
+                        bool wasAlive = targetMonster.Combatant.IsAlive;
+                        targetMonster.Combatant.ApplyDamage(h.FinalDamage * (bonusFactor - 1f));
+                        if (wasAlive && !targetMonster.Combatant.IsAlive)
+                        {
+                            Events.Publish(new CombatEvent(CombatEventKind.OnKill, Player.Id, targetMonster.Combatant.Id, h.FinalDamage * bonusFactor, h.Type, RefId: skill.Id, MonsterId: targetMonster.Template.Id), Player, targetMonster.Combatant);
+                        }
+                    }
+                }
+                float displayed = h.FinalDamage * bonusFactor;
                 AddFloatingNumber(
-                    h.Immune ? "IMMUNE" : h.IsCritical ? $"CRIT {h.FinalDamage:F0}!" : $"{h.FinalDamage:F0}",
+                    h.Immune ? "IMMUNE" : h.IsCritical ? $"CRIT {displayed:F0}!" : $"{displayed:F0}",
                     targetMonster.Combatant.Position + new System.Numerics.Vector2(Rng.NextRange(-0.4f, 0.4f), -0.8f),
                     h.IsCritical,
                     isDot: false,
@@ -231,6 +255,57 @@ public sealed partial class GameSessionController
             DoTs.Tick(dt, combatantMap, Events);
             HazardSystem.Tick(dt, Clock, Player, Catalog.StatusEffects, DoTs, Rng);
             HandleDefeatedMonsters();
+
+            var activeBoss = ActiveMonsters.FirstOrDefault(m =>
+                m.Template.Kind == CombatantKind.Boss &&
+                m.Combatant.IsAlive &&
+                (m.State != MonsterAiState.Idle || m.Combatant.Health < m.Combatant.MaxHealth));
+            if (activeBoss != null)
+            {
+                AnnounceBossAggro(activeBoss);
+                int aliveTransitionAdds = ActiveMonsters.Count(a => a.Combatant.IsAlive && _transitionAddIds.Contains(a.Combatant.Id));
+                var bossActions = TickBossChoreography(activeBoss, dt, aliveTransitionAdds);
+                foreach (var act in bossActions)
+                {
+                    if (act.Kind == BossTransitionActionKind.SpawnArenaHazard)
+                    {
+                        var hz = Catalog.Hazards.TryGetValue(act.RefId, out var hFound)
+                            ? hFound
+                            : Catalog.Hazards.Values.FirstOrDefault();
+                        if (hz != null) HazardSystem.AddDynamicHazard(hz, activeBoss.Combatant.Position);
+                    }
+                    else if (act.Kind == BossTransitionActionKind.SpawnAddWave && act.Count > 0)
+                    {
+                        int currentAdds = ActiveMonsters.Count(a => a.Combatant.IsAlive && a.Template.Kind != CombatantKind.Boss);
+                        int toSpawn = Math.Min(act.Count, Math.Max(0, 6 - currentAdds));
+                        var combined = Catalog.GetCombinedMonsters();
+                        if (toSpawn > 0 && (combined.TryGetValue(act.RefId, out var addTmpl) || (addTmpl = combined.Values.FirstOrDefault(x => x.Kind != CombatantKind.Boss)) != null))
+                        {
+                            var mapMods = WorldMap.BuildSummedMonsterModifiers();
+                            for (int ai = 0; ai < toSpawn; ai++)
+                            {
+                                float ang = ai * (MathF.Tau / toSpawn);
+                                var pos = ResolveMapMovement(activeBoss.Combatant.Position, activeBoss.Combatant.Position + new System.Numerics.Vector2(MathF.Cos(ang) * 2.8f, MathF.Sin(ang) * 2.8f));
+                                var add = MonsterEntity.CreateScaled(addTmpl, Math.Max(1, WorldMap.EffectiveMonsterLevel), pos, 9800 + (int)(Clock.TickCount % 1000) + ai, mapMods);
+                                _transitionAddIds.Add(add.Combatant.Id);
+                                ActiveMonsters.Add(add);
+                                combatantMap[add.Combatant.Id] = add.Combatant;
+                            }
+                        }
+                    }
+                    else if (act.Kind == BossTransitionActionKind.TriggerEnrage && _enragedBossIds.Add(activeBoss.Combatant.Id))
+                    {
+                        activeBoss.Combatant.AddTemporaryModifier(new Rpg.Core.Modifiers.Modifier
+                        {
+                            Id = "BOSS_ENRAGE",
+                            Type = ModifierType.DamageMultiplier,
+                            Mode = ModifierMode.More,
+                            Value = BossEncounterChoreographer.DefaultEnrageBonus
+                        });
+                        activeBoss.Combatant.RecomputeStats(preserveRatios: true);
+                    }
+                }
+            }
 
             var intents = EnemyAi.Tick(dt, Clock, Player, ActiveMonsters, Rng, Events, bossController: WorldMap.CurrentBossController);
             foreach (var intent in intents)
@@ -343,6 +418,11 @@ public sealed partial class GameSessionController
             if (m.Combatant.IsAlive || m.State == MonsterAiState.Dead) continue;
             m.State = MonsterAiState.Dead;
             m.DeadAtSeconds = Clock.ElapsedSeconds;
+            foreach (var lore in Catalog.LoreEntries.Values)
+            {
+                if (lore.UnlockEvent == "MonsterKilled" && lore.UnlockRefId.Equals(m.Template.Id, StringComparison.OrdinalIgnoreCase))
+                    UnlockedLoreIds.Add(lore.Id);
+            }
             GrantXpWithEventBonus(m.Template.ExperienceReward);
             if (++_flaskChargeKillCounter >= 3)
             {
@@ -402,6 +482,7 @@ public sealed partial class GameSessionController
                 guaranteedBossRelic: isMiniBoss || m.Template.Kind == CombatantKind.EliteMonster,
                 rarityTableId: rankTableId);
         }
+        CheckAndCompleteSpireFloorIfCleared();
     }
 
     private void EmitResolvedDrops(

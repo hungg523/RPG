@@ -186,6 +186,10 @@ public sealed partial class GameSessionController
         {
             ComponentStash[compId] = 2;
         }
+        ComponentStash["MAT_IRONSHARD"] = 4;
+        ComponentStash["MAT_FALLGLASSDUST"] = 4;
+        ComponentStash["MAT_ASHHIDE"] = 3;
+        ComponentStash["MAT_VOIDESSENCE"] = 2;
     }
 
     public ItemInstance? FindOwnedItem(Guid itemInstanceId, out bool isEquipped)

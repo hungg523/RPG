@@ -137,7 +137,14 @@ public sealed record MonsterTickDto(
     string? TelegraphSkillName = null,
     float TelegraphRemainingSeconds = 0f,
     float TelegraphTotalSeconds = 0f,
-    int BossMaxPhases = 0);
+    int BossMaxPhases = 0,
+    string? RarePackId = null,
+    string? RarePackNameKey = null,
+    string? RarePackColorHex = null,
+    string? RarePackCounterplayKey = null,
+    string? BossChoreographyState = null,
+    bool BossIsVulnerable = false,
+    bool BossIsEnraged = false);
 
 public sealed record GroundLootDto(
     Guid ItemInstanceId,
@@ -196,7 +203,8 @@ public sealed record WorldTickSnapshot(
     IReadOnlyList<OtherPlayerDto>? OtherPlayers = null,
     IReadOnlyList<ActiveHazardDto>? ActiveHazards = null,
     TrackedQuestSummaryDto? TrackedQuest = null,
-    IReadOnlyList<AudioVfxEventDto>? AudioVfxEvents = null);
+    IReadOnlyList<AudioVfxEventDto>? AudioVfxEvents = null,
+    SpireFloorDto? SpireFloor = null);
 
 public sealed record TooltipLineDto(string Text, string ColorHex, string ModeLabel);
 
@@ -302,4 +310,34 @@ public sealed record InventoryAndBuildSnapshot(
     IReadOnlyDictionary<string, string>? NpcQuestMarkers = null,
     IReadOnlyList<string>? UnlockedLoreIds = null,
     IReadOnlyList<string>? UnlockedAchievementIds = null,
-    string? TownReturnAreaId = null);
+    string? TownReturnAreaId = null,
+    IReadOnlyList<BestiaryEntryDto>? BestiaryEntries = null,
+    IReadOnlyList<MaterialMasteryDto>? MaterialMastery = null,
+    IReadOnlyList<string>? UnlockedBlueprintIds = null,
+    int HighestSpireFloor = 0,
+    SpireFloorDto? ActiveSpireFloor = null);
+
+public sealed record BestiaryEntryDto(
+    string MonsterId,
+    int KillCount,
+    string IntelLevel,
+    bool WeaknessIntelUnlocked,
+    bool TacticalIntelUnlocked);
+
+public sealed record MaterialMasteryDto(
+    string Family,
+    int Xp,
+    int Rank,
+    float YieldMultiplier);
+
+public sealed record SpireFloorDto(
+    int FloorNumber,
+    ulong FloorSeed,
+    int EffectiveMonsterLevel,
+    float HpMultiplier,
+    float DamageMultiplier,
+    int MapModifierCount,
+    bool IsBossMilestone,
+    string? MilestoneBossId,
+    int RewardComponentCount,
+    bool IsCleared);

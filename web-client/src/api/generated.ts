@@ -1034,6 +1034,160 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/instances/{instanceId}/crafting/crucible/experiment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    instanceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CrucibleExperimentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CrucibleActionResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instances/{instanceId}/crafting/crucible/craft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    instanceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CrucibleCraftRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instances/{instanceId}/spire/enter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    instanceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SpireEnterRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instances/{instanceId}/spire/abandon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    instanceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/instances/{instanceId}/progression/allocate-attribute": {
         parameters: {
             query?: never;
@@ -2587,6 +2741,14 @@ export interface components {
             accessTokenExpiresAtUtc?: string;
             user?: components["schemas"]["UserProfileDto"];
         };
+        BestiaryEntryDto: {
+            monsterId?: string | null;
+            /** Format: int32 */
+            killCount?: number;
+            intelLevel?: string | null;
+            weaknessIntelUnlocked?: boolean;
+            tacticalIntelUnlocked?: boolean;
+        };
         BuyMarketListingRequest: {
             /** Format: uuid */
             listingId?: string;
@@ -2594,6 +2756,16 @@ export interface components {
         CancelMarketListingRequest: {
             /** Format: uuid */
             listingId?: string;
+        };
+        CatalogAchievementDto: {
+            id?: string | null;
+            name?: string | null;
+            nameKey?: string | null;
+            description?: string | null;
+            descriptionKey?: string | null;
+            category?: string | null;
+            hidden?: boolean;
+            rewardText?: string | null;
         };
         CatalogCanonicalCurrencyDto: {
             id?: string | null;
@@ -2613,6 +2785,14 @@ export interface components {
             applicableSlots?: string[] | null;
             description?: string | null;
             targetCoreSkillIds?: string[] | null;
+        };
+        CatalogCrucibleRecipeDto: {
+            blueprintId?: string | null;
+            resultComponentId?: string | null;
+            requiredMaterials?: string[] | null;
+            /** Format: int32 */
+            requiredMasteryRank?: number;
+            primaryFamily?: string | null;
         };
         CatalogFishboneNodeDto: {
             id?: string | null;
@@ -2636,6 +2816,17 @@ export interface components {
             cooldownReductionPerRank?: number;
             convertedDamageType?: string | null;
         };
+        CatalogLoreEntryDto: {
+            id?: string | null;
+            kind?: string | null;
+            name?: string | null;
+            nameKey?: string | null;
+            bodyKey?: string | null;
+            introKey?: string | null;
+            unlockEvent?: string | null;
+            unlockRefId?: string | null;
+            hidden?: boolean;
+        };
         CatalogMapDto: {
             id?: string | null;
             name?: string | null;
@@ -2653,6 +2844,19 @@ export interface components {
             atlasX?: number;
             /** Format: float */
             atlasY?: number;
+        };
+        CatalogMonsterDto: {
+            id?: string | null;
+            name?: string | null;
+            nameKey?: string | null;
+            kind?: string | null;
+            /** Format: float */
+            maxHealth?: number;
+            /** Format: float */
+            baseDamage?: number;
+            resistances?: {
+                [key: string]: number;
+            } | null;
         };
         CatalogPassiveNodeDto: {
             id?: string | null;
@@ -2689,6 +2893,10 @@ export interface components {
             canonicalCurrencies?: components["schemas"]["CatalogCanonicalCurrencyDto"][] | null;
             npcs?: components["schemas"]["NpcDefinition"][] | null;
             quests?: components["schemas"]["CatalogQuestDto"][] | null;
+            loreEntries?: components["schemas"]["CatalogLoreEntryDto"][] | null;
+            achievements?: components["schemas"]["CatalogAchievementDto"][] | null;
+            monsters?: components["schemas"]["CatalogMonsterDto"][] | null;
+            crucibleRecipes?: components["schemas"]["CatalogCrucibleRecipeDto"][] | null;
         };
         CatalogSkillDto: {
             id?: string | null;
@@ -2807,6 +3015,22 @@ export interface components {
             orbType?: string | null;
             /** Format: int32 */
             priceAmount?: number;
+        };
+        CrucibleActionResponse: {
+            success?: boolean;
+            message?: string | null;
+            outcome?: string | null;
+            blueprintId?: string | null;
+            producedId?: string | null;
+            /** Format: int32 */
+            matchedMaterials?: number;
+            build?: components["schemas"]["InventoryAndBuildSnapshot"];
+        };
+        CrucibleCraftRequest: {
+            blueprintId?: string | null;
+        };
+        CrucibleExperimentRequest: {
+            inputMaterials?: string[] | null;
         };
         DeepHealthResponseDto: {
             canConnect?: boolean;
@@ -3036,6 +3260,12 @@ export interface components {
             unlockedLoreIds?: string[] | null;
             unlockedAchievementIds?: string[] | null;
             townReturnAreaId?: string | null;
+            bestiaryEntries?: components["schemas"]["BestiaryEntryDto"][] | null;
+            materialMastery?: components["schemas"]["MaterialMasteryDto"][] | null;
+            unlockedBlueprintIds?: string[] | null;
+            /** Format: int32 */
+            highestSpireFloor?: number;
+            activeSpireFloor?: components["schemas"]["SpireFloorDto"];
         };
         ItemSummaryDto: {
             /** Format: uuid */
@@ -3117,6 +3347,15 @@ export interface components {
             channelName?: string | null;
             isPrivateInstance?: boolean;
         };
+        MaterialMasteryDto: {
+            family?: string | null;
+            /** Format: int32 */
+            xp?: number;
+            /** Format: int32 */
+            rank?: number;
+            /** Format: float */
+            yieldMultiplier?: number;
+        };
         MonsterTickDto: {
             /** Format: uuid */
             id?: string;
@@ -3150,6 +3389,13 @@ export interface components {
             telegraphTotalSeconds?: number;
             /** Format: int32 */
             bossMaxPhases?: number;
+            rarePackId?: string | null;
+            rarePackNameKey?: string | null;
+            rarePackColorHex?: string | null;
+            rarePackCounterplayKey?: string | null;
+            bossChoreographyState?: string | null;
+            bossIsVulnerable?: boolean;
+            bossIsEnraged?: boolean;
         };
         NewMapInstanceRequest: {
             areaId?: string | null;
@@ -3394,6 +3640,30 @@ export interface components {
             targeting?: string | null;
             tags?: string[] | null;
         };
+        SpireEnterRequest: {
+            advanceNext?: boolean;
+            /** Format: int64 */
+            runSeed?: number | null;
+        };
+        SpireFloorDto: {
+            /** Format: int32 */
+            floorNumber?: number;
+            /** Format: int64 */
+            floorSeed?: number;
+            /** Format: int32 */
+            effectiveMonsterLevel?: number;
+            /** Format: float */
+            hpMultiplier?: number;
+            /** Format: float */
+            damageMultiplier?: number;
+            /** Format: int32 */
+            mapModifierCount?: number;
+            isBossMilestone?: boolean;
+            milestoneBossId?: string | null;
+            /** Format: int32 */
+            rewardComponentCount?: number;
+            isCleared?: boolean;
+        };
         StashDepositRequest: {
             /** Format: uuid */
             itemInstanceId?: string;
@@ -3504,6 +3774,7 @@ export interface components {
             activeHazards?: components["schemas"]["ActiveHazardDto"][] | null;
             trackedQuest?: components["schemas"]["TrackedQuestSummaryDto"];
             audioVfxEvents?: components["schemas"]["AudioVfxEventDto"][] | null;
+            spireFloor?: components["schemas"]["SpireFloorDto"];
         };
     };
     responses: never;

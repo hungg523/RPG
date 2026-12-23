@@ -170,6 +170,17 @@ public sealed partial class HazardSystem
     private readonly Combatant _scratchSource = new("Hazard", CombatantKind.NormalMonster, 1);
     public IReadOnlyList<ActiveHazardZone> Zones => _zones;
 
+    public void AddDynamicHazard(HazardData hazard, Vector2 center)
+    {
+        if (_zones.Count >= 16) return;
+        _zones.Add(new ActiveHazardZone
+        {
+            Data = hazard,
+            Center = center,
+            CycleElapsed = 0.0
+        });
+    }
+
     public void InitializeAreaHazards(string areaId, IReadOnlyList<HazardData> allHazards, SeededRng rng)
     {
         _zones.Clear();

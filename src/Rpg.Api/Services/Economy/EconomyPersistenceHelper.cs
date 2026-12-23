@@ -62,6 +62,7 @@ internal static class EconomyPersistenceHelper
             entity.LastChannelId = channel.Trim().ToLowerInvariant();
         entity.BossKillsCount = model.KilledBossIds.Count;
         entity.HighestEndgameTier = Math.Max(1, model.HighestEndgameTierUnlocked);
+        entity.HighestSpireFloor = Math.Max(entity.HighestSpireFloor, Math.Max(0, model.HighestSpireFloor));
         entity.PlaytimeSeconds = model.PlaytimeSeconds;
         entity.SavePayloadJson = JsonSerializer.Serialize(model, JsonOptions);
         entity.RowVersion += 1;

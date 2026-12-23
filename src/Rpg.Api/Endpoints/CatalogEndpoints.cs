@@ -190,6 +190,39 @@ public static class CatalogEndpoints
             .Select(q => new CatalogQuestDto(q.Id, q.ActId, q.Category.ToString(), Loc.Key(q.TitleKey), q.GiverNpcId, q.TurnInNpcId))
             .ToList();
 
+        var loreEntries = catalog.LoreEntries.Values
+            .OrderBy(l => l.Id, StringComparer.Ordinal)
+            .Select(l => new CatalogLoreEntryDto(
+                l.Id, l.Kind.ToString(), Loc.Key(l.Name), l.Name, l.BodyKey, l.IntroKey, l.UnlockEvent, l.UnlockRefId, l.Hidden))
+            .ToList();
+
+        var achievements = catalog.Achievements.Values
+            .OrderBy(a => a.Id, StringComparer.Ordinal)
+            .Select(a => new CatalogAchievementDto(
+                a.Id, Loc.Key(a.NameKey), a.NameKey, Loc.Key(a.DescriptionKey), a.DescriptionKey, a.Category.ToString(), a.Hidden, Loc.Key(a.RewardTextKey)))
+            .ToList();
+
+        var monsters = catalog.GetCombinedMonsters().Values
+            .OrderBy(m => m.Id, StringComparer.Ordinal)
+            .Select(m => new CatalogMonsterDto(
+                m.Id,
+                Loc.Key(m.Name),
+                m.Name,
+                m.Kind.ToString(),
+                m.MaxHealth,
+                m.BaseDamage,
+                m.BaseResistances.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value)))
+            .ToList();
+
+        var crucibleRecipes = CrucibleRecipeCatalog.AllRecipes
+            .Select(r => new CatalogCrucibleRecipeDto(
+                r.BlueprintId,
+                r.ResultComponentId,
+                r.RequiredMaterials,
+                r.RequiredMasteryRank,
+                CrucibleRecipeCatalog.GetPrimaryFamily(r).ToString()))
+            .ToList();
+
         return new CatalogResponseDto(
             catalog.SchemaVersion,
             catalog.ContentVersion,
@@ -202,6 +235,10 @@ public static class CatalogEndpoints
             Enum.GetNames<CurrencyOrbType>(),
             canonicalCurrencies,
             npcs,
-            quests);
+            quests,
+            loreEntries,
+            achievements,
+            monsters,
+            crucibleRecipes);
     }
 }

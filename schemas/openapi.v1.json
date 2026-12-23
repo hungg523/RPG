@@ -809,6 +809,135 @@
         }
       }
     },
+    "/api/v1/instances/{instanceId}/crafting/crucible/experiment": {
+      "post": {
+        "tags": [
+          "Instances"
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrucibleExperimentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrucibleActionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/instances/{instanceId}/crafting/crucible/craft": {
+      "post": {
+        "tags": [
+          "Instances"
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrucibleCraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/instances/{instanceId}/spire/enter": {
+      "post": {
+        "tags": [
+          "Instances"
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpireEnterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/instances/{instanceId}/spire/abandon": {
+      "post": {
+        "tags": [
+          "Instances"
+        ],
+        "parameters": [
+          {
+            "name": "instanceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/instances/{instanceId}/progression/allocate-attribute": {
       "post": {
         "tags": [
@@ -2114,6 +2243,30 @@
         },
         "additionalProperties": false
       },
+      "BestiaryEntryDto": {
+        "type": "object",
+        "properties": {
+          "monsterId": {
+            "type": "string",
+            "nullable": true
+          },
+          "killCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "intelLevel": {
+            "type": "string",
+            "nullable": true
+          },
+          "weaknessIntelUnlocked": {
+            "type": "boolean"
+          },
+          "tacticalIntelUnlocked": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "BuyMarketListingRequest": {
         "type": "object",
         "properties": {
@@ -2130,6 +2283,43 @@
           "listingId": {
             "type": "string",
             "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CatalogAchievementDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "nameKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "descriptionKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "rewardText": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -2202,6 +2392,35 @@
         },
         "additionalProperties": false
       },
+      "CatalogCrucibleRecipeDto": {
+        "type": "object",
+        "properties": {
+          "blueprintId": {
+            "type": "string",
+            "nullable": true
+          },
+          "resultComponentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "requiredMaterials": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "requiredMasteryRank": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "primaryFamily": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "CatalogFishboneNodeDto": {
         "type": "object",
         "properties": {
@@ -2264,6 +2483,47 @@
         },
         "additionalProperties": false
       },
+      "CatalogLoreEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "nameKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "bodyKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "introKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "unlockEvent": {
+            "type": "string",
+            "nullable": true
+          },
+          "unlockRefId": {
+            "type": "string",
+            "nullable": true
+          },
+          "hidden": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "CatalogMapDto": {
         "type": "object",
         "properties": {
@@ -2319,6 +2579,44 @@
           "atlasY": {
             "type": "number",
             "format": "float"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CatalogMonsterDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "nameKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "maxHealth": {
+            "type": "number",
+            "format": "float"
+          },
+          "baseDamage": {
+            "type": "number",
+            "format": "float"
+          },
+          "resistances": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "float"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -2479,6 +2777,34 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CatalogQuestDto"
+            },
+            "nullable": true
+          },
+          "loreEntries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogLoreEntryDto"
+            },
+            "nullable": true
+          },
+          "achievements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogAchievementDto"
+            },
+            "nullable": true
+          },
+          "monsters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogMonsterDto"
+            },
+            "nullable": true
+          },
+          "crucibleRecipes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogCrucibleRecipeDto"
             },
             "nullable": true
           }
@@ -2834,6 +3160,61 @@
           "priceAmount": {
             "type": "integer",
             "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CrucibleActionResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "outcome": {
+            "type": "string",
+            "nullable": true
+          },
+          "blueprintId": {
+            "type": "string",
+            "nullable": true
+          },
+          "producedId": {
+            "type": "string",
+            "nullable": true
+          },
+          "matchedMaterials": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "build": {
+            "$ref": "#/components/schemas/InventoryAndBuildSnapshot"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CrucibleCraftRequest": {
+        "type": "object",
+        "properties": {
+          "blueprintId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CrucibleExperimentRequest": {
+        "type": "object",
+        "properties": {
+          "inputMaterials": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -3489,6 +3870,34 @@
           "townReturnAreaId": {
             "type": "string",
             "nullable": true
+          },
+          "bestiaryEntries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BestiaryEntryDto"
+            },
+            "nullable": true
+          },
+          "materialMastery": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaterialMasteryDto"
+            },
+            "nullable": true
+          },
+          "unlockedBlueprintIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "highestSpireFloor": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeSpireFloor": {
+            "$ref": "#/components/schemas/SpireFloorDto"
           }
         },
         "additionalProperties": false
@@ -3740,6 +4149,28 @@
         },
         "additionalProperties": false
       },
+      "MaterialMasteryDto": {
+        "type": "object",
+        "properties": {
+          "family": {
+            "type": "string",
+            "nullable": true
+          },
+          "xp": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rank": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "yieldMultiplier": {
+            "type": "number",
+            "format": "float"
+          }
+        },
+        "additionalProperties": false
+      },
       "MonsterTickDto": {
         "type": "object",
         "properties": {
@@ -3832,6 +4263,32 @@
           "bossMaxPhases": {
             "type": "integer",
             "format": "int32"
+          },
+          "rarePackId": {
+            "type": "string",
+            "nullable": true
+          },
+          "rarePackNameKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "rarePackColorHex": {
+            "type": "string",
+            "nullable": true
+          },
+          "rarePackCounterplayKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "bossChoreographyState": {
+            "type": "string",
+            "nullable": true
+          },
+          "bossIsVulnerable": {
+            "type": "boolean"
+          },
+          "bossIsEnraged": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -4516,6 +4973,64 @@
         },
         "additionalProperties": false
       },
+      "SpireEnterRequest": {
+        "type": "object",
+        "properties": {
+          "advanceNext": {
+            "type": "boolean"
+          },
+          "runSeed": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SpireFloorDto": {
+        "type": "object",
+        "properties": {
+          "floorNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "floorSeed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "effectiveMonsterLevel": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hpMultiplier": {
+            "type": "number",
+            "format": "float"
+          },
+          "damageMultiplier": {
+            "type": "number",
+            "format": "float"
+          },
+          "mapModifierCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isBossMilestone": {
+            "type": "boolean"
+          },
+          "milestoneBossId": {
+            "type": "string",
+            "nullable": true
+          },
+          "rewardComponentCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isCleared": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "StashDepositRequest": {
         "type": "object",
         "properties": {
@@ -4880,6 +5395,9 @@
               "$ref": "#/components/schemas/AudioVfxEventDto"
             },
             "nullable": true
+          },
+          "spireFloor": {
+            "$ref": "#/components/schemas/SpireFloorDto"
           }
         },
         "additionalProperties": false

@@ -88,6 +88,43 @@ public sealed record CatalogQuestDto(
     string? GiverNpcId,
     string? TurnInNpcId);
 
+public sealed record CatalogLoreEntryDto(
+    string Id,
+    string Kind,
+    string Name,
+    string NameKey,
+    string BodyKey,
+    string IntroKey,
+    string UnlockEvent,
+    string UnlockRefId,
+    bool Hidden);
+
+public sealed record CatalogAchievementDto(
+    string Id,
+    string Name,
+    string NameKey,
+    string Description,
+    string DescriptionKey,
+    string Category,
+    bool Hidden,
+    string RewardText);
+
+public sealed record CatalogMonsterDto(
+    string Id,
+    string Name,
+    string NameKey,
+    string Kind,
+    float MaxHealth,
+    float BaseDamage,
+    IReadOnlyDictionary<string, float> Resistances);
+
+public sealed record CatalogCrucibleRecipeDto(
+    string BlueprintId,
+    string ResultComponentId,
+    IReadOnlyList<string> RequiredMaterials,
+    int RequiredMasteryRank,
+    string PrimaryFamily);
+
 public sealed record CatalogResponseDto(
     string SchemaVersion,
     string ContentVersion,
@@ -100,7 +137,11 @@ public sealed record CatalogResponseDto(
     IReadOnlyList<string> Currencies,
     IReadOnlyList<CatalogCanonicalCurrencyDto> CanonicalCurrencies,
     IReadOnlyList<NpcDefinition> Npcs,
-    IReadOnlyList<CatalogQuestDto> Quests);
+    IReadOnlyList<CatalogQuestDto> Quests,
+    IReadOnlyList<CatalogLoreEntryDto>? LoreEntries = null,
+    IReadOnlyList<CatalogAchievementDto>? Achievements = null,
+    IReadOnlyList<CatalogMonsterDto>? Monsters = null,
+    IReadOnlyList<CatalogCrucibleRecipeDto>? CrucibleRecipes = null);
 
 public sealed record LocaleResponseDto(string Locale, IReadOnlyDictionary<string, string> Entries);
 

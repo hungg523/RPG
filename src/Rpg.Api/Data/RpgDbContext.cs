@@ -90,6 +90,7 @@ public sealed class RpgDbContext : DbContext
             e.HasIndex(c => new { c.UserId, c.NormalizedName }).IsUnique();
             e.HasIndex(c => new { c.Level, c.BossKillsCount });
             e.HasIndex(c => new { c.HighestEndgameTier, c.Level });
+            e.HasIndex(c => new { c.HighestSpireFloor, c.Level });
             e.Property(c => c.Name).IsRequired();
             e.Property(c => c.SavePayloadJson).IsRequired();
             e.Property(c => c.RowVersion).IsConcurrencyToken();

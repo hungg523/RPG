@@ -185,6 +185,13 @@ export interface MonsterTickDto {
   telegraphRemainingSeconds?: number;
   telegraphTotalSeconds?: number;
   bossMaxPhases?: number;
+  rarePackId?: string | null;
+  rarePackNameKey?: string | null;
+  rarePackColorHex?: string | null;
+  rarePackCounterplayKey?: string | null;
+  bossChoreographyState?: string | null;
+  bossIsVulnerable?: boolean;
+  bossIsEnraged?: boolean;
 }
 
 export interface GroundLootDto {
@@ -245,6 +252,7 @@ export interface WorldTickSnapshot {
   activeHazards?: ActiveHazardDto[];
   trackedQuest?: TrackedQuestSummaryDto | null;
   audioVfxEvents?: AudioVfxEventDto[];
+  spireFloor?: SpireFloorDto | null;
 }
 
 export interface TooltipLineDto {
@@ -337,6 +345,90 @@ export interface InventoryAndBuildSnapshot {
   unlockedLoreIds?: string[];
   unlockedAchievementIds?: string[];
   townReturnAreaId?: string | null;
+  bestiaryEntries?: BestiaryEntryDto[];
+  materialMastery?: MaterialMasteryDto[];
+  unlockedBlueprintIds?: string[];
+  highestSpireFloor?: number;
+  activeSpireFloor?: SpireFloorDto | null;
+}
+
+export interface BestiaryEntryDto {
+  monsterId: string;
+  killCount: number;
+  intelLevel: string;
+  weaknessIntelUnlocked: boolean;
+  tacticalIntelUnlocked: boolean;
+}
+
+export interface MaterialMasteryDto {
+  family: string;
+  xp: number;
+  rank: number;
+  yieldMultiplier: number;
+}
+
+export interface SpireFloorDto {
+  floorNumber: number;
+  floorSeed: number;
+  effectiveMonsterLevel: number;
+  hpMultiplier: number;
+  damageMultiplier: number;
+  mapModifierCount: number;
+  isBossMilestone: boolean;
+  milestoneBossId?: string | null;
+  rewardComponentCount: number;
+  isCleared: boolean;
+}
+
+export interface CrucibleActionResponse {
+  success: boolean;
+  message: string;
+  outcome: string;
+  blueprintId?: string | null;
+  producedId?: string | null;
+  matchedMaterials: number;
+  build: InventoryAndBuildSnapshot;
+}
+
+export interface CatalogLoreEntryDto {
+  id: string;
+  kind: string;
+  name: string;
+  nameKey: string;
+  bodyKey: string;
+  introKey: string;
+  unlockEvent: string;
+  unlockRefId: string;
+  hidden: boolean;
+}
+
+export interface CatalogAchievementDto {
+  id: string;
+  name: string;
+  nameKey: string;
+  description: string;
+  descriptionKey: string;
+  category: string;
+  hidden: boolean;
+  rewardText: string;
+}
+
+export interface CatalogMonsterDto {
+  id: string;
+  name: string;
+  nameKey: string;
+  kind: string;
+  maxHealth: number;
+  baseDamage: number;
+  resistances: Record<string, number>;
+}
+
+export interface CatalogCrucibleRecipeDto {
+  blueprintId: string;
+  resultComponentId: string;
+  requiredMaterials: string[];
+  requiredMasteryRank: number;
+  primaryFamily: string;
 }
 
 export interface QuestObjectiveSnapshotDto {
@@ -480,6 +572,10 @@ export interface CatalogResponse {
     giverNpcId?: string | null;
     turnInNpcId?: string | null;
   }>;
+  loreEntries?: CatalogLoreEntryDto[];
+  achievements?: CatalogAchievementDto[];
+  monsters?: CatalogMonsterDto[];
+  crucibleRecipes?: CatalogCrucibleRecipeDto[];
 }
 
 export interface PartyMemberDto {
@@ -528,6 +624,7 @@ export interface LeaderboardEntryDto {
   currentAreaId: string;
   lastChannelId: string;
   playtimeSeconds: number;
+  highestSpireFloor?: number;
 }
 
 export interface StashItemDto {

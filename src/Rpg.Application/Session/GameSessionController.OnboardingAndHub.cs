@@ -53,6 +53,17 @@ public sealed partial class GameSessionController
         TownReturnPosition = null;
         UnlockedLoreIds.Clear();
         UnlockedWaypointIds.Clear();
+        BestiaryMastery.RestoreKillCounts(null);
+        MaterialMastery.RestoreXp(null);
+        UnlockedCraftingBlueprints.Clear();
+        SpireRun.Reset();
+        ActiveSpireFloor = null;
+        IsCurrentSpireFloorCleared = false;
+        ActiveBossChoreographer = null;
+        ActiveRarePacks.Clear();
+        _announcedBossAggroIds.Clear();
+        _transitionAddIds.Clear();
+        _enragedBossIds.Clear();
         WorldMap.ResetCampaignProgress(initialTierUnlocked: 1);
         SeedStarterCraftingResources();
 
@@ -165,7 +176,7 @@ public sealed partial class GameSessionController
 
             if (Vector2.DistanceSquared(worldPos, new Vector2(5.4f, -2.4f)) <= rSq)
             {
-                navigateScreen = "Inventory";
+                navigateScreen = "Crucible";
                 LastStatusToast = "Opened Ash Crucible.";
                 return true;
             }

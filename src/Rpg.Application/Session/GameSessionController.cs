@@ -166,7 +166,7 @@ public sealed partial class GameSessionController
         EnterArea("AR01", 1);
     }
 
-    public void EnterArea(string areaId, int tier = 1, bool forcePrivateInstance = false)
+    public void EnterArea(string areaId, int tier = 1, bool forcePrivateInstance = false, bool preserveSpireRun = false)
     {
         MapData? map;
         if (areaId == "AR04")
@@ -227,6 +227,27 @@ public sealed partial class GameSessionController
 
         ActiveMonsters.Clear();
         ActiveMonsters.AddRange(spawned);
+        ActiveRarePacks.Clear();
+        ActiveBossChoreographer = null;
+        _announcedBossAggroIds.Clear();
+        _transitionAddIds.Clear();
+        _enragedBossIds.Clear();
+        if (!preserveSpireRun)
+        {
+            ActiveSpireFloor = null;
+            IsCurrentSpireFloorCleared = false;
+            SpireRun.AbandonRun();
+        }
+        if (areaId != "AR04")
+        {
+            foreach (var elite in ActiveMonsters)
+            {
+                if (elite.Template.Kind == CombatantKind.EliteMonster)
+                {
+                    RollRareAffixPack(elite, 2);
+                }
+            }
+        }
         FloatingNumbers.Clear();
         GroundLoot.Clear();
         VisualPings.Clear();

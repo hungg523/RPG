@@ -115,6 +115,7 @@ public sealed class CharacterPersistenceService
             LastChannelId = "ch-01",
             BossKillsCount = saveModel.KilledBossIds.Count,
             HighestEndgameTier = Math.Max(1, saveModel.HighestEndgameTierUnlocked),
+            HighestSpireFloor = Math.Max(0, saveModel.HighestSpireFloor),
             SavePayloadJson = json,
             RowVersion = 1,
             PlaytimeSeconds = saveModel.PlaytimeSeconds,
@@ -226,6 +227,7 @@ public sealed class CharacterPersistenceService
                 entity.LastChannelId = lastChannelId.Trim().ToLowerInvariant();
             entity.BossKillsCount = saveModel.KilledBossIds.Count;
             entity.HighestEndgameTier = Math.Max(1, saveModel.HighestEndgameTierUnlocked);
+            entity.HighestSpireFloor = Math.Max(entity.HighestSpireFloor, Math.Max(0, saveModel.HighestSpireFloor));
             entity.PlaytimeSeconds = saveModel.PlaytimeSeconds;
             entity.SavePayloadJson = JsonSerializer.Serialize(saveModel, JsonOptions);
             entity.RowVersion += 1;

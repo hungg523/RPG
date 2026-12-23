@@ -18,7 +18,8 @@ public sealed record LeaderboardEntryDto(
     int HighestEndgameTier,
     string CurrentAreaId,
     string LastChannelId,
-    double PlaytimeSeconds);
+    double PlaytimeSeconds,
+    int HighestSpireFloor = 0);
 
 public sealed record StashItemDto(
     Guid Id,
@@ -125,6 +126,7 @@ public sealed class SocialEconomyService
         {
             "bosses" => db.Characters.OrderByDescending(c => c.BossKillsCount).ThenByDescending(c => c.Level),
             "tier" => db.Characters.OrderByDescending(c => c.HighestEndgameTier).ThenByDescending(c => c.Level),
+            "spire" => db.Characters.OrderByDescending(c => c.HighestSpireFloor).ThenByDescending(c => c.Level),
             "playtime" => db.Characters.OrderByDescending(c => c.PlaytimeSeconds).ThenByDescending(c => c.Level),
             _ => db.Characters.OrderByDescending(c => c.Level).ThenByDescending(c => c.BossKillsCount)
         };
@@ -135,13 +137,13 @@ public sealed class SocialEconomyService
             .Select(c => new
             {
                 c.Id, c.Name, c.Archetype, c.Level, c.BossKillsCount,
-                c.HighestEndgameTier, c.CurrentAreaId, c.LastChannelId, c.PlaytimeSeconds
+                c.HighestEndgameTier, c.HighestSpireFloor, c.CurrentAreaId, c.LastChannelId, c.PlaytimeSeconds
             })
             .ToListAsync(ct);
 
         return rows.Select((r, idx) => new LeaderboardEntryDto(
             idx + 1, r.Id, r.Name, r.Archetype, r.Level, r.BossKillsCount,
-            r.HighestEndgameTier, r.CurrentAreaId, r.LastChannelId, r.PlaytimeSeconds)).ToList();
+            r.HighestEndgameTier, r.CurrentAreaId, r.LastChannelId, r.PlaytimeSeconds, r.HighestSpireFloor)).ToList();
     }
 
     public Task<IReadOnlyList<StashItemDto>> ListStashAsync(Guid userId, CancellationToken ct = default)

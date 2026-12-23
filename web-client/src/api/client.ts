@@ -250,6 +250,29 @@ export const api = {
       body: JSON.stringify({ itemInstanceId }),
     }),
 
+  experimentCrucible: (instanceId: string, inputMaterials: string[]) =>
+    request<import("./types").CrucibleActionResponse>(`/api/v1/instances/${instanceId}/crafting/crucible/experiment`, {
+      method: "POST",
+      body: JSON.stringify({ inputMaterials }),
+    }),
+
+  craftCrucibleBlueprint: (instanceId: string, blueprintId: string) =>
+    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/crafting/crucible/craft`, {
+      method: "POST",
+      body: JSON.stringify({ blueprintId }),
+    }),
+
+  enterSpireFloor: (instanceId: string, advanceNext = false, runSeed?: number) =>
+    request<ActionWorldResponse>(`/api/v1/instances/${instanceId}/spire/enter`, {
+      method: "POST",
+      body: JSON.stringify({ advanceNext, runSeed: runSeed ?? null }),
+    }),
+
+  abandonSpire: (instanceId: string) =>
+    request<ActionWorldResponse>(`/api/v1/instances/${instanceId}/spire/abandon`, {
+      method: "POST",
+    }),
+
   allocateAttribute: (instanceId: string, attribute: string, points = 1) =>
     request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/progression/allocate-attribute`, {
       method: "POST",

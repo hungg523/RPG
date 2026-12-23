@@ -92,6 +92,9 @@ namespace Rpg.Api.Data.Migrations
                     b.Property<int>("HighestEndgameTier")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("HighestSpireFloor")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("LastChannelId")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -130,6 +133,8 @@ namespace Rpg.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("HighestEndgameTier", "Level");
+
+                    b.HasIndex("HighestSpireFloor", "Level");
 
                     b.HasIndex("Level", "BossKillsCount");
 

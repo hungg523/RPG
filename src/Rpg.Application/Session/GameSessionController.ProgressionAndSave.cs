@@ -114,6 +114,9 @@ public sealed partial class GameSessionController
             }
             m.Combatant.Position = safePos;
         }
+        ActiveBossChoreographer?.ResetOnWipe();
+        _transitionAddIds.Clear();
+        _announcedBossAggroIds.Clear();
 
         Player.Position = checkpoint;
         Player.RestoreFullResources();
@@ -130,6 +133,10 @@ public sealed partial class GameSessionController
             slots, WorldMap, Achievements, UnlockedLoreIds, Rng, Clock, UiScalePercent,
             CurrencyStash, ComponentStash, FishboneTree, StoryFlags, CaptureQuestStates());
         model.UnlockedWaypointIds = UnlockedWaypointIds.OrderBy(x => x, StringComparer.Ordinal).ToList();
+        model.BestiaryKillCounts = BestiaryMastery.ExportKillCounts();
+        model.MaterialMasteryXp = MaterialMastery.ExportXp();
+        model.UnlockedBlueprintIds = UnlockedCraftingBlueprints.OrderBy(x => x, StringComparer.Ordinal).ToList();
+        model.HighestSpireFloor = Math.Max(model.HighestSpireFloor, SpireRun.HighestFloorCleared);
         return model;
     }
 
@@ -184,6 +191,15 @@ public sealed partial class GameSessionController
             UnlockedWaypointIds.UnionWith(model.UnlockedWaypointIds);
         }
         RestoreQuestStates(model);
+        BestiaryMastery.RestoreKillCounts(model.BestiaryKillCounts);
+        MaterialMastery.RestoreXp(model.MaterialMasteryXp);
+        UnlockedCraftingBlueprints.Clear();
+        if (model.UnlockedBlueprintIds is { Count: > 0 })
+            UnlockedCraftingBlueprints.UnionWith(model.UnlockedBlueprintIds);
+        SpireRun.Reset();
+        SpireRun.RestoreHighestFloor(model.HighestSpireFloor);
+        ActiveSpireFloor = null;
+        IsCurrentSpireFloorCleared = false;
         UiScalePercent = model.UiScalePercent;
         Rng = restoredRng;
         EnterArea(model.CurrentAreaId, Math.Max(1, WorldMap.HighestTierUnlocked));

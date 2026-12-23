@@ -95,6 +95,14 @@ public sealed class EndlessSpireRunState
 
     public void RestoreHighestFloor(int highestFloor)
         => HighestFloorCleared = Math.Max(HighestFloorCleared, Math.Max(0, highestFloor));
+
+    public void Reset()
+    {
+        RunSeed = 0;
+        CurrentFloor = 0;
+        HighestFloorCleared = 0;
+        IsActive = false;
+    }
 }
 
 /// <summary>Serialized explored-cell list for one zone, ordered for stable save files (`W2-G5`).</summary>

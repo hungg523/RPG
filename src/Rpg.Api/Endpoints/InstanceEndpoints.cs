@@ -16,6 +16,10 @@ public sealed record UnequipSlotRequest(string Slot);
 public sealed record CraftOrbRequest(Guid ItemInstanceId, string OrbType);
 public sealed record AttachComponentRequest(Guid ItemInstanceId, string ComponentId);
 public sealed record SalvageItemRequest(Guid ItemInstanceId);
+public sealed record CrucibleExperimentRequest(IReadOnlyList<string> InputMaterials);
+public sealed record CrucibleCraftRequest(string BlueprintId);
+public sealed record SpireEnterRequest(bool AdvanceNext = false, ulong? RunSeed = null);
+public sealed record CrucibleActionResponse(bool Success, string Message, string Outcome, string? BlueprintId, string? ProducedId, int MatchedMaterials, InventoryAndBuildSnapshot Build);
 public sealed record TownPortalRequest(bool ReturnToPrevious = false);
 public sealed record AllocateAttributeRequest(string Attribute, int Points = 1);
 public sealed record AllocateNodeRequest(string NodeId);
@@ -162,6 +166,58 @@ public static class InstanceEndpoints
             {
                 var r = s.SalvageInventoryItem(req.ItemInstanceId);
                 return r != null ? (true, r.Summary) : (false, s.LastStatusToast);
+            }, ct));
+
+        group.MapPost("/{instanceId:guid}/crafting/crucible/experiment", async (
+            Guid instanceId, ClaimsPrincipal user, [FromBody] CrucibleExperimentRequest req, GameInstanceManager m, CancellationToken ct) =>
+        {
+            var owned = m.GetOwnedActor(user.GetRequiredUserId(), instanceId);
+            if (!owned.Success || owned.Value == null)
+                return Results.Problem(title: "Instance error", detail: owned.ErrorMessage, statusCode: owned.StatusCode);
+
+            if (req.InputMaterials == null || req.InputMaterials.Count == 0 || req.InputMaterials.Count > 4)
+                return Results.Problem(title: "Invalid experiment", detail: "Provide 1 to 4 material IDs.", statusCode: 400);
+
+            var actor = owned.Value;
+            var response = await actor.ExecuteAsync(s =>
+            {
+                var r = s.ExperimentInCrucible(req.InputMaterials);
+                bool ok = !string.IsNullOrEmpty(r.ProducedMaterialOrComponentId) || r.Outcome == CrucibleOutcomeKind.PartialClue;
+                if (ok) actor.MarkDirty();
+                return new CrucibleActionResponse(ok, s.LastStatusToast, r.Outcome.ToString(), r.BlueprintId, r.ProducedMaterialOrComponentId, r.MatchedMaterials, GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId));
+            }, ct);
+
+            if (response.Success)
+            {
+                await m.CheckpointSaveAsync(instanceId, "build_action", forceImmediate: true, ct);
+                return Results.Ok(response);
+            }
+            return Results.Problem(title: "Experiment rejected", detail: response.Message, statusCode: 400);
+        })
+        .Produces<CrucibleActionResponse>(200);
+
+        group.MapPost("/{instanceId:guid}/crafting/crucible/craft", (
+            Guid instanceId, ClaimsPrincipal user, [FromBody] CrucibleCraftRequest req, GameInstanceManager m, CancellationToken ct) =>
+            RunBuildAction(instanceId, user, m, s =>
+            {
+                var r = s.CraftKnownBlueprint(req.BlueprintId);
+                return (r.Success, r.Message);
+            }, ct));
+
+        group.MapPost("/{instanceId:guid}/spire/enter", (
+            Guid instanceId, ClaimsPrincipal user, [FromBody] SpireEnterRequest req, GameInstanceManager m, CancellationToken ct) =>
+            RunWorldAction(instanceId, user, m, s =>
+            {
+                s.EnterEndlessSpireFloor(req.AdvanceNext, req.RunSeed);
+                return (true, s.LastStatusToast);
+            }, ct));
+
+        group.MapPost("/{instanceId:guid}/spire/abandon", (
+            Guid instanceId, ClaimsPrincipal user, GameInstanceManager m, CancellationToken ct) =>
+            RunWorldAction(instanceId, user, m, s =>
+            {
+                s.AbandonSpireAndReturnToHub();
+                return (true, s.LastStatusToast);
             }, ct));
 
         group.MapPost("/{instanceId:guid}/progression/allocate-attribute", (

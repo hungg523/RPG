@@ -52,6 +52,7 @@ public sealed class CharacterEntity
     public string LastChannelId { get; set; } = "ch-01";
     public int BossKillsCount { get; set; }
     public int HighestEndgameTier { get; set; } = 1;
+    public int HighestSpireFloor { get; set; }
     public string SavePayloadJson { get; set; } = "{}";
     [ConcurrencyCheck]
     public int RowVersion { get; set; } = 1;
