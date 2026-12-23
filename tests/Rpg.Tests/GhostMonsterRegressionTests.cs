@@ -274,4 +274,89 @@ public sealed class GhostMonsterRegressionTests
             Assert.True(session.WorldMap.CanUseExit(map.Exits[0], session.Catalog.Acts));
         }
     }
+
+    [Fact]
+    public void RespawnAtCheckpoint_PreservesNonBossMonsterPositions_AndOnlyNudgesCheckpointCampers()
+    {
+        var session = new GameSessionController(seed: 20261224UL);
+        session.EnterArea("AR02", tier: 1);
+        var map = session.WorldMap.CurrentMapInstance!;
+        var checkpoint = session.WorldMap.ActiveCheckpoint;
+
+        var nonBosses = session.ActiveMonsters
+            .Where(m => m.Combatant.IsAlive && m.Template.Kind != CombatantKind.Boss)
+            .Take(2)
+            .ToList();
+        Assert.Equal(2, nonBosses.Count);
+
+        var distant = nonBosses[0];
+        var camper = nonBosses[1];
+
+        var distantLivePos = map.FindNearestWalkablePosition(checkpoint + new Vector2(18f, 4f), maxSearchRadius: 10f);
+        distant.SpawnPosition = checkpoint + new Vector2(28f, -6f);
+        distant.Combatant.Position = distantLivePos;
+        distant.Combatant.Health = MathF.Max(1f, distant.Combatant.MaxHealth * 0.55f);
+        distant.State = MonsterAiState.Chase;
+        float expectedHp = distant.Combatant.Health;
+
+        var camperPos = map.FindNearestWalkablePosition(checkpoint + new Vector2(2.5f, 0f), maxSearchRadius: 4f);
+        camper.Combatant.Position = camperPos;
+        camper.State = MonsterAiState.Chase;
+        float camperDistBefore = Vector2.Distance(camperPos, checkpoint);
+
+        session.RespawnAtCheckpoint();
+
+        // Distant non-boss monster keeps its live position and HP (never teleports back to SpawnPosition).
+        Assert.Equal(distantLivePos, distant.Combatant.Position);
+        Assert.NotEqual(distant.SpawnPosition, distant.Combatant.Position);
+        Assert.Equal(expectedHp, distant.Combatant.Health, 2);
+        Assert.Equal(MonsterAiState.Idle, distant.State);
+
+        // Checkpoint camper is nudged safely onto a walkable tile further from checkpoint and loses aggro.
+        Assert.True(Vector2.Distance(camper.Combatant.Position, checkpoint) >= camperDistBefore);
+        Assert.True(map.IsFootprintWalkable(camper.Combatant.Position, session.WorldMap.IsBossDoorLocked));
+        Assert.Equal(MonsterAiState.Idle, camper.State);
+    }
+
+    [Fact]
+    public async Task SharedFieldZoneActor_SoloRespawn_PreservesMovedMonsterPositionsInInstanceSnapshot()
+    {
+        var catalog = SliceCatalogFactory.CreateSliceCatalog();
+        var charId = Guid.NewGuid();
+
+        await using var zone = new SharedFieldZoneActor(
+            FieldZoneRegistry.BuildOwnerKey(null, charId),
+            partyId: null,
+            ownerCharacterId: charId,
+            channelId: "ch-01",
+            areaId: "AR02",
+            tier: 1,
+            areaSeed: 882211UL,
+            catalog: catalog);
+        zone.StartLoop();
+
+        var (monsterId, spawnPos, livePos, checkpoint) = await zone.ExecuteAsync(s =>
+        {
+            var cp = s.WorldMap.ActiveCheckpoint;
+            var map = s.WorldMap.CurrentMapInstance!;
+            var mob = s.ActiveMonsters.First(m => m.Combatant.IsAlive && m.Template.Kind != CombatantKind.Boss);
+            var originalSpawn = cp + new Vector2(30f, 0f);
+            var movedPos = map.FindNearestWalkablePosition(cp + new Vector2(18f, 0f), maxSearchRadius: 10f);
+            mob.SpawnPosition = originalSpawn;
+            mob.Combatant.Position = movedPos;
+            mob.State = MonsterAiState.Chase;
+            return (mob.Combatant.Id, originalSpawn, movedPos, cp);
+        });
+
+        await zone.PushMonstersFromCheckpointAsync(checkpoint, fullReset: true);
+
+        var snap = zone.LatestSnapshot;
+        Assert.NotNull(snap);
+        var dto = snap!.Monsters.FirstOrDefault(m => m.Id == monsterId);
+        Assert.NotNull(dto);
+        Assert.Equal(livePos.X, dto!.Position.X, 2);
+        Assert.Equal(livePos.Y, dto.Position.Y, 2);
+        Assert.NotEqual(spawnPos.X, dto.Position.X);
+        Assert.Equal("Idle", dto.AiState);
+    }
 }

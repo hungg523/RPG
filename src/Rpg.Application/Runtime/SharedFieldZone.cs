@@ -317,25 +317,7 @@ public sealed class SharedFieldZoneActor : IAsyncDisposable
     public Task PushMonstersFromCheckpointAsync(Vector2 checkpoint, bool fullReset, float safeRadius = 14.0f, CancellationToken ct = default)
         => ExecuteAsync(session =>
         {
-            if (fullReset)
-            {
-                session.RespawnAtCheckpoint();
-            }
-            else
-            {
-                foreach (var m in session.ActiveMonsters)
-                {
-                    if (!m.Combatant.IsAlive || m.State == Rpg.Core.AI.MonsterAiState.Dead) continue;
-                    if (Vector2.Distance(m.Combatant.Position, checkpoint) < safeRadius)
-                    {
-                        var delta = m.Combatant.Position - checkpoint;
-                        var dir = delta.LengthSquared() > 0.0001f ? Vector2.Normalize(delta) : Vector2.UnitX;
-                        m.Combatant.Position = checkpoint + dir * safeRadius;
-                        m.ResetCooldownsAndThreat();
-                        m.State = Rpg.Core.AI.MonsterAiState.Idle;
-                    }
-                }
-            }
+            session.HandlePlayerRespawnInZone(checkpoint, isFullWipe: fullReset, safeRadius: safeRadius);
             CaptureUnsafe(session);
             return true;
         }, ct);
