@@ -408,7 +408,9 @@ public sealed partial class GameSessionController
     public void AbandonSpireAndReturnToHub()
     {
         AbandonSpireRun();
-        EnterArea("AR04", Math.Max(1, WorldMap.CurrentEndgameTier));
+        string town = ResolveTownForArea(WorldMap.CurrentArea?.Id);
+        if (!UnlockedWaypointIds.Contains(town)) town = "AR04";
+        EnterArea(town, Math.Max(1, WorldMap.CurrentEndgameTier));
     }
 
     private void AnnounceBossAggro(MonsterEntity boss)
