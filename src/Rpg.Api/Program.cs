@@ -51,6 +51,7 @@ builder.Services.AddRpgPersistence(builder.Configuration);
 
 // Game Content Registry (singleton loaded from authoritative `data/` JSON, validated & frozen immutable)
 builder.Services.AddSingleton(_ => ContentCatalogLoader.LoadRuntimeCatalog(builder.Configuration["Content:DataPath"], validate: true, freeze: true));
+builder.Services.AddSingleton<ServerLifecycleState>();
 
 // Universe Architecture (UA) Kernel EventBus & Module Registry
 string[] disabledModules = builder.Configuration.GetSection("Modules:Disabled").Get<string[]>() ?? [];
@@ -204,6 +205,37 @@ app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
 
+// Maintenance-mode gate (allows health, auth, admin, catalog, locale, status, and Admin role)
+app.Use(async (ctx, next) =>
+{
+    var lifecycle = ctx.RequestServices.GetRequiredService<ServerLifecycleState>();
+    if (!lifecycle.IsAcceptingPlayers && !ctx.User.IsInRole("Admin"))
+    {
+        PathString path = ctx.Request.Path;
+        bool allowed = path.StartsWithSegments("/health")
+            || path.StartsWithSegments("/swagger")
+            || path.StartsWithSegments("/assets")
+            || path.StartsWithSegments("/api/v1/auth")
+            || path.StartsWithSegments("/api/v1/admin")
+            || path.StartsWithSegments("/api/v1/catalog")
+            || path.StartsWithSegments("/api/v1/locale")
+            || path.StartsWithSegments("/api/v1/server/status");
+        if (!allowed)
+        {
+            ctx.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            ctx.Response.ContentType = "application/problem+json";
+            await ctx.Response.WriteAsJsonAsync(new
+            {
+                title = "Server in maintenance",
+                detail = lifecycle.MaintenanceReason ?? "Server is currently closed for maintenance.",
+                status = StatusCodes.Status503ServiceUnavailable
+            }, ctx.RequestAborted);
+            return;
+        }
+    }
+    await next();
+});
+
 // Serve shared PNG/WAV assets from repo root `/assets`
 string? assetsRoot = ResolveAssetsDirectory(builder.Configuration["AssetsPath"], app.Environment.ContentRootPath);
 if (!string.IsNullOrEmpty(assetsRoot) && Directory.Exists(assetsRoot))
@@ -237,6 +269,10 @@ app.MapGet("/health/ready", async (IDbContextFactory<RpgDbContext> factory, Canc
         ? Results.Ok(new Rpg.Application.Contracts.StatusMessageDto("ready"))
         : Results.Problem(title: "Database unavailable", statusCode: StatusCodes.Status503ServiceUnavailable);
 }).WithTags("Health").Produces<Rpg.Application.Contracts.StatusMessageDto>(200);
+app.MapGet("/api/v1/server/status", (ServerLifecycleState lifecycle, IServiceProvider sp) =>
+    Results.Ok(lifecycle.GetSnapshot(sp.GetService<GameInstanceManager>()?.ActiveInstanceCount ?? 0)))
+    .WithTags("Health")
+    .Produces<Rpg.Application.Contracts.ServerStatusDto>(200);
 
 moduleRegistry.MapAll(app);
 

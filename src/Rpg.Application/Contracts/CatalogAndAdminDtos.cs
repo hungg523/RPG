@@ -177,3 +177,20 @@ public sealed record DeepHealthResponseDto(
     IReadOnlyList<string> Modules,
     double WorkingSetMb,
     double UptimeSeconds);
+
+public sealed record ServerStatusDto(
+    bool IsAcceptingPlayers,
+    string Status,
+    string? Reason,
+    DateTimeOffset? UpdatedAtUtc,
+    string? UpdatedBy,
+    int ActiveInstances);
+
+public sealed record ServerStopRequestDto(
+    string? Reason = null,
+    bool DrainInstances = true);
+
+public sealed record ServerControlActionResponseDto(
+    ServerStatusDto Server,
+    int DrainedInstances,
+    string Message);

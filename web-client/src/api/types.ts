@@ -754,3 +754,16 @@ export interface AuditSavesResult {
   issues: CharacterSaveAuditEntryDto[];
 }
 export interface DevPromoteSelfResult { userId: string; role: string; message: string; }
+export interface ServerStatusDto {
+  isAcceptingPlayers: boolean;
+  status: string;
+  reason?: string | null;
+  updatedAtUtc?: string | null;
+  updatedBy?: string | null;
+  activeInstances: number;
+}
+export interface ServerControlActionResponseDto {
+  server: ServerStatusDto;
+  drainedInstances: number;
+  message: string;
+}

@@ -4,7 +4,8 @@ param(
     [string]$DbPath = 'src/Rpg.Api/rpg_server.db',
     [string]$BackupDir = 'backups/db',
     [ValidateSet('Production','Development')][string]$Environment = 'Development',
-    [string]$AdminToken = ''
+    [string]$AdminToken = '',
+    [switch]$WaitReady
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -28,6 +29,30 @@ function Stop-ApiGracefully {
         try { $closed = $proc.CloseMainWindow() } catch { $closed = $false }
         if ($closed -and $proc.WaitForExit($TimeoutSeconds * 1000)) { continue }
         try { Stop-Process -Id $p.ProcessId -ErrorAction SilentlyContinue } catch { }
+    }
+}
+
+function Start-ApiProcess {
+    if ($Environment -eq 'Development') {
+        Write-Warning 'Starting Rpg.Api in Development mode (dev JWT key & promote-self enabled). Pass -Environment Production for hardened launches.'
+    }
+    $env:ASPNETCORE_ENVIRONMENT = $Environment
+    $env:ASPNETCORE_URLS = $BaseUrl
+    $runArgs = @('run','--no-launch-profile','--project',$project,'-c','Release','--','--urls',$BaseUrl)
+    Start-Process dotnet -ArgumentList $runArgs -WorkingDirectory $project -WindowStyle Hidden
+    if ($WaitReady) {
+        $deadline = (Get-Date).AddSeconds(30)
+        while ((Get-Date) -lt $deadline) {
+            try {
+                $null = Invoke-RestMethod "$BaseUrl/health" -TimeoutSec 2
+                Write-Output "Rpg.Api ready at $BaseUrl"
+                return
+            }
+            catch {
+                Start-Sleep -Seconds 1
+            }
+        }
+        Write-Warning "Rpg.Api started ($Environment), but /health did not respond within 30s at $BaseUrl."
     }
 }
 
@@ -77,13 +102,8 @@ switch ($Action) {
     }
     'start' {
         if (@(Get-ApiProcesses).Count) { 'Rpg.Api is already running.'; break }
-        if ($Environment -eq 'Development') {
-            Write-Warning 'Starting Rpg.Api in Development mode (dev JWT key & promote-self enabled). Pass -Environment Production for hardened launches.'
-        }
-        $env:ASPNETCORE_ENVIRONMENT = $Environment
-        $runArgs = @('run','--no-launch-profile','--project',$project,'-c','Release')
-        Start-Process dotnet -ArgumentList $runArgs -WorkingDirectory $root -WindowStyle Hidden
-        "Rpg.Api started ($Environment)."
+        Start-ApiProcess
+        "Rpg.Api started ($Environment) at $BaseUrl."
     }
     'stop' {
         Stop-ApiGracefully
@@ -92,12 +112,7 @@ switch ($Action) {
     'restart' {
         Stop-ApiGracefully
         Start-Sleep -Seconds 2
-        if ($Environment -eq 'Development') {
-            Write-Warning 'Starting Rpg.Api in Development mode (dev JWT key & promote-self enabled). Pass -Environment Production for hardened launches.'
-        }
-        $env:ASPNETCORE_ENVIRONMENT = $Environment
-        $runArgs = @('run','--no-launch-profile','--project',$project,'-c','Release')
-        Start-Process dotnet -ArgumentList $runArgs -WorkingDirectory $root -WindowStyle Hidden
-        "Rpg.Api restarted ($Environment)."
+        Start-ApiProcess
+        "Rpg.Api restarted ($Environment) at $BaseUrl."
     }
 }
