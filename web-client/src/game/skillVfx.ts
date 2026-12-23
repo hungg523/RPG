@@ -1,4 +1,6 @@
 import type { Vec2Dto, VisualPingDto } from "../api/types";
+import { playImpact } from "./gameAudio";
+import { pixelFx } from "./render/pixelFx";
 import { VFX_ACCENTS, VFX_ARCANE_PALETTE, VFX_PALETTES, type VfxPalette } from "./render/themeTokens";
 
 // Mirrors ISO_HALF_W / ISO_HALF_H in isoRenderer (kept local to avoid a circular import).
@@ -171,6 +173,7 @@ interface EmitOptions {
 
 interface CastInfo {
   skillId: string;
+  damageType: string;
   pal: Pal;
   originW: Vec2Dto;
   centerW: Vec2Dto;
@@ -180,6 +183,7 @@ interface CastInfo {
   delay: number;
   hitIds: string[];
   hitPts: P[];
+  hitW: Vec2Dto[];
   crit: boolean;
   power: number;
 }
@@ -797,6 +801,7 @@ export class SkillVfxSystem {
     const crit = p.anyCritical ?? false;
     const cast: CastInfo = {
       skillId: p.skillId ?? "",
+      damageType: p.damageType,
       pal: PALETTES[p.damageType] ?? PALETTES.Physical,
       originW,
       centerW: p.center,
@@ -806,6 +811,7 @@ export class SkillVfxSystem {
       delay: p.impactDelaySeconds ?? 0,
       hitIds: p.hitTargetIds ?? [],
       hitPts: (p.hitPositions ?? []).map(iso),
+      hitW: p.hitPositions ?? [],
       crit,
       power: crit ? 1.4 : 1,
     };
@@ -861,6 +867,10 @@ export class SkillVfxSystem {
 
   impact(cast: CastInfo, intensity: number) {
     if (intensity >= 1) {
+      if (cast.hitIds.length > 0) playImpact(cast.damageType, cast.crit);
+      if (cast.crit) {
+        for (const w of cast.hitW.slice(0, 3)) pixelFx.crit(w, w.x - w.y >= cast.originW.x - cast.originW.y);
+      }
       for (const id of cast.hitIds) this.flashes.set(id, 0.12);
       if (cast.hitIds.length > 0) this.hitStop = Math.max(this.hitStop, cast.crit ? 0.09 : 0.05);
       this.trauma = Math.min(1, this.trauma + (cast.hitIds.length > 0 ? (cast.crit ? 0.6 : 0.35) : 0.15));
