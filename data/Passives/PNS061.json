@@ -1,0 +1,43 @@
+{
+  "id": "PNS061",
+  "name": "loc.passive.pns061.name",
+  "description": "loc.passive.pns061.desc",
+  "branch": "Utility",
+  "prerequisite": "Alternative",
+  "prerequisiteNodeId": "PNS060",
+  "alternativeNodes": [
+    "PNS062"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_PNS061A",
+      "type": "Evasion",
+      "mode": "Added",
+      "appliesTo": "Evasion",
+      "value": 140,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS061B",
+      "type": "Evasion",
+      "mode": "Increased",
+      "appliesTo": "Evasion",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS061C",
+      "type": "AttackSpeed",
+      "mode": "Increased",
+      "appliesTo": "Attack",
+      "value": 0.08,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 400,
+  "uiY": 430
+}

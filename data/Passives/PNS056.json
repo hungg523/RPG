@@ -1,0 +1,43 @@
+{
+  "id": "PNS056",
+  "name": "loc.passive.pns056.name",
+  "description": "loc.passive.pns056.desc",
+  "branch": "DoT",
+  "prerequisite": "Alternative",
+  "prerequisiteNodeId": "PNS054",
+  "alternativeNodes": [
+    "PNS055"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_PNS056A",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Fire",
+      "value": 0.28,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS056B",
+      "type": "DamageOverTimeMultiplier",
+      "mode": "Added",
+      "appliesTo": "Fire",
+      "value": 0.18,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS056C",
+      "type": "ResistancePenetration",
+      "mode": "Added",
+      "appliesTo": "Fire",
+      "value": 8,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 400,
+  "uiY": 350
+}

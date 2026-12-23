@@ -1,0 +1,41 @@
+{
+  "id": "PNS071",
+  "name": "loc.passive.pns071.name",
+  "description": "loc.passive.pns071.desc",
+  "branch": "DoT",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS053",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS071A",
+      "type": "ChaosResistance",
+      "mode": "Added",
+      "appliesTo": "Chaos",
+      "value": 12,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS071B",
+      "type": "AcidResistance",
+      "mode": "Added",
+      "appliesTo": "Acid",
+      "value": 12,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS071C",
+      "type": "EnergyShield",
+      "mode": "Added",
+      "appliesTo": "EnergyShield",
+      "value": 45,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 640,
+  "uiY": 400
+}

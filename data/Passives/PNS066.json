@@ -1,0 +1,59 @@
+{
+  "id": "PNS066",
+  "name": "loc.passive.pns066.name",
+  "description": "loc.passive.pns066.desc",
+  "branch": "Attributes",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS065",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS066A",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Fire",
+      "value": 0.18,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS066B",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Cold",
+      "value": 0.18,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS066C",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Lightning",
+      "value": 0.18,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS066D",
+      "type": "Mana",
+      "mode": "Added",
+      "appliesTo": "Mana",
+      "value": 35,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS066E",
+      "type": "Accuracy",
+      "mode": "Added",
+      "appliesTo": "Accuracy",
+      "value": 25,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 720,
+  "uiY": 120
+}

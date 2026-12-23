@@ -1,0 +1,32 @@
+{
+  "id": "PNS051",
+  "name": "loc.passive.pns051.name",
+  "description": "loc.passive.pns051.desc",
+  "branch": "Combat",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS048",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS051A",
+      "type": "CriticalChance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 6,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS051B",
+      "type": "CriticalMultiplier",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 480,
+  "uiY": 180
+}

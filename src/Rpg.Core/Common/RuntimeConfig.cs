@@ -32,6 +32,7 @@ public static class RuntimeConfig
     public const int HealthPerLevel = 4;
     public const int ManaPerLevel = 2;
     public const int AttributesPerLevel = 3;
+    public const int MaxBonusPassivePoints = 20;
     public const int BaseAccuracy = 100;
     public const int AccuracyPerLevel = 5;
 

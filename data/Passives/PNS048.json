@@ -1,0 +1,50 @@
+{
+  "id": "PNS048",
+  "name": "loc.passive.pns048.name",
+  "description": "loc.passive.pns048.desc",
+  "branch": "Combat",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS047",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS048A",
+      "type": "ResistancePenetration",
+      "mode": "Added",
+      "appliesTo": "Fire",
+      "value": 10,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS048B",
+      "type": "ResistancePenetration",
+      "mode": "Added",
+      "appliesTo": "Cold",
+      "value": 10,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS048C",
+      "type": "ResistancePenetration",
+      "mode": "Added",
+      "appliesTo": "Lightning",
+      "value": 10,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS048D",
+      "type": "CriticalMultiplier",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 0.15,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 320,
+  "uiY": 180
+}

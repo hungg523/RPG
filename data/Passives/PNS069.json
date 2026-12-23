@@ -1,0 +1,41 @@
+{
+  "id": "PNS069",
+  "name": "loc.passive.pns069.name",
+  "description": "loc.passive.pns069.desc",
+  "branch": "Combat",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS068",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS069A",
+      "type": "CriticalChance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 4,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS069B",
+      "type": "DamageOverTimeMultiplier",
+      "mode": "Added",
+      "appliesTo": "Chaos",
+      "value": 0.18,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS069C",
+      "type": "DamageOverTimeMultiplier",
+      "mode": "Added",
+      "appliesTo": "Physical",
+      "value": 0.18,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 720,
+  "uiY": 260
+}

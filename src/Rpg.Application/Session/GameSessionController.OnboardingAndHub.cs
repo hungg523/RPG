@@ -438,7 +438,13 @@ public sealed partial class GameSessionController
                 LastStatusToast = "Sanctuary Blessing restored vitals and flasks (blessing already claimed).";
                 return true;
             }
-            Progression.GrantBonusPassivePoints(1);
+            bool firstTimeShrine = obj.Id == "SHRINE_HUB_BLESSING" || StoryFlags.Add($"SHRINE_CLAIMED_{obj.Id}");
+            bool grantedPoint = false;
+            if (firstTimeShrine && Progression.BonusPassivePoints < RuntimeConfig.MaxBonusPassivePoints)
+            {
+                Progression.GrantBonusPassivePoints(1);
+                grantedPoint = true;
+            }
             Player.RestoreFullResources();
             GrantRandomOrbAndComponent(orbCount: 2, componentCount: 1);
             var reward = AffixAndLootGenerator.GenerateItem(
@@ -446,7 +452,9 @@ public sealed partial class GameSessionController
             GroundLoot.Add(new GroundLootEntry(reward, obj.Position + new Vector2(0.9f, 0.4f)));
             BumpBuildVersion();
             RecordAudioVfx("SFX_LEVEL_UP");
-            LastStatusToast = $"Devotion Shrine cleansed! +1 Devotion Point ({Progression.TotalPassivePointsEarned} total) & +Orbs/Component.";
+            LastStatusToast = grantedPoint
+                ? $"Devotion Shrine cleansed! +1 Devotion Point ({Progression.TotalPassivePointsEarned} total) & +Orbs/Component."
+                : "Devotion Shrine cleansed! (Passive point already claimed for this area) +Orbs/Component.";
             return true;
         }
 

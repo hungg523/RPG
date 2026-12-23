@@ -345,9 +345,12 @@ public static partial class ContentValidator
         }
 
         // Strict Vertical Slice checks (opt-in only for Slice tests)
+        var slicePassives = new HashSet<string>(
+            Enumerable.Range(1, 40).Select(i => $"PNS{i:000}"),
+            StringComparer.Ordinal);
         CheckExactCount("ActiveSkills", reg.Skills.Count, 10, errors);
         CheckExactCount("Supports", reg.Supports.Count, 12, errors);
-        CheckExactCount("PassiveNodes", reg.PassiveNodes.Count, 40, errors);
+        CheckExactCount("PassiveNodes", reg.PassiveNodes.Keys.Count(k => slicePassives.Contains(k)), 40, errors);
         CheckExactCount("BaseItems", reg.BaseItems.Count, 30, errors);
         CheckExactCount("NonBossMonsters", reg.Monsters.Values.Count(m => sliceMonsters.Contains(m.Id) && m.Kind != CombatantKind.Boss), 5, errors);
         CheckExactCount("BossMonsters", reg.Monsters.Values.Count(m => m.Id == "B01"), 1, errors);

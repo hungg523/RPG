@@ -1,0 +1,32 @@
+{
+  "id": "PNS057",
+  "name": "loc.passive.pns057.name",
+  "description": "loc.passive.pns057.desc",
+  "branch": "DoT",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS054",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS057A",
+      "type": "DamageOverTime",
+      "mode": "Increased",
+      "appliesTo": "All",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS057B",
+      "type": "DamageOverTimeMultiplier",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 0.12,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 480,
+  "uiY": 320
+}

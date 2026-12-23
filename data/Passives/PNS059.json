@@ -1,0 +1,50 @@
+{
+  "id": "PNS059",
+  "name": "loc.passive.pns059.name",
+  "description": "loc.passive.pns059.desc",
+  "branch": "Utility",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS032",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS059A",
+      "type": "EnergyShield",
+      "mode": "Added",
+      "appliesTo": "EnergyShield",
+      "value": 55,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS059B",
+      "type": "FireResistance",
+      "mode": "Added",
+      "appliesTo": "Fire",
+      "value": 8,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS059C",
+      "type": "ColdResistance",
+      "mode": "Added",
+      "appliesTo": "Cold",
+      "value": 8,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS059D",
+      "type": "LightningResistance",
+      "mode": "Added",
+      "appliesTo": "Lightning",
+      "value": 8,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 240,
+  "uiY": 460
+}

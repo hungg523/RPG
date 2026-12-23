@@ -1,0 +1,41 @@
+{
+  "id": "PNS076",
+  "name": "loc.passive.pns076.name",
+  "description": "loc.passive.pns076.desc",
+  "branch": "Utility",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS075",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS076A",
+      "type": "Health",
+      "mode": "More",
+      "appliesTo": "Health",
+      "value": 0.3,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS076B",
+      "type": "PhysicalResistance",
+      "mode": "Added",
+      "appliesTo": "Physical",
+      "value": 15,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS076C",
+      "type": "Evasion",
+      "mode": "Less",
+      "appliesTo": "Evasion",
+      "value": 0.3,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": true,
+  "uiX": 800,
+  "uiY": 540
+}
