@@ -12,7 +12,7 @@ public sealed class NpcCanonTests
     public void DefaultNpcs_HaveUniqueIdsValidVoicesAndNoTrademarks()
     {
         var npcs = NpcCatalog.DefaultNpcs;
-        Assert.Equal(6, npcs.Count);
+        Assert.Equal(10, npcs.Count);
         Assert.Equal(npcs.Count, npcs.Select(n => n.Id).Distinct(StringComparer.Ordinal).Count());
 
         foreach (var npc in npcs)
@@ -28,6 +28,13 @@ public sealed class NpcCanonTests
                 }
             }
         }
+    }
+
+    [Fact]
+    public void NewTowns_HaveTwoCivicNpcsEach()
+    {
+        Assert.Equal(2, NpcCatalog.GetByArea("AR15").Count);
+        Assert.Equal(2, NpcCatalog.GetByArea("AR16").Count);
     }
 
     [Fact]

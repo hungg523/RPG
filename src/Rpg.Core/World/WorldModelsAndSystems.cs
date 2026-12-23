@@ -49,6 +49,7 @@ public sealed record MapExitDef(string ToAreaId, ExitGateType Gate = ExitGateTyp
 
 public sealed record MapData
 {
+    public bool IsTown => Layout == MapLayoutKey.Hub;
     public string Id { get; init; } = string.Empty;
     public string Name { get; init; } = string.Empty;
     public MapKind Kind { get; init; } = MapKind.Campaign;
