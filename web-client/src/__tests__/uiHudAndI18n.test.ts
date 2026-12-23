@@ -93,3 +93,31 @@ describe("toast deduplication", () => {
     expect(deduplicateToast("Opened stash.", "Level up!")).toBe("Level up!");
   });
 });
+
+describe("Package A Crucible, Spire, Codex & G1/G2 i18n keys", () => {
+  it("defines non-empty en and vi translations for all new Package A features", () => {
+    const requiredKeys: Array<keyof typeof UI_TEXT.en> = [
+      "crucibleTitle",
+      "materialMastery",
+      "experimentBasin",
+      "blueprintsLabel",
+      "craftAction",
+      "endlessSpire",
+      "spireTab",
+      "enterSpire",
+      "nextFloor",
+      "abandonSpire",
+      "milestoneBoss",
+      "spireSort",
+      "codexTab",
+      "bestiaryTab",
+      "loreCodexTab",
+      "bossVulnerable",
+      "bossEnraged",
+    ];
+    for (const k of requiredKeys) {
+      expect(UI_TEXT.en[k].trim().length).toBeGreaterThan(0);
+      expect(UI_TEXT.vi[k].trim().length).toBeGreaterThan(0);
+    }
+  });
+});

@@ -259,7 +259,7 @@ public sealed partial class SaveManager
             componentStashOut.Clear();
             foreach (var kv in model.ComponentCounts)
             {
-                if (components == null || components.ContainsKey(kv.Key))
+                if (components == null || components.ContainsKey(kv.Key) || kv.Key.StartsWith("MAT_", StringComparison.OrdinalIgnoreCase))
                     componentStashOut[kv.Key] = Math.Max(0, kv.Value);
                 else
                     warnings.Add($"Unknown component {kv.Key} skipped on load.");

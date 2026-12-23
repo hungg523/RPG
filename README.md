@@ -29,9 +29,13 @@ All combat math, loot generation, procedural maps, skill specialization, craftin
 - 6 currency crafting orbs: **Transmutation**, **Alteration**, **Regal**, **Alchemy**, **Chaos** (rerolls Rare affixes while preserving MI implicits and socketed Components), and **Exalted**.
 
 ### Procedural World, Progression & Localization
-- 14 authored areas (`AR01`–`AR14`) spanning campaign intro, hub, acts, and endgame tiers, paired with 5 procedural map layouts.
+- 14 authored areas (`AR01`–`AR14`) spanning campaign intro, hub, acts, and 6 Resonance Sites (`AR09`–`AR14`, one per plane) paired with 5 procedural map layouts and 9 quests (`QST_ENDGAME_01`–`QST_ENDGAME_03`).
 - Devotion Shrines granting bonus passive points, destructible secret walls, treasure troves, waypoints, boss-locked arenas, and fog-of-war minimap exploration.
-- Passive constellation tree, Physique/Cunning/Spirit-style attribute allocation, achievements, codex/lore entries, and bilingual **English (`en`) / Vietnamese (`vi`)** localization.
+- **Dual-Track Endgame & G1–G5 Live Systems**:
+  - **Track 1 — Resonance Sites (`AR09`–`AR14`)**: Endgame Tier ladder (`T1`–`T4`, `monsterLevel = base + (tier-1)*5`) chasing `B04–B06` (`QST_ENDGAME_01`/`QST_ENDGAME_02`), Unique relics, Monster Infrequents, and Flame Crystal currency.
+  - **Track 2 — Endless Spire (Zero-Fee)**: Deterministic SplitMix64 fracture floors cycling across `AR09`–`AR14`, Milestone Bosses every 5 floors (`QST_ENDGAME_03`), pure component/material rewards, persisted `HighestSpireFloor` column + `sort=spire` leaderboard.
+  - **G1–G4 Gameplay Loop**: Rare Affix Packs (6 telegraphed pack types with counterplay hints), Boss Choreography (`Telegraphing`, `TransitionChannel`, `Vulnerable +25% DMG`, `Enraged`), Bestiary Mastery (`5/20/50` kills → intel & damage bonuses) + Salvage Material Mastery, and the **Ash Crucible** workbench (`CMP001`–`CMP008` blueprint discovery & forging).
+- Passive constellation tree, Physique/Cunning/Spirit-style attribute allocation, achievements (`ACH001`–`ACH012`), full canon Lore Codex (`LRE001`–`LRE034`, 0 validator warnings), and bilingual **English (`en`) / Vietnamese (`vi`)** localization.
 
 ### Multiplayer Server & Isometric Web Client
 - JWT bearer authentication with refresh token rotation, multi-channel instance management, and SQLite persistence via Entity Framework Core Migrations (provider-agnostic `Database:Provider` abstraction for future PostgreSQL/SQL Server migration).
