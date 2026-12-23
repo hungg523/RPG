@@ -24,14 +24,17 @@ export function renderAtmosphereLayer(
   const isSand = profile.ambientKind === "sand";
 
   // 1. Warm/cool directional key-light wash from biome sun side + cool corner shadow
-  const keyX = profile.sunDx >= 0 ? width * 0.86 : width * 0.14;
-  const keyY = width > 0 ? height * 0.12 : 0;
-  const keyR = Math.max(width, height) * 0.72;
-  const keyGrad = ctx.createRadialGradient(keyX, keyY, Math.min(width, height) * 0.08, keyX, keyY, keyR);
-  keyGrad.addColorStop(0, profile.tokens.keyLight);
-  keyGrad.addColorStop(1, profile.tokens.keyLightEdge);
-  ctx.fillStyle = keyGrad;
-  ctx.fillRect(0, 0, width, height);
+  const hasRadialGradient = typeof ctx.createRadialGradient === "function";
+  if (hasRadialGradient) {
+    const keyX = profile.sunDx >= 0 ? width * 0.86 : width * 0.14;
+    const keyY = width > 0 ? height * 0.12 : 0;
+    const keyR = Math.max(width, height) * 0.72;
+    const keyGrad = ctx.createRadialGradient(keyX, keyY, Math.min(width, height) * 0.08, keyX, keyY, keyR);
+    keyGrad.addColorStop(0, profile.tokens.keyLight);
+    keyGrad.addColorStop(1, profile.tokens.keyLightEdge);
+    ctx.fillStyle = keyGrad;
+    ctx.fillRect(0, 0, width, height);
+  }
 
   // 2. Drifting translucent wind wisps (curling ground/air currents)
   if (wispCount > 0) {
@@ -103,16 +106,18 @@ export function renderAtmosphereLayer(
   }
 
   // 5. Cool atmospheric depth vignette (opposite side tinted by biome coolFill)
-  const g = ctx.createRadialGradient(
-    width * 0.5,
-    height * 0.5,
-    Math.min(width, height) * 0.28,
-    width * 0.5,
-    height * 0.5,
-    Math.max(width, height) * 0.78
-  );
-  g.addColorStop(0, "rgba(0,0,0,0)");
-  g.addColorStop(1, profile.tokens.coolFill);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, width, height);
+  if (hasRadialGradient) {
+    const g = ctx.createRadialGradient(
+      width * 0.5,
+      height * 0.5,
+      Math.min(width, height) * 0.28,
+      width * 0.5,
+      height * 0.5,
+      Math.max(width, height) * 0.78
+    );
+    g.addColorStop(0, "rgba(0,0,0,0)");
+    g.addColorStop(1, profile.tokens.coolFill);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, width, height);
+  }
 }

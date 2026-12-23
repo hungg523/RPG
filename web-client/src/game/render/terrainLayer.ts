@@ -32,6 +32,17 @@ const LANDMARK_SCENE_KINDS = [
   "BlightGrove",
   "ChasmAltar",
 ] as const;
+const DECOR_FAMILIES: readonly DecorFamily[] = ["pebble", "crack", "tuft", "bone", "frost", "moss"];
+const cliffImgBuffer: (HTMLImageElement | null)[] = [null, null, null];
+const decorImgBuffers: Record<DecorFamily, (HTMLImageElement | null)[]> = {
+  pebble: [null, null, null, null],
+  crack: [null, null, null, null],
+  tuft: [null, null, null, null],
+  bone: [null, null, null, null],
+  frost: [null, null, null, null],
+  moss: [null, null, null, null],
+};
+const landmarkImgMap = new Map<string, HTMLImageElement | null>();
 
 interface TerrainCache {
   canvas: HTMLCanvasElement;
@@ -398,7 +409,11 @@ function getOrBuildTerrainCache(
       const scale = Math.max(0.45, zoom * 0.85);
       octx.save();
       if (typeof DOMMatrix !== "undefined" && typeof pattern.setTransform === "function") {
-        pattern.setTransform(new DOMMatrix().scale(scale, scale * 0.72));
+        try {
+          pattern.setTransform(new DOMMatrix().scale(scale, scale * 0.72));
+        } catch {
+          // Draw pattern untransformed when DOMMatrix.scale is unavailable or throws.
+        }
       }
       octx.globalAlpha = biomeGroundImg ? 0.94 : 0.45;
       octx.fillStyle = pattern;
@@ -695,14 +710,19 @@ export function renderTerrainLayer(
   const waterImg = getTilesetImage("TILE_WATER");
   const bridgeImg = getTilesetImage("TILE_BRIDGE");
 
-  const cliffImgs = [0, 1, 2].map((v) => getBiomeCliffImage(biomeKey, v));
-  const decorFamilies: DecorFamily[] = ["pebble", "crack", "tuft", "bone", "frost", "moss"];
-  const decorImgs = Object.fromEntries(
-    decorFamilies.map((f) => [f, [0, 1, 2, 3].map((v) => getDecorImage(f, v))])
-  ) as Record<DecorFamily, (HTMLImageElement | null)[]>;
-  const landmarkImgs = new Map<string, HTMLImageElement | null>();
-  for (const kind of LANDMARK_SCENE_KINDS) {
-    landmarkImgs.set(kind, getLandmarkImage(kind));
+  for (let v = 0; v < 3; v++) {
+    cliffImgBuffer[v] = getBiomeCliffImage(biomeKey, v);
+  }
+  for (let f = 0; f < DECOR_FAMILIES.length; f++) {
+    const fam = DECOR_FAMILIES[f];
+    const row = decorImgBuffers[fam];
+    for (let v = 0; v < 4; v++) {
+      row[v] = getDecorImage(fam, v);
+    }
+  }
+  for (let k = 0; k < LANDMARK_SCENE_KINDS.length; k++) {
+    const kind = LANDMARK_SCENE_KINDS[k];
+    landmarkImgMap.set(kind, getLandmarkImage(kind));
   }
 
   const cache = getOrBuildTerrainCache(
@@ -725,9 +745,9 @@ export function renderTerrainLayer(
     bossDoorImg,
     waterImg,
     bridgeImg,
-    cliffImgs,
-    decorImgs,
-    landmarkImgs
+    cliffImgBuffer,
+    decorImgBuffers,
+    landmarkImgMap
   );
 
   if (cache) {
