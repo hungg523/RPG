@@ -9,6 +9,7 @@ import type {
   PartyDto,
   PartyInviteDto,
   PendingPayoutDto,
+  PlayerTickDto,
   WorldTickSnapshot,
 } from "../api/types";
 import { playAudioEventsDelta, playSfx } from "../game/soundEngine";
@@ -36,6 +37,101 @@ export function deduplicateToast(prevToast: string, nextToast: string | undefine
   if (!nextToast || !nextToast.trim()) return null;
   if (nextToast === prevToast) return null;
   return nextToast;
+}
+
+/** Minimum gap between non-urgent HUD commits. */
+const HUD_COMMIT_MIN_INTERVAL_MS = 115;
+/** Safety heartbeat: commit at least this often so HUD state never goes stale. */
+const HUD_COMMIT_HEARTBEAT_MS = 400;
+
+function cooldownsDiffer(a: Record<string, number> | undefined, b: Record<string, number> | undefined): boolean {
+  if (a === b) return false;
+  if (!a || !b) return true;
+  for (const key in a) {
+    const nb = b[key];
+    // Quantize to 0.1s so sub-frame float drift does not force commits.
+    if (nb === undefined || Math.ceil(a[key] * 10) !== Math.ceil(nb * 10)) return true;
+  }
+  for (const key in b) {
+    if (!(key in a)) return true;
+  }
+  return false;
+}
+
+function flasksDiffer(a: PlayerTickDto["flasks"], b: PlayerTickDto["flasks"]): boolean {
+  if (a === b) return false;
+  if (!a || !b) return true;
+  for (const key in a) {
+    const fa = a[key];
+    const fb = b[key];
+    if (!fb || fa.currentCharges !== fb.currentCharges || fa.maxCharges !== fb.maxCharges ||
+      Math.ceil(fa.cooldownRemainingSeconds * 10) !== Math.ceil(fb.cooldownRemainingSeconds * 10)) return true;
+  }
+  for (const key in b) {
+    if (!(key in a)) return true;
+  }
+  return false;
+}
+
+/**
+ * Allocation-free check for tick changes that affect React-rendered HUD/overlay state.
+ * Canvas rendering reads `tickRef` directly, so purely positional/VFX changes do not need a React commit.
+ */
+export function hasHudRelevantTickChange(prev: WorldTickSnapshot, next: WorldTickSnapshot): boolean {
+  if (prev === next) return false;
+  const a = prev.player;
+  const b = next.player;
+  if (
+    a.health !== b.health || a.maxHealth !== b.maxHealth ||
+    a.mana !== b.mana || a.maxMana !== b.maxMana ||
+    a.energyShield !== b.energyShield || a.maxEnergyShield !== b.maxEnergyShield ||
+    a.energy !== b.energy || a.maxEnergy !== b.maxEnergy ||
+    a.experienceTotal !== b.experienceTotal || a.level !== b.level ||
+    a.isAlive !== b.isAlive || a.inCombat !== b.inCombat ||
+    a.isStunned !== b.isStunned || a.isFrozen !== b.isFrozen ||
+    a.unspentAttributePoints !== b.unspentAttributePoints || a.unspentPassivePoints !== b.unspentPassivePoints ||
+    (a.activeCast?.skillId ?? "") !== (b.activeCast?.skillId ?? "") ||
+    (a.activeStatuses?.length ?? 0) !== (b.activeStatuses?.length ?? 0) ||
+    Math.floor(a.position.x) !== Math.floor(b.position.x) || Math.floor(a.position.y) !== Math.floor(b.position.y)
+  ) return true;
+  if (cooldownsDiffer(a.skillCooldowns, b.skillCooldowns)) return true;
+  if (cooldownsDiffer(a.flaskCooldowns, b.flaskCooldowns)) return true;
+  if (flasksDiffer(a.flasks, b.flasks)) return true;
+
+  if (
+    prev.areaSeed !== next.areaSeed || prev.areaId !== next.areaId ||
+    prev.isExitUnlocked !== next.isExitUnlocked || prev.isBossDoorLocked !== next.isBossDoorLocked ||
+    (prev.groundLoot?.length ?? 0) !== (next.groundLoot?.length ?? 0) ||
+    (prev.interactives?.length ?? 0) !== (next.interactives?.length ?? 0) ||
+    (prev.otherPlayers?.length ?? 0) !== (next.otherPlayers?.length ?? 0) ||
+    prev.monsters.length !== next.monsters.length
+  ) return true;
+
+  const qa = prev.trackedQuest;
+  const qb = next.trackedQuest;
+  if ((qa?.questId ?? "") !== (qb?.questId ?? "") || (qa?.status ?? "") !== (qb?.status ?? "") ||
+    (qa?.objectiveSummary ?? "") !== (qb?.objectiveSummary ?? "")) return true;
+
+  const sa = prev.spireFloor;
+  const sb = next.spireFloor;
+  if ((sa?.floorNumber ?? -1) !== (sb?.floorNumber ?? -1) || (sa?.isCleared ?? false) !== (sb?.isCleared ?? false)) return true;
+
+  const ia = prev.interactives;
+  const ib = next.interactives;
+  if (ia && ib) {
+    for (let i = 0; i < ia.length; i++) {
+      if (ia[i].isActivated !== ib[i].isActivated) return true;
+    }
+  }
+
+  // Monster arrays have equal length here; compare per index (covers boss HP/phase and the targeted-monster frame).
+  for (let i = 0; i < prev.monsters.length; i++) {
+    const ma = prev.monsters[i];
+    const mb = next.monsters[i];
+    if (ma.id !== mb.id || ma.health !== mb.health || ma.maxHealth !== mb.maxHealth) return true;
+    if (mb.kind === "Boss" && (ma.bossPhase !== mb.bossPhase || ma.bossIsEnraged !== mb.bossIsEnraged || ma.bossIsVulnerable !== mb.bossIsVulnerable)) return true;
+  }
+  return false;
 }
 
 export function useGameHubSession({
@@ -164,8 +260,14 @@ export function useGameHubSession({
             prevBoss !== nextBoss ||
             (prev.trackedQuest?.questId ?? "") !== (snap.trackedQuest?.questId ?? "");
 
-          if (urgent || performance.now() - lastUiCommitMsRef.current >= 95) {
-            lastUiCommitMsRef.current = performance.now();
+          const now = performance.now();
+          const sinceCommit = now - lastUiCommitMsRef.current;
+          if (
+            urgent ||
+            sinceCommit >= HUD_COMMIT_HEARTBEAT_MS ||
+            (sinceCommit >= HUD_COMMIT_MIN_INTERVAL_MS && hasHudRelevantTickChange(prev, snap))
+          ) {
+            lastUiCommitMsRef.current = now;
             lastCommittedTickRef.current = snap;
             setTick(snap);
           }

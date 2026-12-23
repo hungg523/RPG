@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SkipForward } from "lucide-react";
 import { setMusicOverride } from "../game/gameAudio";
 import { playSfx } from "../game/soundEngine";
 import type { CutsceneShot } from "../game/story/prologue";
@@ -122,7 +123,7 @@ export function StoryCutscene({ shots, lang, title, subtitle, onDone }: Props) {
           finish();
         }}
       >
-        {lang === "vi" ? "Bỏ qua" : "Skip"} ⏭
+        {lang === "vi" ? "Bỏ qua" : "Skip"} <SkipForward size={14} aria-hidden="true" />
       </button>
     </div>
   );

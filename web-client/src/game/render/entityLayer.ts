@@ -26,6 +26,7 @@ interface DrawSlot {
 const drawSlotPool: DrawSlot[] = [];
 const activeDrawQueue: DrawSlot[] = [];
 const scratchScreen: Vec2Dto = { x: 0, y: 0 };
+const floatingNumberFonts = new Map<string, string>();
 
 function enqueueDrawSlot(kind: DrawKind, depth: number, index: number, screenX = 0, screenY = 0): void {
   const slotIdx = activeDrawQueue.length;
@@ -55,14 +56,14 @@ export function renderEntityLayer(
   cam: Vec2Dto,
   halfW: number,
   halfH: number,
-  pal: Palette,
+  _pal: Palette,
   npcs: readonly NpcDto[],
   npcQuestMarkers: Readonly<Record<string, string>> | undefined,
   w2s: (pt: Vec2Dto, c: Vec2Dto) => Vec2Dto,
   terrain?: MapTerrainSnapshot
 ): void {
   const theme = getCanvasTheme();
-  const zoom = settings.cameraZoom;
+  const zoom = state.smoothZoom ?? settings.cameraZoom;
   const particles = settings.vfxLevel !== "low";
   const biomeProfile = resolveBiomeProfile(terrain?.areaId, terrain?.tileset);
   state.anim.beginFrame(dt);
@@ -111,6 +112,8 @@ export function renderEntityLayer(
       const b = breakables[i];
       if (b.isBroken) continue;
       const sp = w2s(b.position, cam);
+      const margin = 160 * zoom;
+      if (sp.x < -margin || sp.x > width + margin || sp.y < -margin || sp.y > height + margin) continue;
       enqueueDrawSlot("breakable", b.position.x + b.position.y, i, sp.x, sp.y);
     }
   }
@@ -192,18 +195,24 @@ export function renderEntityLayer(
   for (let i = 0; i < tick.monsters.length; i++) {
     const m = tick.monsters[i];
     const mp = state.smoothMonsters.get(m.id) ?? m.position;
+    const ms = w2s(mp, cam); const margin = 160 * zoom;
+    if (ms.x < -margin || ms.x > width + margin || ms.y < -margin || ms.y > height + margin) continue;
     enqueueDrawSlot("monster", mp.x + mp.y, i);
   }
   if (otherPlayers) {
     for (let i = 0; i < otherPlayers.length; i++) {
       const o = otherPlayers[i];
       const op = state.smoothOthers.get(o.characterId) ?? o.position;
+      const os = w2s(op, cam); const margin = 160 * zoom;
+      if (os.x < -margin || os.x > width + margin || os.y < -margin || os.y > height + margin) continue;
       enqueueDrawSlot("other", op.x + op.y, i);
     }
   }
   const hoveredNpc = npcs.length > 0 && state.hoverWorld ? findNpcAtWorld(state.hoverWorld, npcs) : null;
   for (let i = 0; i < npcs.length; i++) {
     const npc = npcs[i];
+    const ns = w2s({ x: npc.worldX, y: npc.worldY }, cam); const margin = 160 * zoom;
+    if (ns.x < -margin || ns.x > width + margin || ns.y < -margin || ns.y > height + margin) continue;
     enqueueDrawSlot("npc", npc.worldX + npc.worldY, i);
   }
   const smoothPlayer = state.smoothPlayer;
@@ -635,13 +644,13 @@ export function renderEntityLayer(
     d.y += d.vy * dt;
     if (d.life <= 0) continue;
     const sp = w2s({ x: d.x, y: d.y }, cam);
-    ctx.save();
+    if (debrisWrite === 0) ctx.save();
     ctx.globalAlpha = Math.max(0, d.life / d.maxLife);
     ctx.fillStyle = d.color;
     ctx.fillRect(sp.x, sp.y, d.size, d.size);
-    ctx.restore();
     debris[debrisWrite++] = d;
   }
+  if (debrisWrite > 0) ctx.restore();
   debris.length = debrisWrite;
   state.anim.endFrame(pendingImpacts(tick.visualPings));
 
@@ -654,8 +663,11 @@ export function renderEntityLayer(
 
   // Floating damage numbers with smooth float-up and fade (capped at 30)
   if (settings.damageNumbers !== "off") {
-    const visibleFns = tick.floatingNumbers.filter((fn) => (fn.delaySeconds ?? 0) <= 0).slice(-MAX_FLOATING_NUMBERS);
-    for (const fn of visibleFns) {
+    let visibleStart = Math.max(0, tick.floatingNumbers.length - MAX_FLOATING_NUMBERS);
+    for (let i = tick.floatingNumbers.length - 1, count = 0; i >= 0 && count < MAX_FLOATING_NUMBERS; i--) if ((tick.floatingNumbers[i].delaySeconds ?? 0) <= 0) count++; else visibleStart = Math.max(visibleStart, i + 1);
+    for (let i = visibleStart; i < tick.floatingNumbers.length; i++) {
+      const fn = tick.floatingNumbers[i];
+      if ((fn.delaySeconds ?? 0) > 0) continue;
       if (settings.damageNumbers === "crits" && !fn.isCritical) continue;
       const total = Math.max(0.05, fn.totalSeconds || 0.8);
       const progress = Math.max(0, Math.min(1, 1 - fn.remainingSeconds / total));
@@ -667,7 +679,10 @@ export function renderEntityLayer(
       ctx.globalAlpha = alpha;
       const pop = 1 + 0.7 * Math.max(0, 1 - (fn.totalSeconds - fn.remainingSeconds) / 0.15);
       const fnSize = Math.round((fn.isCritical ? 19 : 13) * pop);
-      ctx.font = fn.isCritical ? CANVAS_FONTS.display(fnSize, 700) : CANVAS_FONTS.ui(fnSize, 600);
+      const fontKey = `${fn.isCritical ? 1 : 0}:${fnSize}`;
+      let font = floatingNumberFonts.get(fontKey);
+      if (!font) { font = fn.isCritical ? CANVAS_FONTS.display(fnSize, 700) : CANVAS_FONTS.ui(fnSize, 600); floatingNumberFonts.set(fontKey, font); }
+      ctx.font = font;
       ctx.textAlign = "center";
       ctx.fillStyle = theme.shadowInk;
       ctx.fillText(fn.text, pt.x + 1, pt.y - 29 - floatY);
@@ -677,17 +692,4 @@ export function renderEntityLayer(
     }
   }
 
-  // Ambient ash motes
-  const moteLimit = settings.vfxLevel === "low" ? 12 : settings.vfxLevel === "medium" ? 28 : state.motes.length;
-  ctx.fillStyle = pal.mote;
-  for (let i = 0; i < Math.min(moteLimit, state.motes.length); i++) {
-    const mote = state.motes[i];
-    mote.x += 16 * dt;
-    mote.y += 28 * dt;
-    if (mote.x > width) mote.x -= width;
-    if (mote.y > height) mote.y -= height;
-    ctx.beginPath();
-    ctx.arc(mote.x, mote.y, 1.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
 }

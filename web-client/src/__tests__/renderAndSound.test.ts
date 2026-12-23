@@ -8,6 +8,7 @@ import { VFX_ACCENTS, VFX_ARCANE_PALETTE, VFX_PALETTES, getCanvasTheme } from ".
 import { getClientDecor } from "../game/render/clientDecor";
 import { renderMinimap } from "../game/minimapRenderer";
 import { renderAtmosphereLayer } from "../game/render/atmosphereLayer";
+import { drawPosedSprite, neutralPose } from "../game/render/entityAnimator";
 import { DEFAULT_GAME_SETTINGS } from "../game/gameSettings";
 import { SkillVfxSystem } from "../game/skillVfx";
 import {
@@ -64,6 +65,22 @@ describe("isoMath coordinate transforms", () => {
 });
 
 describe("prop rendering and map DTO additions", () => {
+  it("draws pose tints without assigning CanvasRenderingContext2D.filter", () => {
+    const assignments: unknown[] = [];
+    const ctx = new Proxy({ globalAlpha: 1 } as CanvasRenderingContext2D, {
+      set(target, key, value) {
+        if (key === "filter") assignments.push(value);
+        return Reflect.set(target, key, value);
+      },
+      get(target, key) {
+        if (key === "save" || key === "restore" || key === "drawImage" || key === "translate" || key === "rotate" || key === "scale") return vi.fn();
+        return Reflect.get(target, key);
+      },
+    });
+    const pose = { ...neutralPose(), flashWhite: 1, tintRed: 1, gray: 1 };
+    expect(() => drawPosedSprite(ctx, { img: {} as CanvasImageSource }, 0, 0, 10, 10, 1, pose)).not.toThrow();
+    expect(assignments).toEqual([]);
+  });
   it("initializes breakable shatter tracking and debris state", () => {
     const state=createRenderState();
     expect(state.brokenBreakableIds.size).toBe(0);
@@ -122,6 +139,7 @@ describe("prop rendering and map DTO additions", () => {
     const grad={addColorStop:vi.fn()};
     const ctx={save:vi.fn(),restore:vi.fn(),createRadialGradient:vi.fn(()=>grad),fillRect:vi.fn(),beginPath:vi.fn(),ellipse:vi.fn(),arc:vi.fn(),fill:vi.fn(),moveTo:vi.fn(),lineTo:vi.fn(),closePath:vi.fn(),stroke:vi.fn(),rect:vi.fn(),fillText:vi.fn(),measureText:vi.fn(()=>({width:10})),setLineDash:vi.fn()} as unknown as CanvasRenderingContext2D;
     for(const areaId of ["AR01","AR02","AR03","AR04","AR10","AR11"]){expect(()=>renderAtmosphereLayer(ctx,200,100,1,{areaId} as MapTerrainSnapshot,DEFAULT_GAME_SETTINGS)).not.toThrow();}
+    expect(()=>renderAtmosphereLayer(ctx,200,100,1,{areaId:"AR10"} as MapTerrainSnapshot,DEFAULT_GAME_SETTINGS,{x:15,y:-8})).not.toThrow();
     vi.stubGlobal("Image", class { src = ""; onload: (() => void) | null = null; onerror: (() => void) | null = null; });
     try { expect(()=>drawBreakable(ctx,{id:"box",breakableType:"BREAK_CRATE",position:{x:0,y:0},isBroken:false},{x:20,y:20},DEFAULT_GAME_SETTINGS,1)).not.toThrow(); }
     finally { vi.unstubAllGlobals(); }

@@ -59,7 +59,12 @@ export function renderArena(
   npcQuestMarkers?: Readonly<Record<string, string>>
 ): void {
   const settings = settingsOverride ?? getGameSettings();
-  const zoom = settings.cameraZoom;
+  if (state.lastSeed !== terrain?.areaSeed || state.smoothZoom === null) state.smoothZoom = settings.cameraZoom;
+  else {
+    state.smoothZoom += (settings.cameraZoom - state.smoothZoom) * (1 - Math.exp(-16 * dt));
+    if (Math.abs(state.smoothZoom - settings.cameraZoom) < 0.0005) state.smoothZoom = settings.cameraZoom;
+  }
+  const zoom = state.smoothZoom;
   const pitch = settings.isoPitch;
   const halfW = ISO_HALF_W * zoom;
   const halfH = halfW * pitch;
@@ -196,7 +201,8 @@ export function renderArena(
     state.smoothCamera.y += (camTargetY - state.smoothCamera.y) * camAlpha;
   }
 
-  const critCount = tick.floatingNumbers.filter((fn) => fn.isCritical && (fn.delaySeconds ?? 0) <= 0).length;
+  let critCount = 0;
+  for (const fn of tick.floatingNumbers) if (fn.isCritical && (fn.delaySeconds ?? 0) <= 0) critCount++;
   if (critCount > state.lastCritCount && settings.screenShake > 0) {
     state.shakeTimer = Math.max(state.shakeTimer, 0.14);
   }
@@ -211,7 +217,8 @@ export function renderArena(
       }
     : baseCam;
 
-  const aliveIds = new Set<string>();
+  const aliveIds = state.aliveMonsterIds;
+  aliveIds.clear();
   for (const m of tick.monsters) {
     aliveIds.add(m.id);
     const prev = state.smoothMonsters.get(m.id);
@@ -229,7 +236,8 @@ export function renderArena(
     state.selectedTargetId = null;
   }
 
-  const otherIds = new Set<string>();
+  const otherIds = state.aliveOtherIds;
+  otherIds.clear();
   for (const o of tick.otherPlayers ?? []) {
     otherIds.add(o.characterId);
     const prev = state.smoothOthers.get(o.characterId);
@@ -257,6 +265,6 @@ export function renderArena(
   renderLootLayer(ctx, tick, state, settings, cam, w2s, dt);
   renderEntityLayer(ctx, width, height, dt, elapsed, tick, state, settings, cam, halfW, halfH, pal, npcs, npcQuestMarkers, w2s, terrain);
   pixelFx.draw(ctx, toScreen, zoom, "overlay");
-  renderAtmosphereLayer(ctx,width,height,elapsed,terrain,settings);
+  renderAtmosphereLayer(ctx,width,height,elapsed,terrain,settings,cam);
   ctx.restore();
 }

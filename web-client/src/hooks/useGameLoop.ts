@@ -8,6 +8,11 @@ import { renderArena, type RenderState } from "../game/isoRenderer";
 import { evaluateGroundLoot } from "../game/lootFilter";
 import { renderMinimap } from "../game/minimapRenderer";
 
+/** Minimap redraw ceiling (~20 Hz) so 144/240Hz displays do not redraw it every frame. */
+const MINIMAP_INTERVAL_MS = 50;
+/** Perf graph redraw ceiling (~30 Hz). */
+const PERF_GRAPH_INTERVAL_MS = 33;
+
 interface Options {
   canvasRef: React.MutableRefObject<HTMLCanvasElement | null>;
   minimapRef: React.MutableRefObject<HTMLCanvasElement | null>;
@@ -49,6 +54,9 @@ export function useGameLoop({
     let lastServerTickAt = 0;
     let lastTickGapMs = 0;
     let lastUiUpdateAt = 0;
+    let lastMinimapAt = -Infinity;
+    let lastMinimapSeed: MapTerrainSnapshot["areaSeed"] | undefined;
+    let lastPerfGraphAt = -Infinity;
     const collector = new PerfTelemetryCollector();
 
     const frame = (now: number) => {
@@ -60,9 +68,13 @@ export function useGameLoop({
       }
 
       const cfg = settingsRef.current;
-      if (cfg.fpsCap > 0 && now - lastFrameDrawn < 1000 / cfg.fpsCap - 1) {
-        rafId = requestAnimationFrame(frame);
-        return;
+      if (cfg.fpsCap > 0) {
+        // Tight, interval-scaled tolerance so 120/144/165/240 caps pace evenly instead of halving.
+        const interval = 1000 / cfg.fpsCap;
+        if (now - lastFrameDrawn < interval - Math.min(0.6, interval * 0.12)) {
+          rafId = requestAnimationFrame(frame);
+          return;
+        }
       }
       lastFrameDrawn = now;
 
@@ -114,7 +126,10 @@ export function useGameLoop({
       }
 
       const mini = minimapRef.current;
-      if (mini) {
+      const areaSeed = terrainRef.current.areaSeed;
+      if (mini && (areaSeed !== lastMinimapSeed || now - lastMinimapAt >= MINIMAP_INTERVAL_MS)) {
+        lastMinimapAt = now;
+        lastMinimapSeed = areaSeed;
         const mctx = mini.getContext("2d");
         if (mctx) {
           renderMinimap(mctx, mini.width, mini.height, terrainRef.current, tickRef.current, npcsRef.current, npcMarkersRef.current);
@@ -140,7 +155,8 @@ export function useGameLoop({
       const livePing = hubRef.current?.lastPingMs ?? 0;
       collector.push(frameMs, renderMs, livePing, lastTickGapMs, entityCount);
 
-      if (cfg.perfOverlayMode === "graph" && perfCanvasRef.current) {
+      if (cfg.perfOverlayMode === "graph" && perfCanvasRef.current && now - lastPerfGraphAt >= PERF_GRAPH_INTERVAL_MS) {
+        lastPerfGraphAt = now;
         const graphCanvas = perfCanvasRef.current;
         const w = 188;
         const h = 74;

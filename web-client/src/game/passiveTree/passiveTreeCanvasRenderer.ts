@@ -6,6 +6,7 @@ import {
   type PassiveTreeLayout,
   type TreeBounds,
 } from "./passiveTreeLayout";
+import { PASSIVE_TREE_FALLBACK_COLORS } from "../render/themeTokens";
 
 export interface CameraState {
   x: number;
@@ -95,27 +96,27 @@ export function resolveCanvasPalette(el?: Element | null): CanvasPalette {
   const read = (name: string, fallback: string) => cs?.getPropertyValue(name).trim() || fallback;
 
   return {
-    bgVoid: read("--bg-void", "#0a0908"),
-    bgCanvas: read("--bg-canvas", "#0e0c0b"),
-    bgSurface: read("--bg-surface", "#171411"),
-    bgElevated: read("--bg-elevated", "#231d18"),
-    borderSubtle: read("--border-subtle", "#4f4234"),
-    borderStrong: read("--border-strong", "#6e5b46"),
-    borderGold: read("--border-gold", "#c8a24f"),
-    borderCrimson: read("--border-crimson", "#9e2e28"),
-    textPrimary: read("--text-primary", "#ede7db"),
-    textSecondary: read("--text-secondary", "#d4cab8"),
-    textMuted: read("--text-muted", "#b2a89a"),
-    textGold: read("--text-gold", "#e8c36a"),
-    textDanger: read("--text-danger", "#f58e80"),
-    textSuccess: read("--text-success", "#5ed0a4"),
-    interactableGold: read("--interactable-gold", "#f3df96"),
-    beneficialTeal: read("--beneficial-teal", "#2eb08a"),
-    dotViolet: read("--dot-violet", "#ad6be1"),
-    resHealthBright: read("--res-health-bright", "#d94648"),
-    resEs: read("--res-es", "#389cbd"),
-    rarityUnique: read("--rarity-unique", "#eb7d29"),
-    btnPrimaryBg: read("--btn-primary-bg", "#573f1c"),
+    bgVoid: read("--bg-void", PASSIVE_TREE_FALLBACK_COLORS.bgVoid),
+    bgCanvas: read("--bg-canvas", PASSIVE_TREE_FALLBACK_COLORS.bgCanvas),
+    bgSurface: read("--bg-surface", PASSIVE_TREE_FALLBACK_COLORS.bgSurface),
+    bgElevated: read("--bg-elevated", PASSIVE_TREE_FALLBACK_COLORS.bgElevated),
+    borderSubtle: read("--border-subtle", PASSIVE_TREE_FALLBACK_COLORS.borderSubtle),
+    borderStrong: read("--border-strong", PASSIVE_TREE_FALLBACK_COLORS.borderStrong),
+    borderGold: read("--border-gold", PASSIVE_TREE_FALLBACK_COLORS.borderGold),
+    borderCrimson: read("--border-crimson", PASSIVE_TREE_FALLBACK_COLORS.borderCrimson),
+    textPrimary: read("--text-primary", PASSIVE_TREE_FALLBACK_COLORS.textPrimary),
+    textSecondary: read("--text-secondary", PASSIVE_TREE_FALLBACK_COLORS.textSecondary),
+    textMuted: read("--text-muted", PASSIVE_TREE_FALLBACK_COLORS.textMuted),
+    textGold: read("--text-gold", PASSIVE_TREE_FALLBACK_COLORS.textGold),
+    textDanger: read("--text-danger", PASSIVE_TREE_FALLBACK_COLORS.textDanger),
+    textSuccess: read("--text-success", PASSIVE_TREE_FALLBACK_COLORS.textSuccess),
+    interactableGold: read("--interactable-gold", PASSIVE_TREE_FALLBACK_COLORS.interactableGold),
+    beneficialTeal: read("--beneficial-teal", PASSIVE_TREE_FALLBACK_COLORS.beneficialTeal),
+    dotViolet: read("--dot-violet", PASSIVE_TREE_FALLBACK_COLORS.dotViolet),
+    resHealthBright: read("--res-health-bright", PASSIVE_TREE_FALLBACK_COLORS.resHealthBright),
+    resEs: read("--res-es", PASSIVE_TREE_FALLBACK_COLORS.resEs),
+    rarityUnique: read("--rarity-unique", PASSIVE_TREE_FALLBACK_COLORS.rarityUnique),
+    btnPrimaryBg: read("--btn-primary-bg", PASSIVE_TREE_FALLBACK_COLORS.btnPrimaryBg),
     fontDisplay: read("--font-display", "Georgia, serif"),
     fontSans: read("--font-sans", "system-ui, sans-serif"),
     fontMono: read("--font-mono", "ui-monospace, monospace"),
@@ -616,8 +617,8 @@ function drawAstrolabeBackdrop(
     viewH * 0.5,
     Math.max(viewW, viewH) * 0.76
   );
-  bgGrad.addColorStop(0, "#1d1822");
-  bgGrad.addColorStop(0.54, "#100e14");
+  bgGrad.addColorStop(0, PASSIVE_TREE_FALLBACK_COLORS.bgGradientCenter);
+  bgGrad.addColorStop(0.54, PASSIVE_TREE_FALLBACK_COLORS.bgGradientMid);
   bgGrad.addColorStop(1, palette.bgVoid);
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, viewW, viewH);
@@ -1156,11 +1157,11 @@ function drawNodesLayer(
       coreGrad.addColorStop(0.56, palette.beneficialTeal);
       coreGrad.addColorStop(1, palette.bgSurface);
     } else if (status === "exclusiveLocked") {
-      coreGrad.addColorStop(0, "#4a2422");
-      coreGrad.addColorStop(0.7, "#241110");
+      coreGrad.addColorStop(0, PASSIVE_TREE_FALLBACK_COLORS.nodeExclusiveCore);
+      coreGrad.addColorStop(0.7, PASSIVE_TREE_FALLBACK_COLORS.nodeExclusiveEdge);
       coreGrad.addColorStop(1, palette.bgVoid);
     } else {
-      coreGrad.addColorStop(0, "#3a3128");
+      coreGrad.addColorStop(0, PASSIVE_TREE_FALLBACK_COLORS.nodeLockedCore);
       coreGrad.addColorStop(0.65, palette.bgElevated);
       coreGrad.addColorStop(1, palette.bgVoid);
     }

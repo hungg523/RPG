@@ -47,6 +47,35 @@ export interface CanvasThemeTokens {
   frostGlow: string; acidGlow: string; chasmGlow: string; ambushBeacon: string;
 }
 
+export const PASSIVE_TREE_FALLBACK_COLORS = {
+  bgVoid: "#0a0908",
+  bgCanvas: "#0e0c0b",
+  bgSurface: "#171411",
+  bgElevated: "#231d18",
+  borderSubtle: "#4f4234",
+  borderStrong: "#6e5b46",
+  borderGold: "#c8a24f",
+  borderCrimson: "#9e2e28",
+  textPrimary: "#ede7db",
+  textSecondary: "#d4cab8",
+  textMuted: "#b2a89a",
+  textGold: "#e8c36a",
+  textDanger: "#f58e80",
+  textSuccess: "#5ed0a4",
+  interactableGold: "#f3df96",
+  beneficialTeal: "#2eb08a",
+  dotViolet: "#ad6be1",
+  resHealthBright: "#d94648",
+  resEs: "#389cbd",
+  rarityUnique: "#eb7d29",
+  btnPrimaryBg: "#573f1c",
+  bgGradientCenter: "#1d1822",
+  bgGradientMid: "#100e14",
+  nodeExclusiveCore: "#4a2422",
+  nodeExclusiveEdge: "#241110",
+  nodeLockedCore: "#3a3128",
+} as const;
+
 export interface BiomePalette {
   floor: string;
   floorAlt: string;

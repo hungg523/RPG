@@ -204,6 +204,11 @@ export function SettingsDrawer({ lang, onLangChange, onClose }: Props) {
                   <select className="input" aria-label={t(lang, "fpsCap")} value={String(settings.fpsCap)} onChange={(e) => patch({ fpsCap: Number(e.target.value) as FpsCap })}>
                     <option value="30">30 FPS</option>
                     <option value="60">60 FPS</option>
+                    <option value="90">90 FPS</option>
+                    <option value="120">120 FPS</option>
+                    <option value="144">144 FPS</option>
+                    <option value="165">165 FPS</option>
+                    <option value="240">240 FPS</option>
                     <option value="0">{t(lang, "optUncapped")}</option>
                   </select>
                 </label>

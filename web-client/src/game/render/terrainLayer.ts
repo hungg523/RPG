@@ -16,7 +16,7 @@ import {
   type BiomeProfileKey,
   type DecorFamily,
 } from "./biomeVisuals";
-import { drawDiamond, hitTestRect, tileAt, type RenderState } from "./isoMath";
+import { ISO_HALF_W, drawDiamond, hitTestRect, tileAt, type RenderState } from "./isoMath";
 import { BIOME_PALETTES, CANVAS_FONTS, getCanvasTheme, type BiomePalette } from "./themeTokens";
 
 export type Palette = BiomePalette;
@@ -49,6 +49,7 @@ interface TerrainCache {
   key: string;
   offsetX: number;
   offsetY: number;
+  bakeZoom: number;
 }
 
 let terrainCache: TerrainCache | null = null;
@@ -667,7 +668,7 @@ function getOrBuildTerrainCache(
     }
   }
 
-  terrainCache = { canvas, key, offsetX, offsetY };
+  terrainCache = { canvas, key, offsetX, offsetY, bakeZoom: zoom };
   return terrainCache;
 }
 
@@ -689,7 +690,7 @@ export function renderTerrainLayer(
   w2s: (pt: Vec2Dto, c: Vec2Dto) => Vec2Dto
 ): void {
   const theme = getCanvasTheme();
-  const zoom = settings.cameraZoom;
+  const zoom = state.smoothZoom ?? settings.cameraZoom;
   const pitch = settings.isoPitch;
   const biomeKey = resolveBiomeProfile(terrain.areaId, tilesetKey);
   const profile = BIOME_VISUAL_PROFILES[biomeKey];
@@ -725,12 +726,26 @@ export function renderTerrainLayer(
     landmarkImgMap.set(kind, getLandmarkImage(kind));
   }
 
+  // Bake terrain at a single stable zoom that fits MAX_OFFSCREEN_DIM, then scale smoothly on blit.
+  // Eliminates 54MB map rebakes during wheel zoom and removes the >1.21x zoom fallback cliff.
+  const spanTiles = terrain.width + terrain.height;
+  const unitMistPad = profile.voidMistRadiusTiles * ISO_HALF_W * 0.75 + 24;
+  const unitW = spanTiles * ISO_HALF_W + unitMistPad * 2;
+  const unitH = spanTiles * ISO_HALF_W * pitch + 52 + unitMistPad * 2;
+  const maxFitZoom = Math.min(
+    (MAX_OFFSCREEN_DIM - 16) / Math.max(1, unitW),
+    (MAX_OFFSCREEN_DIM - 16) / Math.max(1, unitH)
+  );
+  const bakeZoom = Math.max(0.5, Math.min(1.15, Math.floor(maxFitZoom * 20) / 20));
+  const bakeHalfW = ISO_HALF_W * bakeZoom;
+  const bakeHalfH = bakeHalfW * pitch;
+
   const cache = getOrBuildTerrainCache(
     terrain,
     state.decodedTiles,
-    halfW,
-    halfH,
-    zoom,
+    bakeHalfW,
+    bakeHalfH,
+    bakeZoom,
     pitch,
     settings.showShadows,
     tick.isBossDoorLocked,
@@ -752,7 +767,18 @@ export function renderTerrainLayer(
 
   if (cache) {
     const originScreen = w2s({ x: terrain.originX, y: terrain.originY }, cam);
-    ctx.drawImage(cache.canvas, originScreen.x - cache.offsetX, originScreen.y - cache.offsetY);
+    const scale = zoom / cache.bakeZoom;
+    if (Math.abs(scale - 1) < 0.0005) {
+      ctx.drawImage(cache.canvas, originScreen.x - cache.offsetX, originScreen.y - cache.offsetY);
+    } else {
+      ctx.drawImage(
+        cache.canvas,
+        originScreen.x - cache.offsetX * scale,
+        originScreen.y - cache.offsetY * scale,
+        cache.canvas.width * scale,
+        cache.canvas.height * scale
+      );
+    }
   } else {
     const span = Math.ceil(Math.max(width / Math.max(1, halfW * 2), height / Math.max(1, halfH * 2)) + 6);
     const minU = Math.floor(cam.x) - span;

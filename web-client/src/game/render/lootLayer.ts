@@ -15,7 +15,7 @@ export function renderLootLayer(
   dt = 0
 ): void {
   const theme = getCanvasTheme();
-  const zoom = settings.cameraZoom;
+  const zoom = state.smoothZoom ?? settings.cameraZoom;
   const particles = settings.vfxLevel !== "low";
   const rarityColors: Record<string, string> = {
     Common: theme.interactableGold,
@@ -56,7 +56,7 @@ export function renderLootLayer(
     const shadowK = 1 - Math.min(0.6, lift / (60 * zoom));
     ctx.save();
     ctx.globalAlpha = 0.4 * shadowK;
-    ctx.fillStyle = "#000";
+    ctx.fillStyle = getCanvasTheme().shadowInk;
     ctx.beginPath();
     ctx.ellipse(pt.x + drop.dx, pt.y, 9 * zoom * shadowK, 4 * zoom * shadowK, 0, 0, Math.PI * 2);
     ctx.fill();
