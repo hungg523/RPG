@@ -4,7 +4,7 @@
   "kind": "EndgameMap",
   "recommendedLevel": 38,
   "tileset": "fields",
-  "layout": "ArenaSingle",
+  "layout": "CanyonSplit",
   "sizePreset": "Large",
   "spawnBudget": 104,
   "spawnTableId": "LTT_AR12_14",

@@ -4,7 +4,7 @@
   "kind": "Campaign",
   "recommendedLevel": 4,
   "tileset": "fields",
-  "layout": "Linear",
+  "layout": "CanyonSplit",
   "sizePreset": "Medium",
   "spawnBudget": 52,
   "spawnTableId": "LTT_AR01",

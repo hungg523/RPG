@@ -4,7 +4,7 @@
   "kind": "Campaign",
   "recommendedLevel": 16,
   "tileset": "keep",
-  "layout": "Linear",
+  "layout": "CourtyardGrid",
   "sizePreset": "Medium",
   "spawnBudget": 76,
   "spawnTableId": "LTT_AR03",
