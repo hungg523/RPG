@@ -1,10 +1,11 @@
-import type { NpcDto, Vec2Dto, WorldTickSnapshot } from "../../api/types";
+import type { MapTerrainSnapshot, NpcDto, Vec2Dto, WorldTickSnapshot } from "../../api/types";
 import { getCombatantImage, getHeroSheetImage, getHeroSpriteImage, getNpcSpriteImage } from "../assetLoader";
 import type { GameSettings } from "../gameSettings";
 import { computePose, deathPose, drawPosedSprite, pendingImpacts, shadowScale, type Pose, type SpriteSource } from "./entityAnimator";
 import { ISO_HALF_H, ISO_HALF_W, findNpcAtWorld, type RenderState } from "./isoMath";
 import type { Palette } from "./terrainLayer";
 import { getCanvasTheme } from "./themeTokens";
+import { drawBreakable, drawSingleProp } from "./propLayer";
 
 const MAX_FLOATING_NUMBERS = 30;
 const PLAYER_ATTACK_SECONDS = 0.34;
@@ -25,7 +26,8 @@ export function renderEntityLayer(
   pal: Palette,
   npcs: readonly NpcDto[],
   npcQuestMarkers: Readonly<Record<string, string>> | undefined,
-  w2s: (pt: Vec2Dto, c: Vec2Dto) => Vec2Dto
+  w2s: (pt: Vec2Dto, c: Vec2Dto) => Vec2Dto,
+  terrain?: MapTerrainSnapshot
 ): void {
   const theme = getCanvasTheme();
   const zoom = settings.cameraZoom;
@@ -38,6 +40,28 @@ export function renderEntityLayer(
     Chaos: theme.dotViolet,
     Acid: theme.damageAcid,
   };
+
+  const playerPos = state.smoothPlayer ?? tick.player.position;
+  const playerDepth = playerPos.x + playerPos.y;
+  const pScreen = w2s(playerPos, cam);
+  for (const b of tick.breakables ?? []) {
+    if (!b.isBroken) { state.seenUnbrokenBreakableIds.add(b.id); continue; }
+    if (state.seenUnbrokenBreakableIds.has(b.id) && !state.brokenBreakableIds.has(b.id)) {
+      state.brokenBreakableIds.add(b.id);
+      for (let i=0;i<7;i++) state.debrisParticles.push({x:b.position.x,y:b.position.y,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3,life:.55,maxLife:.55,color:theme.borderSubtle,size:2+Math.random()*2});
+    }
+  }
+  for (const prop of terrain?.props ?? []) {
+    const sp=w2s(prop.position,cam), depth=prop.position.x+prop.position.y;
+    const overlaps=Math.abs(sp.x-pScreen.x)<30*zoom && Math.abs(sp.y-pScreen.y)<42*zoom;
+    drawSingleProp(ctx,prop,sp,elapsed,settings,zoom,depth>playerDepth&&overlaps ? 0.45 : 1);
+  }
+  for (const b of tick.breakables ?? []) if (!b.isBroken) drawBreakable(ctx,b,w2s(b.position,cam),settings,zoom);
+  for (const d of state.debrisParticles) {
+    d.life-=dt; d.x+=d.vx*dt; d.y+=d.vy*dt;
+    const sp=w2s({x:d.x,y:d.y},cam); ctx.save();ctx.globalAlpha=Math.max(0,d.life/d.maxLife);ctx.fillStyle=d.color;ctx.fillRect(sp.x,sp.y,d.size,d.size);ctx.restore();
+  }
+  state.debrisParticles=state.debrisParticles.filter(d=>d.life>0);
 
   // Active ground hazards (telegraph warning vs live pulsing zone)
   for (const hz of tick.activeHazards ?? []) {
