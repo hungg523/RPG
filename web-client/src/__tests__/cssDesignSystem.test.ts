@@ -105,4 +105,12 @@ describe("CSS design system invariants", () => {
       prev = val;
     }
   });
+
+  it("prevents Character Drawer tab bar and status strip from collapsing vertically", () => {
+    const charCss = sheets.find((s) => s.name === "character-drawer.css")?.content ?? "";
+    const charTabsBlock = charCss.match(/\.char-tabs\s*\{([^}]*)\}/)?.[1] ?? "";
+    const statusStripBlock = charCss.match(/\.char-status-strip\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(charTabsBlock).toMatch(/flex-shrink\s*:\s*0\s*;/);
+    expect(statusStripBlock).toMatch(/flex-shrink\s*:\s*0\s*;/);
+  });
 });
