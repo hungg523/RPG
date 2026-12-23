@@ -6,6 +6,10 @@ type ImageEntry = {
 
 export type AssetCategory =
   | "tileset"
+  | "biomeGround"
+  | "biomeCliff"
+  | "landmark"
+  | "decor"
   | "combatant"
   | "skill"
   | "support"
@@ -24,6 +28,14 @@ export function getImageUrlForAsset(category: AssetCategory, id: string): string
   switch (category) {
     case "tileset":
       return `/assets/tilesets/tileset_${id}.png`;
+    case "biomeGround":
+      return `/assets/biomes/ground_${id}.png`;
+    case "biomeCliff":
+      return `/assets/biomes/cliff_${id}.png`;
+    case "landmark":
+      return `/assets/landmarks/LANDMARK_${id}.png`;
+    case "decor":
+      return `/assets/decors/DECOR_${id}.png`;
     case "combatant":
       return `/assets/sprites/combatants/${id}.png`;
     case "skill":
@@ -69,6 +81,22 @@ export function getOrLoadImage(url: string): HTMLImageElement | null {
 
 export function getTilesetImage(id: string): HTMLImageElement | null {
   return getOrLoadImage(getImageUrlForAsset("tileset", id));
+}
+
+export function getBiomeGroundImage(biome: string): HTMLImageElement | null {
+  return getOrLoadImage(getImageUrlForAsset("biomeGround", biome));
+}
+
+export function getBiomeCliffImage(biome: string, variant: number): HTMLImageElement | null {
+  return getOrLoadImage(getImageUrlForAsset("biomeCliff", `${biome}_${variant}`));
+}
+
+export function getLandmarkImage(sceneKind: string): HTMLImageElement | null {
+  return getOrLoadImage(getImageUrlForAsset("landmark", sceneKind));
+}
+
+export function getDecorImage(family: string, variant: number): HTMLImageElement | null {
+  return getOrLoadImage(getImageUrlForAsset("decor", `${family}_${variant}`));
 }
 
 export function getCombatantImage(id: string): HTMLImageElement | null {

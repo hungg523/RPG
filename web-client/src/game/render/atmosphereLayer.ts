@@ -1,10 +1,118 @@
 import type { MapTerrainSnapshot } from "../../api/types";
 import type { GameSettings } from "../gameSettings";
+import { BIOME_VISUAL_PROFILES, resolveBiomeProfile } from "./biomeVisuals";
 import { getCanvasTheme } from "./themeTokens";
-export function renderAtmosphereLayer(ctx: CanvasRenderingContext2D, width: number, height: number, elapsed: number, terrain: MapTerrainSnapshot, settings: GameSettings): void {
-  const theme=getCanvasTheme(), area=terrain.areaId, level=settings.vfxLevel, count=level==="low"?12:level==="medium"?28:46;
-  const ash=/AR01|AR05|AR06|AR09|AR14/.test(area), fog=/AR02|AR07|AR12|AR13/.test(area), frost=area==="AR10", storm=/AR11|AR03|AR08/.test(area), hub=Boolean(terrain.isTown || /AR04|AR15|AR16/.test(area));
-  if(ash||fog||frost||storm||hub){ctx.save(); for(let i=0;i<count;i++){const phase=(elapsed*(fog?.018:frost?.11:.045)+i*.618)%1, x=(i*97.31+phase*width*1.2)%width, y=(i*53.77+(frost?phase*height:Math.sin(elapsed*.3+i)*28))%height; ctx.globalAlpha=(level==="low"?.12:.2)*(0.5+Math.sin(elapsed+i)*.25);ctx.fillStyle=frost?theme.frostGlow:hub?theme.interactableGold:ash?theme.textMuted:storm?theme.textHighlight:theme.resEs; if(fog){ctx.beginPath();ctx.ellipse(x,y,25,5,0,0,Math.PI*2);ctx.fill();}else{ctx.beginPath();ctx.arc(x,y,frost?1.5:1,0,Math.PI*2);ctx.fill();}} ctx.restore(); }
-  if(storm){ctx.save();ctx.globalAlpha=(.025+Math.max(0,Math.sin(elapsed*1.7))*.035)*(level==="high"?1:.5);ctx.fillStyle=theme.textHighlight;ctx.fillRect(0,0,width,height);ctx.restore();}
-  const g=ctx.createRadialGradient(width/2,height/2,Math.min(width,height)*.28,width/2,height/2,Math.max(width,height)*.75);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,0.28)");ctx.fillStyle=g;ctx.fillRect(0,0,width,height);
+
+export function renderAtmosphereLayer(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  elapsed: number,
+  terrain: MapTerrainSnapshot,
+  settings: GameSettings
+): void {
+  const theme = getCanvasTheme();
+  const profile = BIOME_VISUAL_PROFILES[resolveBiomeProfile(terrain.areaId, terrain.tileset)];
+  const level = settings.vfxLevel;
+  const moteCount = level === "low" ? 12 : level === "medium" ? 28 : 48;
+  const wispCount = level === "low" ? 4 : level === "medium" ? 10 : 18;
+  const isStorm = profile.ambientKind === "storm";
+  const isFrost = profile.ambientKind === "frost";
+  const isFog = profile.ambientKind === "fog";
+  const isChasm = profile.ambientKind === "chasm";
+  const isHub = profile.ambientKind === "hub";
+  const isSand = profile.ambientKind === "sand";
+
+  // 1. Warm/cool directional key-light wash from biome sun side + cool corner shadow
+  const keyX = profile.sunDx >= 0 ? width * 0.86 : width * 0.14;
+  const keyY = width > 0 ? height * 0.12 : 0;
+  const keyR = Math.max(width, height) * 0.72;
+  const keyGrad = ctx.createRadialGradient(keyX, keyY, Math.min(width, height) * 0.08, keyX, keyY, keyR);
+  keyGrad.addColorStop(0, profile.tokens.keyLight);
+  keyGrad.addColorStop(1, profile.tokens.keyLightEdge);
+  ctx.fillStyle = keyGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  // 2. Drifting translucent wind wisps (curling ground/air currents)
+  if (wispCount > 0) {
+    ctx.save();
+    ctx.strokeStyle = profile.tokens.windWisp;
+    ctx.lineWidth = level === "high" ? 1.6 : 1.1;
+    const dir = profile.sunDx >= 0 ? 1 : -1;
+    for (let i = 0; i < wispCount; i++) {
+      const seed = (i + 1) * 37.13;
+      const speed = profile.wispSpeed * (0.7 + ((i * 19) % 10) * 0.08);
+      const t = (elapsed * speed + (seed % 1)) % 1;
+      const baseX = dir > 0 ? (t * 1.35 - 0.18) * width : (1.18 - t * 1.35) * width;
+      const baseY = ((i * 0.193 + 0.07) % 0.92 + 0.04) * height + Math.sin(elapsed * 0.9 + seed) * 18;
+      const segLen = 58 + (i % 4) * 26;
+      const fade = Math.sin(t * Math.PI);
+      ctx.globalAlpha = fade * profile.wispOpacity * (level === "low" ? 0.55 : level === "medium" ? 0.8 : 1.0);
+      ctx.beginPath();
+      for (let s = 0; s <= 4; s++) {
+        const u = s / 4;
+        const wx = baseX + u * segLen * dir;
+        const wy = baseY + Math.sin(u * Math.PI * 2 + elapsed * 2.2 + seed) * (isSand ? 5 : 9);
+        if (s === 0) ctx.moveTo(wx, wy);
+        else ctx.lineTo(wx, wy);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 3. Ambient biome motes / drifting haze / snow / ash
+  ctx.save();
+  for (let i = 0; i < moteCount; i++) {
+    const phase = (elapsed * (isFog ? 0.018 : isFrost ? 0.11 : isSand ? 0.08 : 0.045) + i * 0.618) % 1;
+    const x = (i * 97.31 + phase * width * 1.2) % Math.max(1, width);
+    const y = (i * 53.77 + (isFrost ? phase * height : Math.sin(elapsed * 0.35 + i) * 28) + height) % Math.max(1, height);
+    ctx.globalAlpha = (level === "low" ? 0.12 : 0.22) * (0.5 + Math.sin(elapsed + i) * 0.25);
+    ctx.fillStyle = isFrost
+      ? theme.frostGlow
+      : isChasm
+        ? theme.chasmGlow
+        : isHub
+          ? theme.interactableGold
+          : isSand
+            ? theme.textGold
+            : isStorm
+              ? theme.textHighlight
+              : isFog
+                ? theme.resEs
+                : theme.textMuted;
+    if (isFog || isChasm) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, isChasm ? 30 : 25, isChasm ? 7 : 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(x, y, isFrost ? 1.6 : isSand ? 1.2 : 1.0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // 4. Subtle storm sheet-lightning pulse
+  if (isStorm) {
+    ctx.save();
+    ctx.globalAlpha = (0.022 + Math.max(0, Math.sin(elapsed * 1.7)) * 0.032) * (level === "high" ? 1 : 0.5);
+    ctx.fillStyle = theme.textHighlight;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+  }
+
+  // 5. Cool atmospheric depth vignette (opposite side tinted by biome coolFill)
+  const g = ctx.createRadialGradient(
+    width * 0.5,
+    height * 0.5,
+    Math.min(width, height) * 0.28,
+    width * 0.5,
+    height * 0.5,
+    Math.max(width, height) * 0.78
+  );
+  g.addColorStop(0, "rgba(0,0,0,0)");
+  g.addColorStop(1, profile.tokens.coolFill);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, width, height);
 }

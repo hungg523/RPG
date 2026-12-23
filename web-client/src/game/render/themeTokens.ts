@@ -76,6 +76,155 @@ export const BIOME_PALETTES: Record<string, BiomePalette> = {
   AR12: { bg: "#10140f", floor: "#1d261b", floorAlt: "#182016", wall: "#32402d", accent: "#72b85e", mote: "rgba(130,194,106,0.35)" },
   AR13: { bg: "#0c0d14", floor: "#171826", floorAlt: "#131420", wall: "#2b2d47", accent: "#9c70e0", mote: "rgba(156,112,224,0.40)" },
   AR14: { bg: "#171310", floor: "#2b2520", floorAlt: "#241f1b", wall: "#463c33", accent: "#e0b35c", mote: "rgba(232,195,106,0.36)" },
+  AR15: { bg: "#191512", floor: "#342c24", floorAlt: "#2d261f", wall: "#52463a", accent: "#e6ad4c", mote: "rgba(242,196,112,0.38)" },
+  AR16: { bg: "#12181d", floor: "#222e36", floorAlt: "#1c262d", wall: "#3c505c", accent: "#7ad0e6", mote: "rgba(148,224,242,0.36)" },
+};
+
+export interface BiomeAtmosphereTokens {
+  keyLight: string;
+  keyLightEdge: string;
+  coolFill: string;
+  voidMist: string;
+  voidMistMid: string;
+  windWisp: string;
+  skirtTint: string;
+  roadBlend: string;
+  sanctumBlend: string;
+  shallowWaterEdge: string;
+  runePulse: string;
+}
+
+export const BIOME_ATMOSPHERE_TOKENS: Record<string, BiomeAtmosphereTokens> = {
+  fields: {
+    keyLight: "rgba(222,128,68,0.12)",
+    keyLightEdge: "rgba(222,128,68,0)",
+    coolFill: "rgba(22,26,34,0.28)",
+    voidMist: "rgba(44,36,30,0.62)",
+    voidMistMid: "rgba(28,22,19,0.26)",
+    windWisp: "rgba(182,160,136,0.18)",
+    skirtTint: "rgba(18,14,12,0.44)",
+    roadBlend: "rgba(92,78,64,0.46)",
+    sanctumBlend: "rgba(68,54,44,0.42)",
+    shallowWaterEdge: "rgba(46,72,78,0.42)",
+    runePulse: "rgba(217,106,48,0.26)",
+  },
+  glass_march: {
+    keyLight: "rgba(232,148,74,0.17)",
+    keyLightEdge: "rgba(232,148,74,0)",
+    coolFill: "rgba(38,24,48,0.26)",
+    voidMist: "rgba(92,62,40,0.58)",
+    voidMistMid: "rgba(56,34,26,0.24)",
+    windWisp: "rgba(218,180,128,0.24)",
+    skirtTint: "rgba(34,22,14,0.42)",
+    roadBlend: "rgba(116,86,58,0.44)",
+    sanctumBlend: "rgba(90,62,40,0.44)",
+    shallowWaterEdge: "rgba(64,82,76,0.38)",
+    runePulse: "rgba(224,154,67,0.28)",
+  },
+  frost: {
+    keyLight: "rgba(176,226,245,0.13)",
+    keyLightEdge: "rgba(176,226,245,0)",
+    coolFill: "rgba(14,28,44,0.34)",
+    voidMist: "rgba(118,168,196,0.48)",
+    voidMistMid: "rgba(54,88,112,0.24)",
+    windWisp: "rgba(204,238,250,0.28)",
+    skirtTint: "rgba(18,30,40,0.42)",
+    roadBlend: "rgba(74,98,114,0.46)",
+    sanctumBlend: "rgba(56,80,98,0.46)",
+    shallowWaterEdge: "rgba(86,154,182,0.45)",
+    runePulse: "rgba(127,212,255,0.34)",
+  },
+  fen: {
+    keyLight: "rgba(148,186,96,0.10)",
+    keyLightEdge: "rgba(148,186,96,0)",
+    coolFill: "rgba(14,24,18,0.32)",
+    voidMist: "rgba(58,86,50,0.56)",
+    voidMistMid: "rgba(28,46,26,0.26)",
+    windWisp: "rgba(138,176,118,0.20)",
+    skirtTint: "rgba(14,20,12,0.48)",
+    roadBlend: "rgba(64,68,52,0.48)",
+    sanctumBlend: "rgba(48,62,46,0.45)",
+    shallowWaterEdge: "rgba(68,108,74,0.50)",
+    runePulse: "rgba(143,230,74,0.30)",
+  },
+  chasm: {
+    keyLight: "rgba(172,110,236,0.14)",
+    keyLightEdge: "rgba(172,110,236,0)",
+    coolFill: "rgba(18,10,28,0.36)",
+    voidMist: "rgba(116,74,178,0.54)",
+    voidMistMid: "rgba(58,34,92,0.26)",
+    windWisp: "rgba(186,142,240,0.22)",
+    skirtTint: "rgba(14,10,20,0.50)",
+    roadBlend: "rgba(58,48,76,0.46)",
+    sanctumBlend: "rgba(66,46,96,0.48)",
+    shallowWaterEdge: "rgba(92,64,132,0.44)",
+    runePulse: "rgba(177,112,245,0.36)",
+  },
+  keep: {
+    keyLight: "rgba(156,192,220,0.11)",
+    keyLightEdge: "rgba(156,192,220,0)",
+    coolFill: "rgba(18,22,30,0.32)",
+    voidMist: "rgba(62,72,88,0.52)",
+    voidMistMid: "rgba(32,38,48,0.24)",
+    windWisp: "rgba(168,184,204,0.18)",
+    skirtTint: "rgba(16,18,24,0.46)",
+    roadBlend: "rgba(74,78,88,0.46)",
+    sanctumBlend: "rgba(62,66,78,0.48)",
+    shallowWaterEdge: "rgba(44,72,88,0.44)",
+    runePulse: "rgba(62,166,191,0.28)",
+  },
+  caldera: {
+    keyLight: "rgba(245,122,46,0.18)",
+    keyLightEdge: "rgba(245,122,46,0)",
+    coolFill: "rgba(24,14,14,0.30)",
+    voidMist: "rgba(116,48,26,0.56)",
+    voidMistMid: "rgba(52,24,16,0.26)",
+    windWisp: "rgba(242,148,76,0.22)",
+    skirtTint: "rgba(22,12,10,0.48)",
+    roadBlend: "rgba(86,58,46,0.46)",
+    sanctumBlend: "rgba(92,50,34,0.46)",
+    shallowWaterEdge: "rgba(148,72,34,0.44)",
+    runePulse: "rgba(245,122,46,0.34)",
+  },
+  crypt: {
+    keyLight: "rgba(96,178,148,0.10)",
+    keyLightEdge: "rgba(96,178,148,0)",
+    coolFill: "rgba(10,16,26,0.36)",
+    voidMist: "rgba(42,68,80,0.56)",
+    voidMistMid: "rgba(20,34,44,0.28)",
+    windWisp: "rgba(112,172,152,0.18)",
+    skirtTint: "rgba(10,14,22,0.50)",
+    roadBlend: "rgba(46,56,74,0.46)",
+    sanctumBlend: "rgba(38,54,64,0.48)",
+    shallowWaterEdge: "rgba(36,88,82,0.48)",
+    runePulse: "rgba(46,176,138,0.30)",
+  },
+  spear_pass: {
+    keyLight: "rgba(210,184,132,0.12)",
+    keyLightEdge: "rgba(210,184,132,0)",
+    coolFill: "rgba(18,22,32,0.30)",
+    voidMist: "rgba(74,78,94,0.54)",
+    voidMistMid: "rgba(38,40,52,0.24)",
+    windWisp: "rgba(184,188,202,0.22)",
+    skirtTint: "rgba(18,20,26,0.45)",
+    roadBlend: "rgba(86,82,78,0.46)",
+    sanctumBlend: "rgba(70,68,66,0.46)",
+    shallowWaterEdge: "rgba(58,76,92,0.42)",
+    runePulse: "rgba(199,154,76,0.28)",
+  },
+  hub: {
+    keyLight: "rgba(240,194,82,0.16)",
+    keyLightEdge: "rgba(240,194,82,0)",
+    coolFill: "rgba(20,16,12,0.24)",
+    voidMist: "rgba(68,54,36,0.46)",
+    voidMistMid: "rgba(34,26,18,0.22)",
+    windWisp: "rgba(242,208,126,0.20)",
+    skirtTint: "rgba(24,18,12,0.40)",
+    roadBlend: "rgba(104,88,66,0.44)",
+    sanctumBlend: "rgba(116,94,60,0.46)",
+    shallowWaterEdge: "rgba(58,92,98,0.42)",
+    runePulse: "rgba(240,194,82,0.30)",
+  },
 };
 
 export interface VfxPalette {
