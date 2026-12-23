@@ -38,7 +38,7 @@ function Start-ApiProcess {
     }
     $env:ASPNETCORE_ENVIRONMENT = $Environment
     $env:ASPNETCORE_URLS = $BaseUrl
-    $runArgs = @('run','--no-launch-profile','--project',$project,'-c','Release','--','--urls',$BaseUrl)
+    $runArgs = @('run','--no-launch-profile','--project',"`"$project`"",'-c','Release','--','--urls',$BaseUrl)
     Start-Process dotnet -ArgumentList $runArgs -WorkingDirectory $project -WindowStyle Hidden
     if ($WaitReady) {
         $deadline = (Get-Date).AddSeconds(30)
