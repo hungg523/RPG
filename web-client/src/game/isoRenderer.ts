@@ -101,6 +101,9 @@ export function renderArena(
     state.anim = new EntityAnimator();
     state.motionFx = new MotionFx();
     state.lootFx = new LootFx();
+    state.brokenBreakableIds.clear();
+    state.seenUnbrokenBreakableIds.clear();
+    state.debrisParticles = [];
   }
 
   state.vfx.ingest(tick.visualPings);

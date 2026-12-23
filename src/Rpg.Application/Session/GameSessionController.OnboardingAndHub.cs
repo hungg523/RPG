@@ -214,8 +214,17 @@ public sealed partial class GameSessionController
             {
                 return ActivateProceduralInteractive(targetObj);
             }
-            var breakable = mapInst.Breakables.FirstOrDefault(b => !b.IsBroken && Vector2.DistanceSquared(b.Position, worldPos) <= rSq);
-            if (breakable != null) return TryShatterBreakablesAlongImpact(Player.Position, breakable.Position, 1.0f) > 0;
+            if (areaId == "AR01" && IntroSupplyCacheOpened && Vector2.DistanceSquared(worldPos, new Vector2(6f, 2f)) <= 1.5f * 1.5f)
+            {
+                return false;
+            }
+            float brRSq = MathF.Min(rSq, 1.6f * 1.6f);
+            var breakable = mapInst.Breakables.FirstOrDefault(b => !b.IsBroken && Vector2.DistanceSquared(b.Position, worldPos) <= brRSq);
+            if (breakable != null && ShatterBreakable(breakable))
+            {
+                BumpBuildVersion();
+                return true;
+            }
         }
 
         return false;
@@ -314,6 +323,7 @@ public sealed partial class GameSessionController
     {
         if (obj.Kind == MapInteractiveKind.AmbushBeacon)
         {
+            if (obj.IsActivated) return false;
             if (!obj.GuardingWaveSpawned)
             {
                 obj.GuardingWaveSpawned = true;
@@ -350,7 +360,10 @@ public sealed partial class GameSessionController
             FlameDustBalance += Rng.NextInt(45, 76);
             GrantRandomOrbAndComponent(orbCount: 1, componentCount: 1);
             var ambushBases = Catalog.BaseItems.Values.ToList();
-            GroundLoot.Add(new GroundLootEntry(AffixAndLootGenerator.GenerateItem(ambushBases[Rng.NextInt(0, ambushBases.Count)], ItemRarity.Rare, Math.Max(1, WorldMap.MinimumLootItemLevel), Catalog.Affixes.Values.ToList(), Rng), obj.Position + new Vector2(0.8f, 0.4f)));
+            if (ambushBases.Count > 0)
+            {
+                GroundLoot.Add(new GroundLootEntry(AffixAndLootGenerator.GenerateItem(ambushBases[Rng.NextInt(0, ambushBases.Count)], ItemRarity.Rare, Math.Max(1, WorldMap.MinimumLootItemLevel), Catalog.Affixes.Values.ToList(), Rng), obj.Position + new Vector2(0.8f, 0.4f)));
+            }
             Progression.GrantExperience(100, Player, Events);
             BumpBuildVersion(); RecordAudioVfx("SFX_LEVEL_UP");
             LastStatusToast = "Ambush cleared! Claimed cache and Flame Dust.";

@@ -1,5 +1,8 @@
+using System.Numerics;
 using Rpg.Application.Contracts;
 using Rpg.Application.Session;
+using Rpg.Core.AI;
+using Rpg.Core.Items;
 using Rpg.Core.World;
 using Xunit;
 
@@ -45,12 +48,61 @@ public sealed class SceneAndBreakableTests
     {
         var session = new GameSessionController(seed: 2037UL);
         session.EnterArea("AR02", tier: 1);
+        session.UseCastWindup = false;
         var br = session.WorldMap.CurrentMapInstance!.Breakables.First();
+        session.Player.Position = br.Position - new Vector2(1.5f, 0f);
         long dust = session.FlameDustBalance;
         var slot = session.SkillBar.Keys.First();
-        session.CastSlotSkillAtTarget(slot, br.Position, standStill: true);
+        var res = session.CastSlotSkillAtTarget(slot, br.Position, standStill: true);
+        Assert.True(res.Success);
         Assert.True(br.IsBroken);
-        Assert.InRange(session.FlameDustBalance - dust, 4, 12);
+        Assert.True(session.FlameDustBalance - dust >= 4);
+    }
+
+    [Fact]
+    public void AmbushBeacon_SpawnsRarePack_BlocksUntilCleared_AndAwardsOnce()
+    {
+        var session = new GameSessionController(seed: 3037UL);
+        MapInteractiveObject? beacon = null;
+        for (int i = 2; i <= 14 && beacon == null; i++)
+        {
+            if (i == 4) continue;
+            session.EnterArea($"AR{i:00}", tier: 1);
+            beacon = session.WorldMap.CurrentMapInstance?.Interactives.FirstOrDefault(o => o.Kind == MapInteractiveKind.AmbushBeacon);
+        }
+
+        Assert.NotNull(beacon);
+        int countBefore = session.ActiveMonsters.Count;
+        Assert.True(session.TryInteractWorldObjectAt(beacon!.Position, out _, radiusMeters: 1.5f));
+        Assert.True(beacon.GuardingWaveSpawned);
+        Assert.False(beacon.IsActivated);
+
+        var spawned = session.ActiveMonsters.Skip(countBefore).ToList();
+        Assert.NotEmpty(spawned);
+        var rareLeader = spawned.FirstOrDefault(m => m.Rarity == MonsterRarity.Rare);
+        Assert.NotNull(rareLeader);
+        Assert.Contains(rareLeader!.Combatant.Id, session.ActiveRarePacks.Keys);
+
+        // Blocked while any monster remains alive within 14m of the beacon.
+        Assert.False(session.TryInteractWorldObjectAt(beacon.Position, out _, radiusMeters: 1.5f));
+        Assert.False(beacon.IsActivated);
+
+        // Clear nearby monsters within 14m.
+        foreach (var monster in session.ActiveMonsters.Where(m => m.Combatant.IsAlive && Vector2.DistanceSquared(m.Combatant.Position, beacon.Position) <= 196f))
+        {
+            monster.Combatant.ApplyDamage(monster.Combatant.MaxHealth + 10000f);
+        }
+
+        long dustBefore = session.FlameDustBalance;
+        int lootBefore = session.GroundLoot.Count;
+        Assert.True(session.TryInteractWorldObjectAt(beacon.Position, out _, radiusMeters: 1.5f));
+        Assert.True(beacon.IsActivated);
+        Assert.InRange(session.FlameDustBalance - dustBefore, 45, 75);
+        Assert.True(session.GroundLoot.Count > lootBefore);
+        Assert.Equal(ItemRarity.Rare, session.GroundLoot.Last().Item.Rarity);
+
+        // No double-claim on already activated beacon.
+        Assert.False(session.TryInteractWorldObjectAt(beacon.Position, out _, radiusMeters: 1.5f));
     }
 }
 

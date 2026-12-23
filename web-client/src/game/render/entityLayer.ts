@@ -294,9 +294,9 @@ export function renderEntityLayer(
       ctx.fillStyle = theme.dotViolet;
       ctx.fillText(`DoT x${m.dotCount}`, pos.x + barW / 2 + 5, pos.y - r - 8);
     }
+    }});
   }
 
-  }});
   // Fellow players
   for (const o of tick.otherPlayers ?? []) {
     const op = state.smoothOthers.get(o.characterId) ?? o.position;
@@ -362,9 +362,9 @@ export function renderEntityLayer(
     ctx.fillStyle = theme.allyLabel;
     ctx.textAlign = "center";
     ctx.fillText(oName, oScreen.x, oScreen.y + 18 * zoom + 12);
+    }});
   }
 
-  }});
   // Interactive canonical NPCs
   if (npcs.length > 0) {
     const hoveredNpc = state.hoverWorld ? findNpcAtWorld(state.hoverWorld, npcs) : null;
@@ -439,15 +439,16 @@ export function renderEntityLayer(
 
   // Player Hero
   if (state.smoothPlayer) {
-    drawEntries.push({ depth: state.smoothPlayer.x + state.smoothPlayer.y, draw: () => {
-    const pScreen = w2s(state.smoothPlayer, cam);
+    const smoothPlayer = state.smoothPlayer;
+    drawEntries.push({ depth: smoothPlayer.x + smoothPlayer.y, draw: () => {
+    const pScreen = w2s(smoothPlayer, cam);
     const alive = tick.player.isAlive;
-    const pAnim = state.anim.observe(tick.player.id, state.smoothPlayer, tick.player.health, dt, { isAlive: alive });
-    const castTarget = state.anim.takeNewCastsFrom(tick.visualPings, state.smoothPlayer);
-    if (castTarget && alive) state.anim.startAttack(pAnim, state.smoothPlayer, castTarget, PLAYER_ATTACK_SECONDS);
+    const pAnim = state.anim.observe(tick.player.id, smoothPlayer, tick.player.health, dt, { isAlive: alive });
+    const castTarget = state.anim.takeNewCastsFrom(tick.visualPings, smoothPlayer);
+    if (castTarget && alive) state.anim.startAttack(pAnim, smoothPlayer, castTarget, PLAYER_ATTACK_SECONDS);
     const pPose: Pose = alive ? computePose(pAnim, elapsed, zoom, 0.7) : deathPose(pAnim.deadSeconds, pAnim.facing, zoom);
     const pFacing = pAnim.facing;
-    if (particles && alive && state.anim.takeFootfall(pAnim)) state.motionFx.footstep(state.smoothPlayer, pAnim.facing, 1, DUST_RGB);
+    if (particles && alive && state.anim.takeFootfall(pAnim)) state.motionFx.footstep(smoothPlayer, pAnim.facing, 1, DUST_RGB);
 
     if (settings.showShadows) {
       const sh = shadowScale(pPose, zoom);
@@ -487,7 +488,7 @@ export function renderEntityLayer(
       const sprite: SpriteSource = { img: heroSheet, src: [frame * fw, row * fh, fw, fh] };
       if (particles && alive) {
         state.motionFx.trail(tick.player.id, dt, pAnim.speed, {
-          pos: state.smoothPlayer, footDy: 18 * zoom, sprite, w: 48 * zoom, h: 48 * zoom, facing: pFacing, pose: pPose,
+          pos: smoothPlayer, footDy: 18 * zoom, sprite, w: 48 * zoom, h: 48 * zoom, facing: pFacing, pose: pPose,
         });
       }
       drawPosedSprite(ctx, sprite, pScreen.x, pScreen.y + 18 * zoom, 48 * zoom, 48 * zoom, pFacing, pPose);

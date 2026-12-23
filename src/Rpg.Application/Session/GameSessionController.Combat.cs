@@ -184,6 +184,23 @@ public sealed partial class GameSessionController
         LastStatusToast = $"Cast {Loc.Key(skill.Name)}";
     }
 
+    internal bool ShatterBreakable(MapBreakableObject breakable)
+    {
+        if (breakable.IsBroken) return false;
+        breakable.IsBroken = true;
+        int dust = Rng.NextInt(4, 13);
+        FlameDustBalance += dust;
+        if (Rng.NextInt(0, 100) < 20) GrantFlaskCharge(1);
+        if (Rng.NextInt(0, 100) < 12)
+        {
+            string material = Rng.NextInt(0, 2) == 0 ? "MAT_IRONSHARD" : "MAT_FALLGLASSDUST";
+            ComponentStash[material] = ComponentStash.GetValueOrDefault(material) + 1;
+        }
+        AddFloatingNumber($"+{dust} Dust", breakable.Position, isCritical: false, isDot: false, isImmune: false);
+        RecordAudioVfx("SFX_HIT_PHYS");
+        return true;
+    }
+
     internal int TryShatterBreakablesAlongImpact(System.Numerics.Vector2 origin, System.Numerics.Vector2 impactPos, float radiusMeters)
     {
         if (WorldMap.CurrentMapInstance is not { Breakables.Count: > 0 } inst) return 0;
@@ -202,18 +219,7 @@ public sealed partial class GameSessionController
                      (System.Numerics.Vector2.DistanceSquared(b.Position, impactPos) <= impactRadiusSq ||
                       DistanceToSegmentSquared(b.Position, origin, impactPos) <= 1.25f * 1.25f)))
         {
-            b.IsBroken = true;
-            int dust = Rng.NextInt(4, 13);
-            FlameDustBalance += dust;
-            if (Rng.NextInt(0, 100) < 20) GrantFlaskCharge(1);
-            if (Rng.NextInt(0, 100) < 12)
-            {
-                string material = Rng.NextInt(0, 2) == 0 ? "MAT_IRONSHARD" : "MAT_FALLGLASSDUST";
-                ComponentStash[material] = ComponentStash.GetValueOrDefault(material) + 1;
-            }
-            AddFloatingNumber($"+{dust} Dust", b.Position, isCritical: false, isDot: false, isImmune: false);
-            RecordAudioVfx("SFX_HIT_PHYS");
-            shattered++;
+            if (ShatterBreakable(b)) shattered++;
         }
         if (shattered > 0) BumpBuildVersion();
         return shattered;
