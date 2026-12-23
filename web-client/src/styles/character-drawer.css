@@ -5,7 +5,7 @@
 }
 
 .char-drawer-panel.is-wide {
-  width: min(1060px, 95vw);
+  width: min(1140px, 96vw);
 }
 
 .char-drawer-body {
@@ -871,23 +871,187 @@
 }
 
 /* ── Passives & Fishbone ── */
-.passive-tree-svg {
-  width: 100%;
-  height: min(520px, 54vh);
-  touch-action: none;
-  cursor: grab;
-  background: var(--grad-astral-bg);
-  border: 1px solid var(--border-gold);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--bevel-inset), 0 0 0 1px rgba(200, 162, 79, 0.14);
+.passive-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.passive-tree-svg:active {
+.passive-branch-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.passive-branch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.passive-branch-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-gold);
+  flex-shrink: 0;
+}
+
+.passive-branch-pill.branch-attributes .passive-branch-dot {
+  background: var(--text-gold);
+}
+
+.passive-branch-pill.branch-combat .passive-branch-dot {
+  background: var(--res-health-bright);
+}
+
+.passive-branch-pill.branch-dot .passive-branch-dot {
+  background: var(--dot-violet);
+}
+
+.passive-branch-pill.branch-utility .passive-branch-dot {
+  background: var(--beneficial-teal);
+}
+
+.passive-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 190px;
+  flex: 0 1 240px;
+}
+
+.passive-search-icon {
+  position: absolute;
+  left: 8px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.passive-search-input {
+  width: 100%;
+  padding: 4px 26px 4px 26px;
+  font-size: 11.5px;
+  box-shadow: var(--bevel-inset);
+}
+
+.passive-search-clear {
+  position: absolute;
+  right: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.passive-search-clear:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.passive-canvas-hint {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.passive-canvas-stage {
+  position: relative;
+  width: 100%;
+  height: min(560px, 58vh);
+  background: var(--bg-void);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--bevel-inset);
+  overflow: hidden;
+}
+
+.passive-tree-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+
+.passive-tree-canvas:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--border-gold);
+}
+
+.passive-tree-canvas.dragging {
   cursor: grabbing;
 }
 
-.passive-node-hit {
+.passive-tree-canvas.hovering-node {
   cursor: var(--cursor-pointer), pointer;
+}
+
+.passive-canvas-tooltip {
+  position: absolute;
+  width: 248px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+  z-index: var(--z-tooltip);
+  background: var(--grad-panel-ornate);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--bevel-ornate);
+}
+
+.passive-canvas-tooltip.tier-keystone {
+  border-color: var(--border-gold);
+}
+
+.passive-canvas-tooltip.tier-gateway {
+  border-color: var(--beneficial-teal);
+}
+
+.passive-tip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.passive-tip-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-gold);
+  line-height: 1.2;
+}
+
+.passive-tip-desc {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.passive-tip-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.char-legend-dot.notable {
+  border-radius: 2px;
+  background: var(--bg-elevated);
+  border-color: var(--border-gold);
 }
 
 .char-tree-header {

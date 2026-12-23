@@ -317,8 +317,12 @@ export function CharacterDrawer({
                   nodes={catalog.passiveNodes}
                   allocatedIds={build.allocatedPassiveIds}
                   unspentPoints={build.unspentPassivePoints}
+                  totalPointsEarned={build.totalPassivePointsEarned}
+                  characterLevel={build.level}
                   busy={busy}
                   onAllocate={(id) => void run(() => api.allocatePassive(instanceId, id))}
+                  onRefund={(id) => void run(() => api.refundPassive(instanceId, id))}
+                  onUndo={() => void run(() => api.undoPassive(instanceId))}
                 />
               ) : (
                 renderCatalogSkeleton()

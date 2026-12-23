@@ -290,6 +290,17 @@ export const api = {
       body: JSON.stringify({ nodeId }),
     }),
 
+  refundPassive: (instanceId: string, nodeId: string) =>
+    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/progression/refund-passive`, {
+      method: "POST",
+      body: JSON.stringify({ nodeId }),
+    }),
+
+  undoPassive: (instanceId: string) =>
+    request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/progression/undo-passive`, {
+      method: "POST",
+    }),
+
   allocateFishbone: (instanceId: string, nodeId: string) =>
     request<ActionBuildResponse>(`/api/v1/instances/${instanceId}/progression/allocate-fishbone`, {
       method: "POST",
