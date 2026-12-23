@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MapTerrainSnapshot, MonsterTickDto, VisualPingDto } from "../api/types";
 import { screenToWorld, worldToScreen } from "../game/isoRenderer";
-import { renderPropLayer } from "../game/render/propLayer";
-import { VFX_ACCENTS, VFX_ARCANE_PALETTE, VFX_PALETTES } from "../game/render/themeTokens";
+import { drawBreakable, renderPropLayer } from "../game/render/propLayer";
+import { VFX_ACCENTS, VFX_ARCANE_PALETTE, VFX_PALETTES, getCanvasTheme } from "../game/render/themeTokens";
+import { getClientDecor } from "../game/render/clientDecor";
+import { renderAtmosphereLayer } from "../game/render/atmosphereLayer";
 import { DEFAULT_GAME_SETTINGS } from "../game/gameSettings";
 import { SkillVfxSystem } from "../game/skillVfx";
 import { getSoundSettings, playSfx, setSoundMuted, setSoundVolume } from "../game/soundEngine";
@@ -19,6 +21,18 @@ describe("isoMath coordinate transforms", () => {
 });
 
 describe("prop rendering and map DTO additions", () => {
+  it("generates deterministic client decor on populated maps", () => {
+    const terrain={areaSeed:33,areaId:"AR10",width:16,height:16,originX:0,originY:0} as MapTerrainSnapshot;
+    const tiles=new Uint8Array(256).fill(1);
+    const a=getClientDecor(terrain,tiles), b=getClientDecor(terrain,tiles);
+    expect(a).toEqual(b); expect(a.length).toBeGreaterThanOrEqual(60); expect(a.length).toBeLessThanOrEqual(95);
+  });
+  it("safely renders atmosphere and breakables for representative areas",()=>{
+    const grad={addColorStop:vi.fn()};
+    const ctx={save:vi.fn(),restore:vi.fn(),createRadialGradient:vi.fn(()=>grad),fillRect:vi.fn(),beginPath:vi.fn(),ellipse:vi.fn(),arc:vi.fn(),fill:vi.fn()} as unknown as CanvasRenderingContext2D;
+    for(const areaId of ["AR01","AR02","AR03","AR04","AR10","AR11"]){expect(()=>renderAtmosphereLayer(ctx,200,100,1,{areaId} as MapTerrainSnapshot,DEFAULT_GAME_SETTINGS)).not.toThrow();}
+    expect(()=>drawBreakable(ctx,{id:"box",breakableType:"PROP_CRATE",position:{x:0,y:0},isBroken:false},{x:20,y:20},DEFAULT_GAME_SETTINGS,1)).not.toThrow();
+  });
   it("safely renders empty and populated props with typed terrain and monster rarity", () => {
     const monster: MonsterTickDto = {
       id: "rare-1", templateId: "MONSTER_TEST", name: "Rare Beast", kind: "Monster", rarity: "Rare",
@@ -144,5 +158,6 @@ describe("SkillVfxSystem & VFX theme tokens", () => {
     for (const color of Object.values(VFX_ACCENTS)) {
       expect(color).toMatch(hex6);
     }
+    const theme=getCanvasTheme(); for(const key of ["tileRoad","tileSanctum","tileShallowWater","frostGlow","acidGlow","chasmGlow","ambushBeacon"] as const) expect(theme[key]).toMatch(hex6);
   });
 });

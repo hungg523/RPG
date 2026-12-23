@@ -35,6 +35,7 @@ function resolveInteractivePropId(id: string, kind: string, displayName: string)
   if (/shrine/i.test(token)) return "PROP_SHRINE";
   if (/waypoint/i.test(token)) return "PROP_WAYPOINT";
   if (/resonance|dial/i.test(token)) return "PROP_RESONANCE_DIAL";
+  if (/ambush|beacon/i.test(token)) return "PROP_EMBER_BRAZIER";
   if (/vein/i.test(token)) return "PROP_FLAME_VEIN";
   return "PROP_TREASURE";
 }
@@ -82,6 +83,9 @@ function drawSingleTile(
   } else if (t === 5) {
     fill = isBossDoorLocked ? theme.tileBossLocked : theme.tileBossOpen;
     tex = bossDoorImg ?? wallImg;
+  } else if (t === 7) { fill=theme.tileRoad; tex=floorImg;
+  } else if (t === 8) { fill=theme.tileSanctum; tex=floorAltImg ?? floorImg;
+  } else if (t === 9) { fill=theme.tileShallowWater; tex=waterImg ?? floorImg;
   }
 
   drawDiamond(ctx, p0, p1, p2, p3, fill, "rgba(0,0,0,0.22)");
@@ -101,16 +105,19 @@ function drawSingleTile(
   }
 
   if (showShadows && (t === 2 || t === 6)) {
-    const capH = 14 * zoom;
+    const capH = 18 * zoom;
+    ctx.fillStyle=theme.wallFaceLeft;ctx.beginPath();ctx.moveTo(p3.x,p3.y);ctx.lineTo(p2.x,p2.y);ctx.lineTo(p2.x,p2.y-capH);ctx.lineTo(p3.x,p3.y-capH);ctx.closePath();ctx.fill();
+    ctx.fillStyle=theme.wallFaceRight;ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.lineTo(p2.x,p2.y-capH);ctx.lineTo(p1.x,p1.y-capH);ctx.closePath();ctx.fill();
     ctx.beginPath();
     ctx.moveTo(p0.x, p0.y - capH);
     ctx.lineTo(p1.x, p1.y - capH);
     ctx.lineTo(p2.x, p2.y - capH);
     ctx.lineTo(p3.x, p3.y - capH);
     ctx.closePath();
-    ctx.fillStyle = t === 6 ? "rgba(200,162,79,0.26)" : "rgba(255,255,255,0.06)";
+    ctx.fillStyle = t === 6 ? theme.interactableGold : theme.wallFaceRight;
+    ctx.globalAlpha=t===6?.2:.85;
     ctx.fill();
-    ctx.strokeStyle = t === 6 ? "rgba(200,162,79,0.55)" : "rgba(0,0,0,0.35)";
+    ctx.strokeStyle = theme.wallAoShadow;
     ctx.stroke();
   }
 }
@@ -415,7 +422,7 @@ export function renderTerrainLayer(
     if (obj.isActivated) continue;
     const pos = w2s(obj.position, cam);
     const propId = resolveInteractivePropId(obj.id, obj.kind, obj.displayName);
-    const col = obj.isCorruptedShrine ? theme.dotViolet
+    const col = /ambush|beacon/i.test(`${obj.id} ${obj.kind}`) ? theme.ambushBeacon : obj.isCorruptedShrine ? theme.dotViolet
       : propId === "PROP_FLAME_VEIN" ? theme.flameCrystal
         : propId === "PROP_WELLSPRING" ? theme.beneficialTeal
           : theme.interactableGold;
