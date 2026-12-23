@@ -62,9 +62,19 @@ export function drawSingleProp(ctx: CanvasRenderingContext2D, prop: MapPropDto, 
   const image=getPropImage(prop.propType); if(image)ctx.drawImage(image,sp.x-size*.5,sp.y-size*.82,size,size);else drawFallback(ctx,prop,sp.x,sp.y,size);ctx.restore();
 }
 export function drawBreakable(ctx: CanvasRenderingContext2D, b: MapBreakableDto, sp: Vec2Dto, settings: GameSettings, zoom: number): void {
-  const prop: MapPropDto={id:b.id,propType:b.breakableType,position:b.position,scale:1,blocksMovement:true,collisionRadius:.5}; const img=getPropImage(b.breakableType), size=44*zoom;
+  const theme = getCanvasTheme();
+  const img=getPropImage(b.breakableType), size=44*zoom;
   if(b.isBroken)return; if(img){ctx.drawImage(img,sp.x-size/2,sp.y-size*.8,size,size);return;}
-  ctx.save();ctx.fillStyle=getCanvasTheme().bgSurface;ctx.strokeStyle=getCanvasTheme().borderSubtle;ctx.lineWidth=2*zoom;ctx.beginPath();ctx.moveTo(sp.x,sp.y-size);ctx.lineTo(sp.x+size*.38,sp.y-size*.68);ctx.lineTo(sp.x+size*.3,sp.y);ctx.lineTo(sp.x-size*.3,sp.y);ctx.lineTo(sp.x-size*.38,sp.y-size*.68);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();void prop;void settings;
+  ctx.save();
+  if (settings.showShadows) {
+    ctx.fillStyle = theme.shadowInk;
+    ctx.globalAlpha = 0.28;
+    ctx.beginPath();
+    ctx.ellipse(sp.x, sp.y - size * 0.03, size * 0.38, size * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  ctx.fillStyle=theme.bgSurface;ctx.strokeStyle=theme.borderSubtle;ctx.lineWidth=2*zoom;ctx.beginPath();ctx.moveTo(sp.x,sp.y-size);ctx.lineTo(sp.x+size*.38,sp.y-size*.68);ctx.lineTo(sp.x+size*.3,sp.y);ctx.lineTo(sp.x-size*.3,sp.y);ctx.lineTo(sp.x-size*.38,sp.y-size*.68);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
 }
 
 export function renderPropLayer(
@@ -79,7 +89,6 @@ export function renderPropLayer(
   w2s: (pt: Vec2Dto, c: Vec2Dto) => Vec2Dto
 ): void {
   if (!terrain.props || terrain.props.length === 0) return;
-  const theme = getCanvasTheme();
   const props = [...terrain.props].sort((a, b) =>
     a.position.x + a.position.y - (b.position.x + b.position.y));
   const margin = 128 * zoom;
