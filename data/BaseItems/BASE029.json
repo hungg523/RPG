@@ -27,6 +27,15 @@
       "value": 24,
       "priority": 0,
       "description": ""
+    },
+    {
+      "id": "IMP_BASE029_BE",
+      "type": "BlockEffectiveness",
+      "mode": "Added",
+      "appliesTo": "Shield",
+      "value": 35,
+      "priority": 0,
+      "description": ""
     }
   ],
   "affixTags": [

@@ -236,4 +236,59 @@ public sealed class CombatFormulaTests
         Assert.True(p.Health - hpBeforeOoc > p.MaxHealth * 0.05f);
         Assert.True(p.EnergyShield > 0f);
     }
+
+    [Fact]
+    public void Armour_MitigatesPhysicalHitsOnly_RespectsCap_AndUpdatesPhysicalEhp()
+    {
+        var attacker = new Combatant("Brute", CombatantKind.NormalMonster, 10) { BaseCritChance = 0f, Attributes = new AttributeSet(0, 0, 0) };
+        attacker.RecomputeStats();
+
+        var defender = new Combatant("Knight", CombatantKind.Player, 10) { BaseArmour = 250 }; // 250 / (250 + 100 + 150) = 50% DR
+        defender.RecomputeStats();
+
+        var rng = new SeededRng(123);
+        var physRes = DamagePipeline.CalculateHit(attacker, defender, new HitRequest { BaseDamage = 100f, DamageType = DamageType.Physical, IsSpell = true }, rng);
+        Assert.Equal(50f, physRes.FinalDamage, 1);
+
+        var fireRes = DamagePipeline.CalculateHit(attacker, defender, new HitRequest { BaseDamage = 100f, DamageType = DamageType.Fire, IsSpell = true }, rng);
+        Assert.Equal(100f, fireRes.FinalDamage, 1);
+
+        float dotDps = DamagePipeline.CalculateDoTDps(100f, 1f, false, DamageType.Physical, attacker, defender);
+        Assert.Equal(100f, dotDps, 1);
+
+        Assert.Equal(RuntimeConfig.MaxArmourPhysicalReduction, DerivedStats.CalculateArmourPhysicalReduction(100000f, 1), 4);
+        Assert.True(defender.Derived.GetEffectiveHealthAgainst(DamageType.Physical, CombatantKind.Player, 10) > defender.Derived.EffectiveHealthPool * 1.9f);
+        Assert.Equal(defender.Derived.EffectiveHealthPool, defender.Derived.GetEffectiveHealthAgainst(DamageType.Fire, CombatantKind.Player, 10), 1);
+
+        var snapshot = defender.CreateCombatSnapshot();
+        Assert.Equal(250, snapshot.BaseArmour);
+        Assert.Equal(250, snapshot.Derived.Armour);
+    }
+
+    [Fact]
+    public void Shields_ProvideBlockEffectivenessImplicit_AndSnapshotMapperPopulatesExtendedDerivedStats()
+    {
+        var catalog = SliceCatalogFactory.CreateSliceCatalog();
+        Assert.Contains(catalog.BaseItems["BASE006"].ImplicitModifiers, m => m.Type == ModifierType.BlockEffectiveness && m.Value == 25f);
+        Assert.Contains(catalog.BaseItems["BASE029"].ImplicitModifiers, m => m.Type == ModifierType.BlockEffectiveness && m.Value == 35f);
+
+        var session = new Rpg.Application.Session.GameSessionController(seed: 424242UL);
+        session.Player.SetBaseResistance(DamageType.Fire, 80f);
+        session.Player.AddTemporaryModifier(new Modifier { Id = "TEST_PEN", Type = ModifierType.ResistancePenetration, Mode = ModifierMode.Added, AppliesTo = "Fire", Value = 15f });
+        session.Player.BaseArmour = 100;
+        session.Player.RecomputeStats();
+
+        var snap = Rpg.Application.Contracts.GameSnapshotMapper.BuildInventoryAndBuild(session, Guid.NewGuid());
+        var ds = snap.DerivedStats;
+        Assert.Equal(100, ds.Armour);
+        Assert.True(ds.EstimatedPhysicalReduction > 0f);
+        Assert.NotNull(ds.RawResistances);
+        Assert.Equal(80f, ds.RawResistances!["Fire"], 1);
+        Assert.Equal(RuntimeConfig.PlayerResistanceMax, ds.Resistances["Fire"], 1);
+        Assert.NotNull(ds.Penetrations);
+        Assert.Equal(15f, ds.Penetrations!["Fire"], 1);
+        Assert.True(ds.HealthRegenOutOfCombat > ds.HealthRegenInCombat);
+        Assert.True(ds.ManaRegenOutOfCombat > ds.ManaRegenInCombat);
+        Assert.Equal(session.Player.Attributes.Strength, ds.BaseStrength);
+    }
 }

@@ -29,6 +29,7 @@ public class Combatant : ICombatant
     public bool IsFrozen { get; set; }
 
     public AttributeSet Attributes { get; set; } = new(10, 10, 10);
+    public int BaseArmour { get; set; }
     public float BaseHealthOverride { get; set; } = RuntimeConfig.BaseHealth;
     public float BaseManaOverride { get; set; } = RuntimeConfig.BaseMana;
     public float BaseCritChance { get; set; } = 5f;
@@ -49,6 +50,7 @@ public class Combatant : ICombatant
 
     public float Accuracy => Derived.Accuracy;
     public float Evasion => Derived.Evasion;
+    public float Armour => Derived.Armour;
     public float CritChance => Derived.CritChance;
     public float CritMultiplier => Derived.CritMultiplier;
     public float CritAvoidance => Derived.CritAvoidance;
@@ -65,7 +67,7 @@ public class Combatant : ICombatant
         Name = name;
         Kind = kind;
         Level = level;
-        Derived = StatCalculator.Compute(level, kind, Attributes, [], BaseHealthOverride, BaseManaOverride, BaseCritChance, BaseCritAvoidance);
+        Derived = StatCalculator.Compute(level, kind, Attributes, [], BaseHealthOverride, BaseManaOverride, BaseCritChance, BaseCritAvoidance, baseArmour: BaseArmour);
         Health = Derived.MaxHealth;
         Mana = Derived.MaxMana;
         EnergyShield = Derived.MaxEnergyShield;
@@ -135,7 +137,7 @@ public class Combatant : ICombatant
         var allMods = GetActiveModifiers();
         Derived = StatCalculator.Compute(
             Level, Kind, Attributes, allMods,
-            BaseHealthOverride, BaseManaOverride, BaseCritChance, BaseCritAvoidance, _baseResistances);
+            BaseHealthOverride, BaseManaOverride, BaseCritChance, BaseCritAvoidance, _baseResistances, BaseArmour);
 
         if (preserveRatios)
         {
@@ -210,6 +212,7 @@ public class Combatant : ICombatant
             ContentId = ContentId,
             Position = Position,
             Attributes = Attributes,
+            BaseArmour = BaseArmour,
             BaseHealthOverride = BaseHealthOverride,
             BaseManaOverride = BaseManaOverride,
             BaseCritChance = BaseCritChance,

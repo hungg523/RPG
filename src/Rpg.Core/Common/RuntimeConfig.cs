@@ -54,6 +54,10 @@ public static class RuntimeConfig
     public const float ElementalPenetrationMax = 75f;
     public const float MaxBlockChance = 75f;
     public const float MaxBlockEffectiveness = 75f;
+    public const float MaxArmourPhysicalReduction = 0.75f;
+    public const float ArmourBaseConstant = 100f;
+    public const float ArmourPerLevelConstant = 15f;
+    public const float ReferenceEnemyEvasionPerLevel = 8f;
     public const float DoTMultiplierMin = 0f;
     public const float DoTMultiplierMax = 1.0f;
     public const float DexCritChanceBonusCap = 30f;

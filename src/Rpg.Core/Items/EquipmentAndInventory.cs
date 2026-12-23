@@ -127,6 +127,7 @@ public sealed class EquipmentManager
         {
             mods.AddRange(item.GetCharacterModifiers());
         }
+        character.BaseArmour = _equipped.Values.Sum(i => i.GetResolvedLocalStats().Armour);
         character.SetEquipmentModifiers(mods);
     }
 }

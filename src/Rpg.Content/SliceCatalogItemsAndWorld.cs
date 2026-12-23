@@ -21,7 +21,7 @@ internal static partial class SliceCatalogItemsAndWorld
         AddBase(reg, "BASE005", "Ashwood Longbow", ItemSlot.MainHand, ItemClass.Bow, WeaponHands.TwoHand, 16, 30, 1.25f, 6.0f, 14.0f, 0, 0, 0, 5, 0, 20, 0, 2, 4,
             [Mod("IMP_BASE005", ModifierType.Accuracy, ModifierMode.Added, "Accuracy", 40f)], ["Weapon", "Bow", "Attack", "Ranged"]);
         AddBase(reg, "BASE006", "Kite Shield", ItemSlot.OffHand, ItemClass.Shield, WeaponHands.OneHand, 0, 0, 1.0f, 0f, 0f, 60, 20, 20, 1, 14, 0, 0, 2, 3,
-            [Mod("IMP_BASE006", ModifierType.BlockChance, ModifierMode.Added, "Shield", 20f)], ["OffHand", "Shield", "Armour", "Defensive"]);
+            [Mod("IMP_BASE006", ModifierType.BlockChance, ModifierMode.Added, "Shield", 20f), Mod("IMP_BASE006_BE", ModifierType.BlockEffectiveness, ModifierMode.Added, "Shield", 25f)], ["OffHand", "Shield", "Armour", "Defensive"]);
 
         // 12 Armor Bases (BASE007-BASE018: Helm, Chest, Gloves, Boots)
         AddBase(reg, "BASE007", "Ashen Cap", ItemSlot.Helm, ItemClass.Helm, WeaponHands.OneHand, 0, 0, 1, 0, 0, 18, 12, 8, 1, 0, 0, 0, 2, 2, [], ["Armour", "Helm", "Defensive"]);
@@ -59,7 +59,7 @@ internal static partial class SliceCatalogItemsAndWorld
         AddBase(reg, "BASE028", "Ranger Quiver", ItemSlot.Quiver, ItemClass.Quiver, WeaponHands.OneHand, 0, 0, 1, 0, 0, 0, 0, 0, 5, 0, 14, 0, 2, 3,
             [Mod("IMP_BASE028", ModifierType.DamageMultiplier, ModifierMode.Increased, "Attack", 0.10f)], ["Quiver", "Attack", "Ranged"]);
         AddBase(reg, "BASE029", "Bonehead Shield", ItemSlot.OffHand, ItemClass.Shield, WeaponHands.OneHand, 0, 0, 1, 0, 0, 85, 30, 25, 16, 20, 0, 0, 2, 3,
-            [Mod("IMP_BASE029", ModifierType.BlockChance, ModifierMode.Added, "Shield", 24f)], ["OffHand", "Shield", "Defensive"]);
+            [Mod("IMP_BASE029", ModifierType.BlockChance, ModifierMode.Added, "Shield", 24f), Mod("IMP_BASE029_BE", ModifierType.BlockEffectiveness, ModifierMode.Added, "Shield", 35f)], ["OffHand", "Shield", "Defensive"]);
         AddBase(reg, "BASE030", "Focus Grimoire", ItemSlot.OffHand, ItemClass.Shield, WeaponHands.OneHand, 0, 0, 1, 0, 0, 10, 15, 55, 18, 0, 0, 24, 2, 2,
             [Mod("IMP_BASE030", ModifierType.Mana, ModifierMode.Added, "Mana", 35f)], ["OffHand", "Caster", "Spell"]);
 

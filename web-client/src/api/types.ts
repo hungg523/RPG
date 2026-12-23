@@ -350,6 +350,25 @@ export interface DerivedStatsDto {
   critMultiplier: number;
   blockChance: number;
   resistances: Record<string, number>;
+  blockEffectiveness?: number;
+  critAvoidance?: number;
+  attackSpeedMultiplier?: number;
+  spellSpeedMultiplier?: number;
+  cooldownReductionPercent?: number;
+  resourceCostMultiplier?: number;
+  estimatedPhysicalReduction?: number;
+  estimatedHitChance?: number;
+  estimatedEvadeChance?: number;
+  healthRegenInCombat?: number;
+  healthRegenOutOfCombat?: number;
+  manaRegenInCombat?: number;
+  manaRegenOutOfCombat?: number;
+  energyShieldRechargePerSecond?: number;
+  baseStrength?: number;
+  baseDexterity?: number;
+  baseIntelligence?: number;
+  rawResistances?: Record<string, number>;
+  penetrations?: Record<string, number>;
 }
 
 export interface InventoryAndBuildSnapshot {
