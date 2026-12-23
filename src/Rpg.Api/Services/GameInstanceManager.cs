@@ -35,11 +35,14 @@ public sealed record InstanceHealthSummaryDto(int ActiveInstances, int TotalConn
 public sealed class GameInstanceManager : IHostedService
 {
     private static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan IdleEvictionAfter = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan IdleEvictionAfter = TimeSpan.FromMinutes(15);
 
     private readonly ConcurrentDictionary<Guid, GameInstanceActor> _instances = new();
     private readonly ConcurrentDictionary<Guid, Guid> _characterToInstance = new();
     private readonly ConcurrentDictionary<Guid, DateTimeOffset> _lastCheckpointUtc = new();
+    private readonly ConcurrentDictionary<Guid, ConcurrentDictionary<string, byte>> _instanceConnections = new();
+    private readonly ConcurrentDictionary<Guid, Guid> _characterFieldZones = new();
+    private readonly FieldZoneRegistry _fieldZones;
     private readonly CharacterWriteCoordinator _writeCoordinator;
     private readonly CharacterPersistenceService _persistence;
     private readonly ChannelDirectory _channels;
@@ -54,6 +57,10 @@ public sealed class GameInstanceManager : IHostedService
     public Func<Guid, string, IReadOnlyList<MonsterTickDto>?>? PartyMonstersProvider { get; set; }
     public Action<Guid, string, float, float, bool, int>? OnMemberVitalsUpdated { get; set; }
     public Action<Guid, string>? OnPartyChannelChanged { get; set; }
+    public Func<Guid, Guid?>? PartyIdProvider { get; set; }
+    public FieldZoneRegistry FieldZones => _fieldZones;
+    public SharedFieldZoneActor? GetFieldZoneForCharacter(Guid characterId)
+        => _characterFieldZones.TryGetValue(characterId, out var id) ? _fieldZones.GetZoneById(id) : null;
 
     public int ActiveInstanceCount => _instances.Count;
 
@@ -72,7 +79,8 @@ public sealed class GameInstanceManager : IHostedService
         ILogger<GameInstanceManager> logger,
         ILiveEventModifierProvider? liveEvents = null,
         CharacterWriteCoordinator? writeCoordinator = null,
-        Rpg.Content.ContentRegistry? catalog = null)
+        Rpg.Content.ContentRegistry? catalog = null,
+        FieldZoneRegistry? fieldZones = null)
     {
         _persistence = persistence;
         _channels = channels;
@@ -81,6 +89,52 @@ public sealed class GameInstanceManager : IHostedService
         _liveEvents = liveEvents;
         _writeCoordinator = writeCoordinator ?? new CharacterWriteCoordinator();
         _catalog = catalog;
+        _fieldZones = fieldZones ?? new FieldZoneRegistry();
+    }
+
+    public void RegisterConnection(Guid instanceId, string connectionId)
+        => _instanceConnections.GetOrAdd(instanceId, _ => new ConcurrentDictionary<string, byte>())[connectionId] = 0;
+
+    public void UnregisterConnection(Guid instanceId, string connectionId)
+    {
+        if (!_instanceConnections.TryGetValue(instanceId, out var connections)) return;
+        connections.TryRemove(connectionId, out _);
+        if (connections.IsEmpty) _instanceConnections.TryRemove(instanceId, out _);
+    }
+
+    public async Task MoveConnectionsChannelAsync(Guid instanceId, string? oldChannelId, string newChannelId, CancellationToken ct = default)
+    {
+        if (!_instanceConnections.TryGetValue(instanceId, out var connections)) return;
+        foreach (var connectionId in connections.Keys)
+        {
+            if (!string.IsNullOrWhiteSpace(oldChannelId)) await _hubContext.Groups.RemoveFromGroupAsync(connectionId, GameHub.ChannelGroupName(oldChannelId), ct);
+            await _hubContext.Groups.AddToGroupAsync(connectionId, GameHub.ChannelGroupName(newChannelId), ct);
+        }
+    }
+
+    public async Task BindActorToAreaAsync(GameInstanceActor actor, string areaId, int tier, bool forceNew = false, Guid? preferredZoneId = null, CancellationToken ct = default)
+    {
+        bool isTown = _catalog?.Maps.TryGetValue(areaId, out var map) == true && map.Layout == Rpg.Core.World.MapLayoutKey.Hub || areaId == "AR04";
+        if (isTown)
+        {
+            _fieldZones.DetachCharacter(actor.CharacterId);
+            _characterFieldZones.TryRemove(actor.CharacterId, out _);
+            var meta = await actor.ExecuteAsync(s => (s.Player.Name, Archetype: s.ActiveBuildArchetype, Level: s.Progression.Level), ct);
+            _channels.TryJoinOrMoveChannel(actor.ChannelId, actor.CharacterId, actor.OwnerUserId, meta.Name, meta.Archetype, meta.Level, areaId, false, out _, out _);
+            return;
+        }
+        var partyId = PartyIdProvider?.Invoke(actor.CharacterId);
+        var ownerKey = FieldZoneRegistry.BuildOwnerKey(partyId, actor.CharacterId);
+        var zone = preferredZoneId.HasValue ? _fieldZones.GetZoneById(preferredZoneId.Value) : null;
+        if (zone == null || zone.AreaId != areaId || zone.Tier != tier || zone.IsDormant && zone.LastEmptyUtc is { } empty && DateTimeOffset.UtcNow - empty >= FieldZoneRegistry.DefaultEmptyRetentionTtl)
+            zone = _fieldZones.GetOrCreateZone(ownerKey, partyId, actor.CharacterId, actor.ChannelId, areaId, tier, _catalog, forceNew).Zone;
+        if (zone == null) return;
+        _fieldZones.BindCharacterToZone(actor.CharacterId, zone.ZoneId, System.Numerics.Vector2.Zero);
+        _characterFieldZones[actor.CharacterId] = zone.ZoneId;
+        await actor.ExecuteAsync(s => { s.ChannelAreaSeedResolver = _ => zone.AreaSeed; return true; }, ct);
+        await zone.CaptureSnapshotNow(ct);
+        var playerMeta = await actor.ExecuteAsync(s => (s.Player.Name, Archetype: s.ActiveBuildArchetype, Level: s.Progression.Level), ct);
+        _channels.TryJoinOrMoveChannel(actor.ChannelId, actor.CharacterId, actor.OwnerUserId, playerMeta.Name, playerMeta.Archetype, playerMeta.Level, areaId, false, out _, out _);
     }
 
     public Task StartAsync(CancellationToken cancellationToken)
@@ -104,6 +158,7 @@ public sealed class GameInstanceManager : IHostedService
             new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = cancellationToken },
             async (id, token) => await SaveAndEvictAsync(id, token).ConfigureAwait(false))
             .ConfigureAwait(false);
+        await _fieldZones.DisposeAllAsync().ConfigureAwait(false);
         _cts.Dispose();
     }
 
@@ -246,6 +301,7 @@ public sealed class GameInstanceManager : IHostedService
             return new(false, null, 404, $"Channel '{targetChannelId}' not found.");
 
         var actor = owned.Value;
+        string prevChannelId = actor.ChannelId;
         var meta = await actor.ExecuteAsync(s => (
             Name: s.Player.Name,
             Archetype: s.ActiveBuildArchetype,
@@ -270,6 +326,8 @@ public sealed class GameInstanceManager : IHostedService
             var build = GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId);
             return (pair.Map, pair.Tick, build);
         }, ct);
+
+        await MoveConnectionsChannelAsync(instanceId, prevChannelId, joinedDef!.Id, ct);
 
         await SaveInstanceAsync(instanceId, ct);
         OnPartyChannelChanged?.Invoke(actor.CharacterId, joinedDef!.Id);
@@ -387,6 +445,9 @@ public sealed class GameInstanceManager : IHostedService
         await using var gate = await _writeCoordinator.AcquireCharacterAsync(peekActor.CharacterId, ct).ConfigureAwait(false);
         if (!_instances.TryRemove(instanceId, out var actor)) return;
         _characterToInstance.TryRemove(actor.CharacterId, out _);
+        _fieldZones.DetachCharacter(actor.CharacterId);
+        _characterFieldZones.TryRemove(actor.CharacterId, out _);
+        _instanceConnections.TryRemove(instanceId, out _);
         _channels.LeaveChannel(actor.CharacterId);
 
         try
@@ -430,6 +491,7 @@ public sealed class GameInstanceManager : IHostedService
         {
             while (await timer.WaitForNextTickAsync(_cts.Token).ConfigureAwait(false))
             {
+                await _fieldZones.SweepExpiredZonesAsync().ConfigureAwait(false);
                 var now = DateTimeOffset.UtcNow;
                 foreach (var kv in _instances.ToArray())
                 {

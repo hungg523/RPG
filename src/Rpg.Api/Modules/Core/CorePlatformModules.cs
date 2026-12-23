@@ -44,6 +44,7 @@ public sealed class WorldRuntimeModule : IRpgApiModule
     public void RegisterServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton(_ => new ChannelDirectory(configuration.GetSection("Channels").Get<List<ChannelDefinition>>()));
+        services.AddSingleton(_ => new Rpg.Application.Runtime.FieldZoneRegistry());
         services.AddSingleton<GameInstanceManager>();
         services.AddHostedService(sp => sp.GetRequiredService<GameInstanceManager>());
         services.AddSingleton<GameHubGuardFilter>();

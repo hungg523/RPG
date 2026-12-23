@@ -28,7 +28,9 @@ public static class CatalogEndpoints
             ["AR11"] = (434, 266),
             ["AR12"] = (512, 134),
             ["AR13"] = (512, 304),
-            ["AR14"] = (392, 352)
+            ["AR14"] = (392, 352),
+            ["AR15"] = (120, 174),
+            ["AR16"] = (348, 166)
         };
 
     public static RouteGroupBuilder MapCatalogEndpoints(this IEndpointRouteBuilder app)
