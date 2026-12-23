@@ -503,8 +503,12 @@ public static class GameSnapshotMapper
             item.AttachedComponentId,
             item.MonsterInfrequentId,
             item.BaseItem.RequiredLevel,
-            tooltip.Lines.Select(l => new TooltipLineDto(l.Text, l.ColorHex, l.ModeLabel)).ToList(),
-            tooltip.CompareDiffLines.Select(l => new TooltipLineDto(l.Text, l.ColorHex, l.ModeLabel)).ToList());
+            tooltip.Lines.Select(l => new TooltipLineDto(
+                l.Text, l.ColorHex, l.ModeLabel,
+                l.Section, l.AffixSlot, l.AffixName, l.Tier, l.Scope, l.RollRange, l.IsAugmented)).ToList(),
+            tooltip.CompareDiffLines.Select(l => new TooltipLineDto(
+                l.Text, l.ColorHex, l.ModeLabel,
+                l.Section, l.AffixSlot, l.AffixName, l.Tier, l.Scope, l.RollRange, l.IsAugmented)).ToList());
     }
 
     private static List<MapInteractiveDto> MapInteractives(GameSessionController session)

@@ -8,6 +8,7 @@ import { playSfx } from "../game/soundEngine";
 import { useDialogA11y } from "../hooks/useDialogA11y";
 import { useTypewriter } from "../hooks/useTypewriter";
 import { getSavedLang, t, type UiLang } from "../i18n/uiText";
+import { OrnateDivider } from "./GameIcons";
 
 interface Props {
   npc: NpcDto;
@@ -91,7 +92,7 @@ export function NpcDialogueModal({
     : getImageUrlForAsset("npc", npc.spriteId);
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop npc-dialogue-backdrop" onClick={onClose}>
       <div
         ref={dialogRef}
         className="panel-ornate modal-card npc-modal-card"
@@ -100,117 +101,128 @@ export function NpcDialogueModal({
         aria-modal="true"
         aria-label={npc.name}
       >
-        <div className="drawer-section-head">
-          <div className="inline-icon-row">
-            {!imgHidden && (
+        <div className="npc-plate-layout">
+          <div className="npc-portrait-frame" aria-hidden={imgHidden ? "true" : undefined}>
+            {!imgHidden ? (
               <img
                 src={portraitSrc}
                 onError={() => setImgHidden(true)}
                 alt={npc.name}
                 className="npc-modal-portrait"
               />
+            ) : (
+              <span className="npc-portrait-fallback" aria-hidden="true">
+                {npc.name.trim().charAt(0).toUpperCase()}
+              </span>
             )}
-            <div>
-              <h2 className="npc-modal-title">{npc.name}</h2>
-              <div className="muted tiny-label">
-                {npc.title} - {npc.faction}
+          </div>
+
+          <div className="npc-plate-main">
+            <div className="drawer-section-head npc-plate-header">
+              <div className="min-w-0">
+                <h2 className="npc-modal-title">{npc.name}</h2>
+                <div className="npc-modal-subtitle">
+                  {npc.title} · {npc.faction}
+                </div>
+              </div>
+              <button type="button" className="btn btn-icon" onClick={onClose} aria-label={t(activeLang, "close")}>
+                <X size={16} />
+              </button>
+            </div>
+
+            <OrnateDivider />
+
+            {current ? (
+              <div
+                className={`npc-dialogue-box ${typed.done ? "" : "is-typing"}`}
+                onClick={() => (typed.done ? hasNext && nextLine() : typed.complete())}
+              >
+                <div className="muted tabular tiny-label inline-icon-row">
+                  <MessageSquare size={11} />
+                  <span>{lineIndex + 1}/{lines.length}</span>
+                </div>
+                <p className="npc-dialogue-text">
+                  {typed.visible}
+                  {!typed.done && <span className="cutscene-caret" />}
+                </p>
+              </div>
+            ) : (
+              <div className="muted small-label">{t(activeLang, "noDialogue")}</div>
+            )}
+
+            {questError && <div className="error-banner" role="alert">{questError}</div>}
+
+            {npcQuests.length > 0 && instanceId && (
+              <div className="node-list">
+                {npcQuests.map((q) => {
+                  const isReady = q.status === "ReadyToTurnIn";
+                  const isActive = q.status === "Active" || q.status === "InProgress";
+                  return (
+                    <div key={q.id} className="npc-quest-row">
+                      <div className="min-w-0 flex-1">
+                        <div className="npc-quest-title">
+                          {isReady ? <CheckCircle2 size={12} /> : isActive ? <Clock size={12} /> : <Sparkles size={12} />}
+                          <span>{q.title}</span>
+                        </div>
+                        <div className="muted tabular tiny-label">
+                          {getQuestStatusLabel(q.status, activeLang)} - +{q.rewardXp} XP
+                          {q.rewardFlameDust > 0 ? ` - ${q.rewardFlameDust} Dust` : ""}
+                        </div>
+                      </div>
+                      {isReady ? (
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          disabled={busy}
+                          onClick={() => void runQuest(() => api.turnInQuest(instanceId, q.id, npc.id))}
+                        >
+                          {t(activeLang, "completeQuest")}
+                        </button>
+                      ) : isActive ? (
+                        <span className="badge">{t(activeLang, "inProgress")}</span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          disabled={busy}
+                          onClick={() => void runQuest(() => api.acceptQuest(instanceId, q.id))}
+                        >
+                          {t(activeLang, "accept")}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="drawer-section-head npc-plate-footer">
+              {hasNext ? (
+                <button type="button" className="btn btn-sm" onClick={nextLine}>
+                  {t(activeLang, "nextLine")}
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="inline-icon-row">
+                {npc.quickActionScreen && onQuickAction && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      onQuickAction(npc.quickActionScreen!);
+                      onClose();
+                    }}
+                  >
+                    {t(activeLang, "openScreen")} {getScreenLabel(npc.quickActionScreen, activeLang)}
+                    <ArrowRight size={14} />
+                  </button>
+                )}
+                <button type="button" className="btn btn-sm" onClick={onClose}>
+                  {t(activeLang, "close")}
+                </button>
               </div>
             </div>
-          </div>
-          <button type="button" className="btn btn-icon" onClick={onClose} aria-label={t(activeLang, "close")}>
-            <X size={16} />
-          </button>
-        </div>
-
-        {current ? (
-          <div
-            className={`npc-dialogue-box ${typed.done ? "" : "is-typing"}`}
-            onClick={() => (typed.done ? hasNext && nextLine() : typed.complete())}
-          >
-            <div className="muted tabular tiny-label inline-icon-row">
-              <MessageSquare size={11} />
-              <span>{lineIndex + 1}/{lines.length}</span>
-            </div>
-            <p className="npc-dialogue-text">
-              {typed.visible}
-              {!typed.done && <span className="cutscene-caret" />}
-            </p>
-          </div>
-        ) : (
-          <div className="muted small-label">{t(activeLang, "noDialogue")}</div>
-        )}
-
-        {questError && <div className="error-banner" role="alert">{questError}</div>}
-
-        {npcQuests.length > 0 && instanceId && (
-          <div className="node-list">
-            {npcQuests.map((q) => {
-              const isReady = q.status === "ReadyToTurnIn";
-              const isActive = q.status === "Active" || q.status === "InProgress";
-              return (
-                <div key={q.id} className="npc-quest-row">
-                  <div className="min-w-0 flex-1">
-                    <div className="npc-quest-title">
-                      {isReady ? <CheckCircle2 size={12} /> : isActive ? <Clock size={12} /> : <Sparkles size={12} />}
-                      <span>{q.title}</span>
-                    </div>
-                    <div className="muted tabular tiny-label">
-                      {getQuestStatusLabel(q.status, activeLang)} - +{q.rewardXp} XP
-                      {q.rewardFlameDust > 0 ? ` - ${q.rewardFlameDust} Dust` : ""}
-                    </div>
-                  </div>
-                  {isReady ? (
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      disabled={busy}
-                      onClick={() => void runQuest(() => api.turnInQuest(instanceId, q.id, npc.id))}
-                    >
-                      {t(activeLang, "completeQuest")}
-                    </button>
-                  ) : isActive ? (
-                    <span className="badge">{t(activeLang, "inProgress")}</span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      disabled={busy}
-                      onClick={() => void runQuest(() => api.acceptQuest(instanceId, q.id))}
-                    >
-                      {t(activeLang, "accept")}
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        <div className="drawer-section-head">
-          {hasNext ? (
-            <button type="button" className="btn btn-sm" onClick={nextLine}>
-              {t(activeLang, "nextLine")}
-            </button>
-          ) : (
-            <span />
-          )}
-          <div className="inline-icon-row">
-            {npc.quickActionScreen && onQuickAction && (
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => {
-                  onQuickAction(npc.quickActionScreen!);
-                  onClose();
-                }}
-              >
-                {t(activeLang, "openScreen")} {getScreenLabel(npc.quickActionScreen, activeLang)}
-                <ArrowRight size={14} />
-              </button>
-            )}
-            <button type="button" className="btn btn-sm" onClick={onClose}>
-              {t(activeLang, "close")}
-            </button>
           </div>
         </div>
       </div>

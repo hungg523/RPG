@@ -92,8 +92,10 @@ internal static class EconomyPersistenceHelper
                 dto, catalog.BaseItems, catalog.Affixes, catalog.UniqueItems,
                 catalog.Components, catalog.MonsterInfrequents, warnings);
             if (inst == null) return (string.Empty, 1, dto.AttachedComponentId, dto.MonsterInfrequentId, null);
-            var tooltip = TooltipBuilder.BuildItemTooltip(inst, null, null);
-            var lines = tooltip.Lines.Select(l => new TooltipLineDto(l.Text, l.ColorHex, l.ModeLabel)).ToList();
+            var tooltip = TooltipBuilder.BuildItemTooltip(inst, null, null, catalog.Affixes);
+            var lines = tooltip.Lines.Select(l => new TooltipLineDto(
+                l.Text, l.ColorHex, l.ModeLabel,
+                l.Section, l.AffixSlot, l.AffixName, l.Tier, l.Scope, l.RollRange, l.IsAugmented)).ToList();
             return (inst.BaseItem.ItemClass.ToString(), inst.BaseItem.RequiredLevel, inst.AttachedComponentId, inst.MonsterInfrequentId, lines);
         }
         catch (Exception)

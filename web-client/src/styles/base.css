@@ -13,6 +13,39 @@ html, body, #root {
   font-family: var(--font-sans);
   font-size: 13px;
   line-height: 1.4;
+  cursor: var(--cursor-default), auto;
+}
+
+button:not(:disabled),
+select:not(:disabled),
+[role="button"] {
+  cursor: var(--cursor-pointer), pointer;
+}
+
+/* Dark-fantasy engraved scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) var(--bg-void);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-void);
+  border-left: 1px solid rgba(79, 66, 52, 0.35);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--grad-scrollbar);
+  border: 1px solid var(--bg-void);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, var(--border-gold) 0%, var(--border-strong) 100%);
 }
 
 .tabular {
@@ -31,18 +64,40 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 
 .panel {
-  background: var(--bg-surface);
+  background: var(--grad-panel);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-panel);
+  box-shadow: var(--bevel-panel);
 }
 
 .panel-ornate {
-  background: var(--bg-elevated);
+  background-color: var(--bg-elevated);
+  background-image:
+    linear-gradient(var(--border-gold), var(--border-gold)),
+    linear-gradient(var(--border-gold), var(--border-gold)),
+    linear-gradient(var(--border-gold), var(--border-gold)),
+    linear-gradient(var(--border-gold), var(--border-gold)),
+    linear-gradient(var(--border-gold), var(--border-gold)),
+    linear-gradient(var(--border-gold), var(--border-gold)),
+    linear-gradient(var(--border-gold), var(--border-gold)),
+    linear-gradient(var(--border-gold), var(--border-gold)),
+    var(--grad-panel-ornate);
+  background-size:
+    12px 2px, 2px 12px,
+    12px 2px, 2px 12px,
+    12px 2px, 2px 12px,
+    12px 2px, 2px 12px,
+    100% 100%;
+  background-position:
+    top left, top left,
+    top right, top right,
+    bottom left, bottom left,
+    bottom right, bottom right,
+    center;
+  background-repeat: no-repeat;
   border: 1px solid var(--border-gold);
-  border-top-width: 2px;
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-panel);
+  box-shadow: var(--bevel-ornate);
 }
 
 .btn {
@@ -51,48 +106,64 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   justify-content: center;
   gap: 6px;
   padding: 6px 12px;
-  background: var(--bg-header);
+  background: var(--grad-btn);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
+  box-shadow: var(--bevel-btn);
   color: var(--text-primary);
   font-weight: 600;
-  cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+  cursor: var(--cursor-pointer), pointer;
+  transition:
+    transform 90ms var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    filter var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--bg-hover);
+  background: var(--grad-btn-hover);
   border-color: var(--border-strong);
+  box-shadow: var(--bevel-btn), 0 0 10px rgba(200, 162, 79, 0.16);
 }
 
 .btn:active:not(:disabled) {
-  background: var(--bg-pressed);
+  transform: translateY(1px);
+  box-shadow: var(--bevel-btn-pressed);
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.48;
+  filter: grayscale(0.35);
   cursor: not-allowed;
 }
 
 .btn-primary {
-  background: var(--btn-primary-bg);
+  background: var(--grad-btn-primary);
   border-color: var(--border-gold);
   color: var(--btn-primary-text);
+  font-family: var(--font-display);
+  letter-spacing: 0.05em;
+  text-shadow: var(--text-shadow-hud);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--btn-primary-bg-hover);
+  background: var(--grad-btn-primary-hover);
   border-color: var(--text-gold);
+  box-shadow: var(--bevel-btn), var(--glow-gold);
 }
 
 .btn-danger {
-  background: var(--btn-danger-bg);
+  background: var(--grad-btn-danger);
   border-color: var(--border-crimson);
   color: var(--btn-danger-text);
+  text-shadow: var(--text-shadow-hud);
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: var(--btn-danger-bg-hover);
+  background: var(--grad-btn-danger-hover);
+  border-color: var(--telegraph-danger);
+  box-shadow: var(--bevel-btn), var(--glow-crimson);
 }
 
 .btn-icon {
@@ -108,14 +179,17 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .input {
   width: 100%;
   padding: 8px 10px;
-  background: var(--bg-canvas);
+  background: var(--bg-void);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
+  box-shadow: var(--bevel-inset);
   color: var(--text-primary);
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .input:focus {
   border-color: var(--border-gold);
+  box-shadow: var(--bevel-inset), 0 0 0 1px var(--border-gold), 0 0 10px rgba(200, 162, 79, 0.22);
   outline: none;
 }
 
@@ -129,9 +203,10 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 
 .error-banner {
   padding: 8px 10px;
-  background: var(--bg-error);
+  background: var(--grad-error);
   border: 1px solid var(--border-crimson);
   border-radius: var(--radius-sm);
+  box-shadow: inset 0 1px 0 rgba(255, 160, 150, 0.14);
   color: var(--text-error);
   font-size: 12px;
 }
@@ -145,6 +220,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   border-radius: var(--radius-sm);
   background: var(--bg-skeleton);
   border: 1px solid var(--border-subtle);
+  box-shadow: var(--bevel-inset);
 }
 
 .badge {
@@ -153,9 +229,33 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   border-radius: 2px;
   font-size: 11px;
   font-weight: 600;
-  background: var(--bg-header);
+  background: var(--grad-header);
   border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 184, 0.12);
   color: var(--text-secondary);
+}
+
+/* Engraved horizontal brass divider */
+.ornate-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  color: var(--border-gold);
+  opacity: 0.9;
+}
+
+.ornate-divider-line {
+  flex: 1;
+  height: 1px;
+}
+
+.ornate-divider-line.left {
+  background: linear-gradient(90deg, rgba(200, 162, 79, 0) 0%, rgba(200, 162, 79, 0.72) 100%);
+}
+
+.ornate-divider-line.right {
+  background: linear-gradient(90deg, rgba(200, 162, 79, 0.72) 0%, rgba(200, 162, 79, 0) 100%);
 }
 
 .rarity-Common { color: var(--rarity-common); }
@@ -204,9 +304,10 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   grid-template-columns: 1fr 1fr;
   gap: 4px;
   padding: 4px;
-  background: var(--bg-canvas);
+  background: var(--bg-void);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
+  box-shadow: var(--bevel-inset);
 }
 
 .tab-btn {
@@ -216,13 +317,20 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   border-radius: var(--radius-sm);
   color: var(--text-muted);
   font-weight: 600;
-  cursor: pointer;
+  cursor: var(--cursor-pointer), pointer;
+  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+
+.tab-btn:hover {
+  color: var(--text-primary);
 }
 
 .tab-btn.active {
-  background: var(--bg-header);
+  background: var(--grad-header);
   border-color: var(--border-gold);
-  color: var(--text-primary);
+  box-shadow: inset 0 1px 0 rgba(232, 195, 106, 0.25), 0 0 8px rgba(200, 162, 79, 0.14);
+  color: var(--text-gold);
+  text-shadow: var(--text-shadow-hud);
 }
 
 .roster-shell {
@@ -394,22 +502,26 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  z-index: 100;
+  z-index: var(--z-confirm);
 }
 
 .confirm-dialog {
-  width: min(400px, 94vw);
-  padding: 18px;
+  width: min(420px, 94vw);
+  padding: 20px 22px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  animation: game-panel-in 160ms var(--ease-out);
 }
 
 .confirm-title {
   margin: 0;
-  font-size: 15px;
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--text-gold);
+  text-shadow: var(--text-shadow-display);
 }
 
 .confirm-message {
@@ -421,4 +533,55 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* Shared Dark-Fantasy ARPG Animations (compositor-only) */
+@keyframes game-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes blood-pulse {
+  0%, 100% { opacity: 0.58; }
+  50% { opacity: 0.94; }
+}
+
+@keyframes ember-rise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.8);
+    opacity: 0;
+  }
+  18% { opacity: 0.85; }
+  75% { opacity: 0.45; }
+  100% {
+    transform: translate3d(34px, -108vh, 0) scale(0.35);
+    opacity: 0;
+  }
+}
+
+@keyframes cd-ready-flash {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+}
+
+@keyframes globe-hit-flash {
+  0% { opacity: 0.88; }
+  100% { opacity: 0; }
+}
+
+@keyframes orb-meniscus {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
 }

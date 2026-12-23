@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LayoutGrid, List, Sparkles, Trash2, Wand2, Wrench, X } from "lucide-react";
 import { api, ApiError } from "../api/client";
 import type { CatalogResponse, InventoryAndBuildSnapshot, ItemSummaryDto } from "../api/types";
@@ -9,12 +9,18 @@ import { useDialogA11y } from "../hooks/useDialogA11y";
 import { t, type UiLang } from "../i18n/uiText";
 import { ContextMenu, type ContextMenuState } from "./ContextMenu";
 import { ConfirmModal } from "./hud/ConfirmModal";
-import { ItemTooltipCard } from "./hud/ItemTooltipCard";
+import {
+  ItemTooltipCard,
+  readStoredTooltipDetails,
+  writeStoredTooltipDetails,
+} from "./hud/ItemTooltipCard";
 
 interface Props {
   instanceId: string;
   build: InventoryAndBuildSnapshot;
   catalog: CatalogResponse | null;
+  dock?: "left" | "right";
+  dualMode?: boolean;
   lang?: UiLang;
   onBuildUpdated: (build: InventoryAndBuildSnapshot, toast: string) => void;
   onClose: () => void;
@@ -48,11 +54,14 @@ export function InventoryDrawer({
   instanceId,
   build,
   catalog,
+  dock,
+  dualMode = false,
   lang = "en",
   onBuildUpdated,
   onClose,
 }: Props) {
   const [selectedKey, setSelectedKey] = useState<SelectedKey>(null);
+  const [paperdollArtOk, setPaperdollArtOk] = useState(true);
   const [rarityFilter, setRarityFilter] = useState<RarityFilter>("All");
   const [slotFilter, setSlotFilter] = useState<string>("All");
   const [searchTerm, setSearchTerm] = useState("");
@@ -61,9 +70,55 @@ export function InventoryDrawer({
   const [error, setError] = useState<string | null>(null);
   const [ctxMenu, setCtxMenu] = useState<ContextMenuState | null>(null);
   const [confirmSalvage, setConfirmSalvage] = useState<ItemSummaryDto | null>(null);
+  const [showAffixDetails, setShowAffixDetails] = useState<boolean>(() => readStoredTooltipDetails());
+  const toggleAffixDetails = () => {
+    setShowAffixDetails((prev) => {
+      const next = !prev;
+      writeStoredTooltipDetails(next);
+      return next;
+    });
+  };
+  const [hoveredItem, setHoveredItem] = useState<{ item: ItemSummaryDto; x: number; y: number } | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const tooltipRef = useRef<HTMLDivElement | null>(null);
 
   useDialogA11y(panelRef, onClose, !confirmSalvage && !ctxMenu);
+
+  useEffect(() => {
+    return () => setHoveredItem(null);
+  }, []);
+
+  const showTooltip = (item: ItemSummaryDto, e: React.MouseEvent) => {
+    setHoveredItem({ item, x: e.clientX, y: e.clientY });
+  };
+
+  const moveTooltip = (item: ItemSummaryDto, e: React.MouseEvent) => {
+    setHoveredItem({ item, x: e.clientX, y: e.clientY });
+  };
+
+  const clearTooltip = () => setHoveredItem(null);
+
+  const equippedCompareItem = useMemo<ItemSummaryDto | null>(() => {
+    if (!hoveredItem) return null;
+    const eq = build.equipment[hoveredItem.item.slot];
+    if (!eq || eq.instanceId === hoveredItem.item.instanceId) return null;
+    return eq;
+  }, [build.equipment, hoveredItem]);
+
+  const floatingTooltipStyle = useMemo<React.CSSProperties | undefined>(() => {
+    if (!hoveredItem) return undefined;
+    const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
+    const vh = typeof window !== "undefined" ? window.innerHeight : 720;
+    const fallbackW = equippedCompareItem ? 596 : 292;
+    const tipW = tooltipRef.current?.offsetWidth || fallbackW;
+    const tipH = tooltipRef.current?.offsetHeight || 220;
+    const gap = 14;
+    let left = hoveredItem.x + gap;
+    let top = hoveredItem.y + gap;
+    if (left + tipW > vw - 10) left = Math.max(10, hoveredItem.x - tipW - gap);
+    if (top + tipH > vh - 10) top = Math.max(10, vh - tipH - 10);
+    return { left, top };
+  }, [hoveredItem]);
 
   const equippedCount = useMemo(
     () => SLOTS.reduce((acc, slot) => (build.equipment[slot] ? acc + 1 : acc), 0),
@@ -144,6 +199,7 @@ export function InventoryDrawer({
     equippedSlot?: (typeof SLOTS)[number]
   ) {
     e.preventDefault();
+    clearTooltip();
     const tooHighLevel = item.requiredLevel > build.level;
     const entries: ContextMenuState["entries"] = [
       equippedSlot
@@ -202,10 +258,16 @@ export function InventoryDrawer({
 
   function renderPaperdollSlot(slot: (typeof SLOTS)[number]) {
     const slotLabel = getSlotLabel(slot, lang);
+    const areaClass = `paperdoll-area-${slot.toLowerCase()}`;
     const item = build.equipment[slot];
     if (!item) {
       return (
-        <div key={slot} className="paperdoll-slot empty" title={`${slotLabel} - ${t(lang, "emptySlot")}`}>
+        <div
+          key={slot}
+          data-slot={slot}
+          className={`paperdoll-slot empty ${areaClass}`}
+          title={`${slotLabel} - ${t(lang, "emptySlot")}`}
+        >
           <div className="min-w-0">
             <div className="muted tiny-label">{slotLabel}</div>
             <div className="small-label">{t(lang, "emptySlot")}</div>
@@ -218,8 +280,12 @@ export function InventoryDrawer({
       <button
         key={slot}
         type="button"
-        className={`paperdoll-slot rarity-border-${item.rarity} ${isSelected ? "selected" : ""}`}
-        title={`${item.displayName} (${slotLabel} - ilvl ${item.itemLevel})`}
+        data-slot={slot}
+        className={`paperdoll-slot ${areaClass} rarity-border-${item.rarity} rarity-glow-${item.rarity} ${isSelected ? "selected" : ""}`}
+        aria-label={`${item.displayName} (${slotLabel} - ilvl ${item.itemLevel})`}
+        onMouseEnter={(e) => showTooltip(item, e)}
+        onMouseMove={(e) => moveTooltip(item, e)}
+        onMouseLeave={clearTooltip}
         onClick={() => setSelectedKey({ id: item.instanceId, equippedSlot: slot })}
         onContextMenu={(e) => openItemContextMenu(e, item, slot)}
         onDoubleClick={() => {
@@ -242,8 +308,11 @@ export function InventoryDrawer({
       <button
         key={item.instanceId}
         type="button"
-        className={`satchel-tile rarity-border-${item.rarity} ${isSelected ? "selected" : ""}`}
-        title={`${item.displayName} (${getSlotLabel(item.slot, lang)} - ilvl ${item.itemLevel} - ${t(lang, "reqLevel")}${item.requiredLevel})`}
+        className={`satchel-tile rarity-border-${item.rarity} rarity-glow-${item.rarity} ${isSelected ? "selected" : ""}`}
+        aria-label={`${item.displayName} (${getSlotLabel(item.slot, lang)} - ilvl ${item.itemLevel} - ${t(lang, "reqLevel")}${item.requiredLevel})`}
+        onMouseEnter={(e) => showTooltip(item, e)}
+        onMouseMove={(e) => moveTooltip(item, e)}
+        onMouseLeave={clearTooltip}
         onClick={() => setSelectedKey({ id: item.instanceId })}
         onContextMenu={(e) => openItemContextMenu(e, item)}
         onDoubleClick={() => {
@@ -262,10 +331,10 @@ export function InventoryDrawer({
   const isUniqueSelected = selectedItem?.rarity === "Unique";
 
   return (
-    <div className="drawer-backdrop" onClick={onClose}>
+    <div className={`drawer-backdrop${dock ? ` dock-${dock}` : ""}`} onClick={onClose}>
       <div
         ref={panelRef}
-        className="drawer-panel inv-drawer-panel"
+        className={`drawer-panel inv-drawer-panel${dualMode ? " dual-pane" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label={t(lang, "bag")}
@@ -291,7 +360,7 @@ export function InventoryDrawer({
           </button>
         </div>
 
-        <div className="drawer-body inv-drawer-body">
+        <div className="drawer-body inv-drawer-body" onScroll={clearTooltip}>
           {error && <div className="error-banner" role="alert">{error}</div>}
 
           <div className="inv-orb-bar" aria-label={t(lang, "currencyOrbs")}>
@@ -309,6 +378,16 @@ export function InventoryDrawer({
           <div className="inv-workspace">
             <div className="inv-left">
               <div className="paperdoll-grid" aria-label={t(lang, "equippedGear")}>
+                {paperdollArtOk && (
+                  <img
+                    className="paperdoll-bg-art"
+                    src="/assets/ui/UI_PAPERDOLL_BG.png"
+                    alt=""
+                    aria-hidden="true"
+                    decoding="async"
+                    onError={() => setPaperdollArtOk(false)}
+                  />
+                )}
                 {renderPaperdollSlot("Helm")}
                 {renderPaperdollSlot("Amulet")}
                 {renderPaperdollSlot("Quiver")}
@@ -388,9 +467,11 @@ export function InventoryDrawer({
                 {visibleBagItems.length === 0 ? (
                   <div className="muted empty-copy">{t(lang, "noItems")}</div>
                 ) : viewMode === "grid" ? (
-                  <div className="satchel-grid">{visibleBagItems.map(renderGridTile)}</div>
+                  <div className="satchel-grid" onScroll={clearTooltip} onMouseLeave={clearTooltip}>
+                    {visibleBagItems.map(renderGridTile)}
+                  </div>
                 ) : (
-                  <div className="satchel-list">
+                  <div className="satchel-list" onScroll={clearTooltip} onMouseLeave={clearTooltip}>
                     {visibleBagItems.map((item) => {
                       const isSelected = selectedKey?.id === item.instanceId;
                       const tooHighLevel = item.requiredLevel > build.level;
@@ -399,6 +480,9 @@ export function InventoryDrawer({
                           key={item.instanceId}
                           type="button"
                           className={`item-row ${isSelected ? "selected" : ""}`}
+                          onMouseEnter={(e) => showTooltip(item, e)}
+                          onMouseMove={(e) => moveTooltip(item, e)}
+                          onMouseLeave={clearTooltip}
                           onClick={() => setSelectedKey({ id: item.instanceId })}
                           onContextMenu={(e) => openItemContextMenu(e, item)}
                           onDoubleClick={() => {
@@ -427,7 +511,9 @@ export function InventoryDrawer({
                   <div className="field-label tabular no-margin">
                     {t(lang, "overflowTray")} ({build.overflowItems.length})
                   </div>
-                  <div className="satchel-grid">{build.overflowItems.map(renderGridTile)}</div>
+                  <div className="satchel-grid" onMouseLeave={clearTooltip}>
+                    {build.overflowItems.map(renderGridTile)}
+                  </div>
                 </div>
               )}
             </div>
@@ -435,7 +521,15 @@ export function InventoryDrawer({
             <aside className="inv-inspector" aria-label={selectedItem ? selectedItem.displayName : t(lang, "selectItemHint")}>
               {selectedItem ? (
                 <>
-                  <ItemTooltipCard item={selectedItem} lang={lang} playerLevel={build.level} catalog={catalog} />
+                  <ItemTooltipCard
+                    item={selectedItem}
+                    lang={lang}
+                    playerLevel={build.level}
+                    catalog={catalog}
+                    detailed={showAffixDetails}
+                    showDetailToggle
+                    onToggleDetailed={toggleAffixDetails}
+                  />
 
                   <div className="inspector-action-row">
                     {resolvedEquippedSlot ? (
@@ -557,6 +651,39 @@ export function InventoryDrawer({
       )}
 
       <ContextMenu menu={ctxMenu} onClose={() => setCtxMenu(null)} />
+
+      {hoveredItem && !ctxMenu && !confirmSalvage && (
+        <div
+          ref={tooltipRef}
+          className={`floating-item-tooltip${equippedCompareItem ? " with-compare" : ""}`}
+          style={floatingTooltipStyle}
+          role="presentation"
+        >
+          <div className="floating-compare-pane">
+            <ItemTooltipCard
+              item={hoveredItem.item}
+              lang={lang}
+              playerLevel={build.level}
+              catalog={catalog}
+              compact
+              detailed={showAffixDetails}
+            />
+          </div>
+          {equippedCompareItem && (
+            <div className="floating-compare-pane">
+              <span className="floating-compare-tag">{t(lang, "equippedGear")}</span>
+              <ItemTooltipCard
+                item={equippedCompareItem}
+                lang={lang}
+                playerLevel={build.level}
+                catalog={catalog}
+                compact
+                detailed={showAffixDetails}
+              />
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

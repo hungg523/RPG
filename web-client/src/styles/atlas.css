@@ -1,6 +1,6 @@
 /* Interactive SVG World Atlas & Map Inspector */
 .atlas-drawer-panel {
-  width: min(860px, 96vw);
+  width: min(1020px, 95vw);
 }
 
 .atlas-toolbar {
@@ -25,9 +25,10 @@
 }
 
 .atlas-canvas-wrap {
-  background: var(--bg-canvas);
+  background: var(--grad-panel);
   border: 1px solid var(--border-gold);
   border-radius: var(--radius-sm);
+  box-shadow: var(--bevel-inset), 0 0 0 1px rgba(200, 162, 79, 0.14);
   padding: 8px;
   display: flex;
   flex-direction: column;
@@ -46,7 +47,8 @@
 }
 
 .atlas-region-label {
-  font-size: 9px;
+  font-family: var(--font-display);
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -98,17 +100,20 @@
 
 .atlas-node-box.pinnacle {
   stroke: var(--border-crimson);
+  filter: drop-shadow(0 0 6px rgba(217, 74, 42, 0.45));
 }
 
 .atlas-node-box.current {
   fill: var(--bg-header);
   stroke: var(--beneficial-teal);
   stroke-width: 2;
+  filter: drop-shadow(0 0 6px rgba(46, 176, 138, 0.5));
 }
 
 .atlas-node-box.selected {
   stroke: var(--text-gold);
   stroke-width: 2.2;
+  filter: drop-shadow(0 0 8px rgba(232, 195, 106, 0.58));
 }
 
 .atlas-legend {
@@ -126,9 +131,10 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  background: var(--bg-elevated);
+  background: var(--grad-panel-ornate);
   border: 1px solid var(--border-gold);
   border-radius: var(--radius-sm);
+  box-shadow: var(--bevel-ornate);
 }
 
 .atlas-preview-wrap {
@@ -177,7 +183,7 @@
 
 .atlas-search { max-width: 190px; padding: 4px 8px; }
 .quieter-channel-bar { padding: 7px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.atlas-inspector-title { font-weight: 700; font-size: 13px; color: var(--text-primary); }
+.atlas-inspector-title { font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: 0.03em; color: var(--text-gold); text-shadow: var(--text-shadow-hud); }
 .boss-cleared-copy { color: var(--text-success); }
 .boss-active-copy { color: var(--text-danger); }
 .tier-select { width: 104px; padding: 4px 8px; }

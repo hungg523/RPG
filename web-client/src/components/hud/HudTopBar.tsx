@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Cloud, CloudOff, Lock, Map as MapIcon, Shield, Users } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { ImmuneShieldIcon, LockRuneIcon, PartyBannerIcon, WorldMapIcon } from "../GameIcons";
 import type {
   InventoryAndBuildSnapshot,
   MapTerrainSnapshot,
@@ -83,27 +84,28 @@ export function HudTopBar({
   return (
     <>
       <div className="hud-left-stack">
-        <div className="panel hud-top-left">
+        <div className="hud-top-left">
           <div className="hud-hero-header">
-            <img
-              src={getHeroPortraitUrl(p.archetype)}
-              alt={p.name}
-              className="hud-hero-avatar"
-            />
+            <div className="hud-hero-avatar-ring">
+              <img
+                src={getHeroPortraitUrl(p.archetype)}
+                alt={p.name}
+                className="hud-hero-avatar"
+              />
+            </div>
             <div className="hud-hero-meta">
               <div className="hud-area-title">
-                <span className={`status-dot ${connected ? "" : "offline"}`} title={connected ? "Connected" : "Reconnecting"} />
                 <span className="hud-area-name">{terrain.areaName}</span>
-                <span className="instance-scope-pill tabular-nums">{terrain.isTown || ["AR04", "AR15", "AR16"].includes(terrain.areaId) ? `${t(lang, "instanceTown")} · ${terrain.channelName}` : party && party.members.length > 1 ? t(lang, "instanceParty") : t(lang, "instanceSolo")}</span>
                 <span className="badge tabular">Lv.{terrain.effectiveMonsterLevel}</span>
               </div>
               <div className="hud-badge-strip">
+                <span className="instance-scope-pill tabular-nums">{terrain.isTown || ["AR04", "AR15", "AR16"].includes(terrain.areaId) ? `${t(lang, "instanceTown")} · ${terrain.channelName}` : party && party.members.length > 1 ? t(lang, "instanceParty") : t(lang, "instanceSolo")}</span>
                 {terrain.currentEndgameTier > 1 && (
                   <span className="badge tabular">{t(lang, "tierLabel")} {terrain.currentEndgameTier}</span>
                 )}
                 {terrain.isPrivateInstance && (
                   <span className="badge">
-                    <Lock size={10} /> {t(lang, "privateInstance")}
+                    <LockRuneIcon size={10} /> {t(lang, "privateInstance")}
                   </span>
                 )}
                 {modifierCount > 0 && (
@@ -111,20 +113,13 @@ export function HudTopBar({
                     +{modifierCount} Mod
                   </span>
                 )}
-                <span className={`sync-pill ${connected ? "" : "offline"}`}>
-                  {connected ? <Cloud size={11} /> : <CloudOff size={11} />}
-                  {t(lang, connected ? "onlineSync" : "reconnecting")}
-                </span>
-                {connected && pingMs > 0 && (
-                  <span className="badge tabular">{pingMs}ms</span>
-                )}
               </div>
             </div>
           </div>
 
           {(p.respawnGraceRemainingSeconds ?? 0) > 0 && (
             <div className="sync-pill hud-grace-pill">
-              <Shield size={12} /> {t(lang, "respawnGrace")}{" "}
+              <ImmuneShieldIcon size={12} /> {t(lang, "respawnGrace")}{" "}
               <span className="tabular">{Math.ceil(p.respawnGraceRemainingSeconds ?? 0)}s</span>
             </div>
           )}
@@ -170,7 +165,7 @@ export function HudTopBar({
 
           <button type="button" className="btn channel-pill" onClick={onOpenChannels}>
             <span className="channel-pill-label">
-              <Users size={13} />
+              <PartyBannerIcon size={13} />
               {terrain.channelId} - {terrain.channelName}
             </span>
             <span className="badge tabular">{tick.otherPlayers?.length ?? 0}</span>
@@ -193,7 +188,8 @@ export function HudTopBar({
       </div>
 
       <div className="hud-top-right">
-        <div className="panel minimap-frame" style={{ opacity: settings.minimapOpacity }}>
+        <div className="minimap-frame" style={{ opacity: settings.minimapOpacity }}>
+          <span className="minimap-cardinal" aria-hidden="true">N</span>
           <canvas
             ref={minimapRef}
             className="minimap-canvas"
@@ -210,8 +206,14 @@ export function HudTopBar({
             title={`${t(lang, "map")} (${formatKeybindLabel(settings.keybindings.map)})`}
             onClick={onOpenAtlas}
           >
-            <MapIcon size={12} />
+            <WorldMapIcon size={13} />
           </button>
+        </div>
+        <div className="minimap-net-strip" title={t(lang, connected ? "onlineSync" : "reconnecting")}>
+          <span className={`status-dot ${connected ? "" : "offline"}`} />
+          <span className="tabular">
+            {connected ? (pingMs > 0 ? `${pingMs}ms` : "OK") : t(lang, "reconnecting")}
+          </span>
         </div>
         <PerfOverlay mode={settings.perfOverlayMode} perf={perf} perfCanvasRef={perfCanvasRef} serverLabel={terrain.channelName || terrain.channelId || "LOCAL"} onCycleMode={onCyclePerfMode} />
       </div>

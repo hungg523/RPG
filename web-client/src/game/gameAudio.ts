@@ -1,4 +1,5 @@
 import type { MapTerrainSnapshot, WorldTickSnapshot } from "../api/types";
+import { selectVisibleBoss } from "./bossProximity";
 import { playAmbience, playMusic, playSfx, type AmbienceId, type MusicId } from "./soundEngine";
 
 const STEP_BY_TILESET: Record<string, string> = {
@@ -78,8 +79,8 @@ export function updateGameAudio(terrain: MapTerrainSnapshot, tick: WorldTickSnap
   if (gold < state.goldCount) playSfx("GOLD");
   state.goldCount = gold;
 
-  const boss = tick.monsters.find((m) => m.kind === "Boss" && m.health > 0);
-  const engaged = !!boss && ((boss.aiState ?? "Idle") !== "Idle" || boss.health < boss.maxHealth);
+  const boss = selectVisibleBoss(tick.monsters, p.position, state.bossId);
+  const engaged = !!boss;
   if (engaged && boss) {
     if (state.bossId !== boss.id) {
       state.bossId = boss.id;
@@ -87,6 +88,7 @@ export function updateGameAudio(terrain: MapTerrainSnapshot, tick: WorldTickSnap
     }
     state.bossEngagedFor += dt;
   } else {
+    state.bossId = null;
     state.bossEngagedFor = 0;
   }
 

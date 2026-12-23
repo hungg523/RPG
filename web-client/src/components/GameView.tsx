@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Skull } from "lucide-react";
 import { api } from "../api/client";
 import type {
   ActionWorldResponse,
@@ -37,12 +36,14 @@ import { getSavedLang, hydrateServerLocale, t, tServer, type UiLang } from "../i
 import { CharacterDrawer } from "./CharacterDrawer";
 import { ContextMenu, type ContextMenuState } from "./ContextMenu";
 import { CrucibleDrawer } from "./CrucibleDrawer";
+import { DeathSkullIcon, OrnateDivider } from "./GameIcons";
 import { InventoryDrawer } from "./InventoryDrawer";
 import { MapDrawer } from "./MapDrawer";
 import { NpcDialogueModal } from "./NpcDialogueModal";
 import { SettingsDrawer } from "./SettingsDrawer";
 import { SocialEconomyDrawer } from "./SocialEconomyDrawer";
-import { BossFrame } from "./hud/BossFrame";
+import { AreaEventBanner, type AreaBannerEvent } from "./hud/AreaEventBanner";
+import { BossFrame, selectVisibleBoss } from "./hud/BossFrame";
 import { ChatWidget } from "./hud/ChatWidget";
 import { HudActionBar, type DrawerKind } from "./hud/HudActionBar";
 import { HudTopBar } from "./hud/HudTopBar";
@@ -71,6 +72,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
   const [chat, setChat] = useState<ChannelChatMessageDto[]>(initialSession.recentChat ?? []);
   const [chatOpen, setChatOpen] = useState(false);
   const [unreadChat, setUnreadChat] = useState(0);
+  const [inventoryOpen, setInventoryOpen] = useState(false);
   const [pendingPayoutCount, setPendingPayoutCount] = useState(0);
   const [mapTab, setMapTab] = useState<"atlas" | "channels" | "spire">("atlas");
   const [charTab, setCharTab] = useState<"stats" | "passives" | "fishbone" | "skills" | "quests" | "codex">("stats");
@@ -81,7 +83,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
   const [pendingInvites, setPendingInvites] = useState<PartyInviteDto[]>([]);
   const [areaNpcs, setAreaNpcs] = useState<NpcDto[]>([]);
   const [activeNpc, setActiveNpc] = useState<NpcDto | null>(null);
-  const [cursorMode, setCursorMode] = useState<"crosshair" | "pointer" | "grab">("crosshair");
+  const [cursorMode, setCursorMode] = useState<"crosshair" | "pointer" | "grab" | "talk">("crosshair");
   const [minimapExpanded, setMinimapExpanded] = useState(false);
   const [liveEvent, setLiveEvent] = useState<LiveEventDto | null>(null);
   const [announcement, setAnnouncement] = useState<SystemAnnouncementBanner | null>(null);
@@ -93,6 +95,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
   const npcMarkersRef = useRef<Record<string, string> | undefined>(build.npcQuestMarkers);
   const chatOpenRef = useRef(false);
   const drawerRef = useRef<DrawerKind>(drawer);
+  const inventoryOpenRef = useRef(inventoryOpen);
   const activeNpcRef = useRef<NpcDto | null>(activeNpc);
   const ctxMenuRef = useRef<ContextMenuState | null>(ctxMenu);
   const minimapExpandedRef = useRef(minimapExpanded);
@@ -107,6 +110,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
   const toastTimersRef = useRef<Map<number, number>>(new Map());
 
   drawerRef.current = drawer;
+  inventoryOpenRef.current = inventoryOpen;
   activeNpcRef.current = activeNpc;
   ctxMenuRef.current = ctxMenu;
   minimapExpandedRef.current = minimapExpanded;
@@ -151,14 +155,22 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
   }, [build.npcQuestMarkers]);
 
   const prevDrawerRef = useRef<DrawerKind>(null);
+  const prevInvOpenRef = useRef(false);
   useEffect(() => {
     const prev = prevDrawerRef.current;
     prevDrawerRef.current = drawer;
     if (drawer === prev) return;
-    if (drawer === "inventory") playSfx("UI_INVENTORY");
-    else if (drawer) playSfx("UI_OPEN");
-    else playSfx("UI_CLOSE");
+    if (drawer) playSfx("UI_OPEN");
+    else if (!inventoryOpenRef.current) playSfx("UI_CLOSE");
   }, [drawer]);
+
+  useEffect(() => {
+    const prev = prevInvOpenRef.current;
+    prevInvOpenRef.current = inventoryOpen;
+    if (inventoryOpen === prev) return;
+    if (inventoryOpen) playSfx("UI_INVENTORY");
+    else if (!drawerRef.current) playSfx("UI_CLOSE");
+  }, [inventoryOpen]);
 
   useEffect(() => {
     settingsRef.current = settings;
@@ -202,6 +214,11 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
   }, [instanceId]);
 
   const closeDrawer = useCallback(() => setDrawer(null), []);
+  const closeInventory = useCallback(() => setInventoryOpen(false), []);
+  const closeAllWindows = useCallback(() => {
+    setDrawer(null);
+    setInventoryOpen(false);
+  }, []);
   const closeEconomyDrawer = useCallback(() => {
     setDrawer(null);
     void api.listPendingPayouts().then((items) => setPendingPayoutCount(items.length)).catch(() => {});
@@ -219,15 +236,23 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
   }, [instanceId]);
 
   const openFromHub = useCallback((screen: HubNavigateScreen) => {
-    if (screen === "quests") {
+    const isWide = typeof window === "undefined" || window.innerWidth >= 1140;
+    if (screen === "inventory") {
+      setInventoryOpen(true);
+      setDrawer((prev) => (prev === "map" || prev === "settings" || !isWide ? null : prev));
+    } else if (screen === "quests") {
+      if (!isWide) setInventoryOpen(false);
       setCharTab("quests");
       setDrawer("character");
     } else if (screen === "character") {
+      if (!isWide) setInventoryOpen(false);
       setCharTab("stats");
       setDrawer("character");
     } else if (screen === "crucible") {
+      if (!isWide) setInventoryOpen(false);
       setDrawer("crucible");
     } else {
+      if (!isWide) setInventoryOpen(false);
       setDrawer(screen);
     }
   }, []);
@@ -399,6 +424,8 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
           setCtxMenu(null);
         } else if (activeNpcRef.current) {
           setActiveNpc(null);
+        } else if (inventoryOpenRef.current) {
+          setInventoryOpen(false);
         } else if (drawerRef.current) {
           setDrawer(null);
         } else if (chatOpenRef.current) {
@@ -410,31 +437,43 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
         return;
       }
 
+      const isWide = typeof window === "undefined" || window.innerWidth >= 1140;
+
       if (key === kb.bag) {
         void refreshBuild();
-        setDrawer((prev) => (prev === "inventory" ? null : "inventory"));
+        setInventoryOpen((prev) => {
+          const next = !prev;
+          if (next) {
+            setDrawer((d) => (d === "map" || d === "settings" || !isWide ? null : d));
+          }
+          return next;
+        });
         return;
       }
       if (key === kb.hero) {
         void refreshBuild();
+        if (!isWide) setInventoryOpen(false);
         setCharTab("stats");
         setDrawer((prev) => (prev === "character" ? null : "character"));
         return;
       }
       if (key === kb.passives) {
         void refreshBuild();
+        if (!isWide) setInventoryOpen(false);
         setCharTab("passives");
         setDrawer("character");
         return;
       }
       if (key === kb.skills) {
         void refreshBuild();
+        if (!isWide) setInventoryOpen(false);
         setCharTab("skills");
         setDrawer("character");
         return;
       }
       if (key === kb.quests) {
         void refreshBuild();
+        if (!isWide) setInventoryOpen(false);
         setCharTab("quests");
         setDrawer("character");
         return;
@@ -442,6 +481,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
       if (key === kb.map) {
         e.preventDefault();
         void refreshBuild();
+        setInventoryOpen(false);
         setMapTab("atlas");
         setDrawer((prev) => (prev === "map" ? null : "map"));
         return;
@@ -453,12 +493,13 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
       }
       if (key === kb.market) {
         void refreshBuild();
+        if (!isWide) setInventoryOpen(false);
         setDrawer((prev) => (prev === "economy" ? null : "economy"));
         return;
       }
 
       // Block combat hotkeys when a modal, drawer, NPC dialog, or death overlay is active
-      if (drawerRef.current || activeNpcRef.current || !tickRef.current.player.isAlive) {
+      if (drawerRef.current || inventoryOpenRef.current || activeNpcRef.current || !tickRef.current.player.isAlive) {
         return;
       }
 
@@ -561,8 +602,57 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
     pushToast(res.message, "info");
   }
 
+  const visibleBossIdRef = useRef<string | null>(null);
+  const bannerSeqRef = useRef(0);
+  const bannerTimerRef = useRef<number | null>(null);
+  const prevAreaIdRef = useRef(terrain.areaId);
+  const prevLevelRef = useRef(tick.player.level);
+  const trackedBossRef = useRef<{ id: string; name: string; alive: boolean } | null>(null);
+  const [areaBanner, setAreaBanner] = useState<AreaBannerEvent | null>(null);
+
+  useEffect(() => () => {
+    if (bannerTimerRef.current !== null) window.clearTimeout(bannerTimerRef.current);
+  }, []);
+
+  useEffect(() => {
+    const triggerBanner = (kind: AreaBannerEvent["kind"], title: string, subtitle?: string) => {
+      bannerSeqRef.current += 1;
+      setAreaBanner({ id: bannerSeqRef.current, kind, title, subtitle });
+      if (bannerTimerRef.current !== null) window.clearTimeout(bannerTimerRef.current);
+      bannerTimerRef.current = window.setTimeout(() => {
+        bannerTimerRef.current = null;
+        setAreaBanner(null);
+      }, 2600);
+    };
+
+    if (prevAreaIdRef.current !== terrain.areaId) {
+      prevAreaIdRef.current = terrain.areaId;
+      trackedBossRef.current = null;
+      triggerBanner("zone", terrain.areaName, `Lv.${terrain.effectiveMonsterLevel}`);
+    } else if (tick.player.level > prevLevelRef.current) {
+      prevLevelRef.current = tick.player.level;
+      triggerBanner("levelup", lang === "vi" ? "Lên Cấp" : "Level Up", `Lv.${tick.player.level}`);
+    } else {
+      prevLevelRef.current = tick.player.level;
+      const aliveBoss = tick.monsters.find((m) => m.kind === "Boss" && m.health > 0);
+      if (aliveBoss && ((aliveBoss.aiState ?? "Idle") !== "Idle" || aliveBoss.health < aliveBoss.maxHealth)) {
+        trackedBossRef.current = { id: aliveBoss.id, name: aliveBoss.name, alive: true };
+      } else if (trackedBossRef.current?.alive) {
+        const trackedId = trackedBossRef.current.id;
+        const trackedName = trackedBossRef.current.name;
+        const stillAlive = tick.monsters.some((m) => m.id === trackedId && m.health > 0);
+        if (!stillAlive) {
+          trackedBossRef.current = null;
+          triggerBanner("boss-slain", lang === "vi" ? "Hạ Gục Trùm" : "Boss Slain", trackedName);
+        }
+      }
+    }
+  }, [lang, terrain.areaId, terrain.areaName, terrain.effectiveMonsterLevel, tick.monsters, tick.player.level]);
+
   const p = tick.player;
   const lowHp = p.isAlive && p.maxHealth > 0 && p.health / p.maxHealth <= 0.25;
+  const visibleBoss = selectVisibleBoss(tick.monsters, p.position, visibleBossIdRef.current, targetId);
+  visibleBossIdRef.current = visibleBoss?.id ?? null;
   const targetMonster: MonsterTickDto | null =
     tick.monsters.find((m) => m.id === targetId && m.health > 0 && m.kind !== "Boss") ?? null;
 
@@ -663,11 +753,13 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
             setTargetId((prev) => (prev === null ? prev : null));
           }
 
-          const nextCursor = hoverLoot || hoverNpc || hoverInteractive || hoverPortal
-            ? "pointer"
-            : hoverMonster
-              ? "grab"
-              : "crosshair";
+          const nextCursor = hoverNpc
+            ? "talk"
+            : hoverLoot || hoverInteractive || hoverPortal
+              ? "pointer"
+              : hoverMonster
+                ? "grab"
+                : "crosshair";
           setCursorMode((prev) => (prev === nextCursor ? prev : nextCursor));
 
           if (isDraggingMoveRef.current && settingsRef.current.holdLmbMove && w && performance.now() - lastDragMoveMsRef.current >= 85) {
@@ -735,17 +827,20 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
         onDismissAnnouncement={() => setAnnouncement(null)}
       />
 
-      <SpireBanner
-        instanceId={instanceId}
-        lang={lang}
-        floor={tick.spireFloor}
-        aliveMonsters={tick.monsters.filter((m) => m.health > 0).length}
-        onWorldUpdated={handleWorldUpdated}
-        onToast={pushToast}
-      />
+      <AreaEventBanner event={areaBanner} />
 
-      <BossFrame lang={lang} monsters={tick.monsters} />
-      <TargetFrame lang={lang} target={targetMonster} />
+      <div className="hud-top-center-stack">
+        <SpireBanner
+          instanceId={instanceId}
+          lang={lang}
+          floor={tick.spireFloor}
+          aliveMonsters={tick.monsters.filter((m) => m.health > 0).length}
+          onWorldUpdated={handleWorldUpdated}
+          onToast={pushToast}
+        />
+        <BossFrame lang={lang} boss={visibleBoss} />
+        <TargetFrame lang={lang} target={targetMonster} />
+      </div>
 
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
 
@@ -769,9 +864,24 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
         build={build}
         settings={settings}
         drawer={drawer}
+        inventoryOpen={inventoryOpen}
         pendingPayoutCount={pendingPayoutCount}
         onToggleDrawer={(kind, nextCharTab) => {
+          const isWide = typeof window === "undefined" || window.innerWidth >= 1140;
           if (kind !== "settings") void refreshBuild();
+          if (kind === "inventory") {
+            setInventoryOpen((prev) => {
+              const next = !prev;
+              if (next) {
+                setDrawer((d) => (d === "map" || d === "settings" || !isWide ? null : d));
+              }
+              return next;
+            });
+            return;
+          }
+          if (kind === "map" || kind === "settings" || !isWide) {
+            setInventoryOpen(false);
+          }
           if (nextCharTab) {
             setCharTab(nextCharTab);
             setDrawer(kind);
@@ -797,14 +907,20 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
         onOpenContextMenu={setCtxMenu}
       />
 
-      {drawer === "inventory" && (
+      {(drawer !== null || inventoryOpen) && (
+        <div className="window-scrim" onClick={closeAllWindows} aria-hidden="true" />
+      )}
+
+      {inventoryOpen && (
         <InventoryDrawer
           instanceId={instanceId}
           build={build}
           lang={lang}
           catalog={catalog}
+          dock="right"
+          dualMode={drawer === "character" || drawer === "economy" || drawer === "crucible"}
           onBuildUpdated={(next, msg) => { setBuild(next); pushToast(msg, "info"); }}
-          onClose={closeDrawer}
+          onClose={closeInventory}
         />
       )}
       {drawer === "character" && (
@@ -816,6 +932,8 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
           catalog={catalog}
           livePlayer={tick.player}
           isPaused={isGamePaused}
+          dock="left"
+          dualMode={inventoryOpen}
           onBuildUpdated={(next, msg) => { setBuild(next); pushToast(msg, "info"); }}
           onClose={closeDrawer}
         />
@@ -842,6 +960,8 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
           build={build}
           catalog={catalog}
           lang={lang}
+          dock="left"
+          dualMode={inventoryOpen}
           onBuildUpdated={(next, msg) => { setBuild(next); pushToast(msg, "info"); }}
           onClose={closeEconomyDrawer}
         />
@@ -852,6 +972,8 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
           build={build}
           lang={lang}
           catalog={catalog}
+          dock="left"
+          dualMode={inventoryOpen}
           onBuildUpdated={(next, msg) => { setBuild(next); pushToast(msg, "info"); }}
           onClose={closeDrawer}
         />
@@ -863,10 +985,11 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
       {!p.isAlive && (
         <div className="death-overlay">
           <div className="panel-ornate death-card">
-            <Skull size={36} color="var(--telegraph-danger)" className="death-icon" />
+            <DeathSkullIcon size={56} className="death-icon" />
             <h2 className="death-title">{t(lang, "youHaveFallen")}</h2>
+            <OrnateDivider className="death-divider" />
             <p className="muted death-subtitle">{t(lang, "fallenSubtitle")}</p>
-            <button type="button" className="btn btn-primary" onClick={() => hubRef.current?.respawn()}>
+            <button type="button" className="btn btn-primary death-respawn-btn" onClick={() => hubRef.current?.respawn()}>
               {t(lang, "respawnCheckpoint")}
             </button>
           </div>

@@ -475,7 +475,7 @@ public sealed partial class GameSessionController
     public ItemTooltipModel BuildTooltip(ItemInstance item)
     {
         Equipment.EquippedItems.TryGetValue(item.BaseItem.Slot, out var equipped);
-        return TooltipBuilder.BuildItemTooltip(item, equipped, Player);
+        return TooltipBuilder.BuildItemTooltip(item, equipped, Player, Catalog.Affixes);
     }
 
     private void RegisterAudioVfxObservers()

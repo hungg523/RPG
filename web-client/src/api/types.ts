@@ -290,6 +290,13 @@ export interface TooltipLineDto {
   text: string;
   colorHex: string;
   modeLabel: string;
+  section?: string | null;
+  affixSlot?: string | null;
+  affixName?: string | null;
+  tier?: number | null;
+  scope?: string | null;
+  rollRange?: string | null;
+  isAugmented?: boolean;
 }
 
 export interface ItemSummaryDto {

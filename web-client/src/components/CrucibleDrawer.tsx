@@ -10,6 +10,8 @@ interface Props {
   instanceId: string;
   build: InventoryAndBuildSnapshot;
   catalog: CatalogResponse | null;
+  dock?: "left" | "right";
+  dualMode?: boolean;
   lang?: UiLang;
   onBuildUpdated: (build: InventoryAndBuildSnapshot, toast: string) => void;
   onClose: () => void;
@@ -45,6 +47,8 @@ export function CrucibleDrawer({
   instanceId,
   build,
   catalog,
+  dock,
+  dualMode = false,
   lang = "en",
   onBuildUpdated,
   onClose,
@@ -55,7 +59,7 @@ export function CrucibleDrawer({
   const [outcome, setOutcome] = useState<CrucibleActionResponse | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
 
-  useDialogA11y(panelRef, onClose);
+  useDialogA11y(panelRef, onClose, !dualMode);
 
   const stash = build.componentStash ?? {};
   const mastery = build.materialMastery ?? [];
@@ -115,10 +119,10 @@ export function CrucibleDrawer({
   }
 
   return (
-    <div className="drawer-backdrop" onClick={onClose}>
+    <div className={`drawer-backdrop${dock ? ` dock-${dock}` : ""}`} onClick={onClose}>
       <div
         ref={panelRef}
-        className="drawer-panel crucible-drawer-panel"
+        className={`drawer-panel crucible-drawer-panel${dualMode ? " dual-pane" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label={t(lang, "crucibleTitle")}

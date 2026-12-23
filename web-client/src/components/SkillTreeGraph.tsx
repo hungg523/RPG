@@ -15,6 +15,37 @@ type Fishbone = CatalogResponse["fishboneNodes"][number];
 
 const SLOTS_8 = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
+const ASTROLABE_STARS = [
+  { x: 48, y: 42, r: 1.1, o: 0.34, c: "var(--interactable-gold)" },
+  { x: 108, y: 88, r: 0.8, o: 0.28, c: "var(--text-secondary)" },
+  { x: 164, y: 34, r: 1.0, o: 0.24, c: "var(--text-primary)" },
+  { x: 222, y: 66, r: 0.7, o: 0.22, c: "var(--text-secondary)" },
+  { x: 286, y: 28, r: 1.2, o: 0.36, c: "var(--interactable-gold)" },
+  { x: 356, y: 44, r: 0.8, o: 0.20, c: "var(--text-primary)" },
+  { x: 432, y: 30, r: 1.0, o: 0.32, c: "var(--interactable-gold)" },
+  { x: 504, y: 58, r: 0.8, o: 0.25, c: "var(--text-secondary)" },
+  { x: 576, y: 38, r: 1.3, o: 0.38, c: "var(--interactable-gold)" },
+  { x: 642, y: 74, r: 0.9, o: 0.26, c: "var(--text-primary)" },
+  { x: 688, y: 46, r: 0.7, o: 0.22, c: "var(--text-secondary)" },
+  { x: 36, y: 158, r: 0.9, o: 0.24, c: "var(--text-primary)" },
+  { x: 84, y: 218, r: 1.2, o: 0.30, c: "var(--interactable-gold)" },
+  { x: 52, y: 298, r: 0.8, o: 0.22, c: "var(--text-secondary)" },
+  { x: 96, y: 364, r: 1.1, o: 0.35, c: "var(--interactable-gold)" },
+  { x: 162, y: 388, r: 0.8, o: 0.20, c: "var(--text-primary)" },
+  { x: 244, y: 372, r: 1.0, o: 0.26, c: "var(--text-secondary)" },
+  { x: 320, y: 396, r: 0.7, o: 0.22, c: "var(--interactable-gold)" },
+  { x: 408, y: 382, r: 1.1, o: 0.30, c: "var(--text-primary)" },
+  { x: 488, y: 394, r: 0.9, o: 0.25, c: "var(--interactable-gold)" },
+  { x: 564, y: 368, r: 1.2, o: 0.34, c: "var(--text-secondary)" },
+  { x: 628, y: 386, r: 0.8, o: 0.24, c: "var(--interactable-gold)" },
+  { x: 676, y: 326, r: 1.0, o: 0.28, c: "var(--text-primary)" },
+  { x: 662, y: 232, r: 0.8, o: 0.22, c: "var(--text-secondary)" },
+  { x: 696, y: 162, r: 1.2, o: 0.32, c: "var(--interactable-gold)" },
+  { x: 196, y: 174, r: 0.7, o: 0.18, c: "var(--interactable-gold)" },
+  { x: 526, y: 186, r: 0.8, o: 0.20, c: "var(--text-primary)" },
+  { x: 446, y: 288, r: 0.7, o: 0.18, c: "var(--text-secondary)" },
+] as const;
+
 function sameStringSet(a: string[], b: string[]): boolean {
   if (a.length !== b.length) return false;
   const setA = new Set(a);
@@ -180,14 +211,49 @@ export function PassiveTreeGraph({
           drag.current = null;
         }}
       >
-        {/* Subtle blueprint grid lines */}
-        <g stroke="var(--border-subtle)" strokeWidth="1" opacity="0.22" pointerEvents="none">
-          {[120, 240, 360, 480, 600].map((gx) => (
-            <line key={`gx-${gx}`} x1={gx} y1="0" x2={gx} y2="420" />
+        <defs>
+          <radialGradient id="pt-node-allocated" cx="38%" cy="32%" r="68%">
+            <stop offset="0%" stopColor="var(--interactable-gold)" />
+            <stop offset="52%" stopColor="var(--text-gold)" />
+            <stop offset="100%" stopColor="var(--btn-primary-bg)" />
+          </radialGradient>
+          <radialGradient id="pt-node-available" cx="38%" cy="32%" r="68%">
+            <stop offset="0%" stopColor="var(--text-success)" />
+            <stop offset="54%" stopColor="var(--beneficial-teal)" />
+            <stop offset="100%" stopColor="var(--bg-surface)" />
+          </radialGradient>
+          <radialGradient id="pt-node-locked" cx="38%" cy="32%" r="68%">
+            <stop offset="0%" stopColor="var(--border-subtle)" />
+            <stop offset="60%" stopColor="var(--bg-elevated)" />
+            <stop offset="100%" stopColor="var(--bg-void)" />
+          </radialGradient>
+          <radialGradient id="pt-keystone-halo" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="var(--text-gold)" stopOpacity="0.46" />
+            <stop offset="100%" stopColor="var(--text-gold)" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="pt-available-halo" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="var(--beneficial-teal)" stopOpacity="0.36" />
+            <stop offset="100%" stopColor="var(--beneficial-teal)" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+
+        {/* Astrolabe runic rings & astral starfield */}
+        <g pointerEvents="none">
+          {ASTROLABE_STARS.map((s, idx) => (
+            <circle key={`star-${idx}`} cx={s.x} cy={s.y} r={s.r} fill={s.c} opacity={s.o} />
           ))}
-          {[105, 210, 315].map((gy) => (
-            <line key={`gy-${gy}`} x1="0" y1={gy} x2="720" y2={gy} />
-          ))}
+          <circle cx="360" cy="210" r="196" fill="none" stroke="var(--border-gold)" strokeWidth="0.9" strokeOpacity="0.16" strokeDasharray="3 5" />
+          <circle cx="360" cy="210" r="152" fill="none" stroke="var(--border-strong)" strokeWidth="0.9" strokeOpacity="0.22" />
+          <circle cx="360" cy="210" r="106" fill="none" stroke="var(--border-gold)" strokeWidth="0.8" strokeOpacity="0.14" strokeDasharray="6 6" />
+          <circle cx="360" cy="210" r="58" fill="none" stroke="var(--border-strong)" strokeWidth="0.8" strokeOpacity="0.20" />
+          <g stroke="var(--border-gold)" strokeWidth="0.8" strokeOpacity="0.12">
+            <line x1="360" y1="8" x2="360" y2="26" />
+            <line x1="360" y1="394" x2="360" y2="412" />
+            <line x1="158" y1="210" x2="176" y2="210" />
+            <line x1="544" y1="210" x2="562" y2="210" />
+            <line x1="218" y1="68" x2="502" y2="352" strokeOpacity="0.06" />
+            <line x1="502" y1="68" x2="218" y2="352" strokeOpacity="0.06" />
+          </g>
         </g>
 
         <g transform={`translate(${pan.x} ${pan.y}) scale(${zoom})`}>
@@ -197,10 +263,16 @@ export function PassiveTreeGraph({
               x={x}
               y={y}
               textAnchor="middle"
-              fontSize="10"
+              fontFamily="var(--font-display)"
+              fontSize="12"
               fontWeight="700"
+              letterSpacing="0.1em"
               fill="var(--text-gold)"
-              opacity="0.85"
+              paintOrder="stroke"
+              stroke="var(--bg-void)"
+              strokeWidth="3"
+              strokeLinejoin="round"
+              opacity="0.92"
             >
               {branch.toUpperCase()}
             </text>
@@ -209,21 +281,41 @@ export function PassiveTreeGraph({
           {nodes.map((n) => {
             const p = positions[n.id];
             const parent = positions[n.prerequisiteNodeId];
-            return parent ? (
-              <line
-                key={`edge-${n.id}`}
-                x1={parent.x}
-                y1={parent.y}
-                x2={p.x}
-                y2={p.y}
-                stroke={
-                  allocated.has(n.id) && allocated.has(n.prerequisiteNodeId)
-                    ? "var(--border-gold)"
-                    : "var(--border-subtle)"
-                }
-                strokeWidth={allocated.has(n.id) && allocated.has(n.prerequisiteNodeId) ? "2.5" : "2"}
-              />
-            ) : null;
+            if (!parent) return null;
+            const bothAllocated = allocated.has(n.id) && allocated.has(n.prerequisiteNodeId);
+            const parentAllocated = !bothAllocated && allocated.has(n.prerequisiteNodeId);
+            return (
+              <g key={`edge-${n.id}`}>
+                {bothAllocated && (
+                  <line
+                    x1={parent.x}
+                    y1={parent.y}
+                    x2={p.x}
+                    y2={p.y}
+                    stroke="var(--text-gold)"
+                    strokeOpacity="0.26"
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                  />
+                )}
+                <line
+                  x1={parent.x}
+                  y1={parent.y}
+                  x2={p.x}
+                  y2={p.y}
+                  stroke={
+                    bothAllocated
+                      ? "var(--text-gold)"
+                      : parentAllocated
+                        ? "var(--beneficial-teal)"
+                        : "var(--border-subtle)"
+                  }
+                  strokeOpacity={bothAllocated ? 1 : parentAllocated ? 0.58 : 0.65}
+                  strokeWidth={bothAllocated ? "2.2" : parentAllocated ? "1.9" : "1.6"}
+                  strokeLinecap="round"
+                />
+              </g>
+            );
           })}
 
           {nodes.flatMap((n) =>
@@ -238,6 +330,8 @@ export function PassiveTreeGraph({
                   x2={b.x}
                   y2={b.y}
                   stroke="var(--text-danger)"
+                  strokeOpacity="0.72"
+                  strokeWidth="1.4"
                   strokeDasharray="5 4"
                 />
               ) : null;
@@ -249,14 +343,23 @@ export function PassiveTreeGraph({
             const on = allocated.has(n.id);
             const available = canAllocateNode(n);
             const isSel = selected === n.id;
-            const fill = on ? "var(--border-gold)" : available ? "var(--bg-header)" : "var(--bg-surface)";
-            const stroke = isSel
+            const coreFill = on
+              ? "url(#pt-node-allocated)"
+              : available
+                ? "url(#pt-node-available)"
+                : "url(#pt-node-locked)";
+            const bezelStroke = isSel
               ? "var(--text-primary)"
               : on
-                ? "var(--border-gold)"
+                ? "var(--text-gold)"
                 : available
                   ? "var(--beneficial-teal)"
-                  : "var(--border-subtle)";
+                  : "var(--border-strong)";
+            const haloUrl = on
+              ? "url(#pt-keystone-halo)"
+              : available
+                ? "url(#pt-available-halo)"
+                : null;
             return (
               <g
                 key={n.id}
@@ -267,33 +370,72 @@ export function PassiveTreeGraph({
                 className="passive-node-hit"
               >
                 <title>{n.name}</title>
+                {haloUrl && (
+                  <circle
+                    cx={p.x}
+                    cy={p.y}
+                    r={n.isKeystone ? 29 : 21}
+                    fill={haloUrl}
+                    pointerEvents="none"
+                  />
+                )}
                 {isSel && (
                   <circle
                     cx={p.x}
                     cy={p.y}
-                    r="20"
+                    r={n.isKeystone ? 24 : 18.5}
                     fill="none"
                     stroke="var(--text-gold)"
-                    strokeWidth="2"
+                    strokeWidth="1.8"
                     strokeDasharray="3 2"
                   />
                 )}
                 {n.isKeystone ? (
-                  <polygon
-                    points={`${p.x},${p.y - 16} ${p.x + 16},${p.y} ${p.x},${p.y + 16} ${p.x - 16},${p.y}`}
-                    fill={fill}
-                    stroke={stroke}
-                    strokeWidth="2"
-                  />
+                  <>
+                    <polygon
+                      points={`${p.x},${p.y - 18.5} ${p.x + 18.5},${p.y} ${p.x},${p.y + 18.5} ${p.x - 18.5},${p.y}`}
+                      fill="var(--bg-void)"
+                      stroke={bezelStroke}
+                      strokeWidth="1.8"
+                    />
+                    <polygon
+                      points={`${p.x},${p.y - 12.5} ${p.x + 12.5},${p.y} ${p.x},${p.y + 12.5} ${p.x - 12.5},${p.y}`}
+                      fill={coreFill}
+                      stroke={on ? "var(--interactable-gold)" : available ? "var(--border-gold)" : "var(--border-subtle)"}
+                      strokeWidth="1.2"
+                    />
+                  </>
                 ) : (
-                  <circle cx={p.x} cy={p.y} r="11" fill={fill} stroke={stroke} strokeWidth="2" />
+                  <>
+                    <circle
+                      cx={p.x}
+                      cy={p.y}
+                      r="13.5"
+                      fill="var(--bg-void)"
+                      stroke={bezelStroke}
+                      strokeWidth="1.6"
+                    />
+                    <circle
+                      cx={p.x}
+                      cy={p.y}
+                      r="9.5"
+                      fill={coreFill}
+                      stroke={on ? "var(--interactable-gold)" : available ? "var(--border-gold)" : "var(--border-subtle)"}
+                      strokeWidth="1"
+                    />
+                  </>
                 )}
                 <text
                   x={p.x}
-                  y={p.y + 25}
+                  y={p.y + (n.isKeystone ? 30 : 25)}
                   textAnchor="middle"
-                  fontSize="9"
+                  fontSize="9.5"
+                  fontWeight={on || n.isKeystone ? "600" : "500"}
                   fill={on ? "var(--text-gold)" : "var(--text-secondary)"}
+                  paintOrder="stroke"
+                  stroke="var(--bg-void)"
+                  strokeWidth="3"
+                  strokeLinejoin="round"
                 >
                   {n.name.length > 16 ? `${n.name.slice(0, 15)}...` : n.name}
                 </text>

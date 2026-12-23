@@ -377,3 +377,8 @@ export function getCanvasTheme(): CanvasThemeTokens {
 export function invalidateCanvasThemeCache(): void {
   cachedTheme = null;
 }
+
+export const CANVAS_FONTS = {
+  display: (size: number, weight = 600) => `${weight} ${size}px 'Ashwalker Serif', Georgia, serif`,
+  ui: (size: number, weight = 600) => `${weight} ${size}px 'Segoe UI', system-ui, sans-serif`,
+} as const;

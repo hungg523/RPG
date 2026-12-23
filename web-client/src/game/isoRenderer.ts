@@ -22,7 +22,7 @@ import { renderLootLayer } from "./render/lootLayer";
 import { renderClientDecor } from "./render/clientDecor";
 import { renderAtmosphereLayer } from "./render/atmosphereLayer";
 import { PALETTES, renderTerrainLayer } from "./render/terrainLayer";
-import { getCanvasTheme } from "./render/themeTokens";
+import { CANVAS_FONTS, getCanvasTheme } from "./render/themeTokens";
 import { SkillVfxSystem } from "./skillVfx";
 import { EntityAnimator } from "./render/entityAnimator";
 import { LootFx } from "./render/lootFx";
@@ -77,7 +77,7 @@ export function renderArena(
     state.exitPortalHitbox = null;
     const theme = getCanvasTheme();
     ctx.fillStyle = theme.textMuted;
-    ctx.font = "600 14px Segoe UI, sans-serif";
+    ctx.font = CANVAS_FONTS.display(15, 600);
     ctx.textAlign = "center";
     ctx.fillText("Connecting to world instance...", width * 0.5, height * 0.5);
     return;

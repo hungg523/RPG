@@ -17,7 +17,7 @@ import {
   type DecorFamily,
 } from "./biomeVisuals";
 import { drawDiamond, hitTestRect, tileAt, type RenderState } from "./isoMath";
-import { BIOME_PALETTES, getCanvasTheme, type BiomePalette } from "./themeTokens";
+import { BIOME_PALETTES, CANVAS_FONTS, getCanvasTheme, type BiomePalette } from "./themeTokens";
 
 export type Palette = BiomePalette;
 export const PALETTES: Record<string, BiomePalette> = BIOME_PALETTES;
@@ -878,7 +878,7 @@ export function renderTerrainLayer(
   const waypointImg = getPropImage("PROP_WAYPOINT");
   if (waypointImg) ctx.drawImage(waypointImg, cp.x - 23 * zoom, cp.y - 23 * zoom, 46 * zoom, 46 * zoom);
   ctx.fillStyle = theme.interactableGold;
-  ctx.font = "600 10px Segoe UI, sans-serif";
+  ctx.font = CANVAS_FONTS.display(11, 600);
   ctx.textAlign = "center";
   ctx.fillText("Waypoint", cp.x, cp.y - (waypointImg ? 29 : 17) * zoom);
 
@@ -900,7 +900,7 @@ export function renderTerrainLayer(
     const portalImg = getPropImage(tick.isExitUnlocked ? "PROP_PORTAL_OPEN" : "PROP_PORTAL_LOCKED");
     if (portalImg) ctx.drawImage(portalImg, ex.x - 27 * zoom, ex.y - 34 * zoom, 54 * zoom, 54 * zoom);
     ctx.fillStyle = hovered ? theme.textHighlight : col;
-    ctx.font = "600 12px Segoe UI, sans-serif";
+    ctx.font = CANVAS_FONTS.display(13, 600);
     ctx.textAlign = "center";
     const label = terrain.nextExitAreaId
       ? tick.isExitUnlocked ? `Exit -> ${terrain.nextExitAreaId}` : `Exit -> ${terrain.nextExitAreaId} [LOCKED]`
@@ -959,7 +959,7 @@ export function renderTerrainLayer(
       ctx.stroke();
     }
 
-    ctx.font = isHovered ? "700 11px Segoe UI, sans-serif" : "600 11px Segoe UI, sans-serif";
+    ctx.font = isHovered ? CANVAS_FONTS.ui(11, 700) : CANVAS_FONTS.ui(11, 600);
     ctx.fillStyle = isHovered ? theme.textHighlight : col;
     ctx.textAlign = "center";
     ctx.fillText(obj.displayName, pos.x, pos.y - (objImg ? 31 : 17) * zoom);
