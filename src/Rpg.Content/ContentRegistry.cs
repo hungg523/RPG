@@ -1,3 +1,9 @@
+using System.Collections.Frozen;
+using System.Collections.Immutable;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Rpg.Core.AI;
 using Rpg.Core.Items;
 using Rpg.Core.Progression;
@@ -107,7 +113,124 @@ public sealed class ContentRegistry
     /// <summary>Canonical data-driven NPCs (NPC_*).</summary>
     public Dictionary<string, NpcDefinition> Npcs { get; } = new(StringComparer.Ordinal);
 
-    public void Freeze() => IsFrozen = true;
+    /// <summary>Deterministic 16-hex content digest stamped by <see cref="Freeze"/>; empty until frozen.</summary>
+    public string ContentHash { get; private set; } = string.Empty;
+
+    /// <summary>Resolved data directory path, or "SliceCatalog" when the built-in slice factory was used.</summary>
+    public string DataSource { get; set; } = "SliceCatalog";
+
+    private FrozenDictionary<string, MonsterData>? _frozenMonsters;
+    private FrozenDictionary<string, MonsterModData>? _frozenMonsterMods;
+    // Hold the ImmutableArray snapshots pre-boxed so the IReadOnlyList getters never re-box per call.
+    private IReadOnlyList<MonsterModData>? _monsterModPool;
+    private IReadOnlyList<MapModifierData>? _mapModifierPool;
+    private IReadOnlyList<HazardData>? _hazardPool;
+    private IReadOnlyList<NpcDefinition>? _sortedNpcs;
+    private static readonly byte[] UnitSeparator = [0x1F];
+    private static readonly byte[] RecordSeparator = [0x1E];
+
+    /// <summary>Cached immutable monster snapshot after <see cref="Freeze"/>; on-demand snapshot of <see cref="Monsters"/> before.</summary>
+    public FrozenDictionary<string, MonsterData> FrozenMonsters
+        => _frozenMonsters ?? Monsters.ToFrozenDictionary(StringComparer.Ordinal);
+
+    /// <summary>Cached immutable monster-mod snapshot after <see cref="Freeze"/>; on-demand snapshot of <see cref="MonsterMods"/> before.</summary>
+    public FrozenDictionary<string, MonsterModData> FrozenMonsterMods
+        => _frozenMonsterMods ?? MonsterMods.ToFrozenDictionary(StringComparer.Ordinal);
+
+    /// <summary>Monster mods sorted by Id (Ordinal); cached once frozen.</summary>
+    public IReadOnlyList<MonsterModData> MonsterModPool => _monsterModPool ?? SortById(MonsterMods.Values, m => m.Id);
+
+    /// <summary>Map modifiers sorted by Id (Ordinal); cached once frozen.</summary>
+    public IReadOnlyList<MapModifierData> MapModifierPool => _mapModifierPool ?? SortById(MapModifiers.Values, m => m.Id);
+
+    /// <summary>Hazards sorted by Id (Ordinal); cached once frozen.</summary>
+    public IReadOnlyList<HazardData> HazardPool => _hazardPool ?? SortById(Hazards.Values, h => h.Id);
+
+    /// <summary>NPCs sorted by Id (Ordinal); cached once frozen.</summary>
+    public IReadOnlyList<NpcDefinition> SortedNpcs => _sortedNpcs ?? SortById(Npcs.Values, n => n.Id);
+
+    public void Freeze()
+    {
+        _frozenMonsters = Monsters.ToFrozenDictionary(StringComparer.Ordinal);
+        _frozenMonsterMods = MonsterMods.ToFrozenDictionary(StringComparer.Ordinal);
+        _monsterModPool = SortById(MonsterMods.Values, m => m.Id).ToImmutableArray();
+        _mapModifierPool = SortById(MapModifiers.Values, m => m.Id).ToImmutableArray();
+        _hazardPool = SortById(Hazards.Values, h => h.Id).ToImmutableArray();
+        _sortedNpcs = SortById(Npcs.Values, n => n.Id).ToImmutableArray();
+        ContentHash = ComputeContentHash();
+        IsFrozen = true;
+    }
+
+    /// <summary>
+    /// Computes a deterministic lowercase 16-hex SHA-256 digest over versions and canonical, Id-sorted
+    /// JSON of the gameplay-relevant collections. Safe to call before or after <see cref="Freeze"/>.
+    /// </summary>
+    public string ComputeContentHash()
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        AppendText(hash, "schema", SchemaVersion);
+        AppendText(hash, "content", ContentVersion);
+        AppendCollection(hash, nameof(Monsters), Monsters);
+        AppendCollection(hash, nameof(MonsterMods), MonsterMods);
+        AppendCollection(hash, nameof(Affixes), Affixes);
+        AppendCollection(hash, nameof(MapModifiers), MapModifiers);
+        AppendCollection(hash, nameof(Skills), Skills);
+        AppendCollection(hash, nameof(Supports), Supports);
+        AppendCollection(hash, nameof(BaseItems), BaseItems);
+        AppendCollection(hash, nameof(UniqueItems), UniqueItems);
+        AppendCollection(hash, nameof(Maps), Maps);
+        AppendCollection(hash, nameof(Hazards), Hazards);
+        AppendCollection(hash, nameof(Quests), Quests);
+        AppendCollection(hash, nameof(Npcs), Npcs);
+        return Convert.ToHexString(hash.GetHashAndReset(), 0, 8).ToLowerInvariant();
+    }
+
+    private static readonly JsonSerializerOptions HashJsonOptions = CreateHashJsonOptions();
+
+    private static JsonSerializerOptions CreateHashJsonOptions()
+    {
+        var options = new JsonSerializerOptions
+        {
+            WriteIndented = false,
+            ReferenceHandler = ReferenceHandler.IgnoreCycles,
+            NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
+        };
+        options.Converters.Add(new JsonStringEnumConverter());
+        return options;
+    }
+
+    private static T[] SortById<T>(IEnumerable<T> source, Func<T, string> idSelector)
+        => source.OrderBy(idSelector, StringComparer.Ordinal).ToArray();
+
+    private static void AppendText(IncrementalHash hash, string label, string value)
+    {
+        hash.AppendData(Encoding.UTF8.GetBytes(label));
+        hash.AppendData(UnitSeparator);
+        hash.AppendData(Encoding.UTF8.GetBytes(value ?? string.Empty));
+        hash.AppendData(RecordSeparator);
+    }
+
+    private static void AppendCollection<T>(IncrementalHash hash, string label, Dictionary<string, T> source)
+    {
+        AppendText(hash, label, source.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        foreach (var key in source.Keys.OrderBy(k => k, StringComparer.Ordinal))
+        {
+            AppendText(hash, key, SerializeForHash(source[key]));
+        }
+    }
+
+    private static string SerializeForHash<T>(T value)
+    {
+        try
+        {
+            return JsonSerializer.Serialize(value, HashJsonOptions);
+        }
+        catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException or JsonException)
+        {
+            // Non-serializable members degrade to the record's textual form; Id ordering keeps it deterministic.
+            return value?.ToString() ?? string.Empty;
+        }
+    }
 
     private void AssertNotFrozen()
     {

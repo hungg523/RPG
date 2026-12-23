@@ -50,7 +50,13 @@ builder.Services.PostConfigure<JwtOptions>(options =>
 builder.Services.AddRpgPersistence(builder.Configuration);
 
 // Game Content Registry (singleton loaded from authoritative `data/` JSON, validated & frozen immutable)
-builder.Services.AddSingleton(_ => ContentCatalogLoader.LoadRuntimeCatalog(builder.Configuration["Content:DataPath"], validate: true, freeze: true));
+// Non-Development environments must ship `data/`; silently serving the slice catalog is a deploy bug.
+bool requireContentData = !builder.Environment.IsDevelopment();
+builder.Services.AddSingleton(_ => ContentCatalogLoader.LoadRuntimeCatalog(
+    builder.Configuration["Content:DataPath"],
+    validate: true,
+    freeze: true,
+    requireDataDirectory: requireContentData));
 builder.Services.AddSingleton<ServerLifecycleState>();
 
 // Universe Architecture (UA) Kernel EventBus & Module Registry
@@ -169,6 +175,20 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 var app = builder.Build();
+
+// Resolve the catalog eagerly so load/validation failures surface at startup, then log its identity.
+{
+    var catalog = app.Services.GetRequiredService<ContentRegistry>();
+    app.Logger.LogInformation(
+        "Content catalog loaded: version={ContentVersion} hash={ContentHash} source={DataSource} monsters={MonsterCount} monsterMods={MonsterModCount} affixes={AffixCount} mapModifiers={MapModifierCount}",
+        catalog.ContentVersion,
+        catalog.ContentHash,
+        catalog.DataSource,
+        catalog.Monsters.Count,
+        catalog.MonsterMods.Count,
+        catalog.Affixes.Count,
+        catalog.MapModifiers.Count);
+}
 
 // Wire PartyCombatCoordinator delegates onto GameInstanceManager when both modules are enabled
 {
