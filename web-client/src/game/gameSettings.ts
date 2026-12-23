@@ -11,6 +11,11 @@ export type MinimapSize = "compact" | "medium" | "large";
 export type SkillRangeRingMode = "hover" | "always" | "off";
 export type AutoPickupFilter = "off" | "currency" | "rare" | "all";
 export type RmbSkillSlot = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type PerfOverlayMode = "off" | "compact" | "graph";
+
+export function isValidPerfOverlayMode(v: unknown): v is PerfOverlayMode {
+  return v === "off" || v === "compact" || v === "graph";
+}
 
 export interface GameKeybindings {
   skill1: string;
@@ -58,6 +63,7 @@ export interface GameSettings {
   minimapSize: MinimapSize;
   minimapOpacity: number;
   showPerfOverlay: boolean;
+  perfOverlayMode: PerfOverlayMode;
   // Controls
   holdLmbMove: boolean;
   showSkillRangeRing: SkillRangeRingMode;
@@ -111,6 +117,7 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
   minimapSize: "medium",
   minimapOpacity: 0.95,
   showPerfOverlay: false,
+  perfOverlayMode: "off",
   holdLmbMove: true,
   showSkillRangeRing: "hover",
   autoPickupFilter: "currency",
@@ -147,6 +154,16 @@ function normalizeSettings(raw: Partial<GameSettings> | null | undefined): GameS
   merged.cursorLookAhead = clamp(Number(merged.cursorLookAhead) || 0, 0, 0.25);
   merged.screenShake = clamp(Number(merged.screenShake) || 0, 0, 1);
   merged.minimapOpacity = clamp(Number(merged.minimapOpacity) || 0.95, 0.4, 1.0);
+  if (isValidPerfOverlayMode(raw?.perfOverlayMode)) {
+    merged.perfOverlayMode = raw.perfOverlayMode;
+    merged.showPerfOverlay = merged.perfOverlayMode !== "off";
+  } else if (raw?.showPerfOverlay === true) {
+    merged.perfOverlayMode = "graph";
+    merged.showPerfOverlay = true;
+  } else {
+    merged.perfOverlayMode = "off";
+    merged.showPerfOverlay = false;
+  }
   if (merged.hudScale !== 0.85 && merged.hudScale !== 1.0 && merged.hudScale !== 1.15) {
     merged.hudScale = 1.0;
   }
@@ -203,7 +220,16 @@ export function updateGameSettings(patch: Partial<GameSettings>): GameSettings {
       ...(patch.keybindings ?? {}),
     },
   });
+  if (patch.perfOverlayMode !== undefined && isValidPerfOverlayMode(patch.perfOverlayMode)) {
+    next.showPerfOverlay = patch.perfOverlayMode !== "off";
+  } else if (patch.showPerfOverlay !== undefined) {
+    next.perfOverlayMode = patch.showPerfOverlay ? "graph" : "off";
+  }
   return persistAndNotify(next);
+}
+
+export function cyclePerfOverlayMode(current: PerfOverlayMode): PerfOverlayMode {
+  return current === "off" ? "compact" : current === "compact" ? "graph" : "off";
 }
 
 export function applyQualityPreset(preset: QualityPreset): GameSettings {

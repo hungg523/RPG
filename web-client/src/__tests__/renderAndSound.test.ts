@@ -11,6 +11,38 @@ import { renderAtmosphereLayer } from "../game/render/atmosphereLayer";
 import { DEFAULT_GAME_SETTINGS } from "../game/gameSettings";
 import { SkillVfxSystem } from "../game/skillVfx";
 import { getSoundSettings, playSfx, setSoundMuted, setSoundVolume } from "../game/soundEngine";
+import { EMPTY_PERF_SNAPSHOT, PerfTelemetryCollector, renderPerfGraph } from "../game/perfTelemetry";
+
+describe("performance telemetry", () => {
+  it("reports empty state and wraps its fixed ring buffer oldest-to-newest", () => {
+    const collector = new PerfTelemetryCollector();
+    expect(collector.getSnapshot()).toBe(EMPTY_PERF_SNAPSHOT);
+    for (let i = 1; i <= 150; i++) collector.push(10, i, i + 1, i + 2, i);
+    expect(collector.getSeriesCount()).toBe(120);
+    expect(collector.getSampleAt(0).renderMs).toBe(31);
+    expect(collector.getSampleAt(119).renderMs).toBe(150);
+    const snapshot = collector.getSnapshot();
+    expect(snapshot.fps).toBe(100);
+    expect(snapshot.frameMs).toBe(10);
+    expect(snapshot.p95FrameMs).toBe(10);
+    expect(snapshot.entityCount).toBe(150);
+    collector.reset();
+    expect(collector.getSnapshot()).toBe(EMPTY_PERF_SNAPSHOT);
+  });
+
+  it("renders empty and populated graphs without throwing", () => {
+    const ctx = {
+      clearRect: vi.fn(), fillRect: vi.fn(), beginPath: vi.fn(), setLineDash: vi.fn(),
+      moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(),
+    } as unknown as CanvasRenderingContext2D;
+    const collector = new PerfTelemetryCollector();
+    expect(() => renderPerfGraph(ctx, 240, 80, collector)).not.toThrow();
+    collector.push(16.7, 4, 3, 33.3, 12);
+    collector.push(28, 7, 5, 17, 14);
+    expect(() => renderPerfGraph(ctx, 240, 80, collector)).not.toThrow();
+    expect(ctx.stroke).toHaveBeenCalled();
+  });
+});
 
 describe("isoMath coordinate transforms", () => {
   it("round-trips world -> screen -> world accurately", () => {
