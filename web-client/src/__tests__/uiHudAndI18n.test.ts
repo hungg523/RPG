@@ -21,6 +21,7 @@ import {
 } from "../components/hud/BossFrame";
 import type { MonsterTickDto } from "../api/types";
 import { UI_TEXT } from "../i18n/uiText";
+import socialEconomySrc from "../components/SocialEconomyDrawer.tsx?raw";
 
 describe("UI localization parity", () => {
   it("keeps identical non-empty keys across English and Vietnamese catalogs", () => {
@@ -30,6 +31,15 @@ describe("UI localization parity", () => {
     for (const key of enKeys) {
       expect(UI_TEXT.en[key as keyof typeof UI_TEXT.en].trim().length).toBeGreaterThan(0);
       expect(UI_TEXT.vi[key as keyof typeof UI_TEXT.vi].trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it("localizes SocialEconomyDrawer aria labels and defines new UI copy", () => {
+    expect(socialEconomySrc).not.toMatch(/aria-label\s*=\s*"[A-Za-z][^"]*"/);
+    const keys: Array<keyof typeof UI_TEXT.en> = ["filterByRarity", "filterBySlot", "currencyLabel", "listingPriceAmount", "authUsernameHint", "authPasswordHint", "forgePreview", "forgeCost", "forgeOwned", "forgeTarget", "forgeOutcome", "forgeInsufficient", "forgeMasteryRequired", "quickScan", "deltaDamage", "deltaArmor", "deltaLife", "deltaLevelReq", "loadingRetry"];
+    for (const key of keys) {
+      expect(UI_TEXT.en[key].trim()).not.toBe("");
+      expect(UI_TEXT.vi[key].trim()).not.toBe("");
     }
   });
 });

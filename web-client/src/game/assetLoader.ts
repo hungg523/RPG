@@ -23,6 +23,31 @@ export type AssetCategory =
   | "uiIcon";
 
 const cache = new Map<string, ImageEntry>();
+let cachedWebpSupport: boolean | null = null;
+
+function supportsWebpAssets(): boolean {
+  if (cachedWebpSupport !== null) return cachedWebpSupport;
+  if (typeof document === "undefined") {
+    cachedWebpSupport = false;
+    return false;
+  }
+  try {
+    const canvas = document.createElement("canvas");
+    cachedWebpSupport =
+      typeof canvas.toDataURL === "function" &&
+      canvas.toDataURL("image/webp").startsWith("data:image/webp");
+  } catch {
+    cachedWebpSupport = false;
+  }
+  return cachedWebpSupport;
+}
+
+function resolvePreferredAssetUrl(url: string): string {
+  if (supportsWebpAssets() && url.startsWith("/assets/") && url.endsWith(".png")) {
+    return `${url.slice(0, -4)}.webp`;
+  }
+  return url;
+}
 
 export function getImageUrlForAsset(category: AssetCategory, id: string): string {
   switch (category) {
@@ -66,14 +91,22 @@ export function getOrLoadImage(url: string): HTMLImageElement | null {
   let entry = cache.get(url);
   if (!entry) {
     const img = new Image();
+    img.decoding = "async";
+    const preferredUrl = resolvePreferredAssetUrl(url);
+    let fellBackToPng = preferredUrl === url;
     entry = { img, loaded: false, failed: false };
     img.onload = () => {
       if (entry) entry.loaded = true;
     };
     img.onerror = () => {
+      if (!fellBackToPng) {
+        fellBackToPng = true;
+        img.src = url;
+        return;
+      }
       if (entry) entry.failed = true;
     };
-    img.src = url;
+    img.src = preferredUrl;
     cache.set(url, entry);
   }
   return entry.loaded && !entry.failed ? entry.img : null;
@@ -112,8 +145,18 @@ export async function preloadImages(
       } else if (entry.failed) {
         finish();
       } else {
-        entry.img.addEventListener("load", settleLoaded, { once: true });
-        entry.img.addEventListener("error", finish, { once: true });
+        const onLoad = () => {
+          entry.img.removeEventListener?.("error", onError);
+          settleLoaded();
+        };
+        const onError = () => {
+          if (!entry.failed) return;
+          entry.img.removeEventListener?.("load", onLoad);
+          entry.img.removeEventListener?.("error", onError);
+          finish();
+        };
+        entry.img.addEventListener("load", onLoad, { once: true });
+        entry.img.addEventListener("error", onError);
       }
     });
 

@@ -66,6 +66,24 @@
   /* Radii & Spacing */
   --radius-sm: 3px;
   --radius-md: 4px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --delta-up: var(--text-success);
+  --delta-down: var(--text-danger);
+  --delta-neutral: var(--text-secondary);
+  --z-local-base: 1;
+  --z-local-raised: 2;
+  --z-local-overlay: 4;
+  --z-local-badge: 6;
   --shadow-panel: 0 4px 16px rgba(0, 0, 0, 0.55);
 
   /* Motion */
@@ -151,7 +169,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
+    animation: none !important;
+    transition-property: none !important;
     transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

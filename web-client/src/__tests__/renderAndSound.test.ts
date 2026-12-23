@@ -257,6 +257,51 @@ describe("prop rendering and map DTO additions", () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it("renders monster HP bars in the World-UI overlay pass after every sprite and fallback body", () => {
+    const grad = { addColorStop: vi.fn() };
+    const callOrder: string[] = [];
+    const ctx = {
+      save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(),
+      createRadialGradient: vi.fn(() => grad), beginPath: vi.fn(), ellipse: vi.fn(),
+      arc: vi.fn((x: number, y: number) => callOrder.push(`arc:${x.toFixed(0)},${y.toFixed(0)}`)),
+      moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), fill: vi.fn(), stroke: vi.fn(),
+      strokeRect: vi.fn(), rect: vi.fn(),
+      fillRect: vi.fn((_x: number, _y: number, _w: number, h: number) => callOrder.push(`fillRect:h${h}`)),
+      fillText: vi.fn(), drawImage: vi.fn(), measureText: vi.fn(() => ({ width: 20 })), setLineDash: vi.fn(),
+      globalAlpha: 1,
+    } as unknown as CanvasRenderingContext2D;
+
+    vi.stubGlobal("Image", class { src = ""; onload: (() => void) | null = null; onerror: (() => void) | null = null; });
+    try {
+      const state = createRenderState();
+      state.smoothPlayer = { x: 5, y: 5 };
+      const monster = (id: string, x: number, y: number) => ({
+        id, templateId: "MONSTER_TEST", name: id, kind: "Monster", rarity: "Normal",
+        level: 1, position: { x, y }, health: 4, maxHealth: 10, isImmuneToDamage: false, dotCount: 0, bossPhase: 0,
+      });
+      const tick = {
+        player: { id: "hero", name: "Hero", archetype: "VANGUARD", level: 1, position: { x: 5, y: 5 }, health: 100, maxHealth: 100, isAlive: true },
+        // One monster behind the player (depth 2) and one in front (depth 16).
+        monsters: [monster("mob-back", 1, 1), monster("mob-front", 8, 8)],
+        visualPings: [],
+        floatingNumbers: [],
+      } as unknown as WorldTickSnapshot;
+      const pal = { mote: getCanvasTheme().textMuted } as Palette;
+      const w2s = (pt: { x: number; y: number }) => ({ x: pt.x * 10, y: pt.y * 10 });
+      const settings = { ...DEFAULT_GAME_SETTINGS, healthBars: "always" as const };
+
+      renderEntityLayer(ctx, 400, 300, 0.016, 1, tick, state, settings, { x: 0, y: 0 }, 32, 16, pal, [], undefined, w2s);
+
+      const bodyIdx = ["arc:10,10", "arc:50,50", "arc:80,80"].map((key) => callOrder.lastIndexOf(key));
+      for (const idx of bodyIdx) expect(idx).toBeGreaterThanOrEqual(0);
+      const hpBarIdx = callOrder.map((c, i) => (c === "fillRect:h6" ? i : -1)).filter((i) => i >= 0);
+      expect(hpBarIdx.length).toBe(4); // background + fill for each of the two monsters
+      expect(Math.min(...hpBarIdx)).toBeGreaterThan(Math.max(...bodyIdx));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe("soundEngine caching and pooling", () => {
@@ -334,6 +379,30 @@ describe("SkillVfxSystem & VFX theme tokens", () => {
     vfx.ingest([sequenced]);
     vfx.update(0.016);
     expect(vfx.hitFlash("mob-1")).toBe(0);
+  });
+
+  it("exposes unified hitstop timeScale and clamps addTrauma to [0, 1]", () => {
+    const vfx = new SkillVfxSystem();
+    expect(vfx.timeScale).toBe(1);
+    vfx.ingest([{
+      center: { x: 4, y: 2 }, radiusMeters: 2, damageType: "Fire", isBeneficial: false,
+      remainingSeconds: 0.75, totalSeconds: 0.75, skillId: "UNKNOWN_SKILL", origin: { x: 0, y: 0 },
+      impactDelaySeconds: 0, hitTargetIds: ["mob-1"], hitPositions: [{ x: 4, y: 2 }], anyCritical: false, sequence: 11,
+    }]);
+    vfx.update(0.016);
+    expect(vfx.timeScale).toBe(0.05);
+    vfx.update(0.2);
+    expect(vfx.timeScale).toBe(1);
+
+    const trauma = () => (vfx as unknown as { trauma: number }).trauma;
+    vfx.update(5); // fully decay trauma accumulated by the impact
+    expect(trauma()).toBe(0);
+    vfx.addTrauma(-3);
+    expect(trauma()).toBe(0);
+    vfx.addTrauma(0.32);
+    expect(trauma()).toBeCloseTo(0.32, 5);
+    vfx.addTrauma(5);
+    expect(trauma()).toBe(1);
   });
 
   it("keeps all centralized VFX palettes in valid #rrggbb format", () => {

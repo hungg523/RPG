@@ -1,4 +1,4 @@
-import type { MapTerrainSnapshot, NpcDto, Vec2Dto, WorldTickSnapshot } from "../../api/types";
+import type { ActiveHazardDto, MapTerrainSnapshot, MonsterTickDto, NpcDto, Vec2Dto, WorldTickSnapshot } from "../../api/types";
 import { getCombatantImage, getHeroSheetImage, getHeroSpriteImage, getNpcSpriteImage } from "../assetLoader";
 import { playFootstep } from "../gameAudio";
 import type { GameSettings } from "../gameSettings";
@@ -27,6 +27,88 @@ const drawSlotPool: DrawSlot[] = [];
 const activeDrawQueue: DrawSlot[] = [];
 const scratchScreen: Vec2Dto = { x: 0, y: 0 };
 const floatingNumberFonts = new Map<string, string>();
+
+type OverlayKind = "monster" | "other" | "npc" | "player";
+
+/** In-world UI (HP bars, names, cast bars, markers) deferred until after sprites + VFX so nothing occludes it. */
+interface OverlaySlot {
+  kind: OverlayKind;
+  index: number;
+  x: number;
+  y: number;
+  r: number;
+  flag: boolean;
+}
+
+const overlayPool: OverlaySlot[] = [];
+let overlayCount = 0;
+
+function enqueueOverlay(kind: OverlayKind, index: number, x: number, y: number, r = 0, flag = false): void {
+  let slot = overlayPool[overlayCount];
+  if (!slot) {
+    slot = { kind, index, x, y, r, flag };
+    overlayPool[overlayCount] = slot;
+  } else {
+    slot.kind = kind;
+    slot.index = index;
+    slot.x = x;
+    slot.y = y;
+    slot.r = r;
+    slot.flag = flag;
+  }
+  overlayCount++;
+}
+
+/** Largest phase-remaining value observed per telegraphing hazard; approximates the phase total. */
+const hazardPhaseTotals = new Map<string, number>();
+const liveHazardIds = new Set<string>();
+
+function hazardTelegraphProgress(hz: ActiveHazardDto, elapsed: number): number {
+  const ext = hz as ActiveHazardDto & { remainingSeconds?: number; totalSeconds?: number; phaseTotalSeconds?: number };
+  const remaining = ext.remainingSeconds ?? hz.phaseRemainingSeconds;
+  let total = ext.totalSeconds ?? ext.phaseTotalSeconds;
+  if (Number.isFinite(remaining) && remaining >= 0) {
+    if (total === undefined || !(total > 0)) {
+      const seen = Math.max(hazardPhaseTotals.get(hz.hazardId) ?? 0, remaining);
+      hazardPhaseTotals.set(hz.hazardId, seen);
+      total = seen;
+    }
+    if (total > 0.05) return Math.max(0, Math.min(1, 1 - remaining / total));
+  }
+  return (elapsed * 1.4) % 1;
+}
+
+type MonsterTier = 0 | 1 | 2 | 3; // normal | magic | rare | boss
+
+function monsterTier(m: MonsterTickDto): MonsterTier {
+  if (m.kind === "Boss") return 3;
+  const rarity = m.rarity ?? (m.kind === "EliteMonster" ? "Rare" : "Normal");
+  if (rarity === "Rare" || m.kind === "EliteMonster") return 2;
+  return rarity === "Magic" ? 1 : 0;
+}
+
+function monsterRadius(tier: MonsterTier, zoom: number): number {
+  return (tier === 3 ? 25 : tier === 2 ? 16.5 : tier === 1 ? 13.8 : 12) * zoom;
+}
+
+/** Grounded isometric foot ellipse (lies on the floor plane under the actor). */
+function footEllipse(ctx: CanvasRenderingContext2D, x: number, footY: number, rx: number): void {
+  ctx.beginPath();
+  ctx.ellipse(x, footY, rx, rx * 0.44, 0, 0, Math.PI * 2);
+}
+
+function hashFloatingNumber(text: string, x: number, y: number): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ Math.round(x * 100), 16777619);
+  h = Math.imul(h ^ Math.round(y * 100), 16777619);
+  return (h >>> 0) / 4294967296;
+}
+
+const FLOAT_LANE_STEP = 15;
+const FLOAT_OVERLAP_X = 30;
+const placedFloatX: number[] = [];
+const placedFloatY: number[] = [];
 
 function enqueueDrawSlot(kind: DrawKind, depth: number, index: number, screenX = 0, screenY = 0): void {
   const slotIdx = activeDrawQueue.length;
@@ -76,6 +158,7 @@ export function renderEntityLayer(
   };
 
   activeDrawQueue.length = 0;
+  overlayCount = 0;
   const props = terrain?.props;
   const breakables = tick.breakables;
   const otherPlayers = tick.otherPlayers;
@@ -119,7 +202,11 @@ export function renderEntityLayer(
   }
 
   // Active ground hazards (telegraph warning vs live pulsing zone)
-  for (const hz of tick.activeHazards ?? []) {
+  const hazards = tick.activeHazards;
+  liveHazardIds.clear();
+  if (hazards) for (let i = 0; i < hazards.length; i++) liveHazardIds.add(hazards[i].hazardId);
+  for (const id of hazardPhaseTotals.keys()) if (!liveHazardIds.has(id)) hazardPhaseTotals.delete(id);
+  for (const hz of hazards ?? []) {
     const pt = w2s(hz.center, cam);
     const rx = Math.max(12, hz.radiusMeters * halfW);
     const ry = Math.max(6, hz.radiusMeters * halfH);
@@ -129,9 +216,23 @@ export function renderEntityLayer(
     if (hz.isTelegraphing && !hz.isActive) {
       ctx.beginPath();
       ctx.ellipse(pt.x, pt.y, rx, ry, 0, 0, Math.PI * 2);
-      ctx.globalAlpha = 0.16 * pulse;
+      ctx.globalAlpha = 0.12 * pulse;
       ctx.fillStyle = col;
       ctx.fill();
+      // Fill-sweep: inner ellipse grows from center to the rim as detonation approaches.
+      const sweep = hazardTelegraphProgress(hz, elapsed);
+      if (sweep > 0.01) {
+        ctx.beginPath();
+        ctx.ellipse(pt.x, pt.y, rx * sweep, ry * sweep, 0, 0, Math.PI * 2);
+        ctx.globalAlpha = 0.18 + 0.22 * sweep;
+        ctx.fill();
+        ctx.globalAlpha = 0.55 + 0.35 * sweep;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(pt.x, pt.y, rx, ry, 0, 0, Math.PI * 2);
+      }
       ctx.globalAlpha = 0.85;
       ctx.setLineDash([7, 5]);
       ctx.strokeStyle = col;
@@ -255,20 +356,22 @@ export function renderEntityLayer(
           const m = tick.monsters[slot.index];
           const mp = state.smoothMonsters.get(m.id) ?? m.position;
           const pos = w2s(mp, cam);
-          const isBoss = m.kind === "Boss";
+          const tier = monsterTier(m);
+          const isBoss = tier === 3;
           const isElite = m.kind === "EliteMonster";
-          const rarity = m.rarity ?? (isBoss ? "Boss" : isElite ? "Rare" : "Normal");
-          const isRare = !isBoss && (rarity === "Rare" || isElite);
-          const isMagic = !isBoss && !isRare && rarity === "Magic";
+          const isRare = tier === 2;
+          const isMagic = tier === 1;
           const isTargeted = m.id === state.hoveredTargetId || m.id === state.selectedTargetId;
-          const r = (isBoss ? 25 : isRare ? 16.5 : isMagic ? 13.8 : 12) * zoom;
+          const isReturning = m.aiState === "Returning";
+          const r = monsterRadius(tier, zoom);
+          const footY = pos.y + r * 0.56;
 
           const anim = state.anim.observe(m.id, mp, m.health, dt, { aiState: m.aiState, focus: smoothPlayer });
           const pose = computePose(anim, elapsed, zoom, isBoss ? 1.4 : isElite ? 1.15 : 1);
           if (state.anim.takeFootfall(anim)) {
             if (particles) state.motionFx.footstep(mp, anim.facing, isBoss ? 2.2 : isElite ? 1.4 : 0.85, DUST_RGB);
             if (isBoss) playFootstep(true);
-            if (isBoss && settings.screenShake > 0) state.shakeTimer = Math.max(state.shakeTimer, 0.05);
+            if (isBoss && settings.screenShake > 0) state.vfx.addTrauma(0.14);
           }
 
           if (settings.showShadows) {
@@ -276,19 +379,68 @@ export function renderEntityLayer(
             drawDirectionalShadow(ctx, pos.x + pose.dx * 0.5, pos.y + r * 0.58, r * 0.9 * sh, r * 0.36 * sh, r * (isBoss ? 2.4 : 1.9), biomeProfile, zoom, 1.0);
           }
 
+          // Grounded isometric foot rings (under the sprite): telegraph sweep, status, rarity, target.
+          ctx.save();
+          if (m.telegraphSkillName && (m.telegraphRemainingSeconds ?? 0) > 0) {
+            const total = Math.max(0.05, m.telegraphTotalSeconds ?? 1);
+            const frac = Math.max(0, Math.min(1, 1 - (m.telegraphRemainingSeconds ?? 0) / total));
+            const outerRx = r * (isBoss ? 1.9 : 1.6);
+            footEllipse(ctx, pos.x, footY, outerRx);
+            ctx.globalAlpha = 0.12;
+            ctx.fillStyle = theme.telegraphDanger;
+            ctx.fill();
+            ctx.globalAlpha = 0.8;
+            ctx.strokeStyle = theme.telegraphDanger;
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            if (frac > 0.01) {
+              footEllipse(ctx, pos.x, footY, outerRx * frac);
+              ctx.globalAlpha = 0.2 + 0.25 * frac;
+              ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+          }
+          if (isBoss && (m.bossIsVulnerable || m.bossIsEnraged)) {
+            footEllipse(ctx, pos.x, footY, r * 1.5 + Math.sin(elapsed * 8) * 2 * zoom);
+            ctx.strokeStyle = m.bossIsVulnerable ? theme.bossVulnerable : theme.bossEnraged;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+          }
+          if (m.isImmuneToDamage && !isReturning) {
+            footEllipse(ctx, pos.x, footY, r * 1.4);
+            ctx.strokeStyle = theme.resEs;
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+          }
+          // G1: Rare Affix Pack aura ring
+          if (m.rarePackColorHex && /^#[0-9a-fA-F]{6}$/.test(m.rarePackColorHex)) {
+            footEllipse(ctx, pos.x, footY, r * 1.32);
+            ctx.setLineDash([6, 4]);
+            ctx.strokeStyle = m.rarePackColorHex;
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          if (isRare || isMagic) {
+            footEllipse(ctx, pos.x, footY, r * 1.2);
+            ctx.strokeStyle = isRare ? theme.rarityRare : theme.rarityMagic;
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+          }
+          footEllipse(ctx, pos.x, footY, r * 1.02);
+          ctx.strokeStyle = isBoss ? theme.borderGold : isRare ? theme.rarityRare : isMagic ? theme.rarityMagic : isTargeted ? theme.textHighlight : theme.borderSubtle;
+          ctx.lineWidth = isTargeted ? 2.4 : 1.8;
+          ctx.stroke();
           if (isTargeted) {
-            ctx.save();
-            ctx.beginPath();
-            ctx.ellipse(pos.x, pos.y + r * 0.48, r * 1.15, r * 0.55, 0, 0, Math.PI * 2);
+            footEllipse(ctx, pos.x, footY, r * 1.15);
             ctx.strokeStyle = isBoss ? theme.textGold : theme.telegraphDanger;
             ctx.lineWidth = 2.2;
             ctx.stroke();
-            ctx.restore();
           }
+          ctx.restore();
 
           const spr = getCombatantImage(m.templateId);
           const flash = state.vfx.hitFlash(m.id);
-          const isReturning = m.aiState === "Returning";
           if (isReturning) {
             ctx.save();
             ctx.globalAlpha = 0.62;
@@ -314,95 +466,7 @@ export function renderEntityLayer(
           if (isReturning) {
             ctx.restore();
           }
-
-          ctx.beginPath();
-          ctx.arc(pos.x, pos.y, r + 2, 0, Math.PI * 2);
-          ctx.strokeStyle = isBoss ? theme.borderGold : isRare ? theme.rarityRare : isMagic ? theme.rarityMagic : isTargeted ? theme.textHighlight : theme.borderSubtle;
-          ctx.lineWidth = isTargeted ? 2.4 : 1.8;
-          ctx.stroke();
-
-          if (isRare || isMagic) {
-            ctx.beginPath();
-            ctx.arc(pos.x, pos.y, r + 4, 0, Math.PI * 2);
-            ctx.strokeStyle = isRare ? theme.rarityRare : theme.rarityMagic;
-            ctx.lineWidth = 2.2;
-            ctx.stroke();
-          }
-
-          // G1: Rare Affix Pack aura ring
-          if (m.rarePackColorHex && /^#[0-9a-fA-F]{6}$/.test(m.rarePackColorHex)) {
-            ctx.save();
-            ctx.beginPath();
-            ctx.arc(pos.x, pos.y, r + 5.5, 0, Math.PI * 2);
-            ctx.setLineDash([6, 4]);
-            ctx.strokeStyle = m.rarePackColorHex;
-            ctx.lineWidth = 2.4;
-            ctx.stroke();
-            ctx.restore();
-          }
-
-          // G2: Boss choreography vulnerable / enraged ring
-          if (isBoss && (m.bossIsVulnerable || m.bossIsEnraged)) {
-            ctx.save();
-            const pulseR = r + 10 + Math.sin(elapsed * 8) * 2;
-            ctx.beginPath();
-            ctx.arc(pos.x, pos.y, pulseR, 0, Math.PI * 2);
-            ctx.strokeStyle = m.bossIsVulnerable ? theme.bossVulnerable : theme.bossEnraged;
-            ctx.lineWidth = 3;
-            ctx.stroke();
-            ctx.restore();
-          }
-
-          if (m.isImmuneToDamage && !isReturning) {
-            ctx.beginPath();
-            ctx.arc(pos.x, pos.y, r + 8, 0, Math.PI * 2);
-            ctx.strokeStyle = theme.resEs;
-            ctx.lineWidth = 2.5;
-            ctx.stroke();
-          }
-
-          // Telegraph windup arc & cast bar
-          if (m.telegraphSkillName && (m.telegraphRemainingSeconds ?? 0) > 0) {
-            const total = Math.max(0.05, m.telegraphTotalSeconds ?? 1);
-            const frac = Math.max(0, Math.min(1, 1 - (m.telegraphRemainingSeconds ?? 0) / total));
-            ctx.save();
-            ctx.beginPath();
-            ctx.arc(pos.x, pos.y, r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
-            ctx.strokeStyle = theme.telegraphDanger;
-            ctx.lineWidth = 3;
-            ctx.stroke();
-            ctx.restore();
-          }
-
-          const damaged = m.health < m.maxHealth - 0.5;
-          const showHpBar =
-            settings.healthBars === "always" ||
-            (settings.healthBars === "damaged" && (damaged || isBoss || isRare || isMagic || isTargeted)) ||
-            (settings.healthBars === "boss" && (isBoss || isTargeted));
-          const barW = isBoss ? 92 : isRare ? 58 : isMagic ? 48 : 38;
-          if (showHpBar) {
-            const hpPct = m.maxHealth > 0 ? Math.max(0, Math.min(1, m.health / m.maxHealth)) : 0;
-            ctx.fillStyle = theme.bgCanvas;
-            ctx.fillRect(pos.x - barW / 2, pos.y - r - 14, barW, 6);
-            ctx.fillStyle = theme.resHealth;
-            ctx.fillRect(pos.x - barW / 2, pos.y - r - 14, barW * hpPct, 6);
-            ctx.strokeStyle = theme.borderSubtle;
-            ctx.strokeRect(pos.x - barW / 2, pos.y - r - 14, barW, 6);
-          }
-
-          if (isBoss || isRare || isMagic) {
-            const label = isBoss ? `${m.name} (P${m.bossPhase})` : m.name;
-            ctx.font = isBoss ? CANVAS_FONTS.display(12, 700) : CANVAS_FONTS.ui(11, 600);
-            ctx.textAlign = "center";
-            ctx.fillStyle = isBoss ? theme.textGold : isRare ? theme.rarityRare : theme.rarityMagic;
-            ctx.fillText(label, pos.x, pos.y - r - 20);
-          }
-          if (m.dotCount > 0) {
-            ctx.font = CANVAS_FONTS.ui(10, 600);
-            ctx.textAlign = "left";
-            ctx.fillStyle = theme.dotViolet;
-            ctx.fillText(`DoT x${m.dotCount}`, pos.x + barW / 2 + 5, pos.y - r - 8);
-          }
+          enqueueOverlay("monster", slot.index, pos.x, pos.y, r, isTargeted);
           break;
         }
         case "other": {
@@ -415,8 +479,8 @@ export function renderEntityLayer(
               ? "rgba(232,195,106,0.22)"
               : "rgba(92,196,232,0.24)";
           const auraStroke = !o.isAlive ? theme.deadMuted : o.inCombat ? theme.textGold : theme.allyCyan;
-          ctx.beginPath();
-          ctx.arc(oScreen.x, oScreen.y, 19 * zoom, 0, Math.PI * 2);
+          const oFootR = 18 * zoom;
+          footEllipse(ctx, oScreen.x, oScreen.y + oFootR * 0.56, oFootR);
           ctx.fillStyle = auraFill;
           ctx.fill();
           ctx.strokeStyle = auraStroke;
@@ -451,24 +515,7 @@ export function renderEntityLayer(
             }
           }
 
-          const otherHp = o.maxHealth > 0 ? Math.max(0, Math.min(1, o.health / o.maxHealth)) : 0;
-          const oBarW = 44 * zoom;
-          ctx.fillStyle = theme.bgCanvas;
-          ctx.fillRect(oScreen.x - oBarW / 2, oScreen.y - 26 * zoom, oBarW, 5);
-          ctx.fillStyle = theme.allyCyan;
-          ctx.fillRect(oScreen.x - oBarW / 2, oScreen.y - 26 * zoom, oBarW * otherHp, 5);
-          ctx.strokeStyle = theme.borderSubtle;
-          ctx.lineWidth = 1;
-          ctx.strokeRect(oScreen.x - oBarW / 2, oScreen.y - 26 * zoom, oBarW, 5);
-
-          const oName = `${o.name} Lv.${o.level}`;
-          ctx.font = CANVAS_FONTS.ui(11, 600);
-          const oBoxW = Math.max(88, Math.ceil(ctx.measureText(oName).width) + 14);
-          ctx.fillStyle = "rgba(14,12,11,0.82)";
-          ctx.fillRect(oScreen.x - oBoxW / 2, oScreen.y + 18 * zoom, oBoxW, 17);
-          ctx.fillStyle = theme.allyLabel;
-          ctx.textAlign = "center";
-          ctx.fillText(oName, oScreen.x, oScreen.y + 18 * zoom + 12);
+          enqueueOverlay("other", slot.index, oScreen.x, oScreen.y);
           break;
         }
         case "npc": {
@@ -502,37 +549,7 @@ export function renderEntityLayer(
             ctx.fill();
           }
 
-          const markerY = nScreen.y - 35 * zoom + Math.sin(elapsed * 3.5 + npc.worldX) * 2;
-          const qMarker = npcQuestMarkers?.[npc.id];
-          if (qMarker === "TurnIn" || qMarker === "Available") {
-            ctx.font = CANVAS_FONTS.display(17, 700);
-            ctx.textAlign = "center";
-            ctx.fillStyle = theme.bgCanvas;
-            ctx.fillText(qMarker === "TurnIn" ? "?" : "!", nScreen.x + 1, markerY + 5);
-            ctx.fillStyle = qMarker === "TurnIn" ? theme.questTurnIn : theme.questAvailable;
-            ctx.fillText(qMarker === "TurnIn" ? "?" : "!", nScreen.x, markerY + 4);
-          } else {
-            ctx.beginPath();
-            ctx.moveTo(nScreen.x, markerY - 5);
-            ctx.lineTo(nScreen.x + 4, markerY);
-            ctx.lineTo(nScreen.x, markerY + 5);
-            ctx.lineTo(nScreen.x - 4, markerY);
-            ctx.closePath();
-            ctx.fillStyle = isHovered ? theme.textHighlight : ringColor;
-            ctx.fill();
-          }
-
-          ctx.font = isHovered ? CANVAS_FONTS.display(12, 700) : CANVAS_FONTS.display(11, 600);
-          const tag = npc.quickActionScreen ? `${npc.name} [${npc.quickActionScreen}]` : npc.name;
-          const boxW = Math.max(84, Math.ceil(ctx.measureText(tag).width) + 14);
-          ctx.fillStyle = isHovered ? "rgba(28,22,14,0.95)" : "rgba(14,12,11,0.82)";
-          ctx.fillRect(nScreen.x - boxW / 2, nScreen.y + 17 * zoom, boxW, 17);
-          ctx.strokeStyle = isHovered ? ringColor : "rgba(232,195,106,0.35)";
-          ctx.lineWidth = 1;
-          ctx.strokeRect(nScreen.x - boxW / 2, nScreen.y + 17 * zoom, boxW, 17);
-          ctx.fillStyle = isHovered ? theme.textHighlight : ringColor;
-          ctx.textAlign = "center";
-          ctx.fillText(tag, nScreen.x, nScreen.y + 17 * zoom + 12);
+          enqueueOverlay("npc", slot.index, nScreen.x, nScreen.y, 0, isHovered);
           break;
         }
         case "player": {
@@ -611,22 +628,8 @@ export function renderEntityLayer(
             ctx.lineWidth = 2.2;
             ctx.stroke();
             ctx.restore();
-
-            const graceLabel = `Protected ${Math.ceil(grace)}s`;
-            ctx.font = CANVAS_FONTS.ui(11, 600);
-            ctx.textAlign = "center";
-            ctx.fillStyle = theme.shadowInk;
-            ctx.fillText(graceLabel, pScreen.x + 1, pScreen.y - 30 + 1);
-            ctx.fillStyle = theme.textGold;
-            ctx.fillText(graceLabel, pScreen.x, pScreen.y - 30);
           }
-
-          ctx.fillStyle = "rgba(14,12,11,0.82)";
-          ctx.fillRect(pScreen.x - 56, pScreen.y + 18, 112, 17);
-          ctx.fillStyle = theme.textPrimary;
-          ctx.font = CANVAS_FONTS.ui(11, 600);
-          ctx.textAlign = "center";
-          ctx.fillText(`${tick.player.name} Lv.${tick.player.level}`, pScreen.x, pScreen.y + 30);
+          enqueueOverlay("player", 0, pScreen.x, pScreen.y);
           break;
         }
       }
@@ -661,8 +664,13 @@ export function renderEntityLayer(
   state.vfx.draw(ctx);
   ctx.restore();
 
-  // Floating damage numbers with smooth float-up and fade (capped at 30)
+  // World-UI overlay pass: after sprites, debris and VFX so nothing occludes bars, names or cast bars.
+  drawWorldOverlays(ctx, theme, tick, settings, npcs, npcQuestMarkers, zoom, elapsed);
+
+  // Floating damage numbers: hash scatter, anti-overlap lanes, ease-out rise, fade (capped at 30)
   if (settings.damageNumbers !== "off") {
+    placedFloatX.length = 0;
+    placedFloatY.length = 0;
     let visibleStart = Math.max(0, tick.floatingNumbers.length - MAX_FLOATING_NUMBERS);
     for (let i = tick.floatingNumbers.length - 1, count = 0; i >= 0 && count < MAX_FLOATING_NUMBERS; i--) if ((tick.floatingNumbers[i].delaySeconds ?? 0) <= 0) count++; else visibleStart = Math.max(visibleStart, i + 1);
     for (let i = visibleStart; i < tick.floatingNumbers.length; i++) {
@@ -671,9 +679,26 @@ export function renderEntityLayer(
       if (settings.damageNumbers === "crits" && !fn.isCritical) continue;
       const total = Math.max(0.05, fn.totalSeconds || 0.8);
       const progress = Math.max(0, Math.min(1, 1 - fn.remainingSeconds / total));
-      const floatY = progress * 26;
+      const floatY = (1 - Math.pow(1 - progress, 2)) * 30;
       const alpha = progress > 0.65 ? Math.max(0, 1 - (progress - 0.65) / 0.35) : 1;
+      if (alpha <= 0) continue;
       const pt = w2s(fn.position, cam);
+      const scatter = (hashFloatingNumber(fn.text, fn.position.x, fn.position.y) - 0.5) * 28;
+      const x = pt.x + scatter;
+      let y = pt.y - 30 - floatY;
+      // Lane separation: push upward while another number already occupies this screen region.
+      for (let guard = 0; guard < 6; guard++) {
+        let bumped = false;
+        for (let k = 0; k < placedFloatX.length; k++) {
+          if (Math.abs(placedFloatX[k] - x) < FLOAT_OVERLAP_X && Math.abs(placedFloatY[k] - y) < FLOAT_LANE_STEP) {
+            y = placedFloatY[k] - FLOAT_LANE_STEP;
+            bumped = true;
+          }
+        }
+        if (!bumped) break;
+      }
+      placedFloatX.push(x);
+      placedFloatY.push(y);
       const col = fn.isImmune ? theme.resEs : fn.isCritical ? theme.textGold : fn.isDot ? theme.dotViolet : theme.textPrimary;
       ctx.save();
       ctx.globalAlpha = alpha;
@@ -685,11 +710,189 @@ export function renderEntityLayer(
       ctx.font = font;
       ctx.textAlign = "center";
       ctx.fillStyle = theme.shadowInk;
-      ctx.fillText(fn.text, pt.x + 1, pt.y - 29 - floatY);
+      ctx.fillText(fn.text, x + 1, y + 1);
       ctx.fillStyle = col;
-      ctx.fillText(fn.text, pt.x, pt.y - 30 - floatY);
+      ctx.fillText(fn.text, x, y);
       ctx.restore();
     }
   }
+}
 
+const OVERLAY_FONTS = {
+  bossName: CANVAS_FONTS.display(12, 700),
+  eliteName: CANVAS_FONTS.ui(11, 600),
+  badge: CANVAS_FONTS.ui(10, 600),
+  cast: CANVAS_FONTS.ui(10, 700),
+  label: CANVAS_FONTS.ui(11, 600),
+  questMarker: CANVAS_FONTS.display(17, 700),
+  npcName: CANVAS_FONTS.display(11, 600),
+  npcNameHover: CANVAS_FONTS.display(12, 700),
+};
+
+function drawWorldOverlays(
+  ctx: CanvasRenderingContext2D,
+  theme: ReturnType<typeof getCanvasTheme>,
+  tick: WorldTickSnapshot,
+  settings: GameSettings,
+  npcs: readonly NpcDto[],
+  npcQuestMarkers: Readonly<Record<string, string>> | undefined,
+  zoom: number,
+  elapsed: number
+): void {
+  const count = overlayCount;
+  overlayCount = 0;
+  if (count === 0) return;
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = 1;
+  for (let i = 0; i < count; i++) {
+    const s = overlayPool[i];
+    switch (s.kind) {
+      case "monster": {
+        const m = tick.monsters[s.index];
+        if (!m) break;
+        const tier = monsterTier(m);
+        const isBoss = tier === 3;
+        const isRare = tier === 2;
+        const isMagic = tier === 1;
+        const isTargeted = s.flag;
+        const r = s.r;
+        const damaged = m.health < m.maxHealth - 0.5;
+        const showHpBar =
+          settings.healthBars === "always" ||
+          (settings.healthBars === "damaged" && (damaged || isBoss || isRare || isMagic || isTargeted)) ||
+          (settings.healthBars === "boss" && (isBoss || isTargeted));
+        const barW = isBoss ? 92 : isRare ? 58 : isMagic ? 48 : 38;
+        const barX = s.x - barW / 2;
+        const barY = s.y - r - 14;
+        if (showHpBar) {
+          const hpPct = m.maxHealth > 0 ? Math.max(0, Math.min(1, m.health / m.maxHealth)) : 0;
+          ctx.fillStyle = theme.bgCanvas;
+          ctx.fillRect(barX, barY, barW, 6);
+          ctx.fillStyle = theme.resHealth;
+          ctx.fillRect(barX, barY, barW * hpPct, 6);
+          ctx.strokeStyle = theme.borderSubtle;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(barX, barY, barW, 6);
+        }
+        const hasLabel = isBoss || isRare || isMagic;
+        const nameY = s.y - r - 20;
+        if (hasLabel) {
+          const label = isBoss ? `${m.name} (P${m.bossPhase})` : m.name;
+          ctx.font = isBoss ? OVERLAY_FONTS.bossName : OVERLAY_FONTS.eliteName;
+          ctx.textAlign = "center";
+          ctx.fillStyle = isBoss ? theme.textGold : isRare ? theme.rarityRare : theme.rarityMagic;
+          ctx.fillText(label, s.x, nameY);
+        }
+        if (m.dotCount > 0) {
+          ctx.font = OVERLAY_FONTS.badge;
+          ctx.textAlign = "left";
+          ctx.fillStyle = theme.dotViolet;
+          ctx.fillText(`DoT x${m.dotCount}`, s.x + barW / 2 + 5, s.y - r - 8);
+        }
+        if (m.telegraphSkillName && (m.telegraphRemainingSeconds ?? 0) > 0) {
+          const total = Math.max(0.05, m.telegraphTotalSeconds ?? 1);
+          const frac = Math.max(0, Math.min(1, 1 - (m.telegraphRemainingSeconds ?? 0) / total));
+          const castW = Math.max(barW, 52);
+          const castX = s.x - castW / 2;
+          const castY = hasLabel ? nameY - 14 : s.y - r - 24;
+          ctx.fillStyle = theme.bgCanvas;
+          ctx.fillRect(castX, castY, castW, 5);
+          ctx.fillStyle = theme.telegraphDanger;
+          ctx.fillRect(castX, castY, castW * frac, 5);
+          ctx.strokeStyle = theme.borderSubtle;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(castX, castY, castW, 5);
+          ctx.font = OVERLAY_FONTS.cast;
+          ctx.textAlign = "center";
+          ctx.fillStyle = theme.shadowInk;
+          ctx.fillText(m.telegraphSkillName, s.x + 1, castY - 3);
+          ctx.fillStyle = theme.telegraphDanger;
+          ctx.fillText(m.telegraphSkillName, s.x, castY - 4);
+        }
+        break;
+      }
+      case "other": {
+        const o = tick.otherPlayers?.[s.index];
+        if (!o) break;
+        const otherHp = o.maxHealth > 0 ? Math.max(0, Math.min(1, o.health / o.maxHealth)) : 0;
+        const oBarW = 44 * zoom;
+        ctx.fillStyle = theme.bgCanvas;
+        ctx.fillRect(s.x - oBarW / 2, s.y - 26 * zoom, oBarW, 5);
+        ctx.fillStyle = theme.allyCyan;
+        ctx.fillRect(s.x - oBarW / 2, s.y - 26 * zoom, oBarW * otherHp, 5);
+        ctx.strokeStyle = theme.borderSubtle;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(s.x - oBarW / 2, s.y - 26 * zoom, oBarW, 5);
+
+        const oName = `${o.name} Lv.${o.level}`;
+        ctx.font = OVERLAY_FONTS.label;
+        const oBoxW = Math.max(88, Math.ceil(ctx.measureText(oName).width) + 14);
+        ctx.fillStyle = "rgba(14,12,11,0.82)";
+        ctx.fillRect(s.x - oBoxW / 2, s.y + 18 * zoom, oBoxW, 17);
+        ctx.fillStyle = theme.allyLabel;
+        ctx.textAlign = "center";
+        ctx.fillText(oName, s.x, s.y + 18 * zoom + 12);
+        break;
+      }
+      case "npc": {
+        const npc = npcs[s.index];
+        if (!npc) break;
+        const isHovered = s.flag;
+        const ringColor = npc.faction === "Ashen Choir" ? theme.hostileRing : theme.textGold;
+        const markerY = s.y - 35 * zoom + Math.sin(elapsed * 3.5 + npc.worldX) * 2;
+        const qMarker = npcQuestMarkers?.[npc.id];
+        if (qMarker === "TurnIn" || qMarker === "Available") {
+          ctx.font = OVERLAY_FONTS.questMarker;
+          ctx.textAlign = "center";
+          ctx.fillStyle = theme.bgCanvas;
+          ctx.fillText(qMarker === "TurnIn" ? "?" : "!", s.x + 1, markerY + 5);
+          ctx.fillStyle = qMarker === "TurnIn" ? theme.questTurnIn : theme.questAvailable;
+          ctx.fillText(qMarker === "TurnIn" ? "?" : "!", s.x, markerY + 4);
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(s.x, markerY - 5);
+          ctx.lineTo(s.x + 4, markerY);
+          ctx.lineTo(s.x, markerY + 5);
+          ctx.lineTo(s.x - 4, markerY);
+          ctx.closePath();
+          ctx.fillStyle = isHovered ? theme.textHighlight : ringColor;
+          ctx.fill();
+        }
+
+        ctx.font = isHovered ? OVERLAY_FONTS.npcNameHover : OVERLAY_FONTS.npcName;
+        const tag = npc.quickActionScreen ? `${npc.name} [${npc.quickActionScreen}]` : npc.name;
+        const boxW = Math.max(84, Math.ceil(ctx.measureText(tag).width) + 14);
+        ctx.fillStyle = isHovered ? "rgba(28,22,14,0.95)" : "rgba(14,12,11,0.82)";
+        ctx.fillRect(s.x - boxW / 2, s.y + 17 * zoom, boxW, 17);
+        ctx.strokeStyle = isHovered ? ringColor : "rgba(232,195,106,0.35)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(s.x - boxW / 2, s.y + 17 * zoom, boxW, 17);
+        ctx.fillStyle = isHovered ? theme.textHighlight : ringColor;
+        ctx.textAlign = "center";
+        ctx.fillText(tag, s.x, s.y + 17 * zoom + 12);
+        break;
+      }
+      case "player": {
+        const grace = tick.player.respawnGraceRemainingSeconds ?? 0;
+        if (grace > 0) {
+          const graceLabel = `Protected ${Math.ceil(grace)}s`;
+          ctx.font = OVERLAY_FONTS.label;
+          ctx.textAlign = "center";
+          ctx.fillStyle = theme.shadowInk;
+          ctx.fillText(graceLabel, s.x + 1, s.y - 30 + 1);
+          ctx.fillStyle = theme.textGold;
+          ctx.fillText(graceLabel, s.x, s.y - 30);
+        }
+        ctx.fillStyle = "rgba(14,12,11,0.82)";
+        ctx.fillRect(s.x - 56, s.y + 18, 112, 17);
+        ctx.fillStyle = theme.textPrimary;
+        ctx.font = OVERLAY_FONTS.label;
+        ctx.textAlign = "center";
+        ctx.fillText(`${tick.player.name} Lv.${tick.player.level}`, s.x, s.y + 30);
+        break;
+      }
+    }
+  }
+  ctx.restore();
 }

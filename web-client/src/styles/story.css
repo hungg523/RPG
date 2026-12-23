@@ -166,3 +166,6 @@
 .npc-dialogue-text .cutscene-caret {
   height: 0.9em;
 }
+@media (prefers-reduced-motion: reduce) {
+  .cutscene-pan, .cutscene-caret, .cutscene-overlay, .cutscene-title { animation: none !important; transition: none !important; }
+}

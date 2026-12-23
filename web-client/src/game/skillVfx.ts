@@ -879,6 +879,16 @@ export class SkillVfxSystem {
     }
   }
 
+  /** Simulation time scale for world actors: near-frozen during hitstop, 1 otherwise. */
+  get timeScale(): number {
+    return this.hitStop > 0 ? 0.05 : 1;
+  }
+
+  /** Adds camera trauma (unified screen shake), clamped to [0, 1]. */
+  addTrauma(amount: number): void {
+    this.trauma = Math.min(1, this.trauma + Math.max(0, amount));
+  }
+
   hitFlash(monsterId: string): number {
     return (this.flashes.get(monsterId) ?? 0) / 0.12;
   }
@@ -918,23 +928,32 @@ export class SkillVfxSystem {
   draw(ctx: CanvasRenderingContext2D) {
     ctx.save();
     for (const e of this.effects) e.draw(ctx);
+    // Particles: only touch globalCompositeOperation / lineCap when they actually change.
+    let lastOp: GlobalCompositeOperation | null = null;
+    let lineCapSet = false;
     for (const p of this.particles) {
       const t = p.age / p.life;
+      const alpha = p.alpha * (1 - t * t);
+      if (alpha <= 0) continue;
       const color = p.colors[Math.min(p.colors.length - 1, Math.floor(t * p.colors.length))];
       const size = p.size + (p.sizeEnd - p.size) * t;
-      const alpha = p.alpha * (1 - t * t);
+      const op: GlobalCompositeOperation = p.additive ? "lighter" : "source-over";
       if (p.streak) {
-        ctx.globalCompositeOperation = p.additive ? "lighter" : "source-over";
-        ctx.globalAlpha = alpha;
+        if (op !== lastOp) { ctx.globalCompositeOperation = op; lastOp = op; }
+        if (!lineCapSet) { ctx.lineCap = "round"; lineCapSet = true; }
+        ctx.globalAlpha = Math.min(1, alpha);
         ctx.strokeStyle = color;
         ctx.lineWidth = Math.max(0.5, size);
-        ctx.lineCap = "round";
         ctx.beginPath();
         ctx.moveTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035);
         ctx.lineTo(p.x, p.y);
         ctx.stroke();
       } else {
-        drawGlow(ctx, color, p, size * 2, alpha, p.additive);
+        const radius = size * 2;
+        if (radius <= 0) continue;
+        if (op !== lastOp) { ctx.globalCompositeOperation = op; lastOp = op; }
+        ctx.globalAlpha = Math.min(1, alpha);
+        ctx.drawImage(glowSprite(color), p.x - radius, p.y - radius, radius * 2, radius * 2);
       }
     }
     ctx.restore();

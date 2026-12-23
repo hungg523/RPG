@@ -435,12 +435,12 @@ export function SocialEconomyDrawer({
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
-                <select className="input" aria-label="Filter by rarity" value={rarityFilter} onChange={(e) => setRarityFilter(e.target.value)}>
+                <select className="input" aria-label={t(lang, "filterByRarity")} value={rarityFilter} onChange={(e) => setRarityFilter(e.target.value)}>
                   {RARITIES.map((r) => (
                     <option key={r} value={r}>{r === "All" ? t(lang, "filterAll") : getRarityLabel(r, lang)}</option>
                   ))}
                 </select>
-                <select className="input" aria-label="Filter by slot" value={slotFilter} onChange={(e) => setSlotFilter(e.target.value)}>
+                <select className="input" aria-label={t(lang, "filterBySlot")} value={slotFilter} onChange={(e) => setSlotFilter(e.target.value)}>
                   {SLOTS.map((s) => (
                     <option key={s} value={s}>{s === "All" ? t(lang, "allSlots") : getSlotLabel(s, lang)}</option>
                   ))}
@@ -536,7 +536,7 @@ export function SocialEconomyDrawer({
                   </select>
                   <select
                     className="input market-currency-select"
-                    aria-label="Currency"
+                    aria-label={t(lang, "currencyLabel")}
                     value={listingOrb}
                     onChange={(e) => setListingOrb(e.target.value)}
                   >
@@ -546,7 +546,7 @@ export function SocialEconomyDrawer({
                   </select>
                   <input
                     className="input tabular market-price-input"
-                    aria-label="Listing price amount"
+                    aria-label={t(lang, "listingPriceAmount")}
                     type="number"
                     min={1}
                     max={9999}

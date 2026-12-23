@@ -203,19 +203,16 @@ export function renderArena(
 
   let critCount = 0;
   for (const fn of tick.floatingNumbers) if (fn.isCritical && (fn.delaySeconds ?? 0) <= 0) critCount++;
+  // Unified screen shake: every shake source feeds SkillVfxSystem trauma (single camera offset below).
   if (critCount > state.lastCritCount && settings.screenShake > 0) {
-    state.shakeTimer = Math.max(state.shakeTimer, 0.14);
+    state.vfx.addTrauma(0.32);
   }
   state.lastCritCount = critCount;
+  // Legacy timer kept decaying for compatibility; it no longer drives a separate camera jitter.
   if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
-  const shakeMag = state.shakeTimer > 0 ? state.shakeTimer * 26 * settings.screenShake : 0;
-  const baseCam = getCameraCenter(state, tick);
-  const cam: Vec2Dto = shakeMag > 0.01
-    ? {
-        x: baseCam.x + Math.sin(elapsed * 73) * shakeMag * 0.015,
-        y: baseCam.y + Math.cos(elapsed * 61) * shakeMag * 0.015,
-      }
-    : baseCam;
+  const cam: Vec2Dto = getCameraCenter(state, tick);
+  // Unified hitstop: world actors/animator/debris/motionFx slow down with VFX; camera and VFX stay on real dt.
+  const simDt = dt * state.vfx.timeScale;
 
   const aliveIds = state.aliveMonsterIds;
   aliveIds.clear();
@@ -263,7 +260,7 @@ export function renderArena(
   pixelFx.update(dt);
   pixelFx.draw(ctx, toScreen, zoom, "ground");
   renderLootLayer(ctx, tick, state, settings, cam, w2s, dt);
-  renderEntityLayer(ctx, width, height, dt, elapsed, tick, state, settings, cam, halfW, halfH, pal, npcs, npcQuestMarkers, w2s, terrain);
+  renderEntityLayer(ctx, width, height, simDt, elapsed, tick, state, settings, cam, halfW, halfH, pal, npcs, npcQuestMarkers, w2s, terrain);
   pixelFx.draw(ctx, toScreen, zoom, "overlay");
   renderAtmosphereLayer(ctx,width,height,elapsed,terrain,settings,cam);
   ctx.restore();

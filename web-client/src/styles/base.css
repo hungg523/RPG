@@ -62,6 +62,11 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   outline: 2px solid var(--border-gold);
   outline-offset: 2px;
 }
+.field-error-hint { display: block; margin-top: var(--space-1); color: var(--text-danger); font-size: var(--text-xs); }
+
+@media (prefers-reduced-motion: reduce) {
+  .low-hp-vignette, .pulse, .alert-pulse { animation: none !important; transition: none !important; }
+}
 
 .panel {
   background: var(--grad-panel);

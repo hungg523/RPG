@@ -140,7 +140,7 @@ export function ItemTooltipCard({
   }
 
   return (
-    <div className={`item-tooltip-card rarity-border-${item.rarity} ${compact ? "compact" : ""}`}>
+    <div className={`item-tooltip-card tooltip-viewport-clamped rarity-border-${item.rarity} ${compact ? "compact" : ""}`}>
       <div className={`tooltip-card-header rarity-bg-${item.rarity}`}>
         <img className="item-icon tooltip-card-icon" src={iconSrc} alt="" />
         <div className="tooltip-card-title-wrap">
@@ -170,6 +170,15 @@ export function ItemTooltipCard({
           ) : null}
         </div>
       </div>
+
+      {item.compareLines && item.compareLines.length > 0 && <div className="tooltip-quick-scan" aria-label={t(lang, "quickScan")}>
+        {item.compareLines.slice(0, 5).map((line, index) => {
+          const numeric = line.text.match(/([+-]?\d+(?:\.\d+)?%?)/);
+          const value = numeric?.[1] ?? "—";
+          const semantic = value.startsWith("+") ? "delta-up" : value.startsWith("-") ? "delta-down" : "delta-neutral";
+          return <span key={`delta-${index}`} className={`tooltip-delta ${semantic}`}>{line.text}</span>;
+        })}
+      </div>}
 
       <OrnateDivider className="tooltip-divider" />
 
