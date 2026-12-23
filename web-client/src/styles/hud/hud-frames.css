@@ -261,6 +261,22 @@
   color: var(--text-gold);
 }
 
+.target-chip.rare-pack-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg-active-gold);
+  font-weight: 600;
+}
+
+.target-pack-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+}
+
 .target-chip.status {
   border-color: var(--dot-violet);
   color: var(--text-primary);

@@ -881,6 +881,16 @@ export interface AdminMapModifierSummaryDto {
   weight: number;
   modifierSummary: string;
 }
+export interface AdminAffixSummaryDto {
+  id: string;
+  name: string;
+  slot: string;
+  scope: string;
+  statGroup: string;
+  weight: number;
+  tags: string[];
+  tierSummary: string;
+}
 export interface AdminCatalogOverviewDto {
   schemaVersion: string;
   contentVersion: string;
@@ -895,6 +905,7 @@ export interface AdminCatalogOverviewDto {
   monsterMods: AdminMonsterModSummaryDto[];
   rarePacks: AdminRarePackSummaryDto[];
   mapModifiers: AdminMapModifierSummaryDto[];
+  affixes?: AdminAffixSummaryDto[];
 }
 export interface AdminMarketListingDto {
   id: string;

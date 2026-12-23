@@ -83,9 +83,18 @@ export function TargetFrame({ lang, target }: Props) {
         {(activeTarget.rarePackNameKey || activeTarget.affixNames?.length || activeTarget.activeStatuses?.length || resists.length > 0) && (
           <div className="target-meta-row">
             {activeTarget.rarePackNameKey && (
-              <span className="target-chip affix">{tServer(lang, activeTarget.rarePackNameKey)}</span>
+              <span className="target-chip affix rare-pack-chip">
+                {activeTarget.rarePackColorHex && (
+                  <span
+                    className="target-pack-dot"
+                    style={{ backgroundColor: activeTarget.rarePackColorHex }}
+                    aria-hidden="true"
+                  />
+                )}
+                {tServer(lang, activeTarget.rarePackNameKey)}
+              </span>
             )}
-            {activeTarget.affixNames?.slice(0, 3).map((af) => (
+            {activeTarget.affixNames?.slice(0, 4).map((af) => (
               <span key={af} className="target-chip affix">{af}</span>
             ))}
             {activeTarget.activeStatuses?.slice(0, 3).map((st) => (
