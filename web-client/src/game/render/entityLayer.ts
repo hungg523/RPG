@@ -41,6 +41,7 @@ export function renderEntityLayer(
     Acid: theme.damageAcid,
   };
 
+  const drawEntries: Array<{ depth: number; draw: () => void }> = [];
   const playerPos = state.smoothPlayer ?? tick.player.position;
   const playerDepth = playerPos.x + playerPos.y;
   const pScreen = w2s(playerPos, cam);
@@ -48,20 +49,30 @@ export function renderEntityLayer(
     if (!b.isBroken) { state.seenUnbrokenBreakableIds.add(b.id); continue; }
     if (state.seenUnbrokenBreakableIds.has(b.id) && !state.brokenBreakableIds.has(b.id)) {
       state.brokenBreakableIds.add(b.id);
-      for (let i=0;i<7;i++) state.debrisParticles.push({x:b.position.x,y:b.position.y,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3,life:.55,maxLife:.55,color:theme.borderSubtle,size:2+Math.random()*2});
+      state.seenUnbrokenBreakableIds.delete(b.id);
+      const count = 6 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.25;
+        const speed = 1.2 + Math.random() * 2.2;
+        state.debrisParticles.push({ x: b.position.x, y: b.position.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 0.45 + Math.random() * 0.25, maxLife: 0.7, color: [theme.borderSubtle, theme.interactableGold, theme.flameCrystal][i % 3], size: 2 + Math.random() * 2 });
+      }
     }
   }
   for (const prop of terrain?.props ?? []) {
-    const sp=w2s(prop.position,cam), depth=prop.position.x+prop.position.y;
-    const overlaps=Math.abs(sp.x-pScreen.x)<30*zoom && Math.abs(sp.y-pScreen.y)<42*zoom;
-    drawSingleProp(ctx,prop,sp,elapsed,settings,zoom,depth>playerDepth&&overlaps ? 0.45 : 1);
+    const sp = w2s(prop.position, cam), depth = prop.position.x + prop.position.y;
+    const margin = 128 * zoom;
+    if (sp.x < -margin || sp.x > width + margin || sp.y < -margin || sp.y > height + margin) continue;
+    drawEntries.push({ depth, draw: () => {
+      const size = 56 * prop.scale * zoom;
+      const x = sp.x - size * 0.5, y = sp.y - size * 0.82, w = size, h = size * 0.88;
+      const overlaps = state.smoothPlayer && depth > playerDepth && pScreen.x >= x - 14 && pScreen.x <= x + w + 14 && pScreen.y >= y - 14 && pScreen.y <= y + h + 14;
+      drawSingleProp(ctx, prop, sp, elapsed, settings, zoom, overlaps ? 0.45 : 1);
+    }});
   }
-  for (const b of tick.breakables ?? []) if (!b.isBroken) drawBreakable(ctx,b,w2s(b.position,cam),settings,zoom);
-  for (const d of state.debrisParticles) {
-    d.life-=dt; d.x+=d.vx*dt; d.y+=d.vy*dt;
-    const sp=w2s({x:d.x,y:d.y},cam); ctx.save();ctx.globalAlpha=Math.max(0,d.life/d.maxLife);ctx.fillStyle=d.color;ctx.fillRect(sp.x,sp.y,d.size,d.size);ctx.restore();
+  for (const b of tick.breakables ?? []) if (!b.isBroken) {
+    const sp = w2s(b.position, cam);
+    drawEntries.push({ depth: b.position.x + b.position.y, draw: () => drawBreakable(ctx, b, sp, settings, zoom) });
   }
-  state.debrisParticles=state.debrisParticles.filter(d=>d.life>0);
 
   // Active ground hazards (telegraph warning vs live pulsing zone)
   for (const hz of tick.activeHazards ?? []) {
@@ -136,9 +147,10 @@ export function renderEntityLayer(
   state.motionFx.drawGround(ctx, (pt) => w2s(pt, cam), zoom);
   state.anim.drawCorpses(ctx, (pt) => w2s(pt, cam), zoom);
 
-  // Monsters & Bosses
+  // Unified depth sorted entities
   for (const m of tick.monsters) {
     const mp = state.smoothMonsters.get(m.id) ?? m.position;
+    drawEntries.push({ depth: mp.x + mp.y, draw: () => {
     const pos = w2s(mp, cam);
     const isBoss = m.kind === "Boss";
     const isElite = m.kind === "EliteMonster";
@@ -284,9 +296,11 @@ export function renderEntityLayer(
     }
   }
 
+  }});
   // Fellow players
   for (const o of tick.otherPlayers ?? []) {
     const op = state.smoothOthers.get(o.characterId) ?? o.position;
+    drawEntries.push({ depth: op.x + op.y, draw: () => {
     const oScreen = w2s(op, cam);
     const auraFill = !o.isAlive
       ? "rgba(140,130,120,0.22)"
@@ -350,10 +364,12 @@ export function renderEntityLayer(
     ctx.fillText(oName, oScreen.x, oScreen.y + 18 * zoom + 12);
   }
 
+  }});
   // Interactive canonical NPCs
   if (npcs.length > 0) {
     const hoveredNpc = state.hoverWorld ? findNpcAtWorld(state.hoverWorld, npcs) : null;
     for (const npc of npcs) {
+      drawEntries.push({ depth: npc.worldX + npc.worldY, draw: () => {
       const nScreen = w2s({ x: npc.worldX, y: npc.worldY }, cam);
       const isHovered = hoveredNpc?.id === npc.id;
       const isHostileFaction = npc.faction === "Ashen Choir";
@@ -417,11 +433,13 @@ export function renderEntityLayer(
       ctx.fillStyle = isHovered ? theme.textHighlight : ringColor;
       ctx.textAlign = "center";
       ctx.fillText(tag, nScreen.x, nScreen.y + 17 * zoom + 12);
+      }});
     }
   }
 
   // Player Hero
   if (state.smoothPlayer) {
+    drawEntries.push({ depth: state.smoothPlayer.x + state.smoothPlayer.y, draw: () => {
     const pScreen = w2s(state.smoothPlayer, cam);
     const alive = tick.player.isAlive;
     const pAnim = state.anim.observe(tick.player.id, state.smoothPlayer, tick.player.health, dt, { isAlive: alive });
@@ -513,7 +531,21 @@ export function renderEntityLayer(
     ctx.font = "600 11px Segoe UI, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(`${tick.player.name} Lv.${tick.player.level}`, pScreen.x, pScreen.y + 30);
+    }});
   }
+  drawEntries.sort((a, b) => a.depth - b.depth);
+  for (const entry of drawEntries) entry.draw();
+
+  const liveDebris = [] as typeof state.debrisParticles;
+  for (const d of state.debrisParticles) {
+    d.life -= dt; d.x += d.vx * dt; d.y += d.vy * dt;
+    if (d.life <= 0) continue;
+    const sp = w2s({ x: d.x, y: d.y }, cam);
+    ctx.save(); ctx.globalAlpha = Math.max(0, d.life / d.maxLife); ctx.fillStyle = d.color;
+    ctx.fillRect(sp.x, sp.y, d.size, d.size); ctx.restore();
+    liveDebris.push(d);
+  }
+  state.debrisParticles = liveDebris;
   state.anim.endFrame(pendingImpacts(tick.visualPings));
 
   // Skill VFX layer (iso pixel space anchored at world origin)
