@@ -25,7 +25,7 @@ public sealed record MapSceneStamp(
     string Label,
     bool HasAmbush = false);
 
-/// <summary>Destructible world object (crate, urn, cairn, glass cluster). Never blocks movement.</summary>
+/// <summary>Destructible world object (crate, urn, bone pile, glass cluster). Never blocks movement.</summary>
 public sealed class MapBreakableObject
 {
     public string Id { get; init; } = "";
