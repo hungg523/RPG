@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameHubClient } from "../api/gameHub";
 import type { MapTerrainSnapshot, NpcDto, WorldTickSnapshot } from "../api/types";
+import { updateGameAudio } from "../game/gameAudio";
 import type { GameSettings } from "../game/gameSettings";
 import { renderArena, type RenderState } from "../game/isoRenderer";
 import { evaluateGroundLoot } from "../game/lootFilter";
@@ -64,6 +65,8 @@ export function useGameLoop({
         const livePing = hubRef.current?.lastPingMs ?? 0;
         setPingMs((prev) => (prev === livePing ? prev : livePing));
       }
+
+      updateGameAudio(terrainRef.current, tickRef.current, dt);
 
       const canvas = canvasRef.current;
       if (canvas) {

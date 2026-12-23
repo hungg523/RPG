@@ -22,7 +22,7 @@ import {
   type SkillRangeRingMode,
   type VfxLevel,
 } from "../game/gameSettings";
-import { getSoundSettings, playSfx, setSoundMuted, setSoundVolume } from "../game/soundEngine";
+import { getSoundSettings, playSfx, setAmbienceVolume, setMusicVolume, setSoundMuted, setSoundVolume } from "../game/soundEngine";
 import { useDialogA11y } from "../hooks/useDialogA11y";
 import { setSavedLang, t, type UiLang, type UiTextKey } from "../i18n/uiText";
 import { ConfirmModal } from "./hud/ConfirmModal";
@@ -64,6 +64,8 @@ export function SettingsDrawer({ lang, onLangChange, onClose }: Props) {
   const [settings, setSettings] = useState<GameSettings>(() => getGameSettings());
   const [volume, setVolume] = useState(() => getSoundSettings().volume);
   const [muted, setMuted] = useState(() => getSoundSettings().muted);
+  const [music, setMusic] = useState(() => getSoundSettings().music);
+  const [ambience, setAmbience] = useState(() => getSoundSettings().ambience);
   const [listeningKey, setListeningKey] = useState<keyof GameKeybindings | null>(null);
   const [bindNotice, setBindNotice] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -393,6 +395,18 @@ export function SettingsDrawer({ lang, onLangChange, onClose }: Props) {
                 <span className="tabular settings-val">{percent}%</span>
               </div>
               <input type="range" min={0} max={100} step={1} value={percent} disabled={muted} aria-label={t(lang, "soundVolume")} onChange={(e) => handleVolumeChange(Number(e.target.value))} className="settings-range" />
+              {([
+                ["musicVolume", music, (v: number) => { setMusic(v); setMusicVolume(v); }],
+                ["ambienceVolume", ambience, (v: number) => { setAmbience(v); setAmbienceVolume(v); }],
+              ] as const).map(([labelKey, value, onChange]) => (
+                <div key={labelKey}>
+                  <div className="settings-row">
+                    <strong className="small-label">{t(lang, labelKey)}</strong>
+                    <span className="tabular settings-val">{Math.round(value * 100)}%</span>
+                  </div>
+                  <input type="range" min={0} max={100} step={1} value={Math.round(value * 100)} disabled={muted} aria-label={t(lang, labelKey)} onChange={(e) => onChange(Number(e.target.value) / 100)} className="settings-range" />
+                </div>
+              ))}
               <div className="settings-row">
                 <label className="inline-icon-row checkbox-row">
                   <input type="checkbox" checked={muted} onChange={(e) => handleMuteChange(e.target.checked)} className="accent-check" />
