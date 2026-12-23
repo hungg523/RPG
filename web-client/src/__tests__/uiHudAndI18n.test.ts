@@ -14,6 +14,12 @@ import {
 } from "../game/displayNames";
 import { DEFAULT_KEYBINDINGS, resetGameSettings, updateGameSettings } from "../game/gameSettings";
 import { deduplicateToast } from "../hooks/useGameHubSession";
+import {
+  BOSS_DISENGAGE_RADIUS_METERS,
+  BOSS_NEAR_RADIUS_METERS,
+  selectVisibleBoss,
+} from "../components/hud/BossFrame";
+import type { MonsterTickDto } from "../api/types";
 import { UI_TEXT } from "../i18n/uiText";
 
 describe("UI localization parity", () => {
@@ -125,5 +131,51 @@ describe("Package A Crucible, Spire, Codex & G1/G2 i18n keys", () => {
       expect(UI_TEXT.en[k].trim().length).toBeGreaterThan(0);
       expect(UI_TEXT.vi[k].trim().length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("BossFrame proximity focus", () => {
+  const makeBoss = (overrides: Partial<MonsterTickDto> = {}): MonsterTickDto => ({
+    id: "boss-1",
+    templateId: "B01",
+    name: "Ash Sovereign",
+    kind: "Boss",
+    level: 10,
+    position: { x: 40, y: 0 },
+    health: 1000,
+    maxHealth: 1000,
+    isImmuneToDamage: false,
+    dotCount: 0,
+    bossPhase: 1,
+    aiState: "Idle",
+    ...overrides,
+  });
+
+  it("hides idle boss when player is far away at map entrance", () => {
+    const boss = makeBoss({ position: { x: 40, y: 0 } });
+    expect(selectVisibleBoss([boss], { x: 0, y: 0 })).toBeNull();
+  });
+
+  it("shows boss when player enters near radius", () => {
+    const boss = makeBoss({ position: { x: BOSS_NEAR_RADIUS_METERS, y: 0 } });
+    expect(selectVisibleBoss([boss], { x: 0, y: 0 })?.id).toBe("boss-1");
+  });
+
+  it("keeps hysteresis while kiting between near and disengage radius, then hides beyond disengage", () => {
+    const boss = makeBoss({ position: { x: BOSS_DISENGAGE_RADIUS_METERS - 2, y: 0 } });
+    expect(selectVisibleBoss([boss], { x: 0, y: 0 }, "boss-1")?.id).toBe("boss-1");
+    const farBoss = makeBoss({ position: { x: BOSS_DISENGAGE_RADIUS_METERS + 2, y: 0 } });
+    expect(selectVisibleBoss([farBoss], { x: 0, y: 0 }, "boss-1")).toBeNull();
+  });
+
+  it("shows engaged or damaged boss within disengage radius and hides dead boss", () => {
+    const engaged = makeBoss({ position: { x: BOSS_DISENGAGE_RADIUS_METERS - 1, y: 0 }, aiState: "Chasing" });
+    expect(selectVisibleBoss([engaged], { x: 0, y: 0 })?.id).toBe("boss-1");
+
+    const damaged = makeBoss({ position: { x: BOSS_DISENGAGE_RADIUS_METERS - 1, y: 0 }, health: 800 });
+    expect(selectVisibleBoss([damaged], { x: 0, y: 0 })?.id).toBe("boss-1");
+
+    const dead = makeBoss({ position: { x: 2, y: 0 }, health: 0 });
+    expect(selectVisibleBoss([dead], { x: 0, y: 0 })).toBeNull();
   });
 });

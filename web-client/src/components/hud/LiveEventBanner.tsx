@@ -1,4 +1,5 @@
-import { Megaphone, Sparkles, X } from "lucide-react";
+import { X } from "lucide-react";
+import { EventSparkIcon, HeraldHornIcon } from "../GameIcons";
 import type { LiveEventDto } from "../../api/types";
 import { t, type UiLang } from "../../i18n/uiText";
 
@@ -22,7 +23,7 @@ export function LiveEventBanner({ lang, liveEvent, announcement, onDismissAnnoun
     <div className="live-banner-stack">
       {liveEvent && liveEvent.isActive && (
         <div className="live-event-pill" title={liveEvent.description}>
-          <Sparkles size={12} />
+          <EventSparkIcon size={12} />
           <span className="live-event-name">{liveEvent.title}</span>
           {liveEvent.modifierValue > 1 && (
             <span className="badge tabular">
@@ -33,7 +34,7 @@ export function LiveEventBanner({ lang, liveEvent, announcement, onDismissAnnoun
       )}
       {announcement && (
         <div className="announcement-strip" role="alert">
-          <Megaphone size={13} />
+          <HeraldHornIcon size={13} />
           <div className="announcement-copy">
             <strong>{announcement.title}</strong>
             <span>{announcement.message}</span>

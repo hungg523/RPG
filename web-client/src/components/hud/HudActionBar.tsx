@@ -1,23 +1,25 @@
 import {
-  Backpack,
-  Compass,
-  Flame,
   GitBranch,
-  LogOut,
-  Map as MapIcon,
   MousePointerClick,
-  Settings,
   Sparkles,
   Swords,
-  Trophy,
-  User,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { InventoryAndBuildSnapshot, PlayerTickDto, SkillSlotDto } from "../../api/types";
 import { getImageUrlForAsset, getSupportUrl } from "../../game/assetLoader";
 import { formatKeybindLabel, updateGameSettings, type GameSettings, type RmbSkillSlot } from "../../game/gameSettings";
 import { t, type UiLang } from "../../i18n/uiText";
 import type { ContextMenuState } from "../ContextMenu";
+import {
+  CogRuneIcon,
+  CrucibleFlameIcon,
+  GateExitIcon,
+  HeroHelmIcon,
+  MarketScalesIcon,
+  SatchelIcon,
+  TownPortalIcon,
+  WorldMapIcon,
+} from "../GameIcons";
 
 export type DrawerKind = null | "inventory" | "character" | "map" | "economy" | "settings" | "crucible";
 
@@ -28,6 +30,7 @@ interface Props {
   build: InventoryAndBuildSnapshot;
   settings: GameSettings;
   drawer: DrawerKind;
+  inventoryOpen?: boolean;
   pendingPayoutCount: number;
   onToggleDrawer: (kind: Exclude<DrawerKind, null>, charTab?: "stats" | "passives" | "skills" | "fishbone" | "quests" | "codex") => void;
   onExit: () => void;
@@ -47,6 +50,7 @@ export function HudActionBar({
   build,
   settings,
   drawer,
+  inventoryOpen = false,
   pendingPayoutCount,
   onToggleDrawer,
   onExit,
@@ -57,6 +61,78 @@ export function HudActionBar({
   onOpenContextMenu,
 }: Props) {
   const [hoveredSlot, setHoveredSlot] = useState<SkillSlotDto | null>(null);
+  const [globeArtOk, setGlobeArtOk] = useState(true);
+  const prevHpRef = useRef(p.health);
+  const hitFlashSeqRef = useRef(0);
+  const hitFlashTimerRef = useRef<number | null>(null);
+  const [hitFlashId, setHitFlashId] = useState(0);
+
+  const prevCdRef = useRef<Record<number, number>>({});
+  const readySeqRef = useRef<Record<number, number>>({});
+  const readyTimersRef = useRef<Record<number, number>>({});
+  const [readyFlash, setReadyFlash] = useState<Record<number, number>>({});
+
+  useEffect(() => {
+    const prevHp = prevHpRef.current;
+    prevHpRef.current = p.health;
+    if (p.maxHealth > 0 && prevHp - p.health > p.maxHealth * 0.01) {
+      const nextId = ++hitFlashSeqRef.current;
+      setHitFlashId(nextId);
+      if (hitFlashTimerRef.current !== null) window.clearTimeout(hitFlashTimerRef.current);
+      hitFlashTimerRef.current = window.setTimeout(() => {
+        hitFlashTimerRef.current = null;
+        setHitFlashId(0);
+      }, 240);
+    }
+  }, [p.health, p.maxHealth]);
+
+  useEffect(() => {
+    const prev = prevCdRef.current;
+    const newlyReady: number[] = [];
+    const nextSnapshot: Record<number, number> = {};
+    for (const slotNum of SLOT_NUMBERS) {
+      const curCd = p.skillCooldowns[String(slotNum)] ?? 0;
+      nextSnapshot[slotNum] = curCd;
+      if ((prev[slotNum] ?? 0) > 0.05 && curCd <= 0.05) {
+        newlyReady.push(slotNum);
+      }
+    }
+    prevCdRef.current = nextSnapshot;
+    if (newlyReady.length === 0) return;
+
+    setReadyFlash((cur) => {
+      const updated = { ...cur };
+      for (const slotNum of newlyReady) {
+        const seq = (readySeqRef.current[slotNum] ?? 0) + 1;
+        readySeqRef.current[slotNum] = seq;
+        updated[slotNum] = seq;
+      }
+      return updated;
+    });
+
+    for (const slotNum of newlyReady) {
+      const prevTimer = readyTimersRef.current[slotNum];
+      if (prevTimer !== undefined) window.clearTimeout(prevTimer);
+      readyTimersRef.current[slotNum] = window.setTimeout(() => {
+        delete readyTimersRef.current[slotNum];
+        setReadyFlash((cur) => {
+          if (!(slotNum in cur)) return cur;
+          const copy = { ...cur };
+          delete copy[slotNum];
+          return copy;
+        });
+      }, 350);
+    }
+  }, [p.skillCooldowns]);
+
+  useEffect(() => {
+    const readyTimers = readyTimersRef.current;
+    return () => {
+      if (hitFlashTimerRef.current !== null) window.clearTimeout(hitFlashTimerRef.current);
+      for (const id of Object.values(readyTimers)) window.clearTimeout(id);
+    };
+  }, []);
+
   const hpRatio = p.maxHealth > 0 ? Math.max(0, Math.min(1, p.health / p.maxHealth)) : 0;
   const esRatio = p.maxEnergyShield > 0 ? Math.max(0, Math.min(1, p.energyShield / p.maxEnergyShield)) : 0;
   const esCirc = 2 * Math.PI * 46;
@@ -106,7 +182,7 @@ export function HudActionBar({
       }
     >
       <div
-        className={`resource-globe health-globe ${p.isEnergyShieldRecharging ? "es-recharging" : ""}`}
+        className={`resource-globe health-globe ${p.isEnergyShieldRecharging ? "es-recharging" : ""} ${hitFlashId > 0 ? "globe-hit-flash" : ""}`}
         title={
           p.maxEnergyShield > 0
             ? `HP ${Math.ceil(p.health)}/${Math.ceil(p.maxHealth)} | ES ${Math.ceil(p.energyShield)}/${Math.ceil(p.maxEnergyShield)}`
@@ -120,6 +196,17 @@ export function HudActionBar({
       >
         <span className="globe-liquid" style={{ transform: `scaleY(${hpRatio})` }} />
         <span className="globe-glass" />
+        {globeArtOk && (
+          <img
+            className="globe-bezel-art"
+            src="/assets/ui/UI_GLOBE_MASK.png"
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+            onError={() => setGlobeArtOk(false)}
+          />
+        )}
+        {hitFlashId > 0 && <span key={hitFlashId} className="globe-hit-flash-overlay" aria-hidden="true" />}
         {p.maxEnergyShield > 0 && (
           <svg className="globe-es-ring" viewBox="0 0 100 100" aria-hidden="true">
             <circle
@@ -173,12 +260,12 @@ export function HudActionBar({
           <div className="hud-micro-group">
             <button
               type="button"
-              className={`hud-micro-btn ${drawer === "inventory" ? "active" : ""}`}
+              className={`hud-micro-btn ${inventoryOpen || drawer === "inventory" ? "active" : ""}`}
               title={`${t(lang, "bag")} (${formatKeybindLabel(kb.bag)})`}
               aria-label={t(lang, "bag")}
               onClick={() => onToggleDrawer("inventory")}
             >
-              <Backpack size={13} />
+              <SatchelIcon size={15} />
               <span className="hud-micro-label">{t(lang, "bag")}</span>
               <span className="hud-kbd">{formatKeybindLabel(kb.bag)}</span>
               {build.bagItems.length > 0 && <span className="hud-inline-pill tabular">{build.bagItems.length}</span>}
@@ -190,7 +277,7 @@ export function HudActionBar({
               aria-label={t(lang, "hero")}
               onClick={() => onToggleDrawer("character")}
             >
-              <User size={13} />
+              <HeroHelmIcon size={15} />
               <span className="hud-micro-label">{t(lang, "hero")}</span>
               <span className="hud-kbd">{formatKeybindLabel(kb.hero)}</span>
               {build.unspentAttributePoints + build.unspentPassivePoints > 0 && (
@@ -206,7 +293,7 @@ export function HudActionBar({
               aria-label={t(lang, "map")}
               onClick={() => onToggleDrawer("map")}
             >
-              <MapIcon size={13} />
+              <WorldMapIcon size={15} />
               <span className="hud-micro-label">{t(lang, "map")}</span>
               <span className="hud-kbd">{formatKeybindLabel(kb.map)}</span>
             </button>
@@ -217,7 +304,7 @@ export function HudActionBar({
               aria-label={t(lang, "market")}
               onClick={() => onToggleDrawer("economy")}
             >
-              <Trophy size={13} />
+              <MarketScalesIcon size={15} />
               <span className="hud-micro-label">{t(lang, "market")}</span>
               <span className="hud-kbd">{formatKeybindLabel(kb.market)}</span>
               {pendingPayoutCount > 0 && <span className="hud-inline-pill gold tabular">{pendingPayoutCount}</span>}
@@ -229,7 +316,7 @@ export function HudActionBar({
               aria-label={t(lang, "crucibleTitle")}
               onClick={() => onToggleDrawer("crucible")}
             >
-              <Flame size={13} />
+              <CrucibleFlameIcon size={15} />
               <span className="hud-micro-label">{t(lang, "crucibleTitle")}</span>
             </button>
           </div>
@@ -242,7 +329,7 @@ export function HudActionBar({
               aria-label={t(lang, "settings")}
               onClick={() => onToggleDrawer("settings")}
             >
-              <Settings size={13} />
+              <CogRuneIcon size={15} />
             </button>
             <button
               type="button"
@@ -251,7 +338,7 @@ export function HudActionBar({
               aria-label={t(lang, "exit")}
               onClick={onExit}
             >
-              <LogOut size={13} />
+              <GateExitIcon size={15} />
             </button>
           </div>
         </nav>
@@ -352,6 +439,9 @@ export function HudActionBar({
                       ))}
                     </div>
                   )}
+                  {readyFlash[slotNum] ? (
+                    <span key={readyFlash[slotNum]} className="skill-ready-flash" aria-hidden="true" />
+                  ) : null}
                   {cd > 0.05 && (
                     <span className="skill-cd-overlay tabular">
                       <svg className="skill-cd-ring" viewBox="0 0 44 44" aria-hidden="true">
@@ -433,7 +523,7 @@ export function HudActionBar({
               aria-label={portalLabel}
               onClick={onTownPortal}
             >
-              <Compass size={18} />
+              <TownPortalIcon size={20} />
               <span className="skill-hotkey">{formatKeybindLabel(kb.townPortal)}</span>
               <span className="portal-btn-label">{portalLabel}</span>
             </button>
@@ -459,6 +549,16 @@ export function HudActionBar({
       >
         <span className="globe-liquid" style={{ transform: `scaleY(${mpRatio})` }} />
         <span className="globe-glass" />
+        {globeArtOk && (
+          <img
+            className="globe-bezel-art"
+            src="/assets/ui/UI_GLOBE_MASK.png"
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+            onError={() => setGlobeArtOk(false)}
+          />
+        )}
         <strong className="globe-readout tabular">
           {Math.ceil(p.mana)}
           <small>/ {Math.ceil(p.maxMana)}</small>

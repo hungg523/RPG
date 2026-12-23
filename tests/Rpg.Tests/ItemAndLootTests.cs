@@ -113,9 +113,12 @@ public sealed class ItemAndLootTests
         var player = new Combatant("TooltipHero", CombatantKind.Player, 20);
         var weak = AffixAndLootGenerator.GenerateItem(catalog.BaseItems["BASE001"], ItemRarity.Common, 1, affixes, new SeededRng(10));
         var strong = AffixAndLootGenerator.GenerateItem(catalog.BaseItems["BASE001"], ItemRarity.Rare, 50, affixes, new SeededRng(20));
-        var tt = TooltipBuilder.BuildItemTooltip(strong, weak, player);
+        var tt = TooltipBuilder.BuildItemTooltip(strong, weak, player, catalog.Affixes);
         Assert.Equal("[Rare]", tt.RarityTag);
         Assert.NotEmpty(tt.Lines);
+        Assert.DoesNotContain(tt.Lines, l => l.Text.Contains("[T", StringComparison.Ordinal) || l.Text.Contains("[Added]", StringComparison.Ordinal));
+        Assert.Contains(tt.Lines, l => l.Section == "Explicit" && l.Tier.HasValue && !string.IsNullOrEmpty(l.AffixSlot) && !string.IsNullOrEmpty(l.RollRange));
+        Assert.Contains(tt.Lines, l => l.Section == "Requirement" && !l.Text.Contains(" 0 ", StringComparison.Ordinal) && !l.Text.EndsWith(" 0", StringComparison.Ordinal));
         Assert.Contains(tt.CompareDiffLines, l => l.Text.Contains("Weapon DPS", StringComparison.Ordinal));
     }
 }

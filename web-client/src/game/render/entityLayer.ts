@@ -6,7 +6,7 @@ import { computePose, deathPose, drawPosedSprite, pendingImpacts, shadowScale, t
 import { ISO_HALF_H, ISO_HALF_W, findNpcAtWorld, type RenderState } from "./isoMath";
 import type { Palette } from "./terrainLayer";
 import { drawDirectionalShadow, resolveBiomeProfile } from "./biomeVisuals";
-import { getCanvasTheme } from "./themeTokens";
+import { CANVAS_FONTS, getCanvasTheme } from "./themeTokens";
 import { drawBreakable, drawSingleProp } from "./propLayer";
 
 const MAX_FLOATING_NUMBERS = 30;
@@ -375,13 +375,13 @@ export function renderEntityLayer(
 
           if (isBoss || isRare || isMagic) {
             const label = isBoss ? `${m.name} (P${m.bossPhase})` : m.name;
-            ctx.font = "600 11px Segoe UI, sans-serif";
+            ctx.font = isBoss ? CANVAS_FONTS.display(12, 700) : CANVAS_FONTS.ui(11, 600);
             ctx.textAlign = "center";
             ctx.fillStyle = isBoss ? theme.textGold : isRare ? theme.rarityRare : theme.rarityMagic;
             ctx.fillText(label, pos.x, pos.y - r - 20);
           }
           if (m.dotCount > 0) {
-            ctx.font = "600 10px Segoe UI, sans-serif";
+            ctx.font = CANVAS_FONTS.ui(10, 600);
             ctx.textAlign = "left";
             ctx.fillStyle = theme.dotViolet;
             ctx.fillText(`DoT x${m.dotCount}`, pos.x + barW / 2 + 5, pos.y - r - 8);
@@ -445,7 +445,7 @@ export function renderEntityLayer(
           ctx.strokeRect(oScreen.x - oBarW / 2, oScreen.y - 26 * zoom, oBarW, 5);
 
           const oName = `${o.name} Lv.${o.level}`;
-          ctx.font = "600 11px Segoe UI, sans-serif";
+          ctx.font = CANVAS_FONTS.ui(11, 600);
           const oBoxW = Math.max(88, Math.ceil(ctx.measureText(oName).width) + 14);
           ctx.fillStyle = "rgba(14,12,11,0.82)";
           ctx.fillRect(oScreen.x - oBoxW / 2, oScreen.y + 18 * zoom, oBoxW, 17);
@@ -488,7 +488,7 @@ export function renderEntityLayer(
           const markerY = nScreen.y - 35 * zoom + Math.sin(elapsed * 3.5 + npc.worldX) * 2;
           const qMarker = npcQuestMarkers?.[npc.id];
           if (qMarker === "TurnIn" || qMarker === "Available") {
-            ctx.font = "800 16px Segoe UI, sans-serif";
+            ctx.font = CANVAS_FONTS.display(17, 700);
             ctx.textAlign = "center";
             ctx.fillStyle = theme.bgCanvas;
             ctx.fillText(qMarker === "TurnIn" ? "?" : "!", nScreen.x + 1, markerY + 5);
@@ -505,7 +505,7 @@ export function renderEntityLayer(
             ctx.fill();
           }
 
-          ctx.font = isHovered ? "700 11px Segoe UI, sans-serif" : "600 11px Segoe UI, sans-serif";
+          ctx.font = isHovered ? CANVAS_FONTS.display(12, 700) : CANVAS_FONTS.display(11, 600);
           const tag = npc.quickActionScreen ? `${npc.name} [${npc.quickActionScreen}]` : npc.name;
           const boxW = Math.max(84, Math.ceil(ctx.measureText(tag).width) + 14);
           ctx.fillStyle = isHovered ? "rgba(28,22,14,0.95)" : "rgba(14,12,11,0.82)";
@@ -596,7 +596,7 @@ export function renderEntityLayer(
             ctx.restore();
 
             const graceLabel = `Protected ${Math.ceil(grace)}s`;
-            ctx.font = "600 11px Segoe UI, sans-serif";
+            ctx.font = CANVAS_FONTS.ui(11, 600);
             ctx.textAlign = "center";
             ctx.fillStyle = theme.shadowInk;
             ctx.fillText(graceLabel, pScreen.x + 1, pScreen.y - 30 + 1);
@@ -607,7 +607,7 @@ export function renderEntityLayer(
           ctx.fillStyle = "rgba(14,12,11,0.82)";
           ctx.fillRect(pScreen.x - 56, pScreen.y + 18, 112, 17);
           ctx.fillStyle = theme.textPrimary;
-          ctx.font = "600 11px Segoe UI, sans-serif";
+          ctx.font = CANVAS_FONTS.ui(11, 600);
           ctx.textAlign = "center";
           ctx.fillText(`${tick.player.name} Lv.${tick.player.level}`, pScreen.x, pScreen.y + 30);
           break;
@@ -658,7 +658,8 @@ export function renderEntityLayer(
       ctx.save();
       ctx.globalAlpha = alpha;
       const pop = 1 + 0.7 * Math.max(0, 1 - (fn.totalSeconds - fn.remainingSeconds) / 0.15);
-      ctx.font = `${fn.isCritical ? 700 : 600} ${Math.round((fn.isCritical ? 18 : 13) * pop)}px Segoe UI, sans-serif`;
+      const fnSize = Math.round((fn.isCritical ? 19 : 13) * pop);
+      ctx.font = fn.isCritical ? CANVAS_FONTS.display(fnSize, 700) : CANVAS_FONTS.ui(fnSize, 600);
       ctx.textAlign = "center";
       ctx.fillStyle = theme.shadowInk;
       ctx.fillText(fn.text, pt.x + 1, pt.y - 29 - floatY);

@@ -1,0 +1,775 @@
+/* ==========================================================================
+   Out-of-Game Atmospheric Screens (Auth & Character Select)
+   Dark-fantasy forged-iron & aged-brass ARPG stage styling
+   ========================================================================== */
+
+/* Shared fullscreen backdrop layers */
+.stage-bg-art {
+  position: fixed;
+  inset: -16px;
+  width: calc(100% + 32px);
+  height: calc(100% + 32px);
+  object-fit: cover;
+  filter: blur(4px) saturate(0.68) brightness(0.42);
+  transform: scale(1.03);
+  opacity: 0.92;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.stage-vignette {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(96, 54, 22, 0.22) 0%, rgba(22, 16, 12, 0.62) 48%, rgba(8, 6, 5, 0.96) 100%),
+    linear-gradient(180deg, rgba(10, 9, 8, 0.72) 0%, rgba(10, 9, 8, 0.14) 38%, rgba(10, 9, 8, 0.86) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.stage-embers {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.stage-embers span {
+  position: absolute;
+  bottom: -12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--interactable-gold) 0%, var(--rarity-unique) 65%, transparent 100%);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: ember-rise linear infinite;
+}
+
+/* ==========================================================================
+   Auth Screen
+   ========================================================================== */
+.auth-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  background: var(--bg-void);
+}
+
+.auth-lang-corner {
+  position: fixed;
+  top: 18px;
+  right: 20px;
+  z-index: 10;
+  padding: 4px 8px;
+  background: rgba(18, 14, 11, 0.78);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--bevel-panel);
+  backdrop-filter: blur(6px);
+}
+
+.auth-center {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  max-width: 440px;
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.auth-crest-block {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  animation: game-panel-in 260ms var(--ease-out);
+}
+
+.auth-crest-icon {
+  color: var(--text-gold);
+  filter: drop-shadow(0 2px 10px rgba(232, 195, 106, 0.42)) drop-shadow(0 0 22px rgba(200, 120, 42, 0.25));
+}
+
+.auth-display-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.08;
+  text-transform: uppercase;
+  color: var(--text-gold);
+  text-shadow: var(--text-shadow-display);
+}
+
+.auth-crest-divider {
+  width: min(300px, 84%);
+}
+
+.auth-subtitle {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  text-shadow: var(--text-shadow-hud);
+  opacity: 0.88;
+}
+
+.auth-stage .auth-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 26px 26px 24px;
+  gap: 15px;
+  animation: game-panel-in 240ms var(--ease-out);
+}
+
+.auth-submit-btn {
+  width: 100%;
+  padding: 10px 18px;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  margin-top: 2px;
+}
+
+/* ==========================================================================
+   Character Select / Hero Stage
+   ========================================================================== */
+.roster-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-void);
+}
+
+.roster-stage-spotlight {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(
+    circle at 34% 54%,
+    rgba(232, 195, 106, 0.16) 0%,
+    rgba(168, 92, 30, 0.08) 26%,
+    rgba(10, 9, 8, 0) 60%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Top forged translucent bar */
+.roster-topbar {
+  position: relative;
+  z-index: 10;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
+  background: linear-gradient(180deg, rgba(28, 22, 17, 0.94) 0%, rgba(16, 13, 10, 0.88) 100%);
+  border-bottom: 1px solid var(--border-strong);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
+  flex-wrap: wrap;
+}
+
+.roster-topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.roster-topbar-crest {
+  color: var(--text-gold);
+  filter: drop-shadow(0 0 8px rgba(232, 195, 106, 0.35));
+  flex-shrink: 0;
+}
+
+.roster-topbar-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+  color: var(--text-gold);
+  text-shadow: var(--text-shadow-display);
+}
+
+.roster-topbar-user {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.roster-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Compact horizontal realm strip */
+.realm-strip {
+  position: relative;
+  z-index: 9;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 20px;
+  background: rgba(14, 11, 9, 0.78);
+  border-bottom: 1px solid rgba(79, 66, 52, 0.58);
+  overflow-x: auto;
+}
+
+.realm-strip-label {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.realm-strip-list {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.realm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  background: var(--grad-btn);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--bevel-btn);
+  color: var(--text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.realm-pill:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--grad-btn-hover);
+}
+
+.realm-pill.active {
+  border-color: var(--border-gold);
+  background: var(--grad-header);
+  color: var(--text-gold);
+  box-shadow: var(--bevel-btn), var(--glow-gold);
+}
+
+.realm-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.realm-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--text-muted);
+}
+
+.realm-dot.load-smooth {
+  background: var(--text-success);
+  box-shadow: 0 0 6px rgba(94, 208, 164, 0.55);
+}
+
+.realm-dot.load-busy {
+  background: var(--text-gold);
+  box-shadow: 0 0 6px rgba(232, 195, 106, 0.55);
+}
+
+.realm-dot.load-crowded {
+  background: var(--rarity-unique);
+  box-shadow: 0 0 6px rgba(235, 125, 41, 0.55);
+}
+
+.realm-dot.load-full {
+  background: var(--text-danger);
+  box-shadow: 0 0 6px rgba(245, 142, 128, 0.55);
+}
+
+.realm-pill-code {
+  font-weight: 700;
+  color: var(--text-gold);
+}
+
+.realm-pill-name {
+  color: var(--text-primary);
+}
+
+.realm-pill-pop {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Main 2-pane game stage */
+.roster-stage-grid {
+  position: relative;
+  z-index: 5;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 380px);
+  gap: 24px;
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 20px 24px 24px;
+}
+
+/* Left/Center Hero Pedestal Stage */
+.hero-pedestal-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 16px;
+  animation: game-panel-in 240ms var(--ease-out);
+}
+
+.pedestal-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 236px;
+  height: 236px;
+  flex-shrink: 0;
+}
+
+.pedestal-wrap.compact {
+  width: 176px;
+  height: 176px;
+}
+
+.pedestal-ring {
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(232, 195, 106, 0.22) 0%,
+    rgba(168, 104, 38, 0.1) 44%,
+    rgba(14, 11, 9, 0.72) 74%,
+    rgba(10, 9, 8, 0) 100%
+  );
+  border: 1px solid rgba(200, 162, 79, 0.45);
+  box-shadow:
+    inset 0 0 28px rgba(232, 195, 106, 0.18),
+    0 0 38px rgba(200, 162, 79, 0.16);
+  pointer-events: none;
+}
+
+.pedestal-ring::before {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1px dashed rgba(232, 195, 106, 0.36);
+}
+
+.pedestal-ring::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  border: 1px solid rgba(200, 162, 79, 0.18);
+}
+
+.pedestal-base {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 168px;
+  height: 26px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(232, 195, 106, 0.34) 0%,
+    rgba(180, 98, 28, 0.12) 55%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.pedestal-portrait {
+  position: relative;
+  z-index: 2;
+  width: 164px;
+  height: 164px;
+  object-fit: contain;
+  filter:
+    drop-shadow(0 14px 20px rgba(0, 0, 0, 0.85))
+    drop-shadow(0 0 18px rgba(232, 195, 106, 0.18));
+  user-select: none;
+}
+
+.pedestal-portrait.forge {
+  width: 128px;
+  height: 128px;
+}
+
+.hero-stage-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  width: 100%;
+  max-width: 440px;
+}
+
+.hero-stage-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1.15;
+  color: var(--text-gold);
+  text-shadow: var(--text-shadow-display);
+}
+
+.hero-stage-divider {
+  width: min(280px, 86%);
+}
+
+.hero-stage-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+  text-shadow: var(--text-shadow-hud);
+}
+
+.hero-stage-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.hero-play-btn {
+  min-width: 200px;
+  padding: 10px 24px;
+  font-size: 15px;
+  letter-spacing: 0.07em;
+}
+
+/* Hero Forge form */
+.hero-forge-form {
+  width: 100%;
+  max-width: 420px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hero-forge-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--text-gold);
+  text-shadow: var(--text-shadow-display);
+  text-align: center;
+}
+
+.forge-medallions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.forge-medallion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--grad-btn);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--bevel-btn);
+  color: var(--text-secondary);
+  text-align: left;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.forge-medallion:hover {
+  border-color: var(--border-strong);
+  background: var(--grad-btn-hover);
+}
+
+.forge-medallion.active {
+  border-color: var(--border-gold);
+  background: var(--bg-active-gold);
+  color: var(--text-gold);
+  box-shadow: var(--bevel-btn), var(--glow-gold);
+}
+
+.forge-medallion-img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: var(--grad-slot);
+  border: 1px solid var(--border-subtle);
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.forge-medallion.active .forge-medallion-img {
+  border-color: var(--border-gold);
+}
+
+.forge-medallion-label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.forge-hint {
+  margin-top: 4px;
+}
+
+.forge-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.forge-submit-btn {
+  flex: 1;
+  padding: 9px 16px;
+  font-size: 14px;
+}
+
+/* Right Hero Roster Rail */
+.roster-rail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+  padding: 16px;
+  gap: 12px;
+}
+
+.roster-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.roster-rail-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-gold);
+  text-shadow: var(--text-shadow-hud);
+}
+
+.roster-rail-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 4px;
+}
+
+.roster-char-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  background: var(--grad-btn);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--bevel-btn);
+  color: var(--text-primary);
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.roster-char-card:hover {
+  border-color: var(--border-strong);
+  background: var(--grad-btn-hover);
+}
+
+.roster-char-card.active {
+  border-color: var(--border-gold);
+  border-left-color: var(--text-gold);
+  background: linear-gradient(
+    90deg,
+    rgba(200, 162, 79, 0.18) 0%,
+    rgba(43, 35, 22, 0.92) 42%,
+    rgba(28, 22, 17, 0.96) 100%
+  );
+  box-shadow:
+    var(--bevel-btn),
+    inset 12px 0 18px -12px rgba(232, 195, 106, 0.45),
+    var(--glow-gold);
+}
+
+.roster-char-select {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+}
+
+.roster-char-select:focus-visible {
+  outline: 2px solid var(--border-gold);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.roster-char-emblem {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--grad-slot);
+  border: 1px solid var(--border-gold);
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.85);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.roster-char-avatar {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+
+.roster-char-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.roster-char-name {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.roster-char-card.active .roster-char-name {
+  color: var(--text-gold);
+}
+
+.roster-char-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.roster-rail-footer {
+  flex-shrink: 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(79, 66, 52, 0.58);
+}
+
+.roster-create-cta {
+  width: 100%;
+  padding: 9px 14px;
+}
+
+.roster-stage-empty {
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+  padding: 16px;
+}
+
+/* Responsive collapse below 860px */
+@media (max-width: 860px) {
+  .roster-stage {
+    overflow-y: auto;
+  }
+
+  .roster-stage-grid {
+    flex: none;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 14px 16px 24px;
+  }
+
+  .hero-pedestal-stage {
+    overflow: visible;
+    padding: 8px 4px;
+  }
+
+  .roster-rail {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .roster-rail-list {
+    overflow-y: visible;
+    max-height: none;
+  }
+
+  .forge-medallions {
+    grid-template-columns: 1fr;
+  }
+}

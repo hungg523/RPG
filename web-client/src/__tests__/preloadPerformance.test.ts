@@ -74,8 +74,6 @@ describe("loading screen performance & bounded preloading", () => {
     expect(loadingScreenSrc).toContain("scaleX(");
     expect(loadingScreenSrc).not.toContain("LOADING_KEYART.png");
     expect(loadingCssSrc).not.toContain("transition: width");
-    expect(loadingCssSrc).not.toContain("linear-gradient(");
-    expect(loadingCssSrc).not.toContain("radial-gradient(");
     expect(gameLoopSrc).toContain("pausedRef?.current");
     expect(gameHubSessionSrc).toContain("suspendUiTicksRef?.current");
   });

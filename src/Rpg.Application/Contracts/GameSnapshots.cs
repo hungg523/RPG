@@ -227,7 +227,17 @@ public sealed record WorldTickSnapshot(
     SpireFloorDto? SpireFloor = null,
     IReadOnlyList<MapBreakableDto>? Breakables = null);
 
-public sealed record TooltipLineDto(string Text, string ColorHex, string ModeLabel);
+public sealed record TooltipLineDto(
+    string Text,
+    string ColorHex,
+    string ModeLabel,
+    string? Section = null,
+    string? AffixSlot = null,
+    string? AffixName = null,
+    int? Tier = null,
+    string? Scope = null,
+    string? RollRange = null,
+    bool IsAugmented = false);
 
 public sealed record ItemSummaryDto(
     Guid InstanceId,

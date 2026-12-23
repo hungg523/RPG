@@ -114,22 +114,24 @@ export const LoadingScreen = memo(function LoadingScreen({
         ))}
       </div>
       <div className="loading-content">
-        <h1 className="loading-title">Ashwalker Online</h1>
-        <div className="loading-bar">
-          <div
-            className={`loading-bar-fill ${ratio === null ? "indeterminate" : ""}`}
-            style={ratio === null ? undefined : { transform: `scaleX(${ratio})` }}
-          />
+        <div className="loading-inner">
+          <h1 className="loading-title">Ashwalker Online</h1>
+          <div className="loading-bar">
+            <div
+              className={`loading-bar-fill ${ratio === null ? "indeterminate" : ""}`}
+              style={ratio === null ? undefined : { transform: `scaleX(${ratio})` }}
+            />
+          </div>
+          <div className="loading-label">
+            <span>{label}</span>
+            {pct !== null && <span className="tabular">{pct}%</span>}
+          </div>
+          {tip && (
+            <p key={tipIdx % tips.length} className="loading-tip">
+              {tip}
+            </p>
+          )}
         </div>
-        <div className="loading-label">
-          <span>{label}</span>
-          {pct !== null && <span className="tabular">{pct}%</span>}
-        </div>
-        {tip && (
-          <p key={tipIdx % tips.length} className="loading-tip">
-            {tip}
-          </p>
-        )}
       </div>
     </div>
   );

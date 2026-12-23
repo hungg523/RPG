@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ArrowRight, Flag, Skull, TowerControl } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { BannerFlagIcon, DeathSkullIcon, SpireTowerIcon } from "../GameIcons";
 import { api, ApiError } from "../../api/client";
 import type { ActionWorldResponse, SpireFloorDto } from "../../api/types";
 import { t, type UiLang } from "../../i18n/uiText";
@@ -53,7 +54,7 @@ export function SpireBanner({
     <div className="spire-banner panel-ornate" role="region" aria-label={t(lang, "endlessSpire")}>
       <div className="spire-banner-info">
         <span className="spire-banner-title inline-icon-row">
-          <TowerControl size={15} />
+          <SpireTowerIcon size={15} />
           <strong className="tabular">{t(lang, "spireFloor")} {floor.floorNumber}</strong>
         </span>
         <span className="badge tabular">Lv.{floor.effectiveMonsterLevel}</span>
@@ -61,7 +62,7 @@ export function SpireBanner({
         <span className="badge tabular">DMG ×{floor.damageMultiplier.toFixed(2)}</span>
         {floor.isBossMilestone && (
           <span className="badge spire-milestone-badge inline-icon-row">
-            <Skull size={12} /> {t(lang, "milestoneBoss")}
+            <DeathSkullIcon size={12} /> {t(lang, "milestoneBoss")}
           </span>
         )}
         <span className="tiny-label muted tabular">
@@ -75,7 +76,7 @@ export function SpireBanner({
           </button>
         )}
         <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void abandon()}>
-          <Flag size={13} /> {t(lang, "abandonSpire")}
+          <BannerFlagIcon size={13} /> {t(lang, "abandonSpire")}
         </button>
       </div>
     </div>

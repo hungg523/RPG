@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle, Send } from "lucide-react";
+import { ChatScrollIcon, SendArrowIcon } from "../GameIcons";
 import type { ChannelChatMessageDto } from "../../api/types";
 import { t, type UiLang } from "../../i18n/uiText";
 
@@ -60,8 +60,8 @@ export function ChatWidget({
 
   return (
     <section className="chat-widget">
-      <button type="button" className="btn btn-sm" onClick={onToggle}>
-        <MessageCircle size={14} /> {open ? t(lang, "hideChat") : t(lang, "chat")}
+      <button type="button" className="btn btn-sm chat-toggle-btn" onClick={onToggle}>
+        <ChatScrollIcon size={14} /> {open ? t(lang, "hideChat") : t(lang, "chat")}
         {!open && unreadCount > 0 && <span className="chat-unread-badge tabular">{unreadCount}</span>}
       </button>
       {open && (
@@ -141,7 +141,7 @@ export function ChatWidget({
               }}
             />
             <button className="btn btn-primary" type="submit" disabled={sending} aria-label={t(lang, "send")}>
-              <Send size={14} />
+              <SendArrowIcon size={14} />
             </button>
           </form>
         </div>

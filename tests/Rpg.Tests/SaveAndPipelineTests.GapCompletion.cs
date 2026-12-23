@@ -411,13 +411,13 @@ public sealed partial class SaveAndPipelineTests
         Assert.Equal(miCmp.Id, miItem.AttachedComponentId);
         Assert.Equal(miCmp.Modifiers.Count, miItem.ComponentModifiers.Count);
 
-        // Tooltip exposes [MI], [Component: ...], [Component] and MI flavor text
+        // Tooltip exposes structured MI/Component sections, component header, and MI flavor text
         var tip = session.BuildTooltip(miItem);
         Assert.Contains("[MI]", tip.RarityTag);
         Assert.Contains("[+Component]", tip.RarityTag);
-        Assert.Contains(tip.Lines, l => l.Text.Contains("[MI]"));
-        Assert.Contains(tip.Lines, l => l.Text.Contains($"[Component: {miCmp.Name}]"));
-        Assert.Contains(tip.Lines, l => l.Text.Contains("[Component]"));
+        Assert.Contains(tip.Lines, l => l.Section == "MI");
+        Assert.Contains(tip.Lines, l => l.Section == "Component" && l.Text.Contains($"Component: {miCmp.Name}"));
+        Assert.Contains(tip.Lines, l => l.Section == "Component" && l.AffixSlot == "Component");
         Assert.False(string.IsNullOrWhiteSpace(tip.FlavorText));
 
         // 3. Equipping & socketing equipped gear updates Combatant modifiers immediately

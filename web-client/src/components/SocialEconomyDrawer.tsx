@@ -24,7 +24,12 @@ import { getArchetypeLabel, getAreaDisplayName, getRarityLabel, getSlotLabel } f
 import { useDialogA11y } from "../hooks/useDialogA11y";
 import { t, type UiLang } from "../i18n/uiText";
 import { ConfirmModal } from "./hud/ConfirmModal";
-import { ItemTooltipCard, type ItemTooltipData } from "./hud/ItemTooltipCard";
+import {
+  ItemTooltipCard,
+  readStoredTooltipDetails,
+  writeStoredTooltipDetails,
+  type ItemTooltipData,
+} from "./hud/ItemTooltipCard";
 
 type TabKey = "leaderboard" | "stash" | "market";
 
@@ -34,6 +39,8 @@ interface Props {
   build: InventoryAndBuildSnapshot;
   catalog?: CatalogResponse | null;
   initialTab?: TabKey;
+  dock?: "left" | "right";
+  dualMode?: boolean;
   lang?: UiLang;
   onBuildUpdated: (build: InventoryAndBuildSnapshot, toast: string) => void;
   onClose: () => void;
@@ -53,6 +60,8 @@ export function SocialEconomyDrawer({
   build,
   catalog,
   initialTab = "leaderboard",
+  dock,
+  dualMode = false,
   lang = "en",
   onBuildUpdated,
   onClose,
@@ -63,6 +72,14 @@ export function SocialEconomyDrawer({
   const [error, setError] = useState<string | null>(null);
   const [confirmAction, setConfirmAction] = useState<PendingConfirm | null>(null);
   const [inspectedPreview, setInspectedPreview] = useState<ItemTooltipData | null>(null);
+  const [showAffixDetails, setShowAffixDetails] = useState<boolean>(() => readStoredTooltipDetails());
+  const toggleAffixDetails = () => {
+    setShowAffixDetails((prev) => {
+      const next = !prev;
+      writeStoredTooltipDetails(next);
+      return next;
+    });
+  };
 
   const [sort, setSort] = useState<"level" | "bosses" | "tier" | "spire" | "playtime">("level");
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntryDto[]>([]);
@@ -81,7 +98,7 @@ export function SocialEconomyDrawer({
     setTab(initialTab);
   }, [initialTab]);
 
-  useDialogA11y(panelRef, onClose, !confirmAction);
+  useDialogA11y(panelRef, onClose, !confirmAction && !dualMode);
 
   useEffect(() => {
     const id = window.setTimeout(() => setDebouncedSearch(searchTerm.trim()), 250);
@@ -200,10 +217,10 @@ export function SocialEconomyDrawer({
   }
 
   return (
-    <div className="drawer-backdrop" onClick={onClose}>
+    <div className={`drawer-backdrop${dock ? ` dock-${dock}` : ""}`} onClick={onClose}>
       <div
         ref={panelRef}
-        className="drawer-panel economy-drawer-panel"
+        className={`drawer-panel economy-drawer-panel${dualMode ? " dual-pane" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label={t(lang, "playerMarket")}
@@ -245,7 +262,16 @@ export function SocialEconomyDrawer({
 
           {inspectedPreview && (tab === "stash" || tab === "market") && (
             <div className="economy-preview-wrap">
-              <ItemTooltipCard item={inspectedPreview} lang={lang} playerLevel={build.level} catalog={catalog} compact />
+              <ItemTooltipCard
+                item={inspectedPreview}
+                lang={lang}
+                playerLevel={build.level}
+                catalog={catalog}
+                compact
+                detailed={showAffixDetails}
+                showDetailToggle
+                onToggleDetailed={toggleAffixDetails}
+              />
               <button type="button" className="btn btn-icon btn-sm" onClick={() => setInspectedPreview(null)} aria-label={t(lang, "close")}>
                 <X size={13} />
               </button>

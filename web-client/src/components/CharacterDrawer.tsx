@@ -32,6 +32,8 @@ interface Props {
   catalog: CatalogResponse | null;
   livePlayer?: PlayerTickDto | null;
   isPaused?: boolean;
+  dock?: "left" | "right";
+  dualMode?: boolean;
   onBuildUpdated: (build: InventoryAndBuildSnapshot, toast: string) => void;
   onClose: () => void;
   lang?: UiLang;
@@ -44,6 +46,8 @@ export function CharacterDrawer({
   catalog,
   livePlayer,
   isPaused = false,
+  dock,
+  dualMode = false,
   onBuildUpdated,
   onClose,
   lang = "en",
@@ -64,7 +68,7 @@ export function CharacterDrawer({
     setPortraitFailed(false);
   }, [build.archetype]);
 
-  useDialogA11y(panelRef, onClose);
+  useDialogA11y(panelRef, onClose, !dualMode);
 
   async function run(fn: () => Promise<{ message: string; build: InventoryAndBuildSnapshot }>) {
     setBusy(true);
@@ -137,10 +141,10 @@ export function CharacterDrawer({
   );
 
   return (
-    <div className="drawer-backdrop" onClick={onClose}>
+    <div className={`drawer-backdrop${dock ? ` dock-${dock}` : ""}`} onClick={onClose}>
       <div
         ref={panelRef}
-        className="drawer-panel char-drawer-panel"
+        className={`drawer-panel char-drawer-panel${tab === "passives" || tab === "fishbone" ? " is-wide" : ""}${dualMode ? " dual-pane" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label={build.characterName}

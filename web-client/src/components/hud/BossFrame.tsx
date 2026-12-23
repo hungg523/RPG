@@ -1,22 +1,60 @@
-import { useState } from "react";
-import { Shield } from "lucide-react";
-import type { MonsterTickDto } from "../../api/types";
+import { useEffect, useState } from "react";
+import { ImmuneShieldIcon } from "../GameIcons";
+import type { MonsterTickDto, Vec2Dto } from "../../api/types";
 import { getImageUrlForAsset, getPortraitUrl } from "../../game/assetLoader";
+import {
+  BOSS_DISENGAGE_RADIUS_METERS,
+  BOSS_NEAR_RADIUS_METERS,
+  selectVisibleBoss,
+} from "../../game/bossProximity";
 import { t, type UiLang } from "../../i18n/uiText";
+
+export { BOSS_DISENGAGE_RADIUS_METERS, BOSS_NEAR_RADIUS_METERS, selectVisibleBoss };
 
 interface Props {
   lang: UiLang;
-  monsters: MonsterTickDto[];
+  boss?: MonsterTickDto | null;
+  monsters?: MonsterTickDto[];
+  playerPosition?: Vec2Dto | null;
+  focusedMonsterId?: string | null;
 }
 
-export function BossFrame({ lang, monsters }: Props) {
+export function BossFrame({ lang, boss: bossProp, monsters, playerPosition, focusedMonsterId }: Props) {
   const [fallbackIds, setFallbackIds] = useState<Record<string, boolean>>({});
-  const boss = monsters.find((m) => m.kind === "Boss" && m.health > 0);
+  const boss =
+    bossProp !== undefined
+      ? bossProp && bossProp.kind === "Boss" && bossProp.health > 0
+        ? bossProp
+        : null
+      : monsters
+        ? selectVisibleBoss(monsters, playerPosition, null, focusedMonsterId)
+        : null;
+  const bossId = boss?.id ?? null;
+  const ratio = boss && boss.maxHealth > 0 ? Math.max(0, Math.min(1, boss.health / boss.maxHealth)) : 0;
+  const [lagState, setLagState] = useState<{ id: string | null; ratio: number }>({ id: null, ratio: 0 });
+
+  useEffect(() => {
+    if (!bossId) {
+      setLagState({ id: null, ratio: 0 });
+      return;
+    }
+    setLagState((prev) => {
+      if (prev.id !== bossId || ratio >= prev.ratio) {
+        return { id: bossId, ratio };
+      }
+      return prev;
+    });
+    const timer = window.setTimeout(() => {
+      setLagState({ id: bossId, ratio });
+    }, 140);
+    return () => window.clearTimeout(timer);
+  }, [bossId, ratio]);
+
   if (!boss) return null;
 
   const phase = `P${Math.max(1, boss.bossPhase || 1)}`;
   const maxPhases = Math.max(1, boss.bossMaxPhases ?? 3);
-  const ratio = boss.maxHealth > 0 ? Math.max(0, Math.min(1, boss.health / boss.maxHealth)) : 0;
+  const lagRatio = lagState.id === bossId ? Math.max(ratio, lagState.ratio) : ratio;
   const portraitSrc = fallbackIds[boss.templateId]
     ? getImageUrlForAsset("combatant", boss.templateId)
     : getPortraitUrl(boss.templateId);
@@ -58,7 +96,7 @@ export function BossFrame({ lang, monsters }: Props) {
               )}
             {boss.isImmuneToDamage && (
               <span className="badge target-immune">
-                <Shield size={12} /> {t(lang, "immune")}
+                <ImmuneShieldIcon size={12} /> {t(lang, "immune")}
               </span>
             )}
             <span className="boss-hp-text tabular">
@@ -66,6 +104,7 @@ export function BossFrame({ lang, monsters }: Props) {
             </span>
           </div>
           <div className="boss-track">
+            <span className="boss-track-lag" style={{ transform: `scaleX(${lagRatio})` }} />
             <span className="boss-track-fill" style={{ transform: `scaleX(${ratio})` }} />
             {Array.from({ length: Math.max(0, maxPhases - 1) }).map((_, idx) => (
               <i

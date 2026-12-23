@@ -3,7 +3,7 @@ import { getItemImage } from "../assetLoader";
 import type { GameSettings } from "../gameSettings";
 import { evaluateGroundLoot } from "../lootFilter";
 import { hitTestRect, type RenderState } from "./isoMath";
-import { getCanvasTheme } from "./themeTokens";
+import { CANVAS_FONTS, getCanvasTheme } from "./themeTokens";
 
 export function renderLootLayer(
   ctx: CanvasRenderingContext2D,
@@ -81,7 +81,10 @@ export function renderLootLayer(
     }
     ctx.restore();
 
-    ctx.font = "600 10px Segoe UI, sans-serif";
+    const isHighRarity = loot.rarity === "Rare" || loot.rarity === "Unique";
+    ctx.font = isHighRarity
+      ? CANVAS_FONTS.display(11, 600)
+      : CANVAS_FONTS.ui(10, 600);
     const textW = Math.ceil(ctx.measureText(loot.displayName).width);
     const boxW = Math.min(240, Math.max(96, textW + 30));
     const boxH = 20;
@@ -114,6 +117,12 @@ export function renderLootLayer(
     ctx.lineWidth = isHovered ? 2.4 : evalRes.highlight ? 2 : 1.3;
     ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
     ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
+    ctx.strokeStyle = "rgba(255,232,184,0.18)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(rect.x + 1, rect.y + 1.5);
+    ctx.lineTo(rect.x + rect.w - 1, rect.y + 1.5);
+    ctx.stroke();
     if (icon) ctx.drawImage(icon, rect.x + 4, rect.y + 2, 16, 16);
     ctx.fillStyle = isHovered ? theme.textHighlight : col;
     ctx.textAlign = "left";
