@@ -15,8 +15,15 @@ public enum MonsterAiState
     Casting,
     Recovery,
     Retreat,
+    Returning,
     Stunned,
     Dead
+}
+
+public enum MonsterLeashMode
+{
+    HomeRadius,
+    ArenaBound
 }
 
 public enum MonsterRarity { Normal = 0, Magic = 1, Rare = 2, Boss = 3 }
@@ -81,7 +88,7 @@ public sealed record MonsterData
     public IReadOnlyDictionary<DamageType, float> BaseResistances { get; init; } = new Dictionary<DamageType, float>();
     public float MoveSpeedMeters { get; init; } = 3.2f;
     public float AggroRadiusMeters { get; init; } = 12f;
-    public float LeashRadiusMeters { get; init; } = 30f;
+    public float LeashRadiusMeters { get; init; } = RuntimeConfig.NormalLeashRadiusMeters;
     public long ExperienceReward { get; init; } = 30;
     public int SpawnCost { get; init; } = 1;
     public float RetreatThreshold { get; init; }
@@ -96,6 +103,9 @@ public sealed record MonsterData
     public IReadOnlyList<float> PhaseThresholds { get; init; } = [];
     public IReadOnlyList<string> Tags { get; init; } = [];
     public IReadOnlyList<string> DropTableIds { get; init; } = [];
+
+    public MonsterLeashMode GetEffectiveLeashMode()
+        => Kind == CombatantKind.Boss ? MonsterLeashMode.ArenaBound : MonsterLeashMode.HomeRadius;
 }
 
 public enum AiIntentKind
@@ -123,6 +133,8 @@ public sealed class MonsterEntity
 {
     private readonly Dictionary<string, double> _skillCooldownReadyAt = new(StringComparer.Ordinal);
     private readonly Dictionary<Guid, float> _threatTable = new();
+    private readonly Vector2[] _returnBreadcrumbs = new Vector2[8];
+    private int _breadcrumbCount;
 
     public required Combatant Combatant { get; init; }
     public required MonsterData Template { get; init; }
@@ -130,7 +142,13 @@ public sealed class MonsterEntity
     public MonsterAiState State { get; set; } = MonsterAiState.Idle;
     public Guid? CurrentTargetId { get; set; }
     public double StateRemainingSeconds { get; set; }
-    public bool IsReturningToSpawn { get; set; }
+    public bool IsReturningToSpawn => State == MonsterAiState.Returning;
+    public double ReAggroCooldownUntilSeconds { get; set; } = -1.0;
+    public float OutOfRangeSeconds { get; set; }
+    public float NoLosSeconds { get; set; }
+    public float ChaseStuckSeconds { get; set; }
+    public float ReturnElapsedSeconds { get; set; }
+    public float ReturnStuckSeconds { get; set; }
     public int EntityIndex { get; init; }
     public MonsterSkillEntry? PendingSkill { get; set; }
     public List<string> AppliedModIds { get; } = [];
@@ -251,10 +269,14 @@ public sealed class MonsterEntity
 
     public void RegisterThreat(Guid attackerId, float amount, double nowSeconds)
     {
-        if (State == MonsterAiState.Dead || Combatant.IsImmuneToDamage) return;
+        if (State == MonsterAiState.Dead || State == MonsterAiState.Returning || Combatant.IsImmuneToDamage) return;
         _threatTable.TryGetValue(attackerId, out float existing);
         _threatTable[attackerId] = existing + MathF.Max(1f, amount);
         CurrentTargetId ??= attackerId;
+        OutOfRangeSeconds = 0f;
+        NoLosSeconds = 0f;
+        ChaseStuckSeconds = 0f;
+        ReAggroCooldownUntilSeconds = -1.0;
 
         if (State == MonsterAiState.Idle)
         {
@@ -262,6 +284,37 @@ public sealed class MonsterEntity
             Combatant.MarkCombatAction(nowSeconds);
         }
     }
+
+    public void RecordBreadcrumb(Vector2 pos)
+    {
+        if (_breadcrumbCount > 0 && Vector2.DistanceSquared(_returnBreadcrumbs[_breadcrumbCount - 1], pos) < 16.0f)
+            return;
+        if (_breadcrumbCount == _returnBreadcrumbs.Length)
+        {
+            for (int i = 1; i < _returnBreadcrumbs.Length; i++)
+                _returnBreadcrumbs[i - 1] = _returnBreadcrumbs[i];
+            _breadcrumbCount--;
+        }
+        _returnBreadcrumbs[_breadcrumbCount++] = pos;
+    }
+
+    public bool TryPeekBreadcrumb(out Vector2 pos)
+    {
+        if (_breadcrumbCount > 0)
+        {
+            pos = _returnBreadcrumbs[_breadcrumbCount - 1];
+            return true;
+        }
+        pos = default;
+        return false;
+    }
+
+    public void PopBreadcrumb()
+    {
+        if (_breadcrumbCount > 0) _breadcrumbCount--;
+    }
+
+    public void ClearBreadcrumbs() => _breadcrumbCount = 0;
 
     public void DecayThreat(float dt)
     {
@@ -291,7 +344,12 @@ public sealed class MonsterEntity
         _threatTable.Clear();
         CurrentTargetId = null;
         PendingSkill = null;
-        IsReturningToSpawn = false;
+        OutOfRangeSeconds = 0f;
+        NoLosSeconds = 0f;
+        ChaseStuckSeconds = 0f;
+        ReturnElapsedSeconds = 0f;
+        ReturnStuckSeconds = 0f;
+        ClearBreadcrumbs();
     }
 }
 

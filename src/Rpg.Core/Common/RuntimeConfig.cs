@@ -72,6 +72,22 @@ public static class RuntimeConfig
 
     public const float CastInterruptRecoverySeconds = 0.5f;
 
+    public const float NormalLeashRadiusMeters = 18.0f;
+    public const float EliteLeashRadiusMeters = 22.0f;
+    public const float NormalMaxChaseDistanceMeters = 18.0f;
+    public const float EliteMaxChaseDistanceMeters = 22.0f;
+    public const float NormalDisengageSeconds = 2.5f;
+    public const float EliteDisengageSeconds = 3.5f;
+    public const float NormalNoLosLeashSeconds = 4.5f;
+    public const float EliteNoLosLeashSeconds = 6.0f;
+    public const float MonsterChaseStuckSeconds = 1.2f;
+    public const float MonsterReturnSpeedMultiplier = 1.6f;
+    public const float MonsterMinReturnSpeedMeters = 4.5f;
+    public const float MonsterReturnStuckSnapSeconds = 1.5f;
+    public const float MonsterReturnMaxSeconds = 8.0f;
+    public const float MonsterReAggroGraceSeconds = 1.5f;
+    public const float BossArenaResetSeconds = 5.0f;
+
     public const float PixelsPerMeter = 64f;
     public const float BasePlayerMoveSpeedMeters = 4.0f;
     public const float PlayerCollisionRadiusMeters = 0.34f;

@@ -32,7 +32,10 @@ public sealed partial class EnemyAiSystem
         SeededRng rng,
         EventBus events,
         Func<Vector2, Vector2, bool>? hasLineOfSight = null,
-        BossController? bossController = null)
+        BossController? bossController = null,
+        Func<Vector2, Vector2, Vector2>? resolveMove = null,
+        Func<Vector2, float, Vector2>? findNearestWalkable = null,
+        Func<Vector2, bool>? isInsideBossArena = null)
     {
         var intents = new List<AiIntent>();
         long tick = clock.TickCount;
@@ -55,6 +58,13 @@ public sealed partial class EnemyAiSystem
                 continue;
             }
 
+            // Returning takes strict precedence over CC & damage (evade state).
+            if (monster.State == MonsterAiState.Returning)
+            {
+                TickReturning(monster, dt, clock, hasLineOfSight, bossController, resolveMove, findNearestWalkable, intents);
+                continue;
+            }
+
             // Crowd-control interruption (`15` §3.1: AI cannot self-cancel Windup, only Stun/Freeze interrupts)
             if (monster.Combatant.IsStunned || monster.Combatant.IsFrozen)
             {
@@ -69,45 +79,85 @@ public sealed partial class EnemyAiSystem
                 continue;
             }
 
+            float distToSpawn = Vector2.Distance(monster.Combatant.Position, monster.SpawnPosition);
+            float distToPlayer = Vector2.Distance(monster.Combatant.Position, player.Position);
+
             if (monster.State == MonsterAiState.Stunned)
             {
-                TransitionState(monster, MonsterAiState.Chase, intents);
+                bool shouldChase = player.IsAlive && !player.IsImmuneToDamage &&
+                    (monster.ThreatTable.Count > 0 ||
+                     (distToPlayer <= monster.Template.AggroRadiusMeters &&
+                      (hasLineOfSight == null || hasLineOfSight(monster.Combatant.Position, player.Position))));
+                TransitionState(monster, shouldChase ? MonsterAiState.Chase : MonsterAiState.Idle, intents);
             }
 
             monster.DecayThreat(dt);
 
-            float distToSpawn = Vector2.Distance(monster.Combatant.Position, monster.SpawnPosition);
-            float distToPlayer = Vector2.Distance(monster.Combatant.Position, player.Position);
+            bool isElite = monster.Template.Kind == CombatantKind.EliteMonster || monster.Rarity == MonsterRarity.Rare;
+            float leashRadius = monster.Template.LeashRadiusMeters > 0f
+                ? monster.Template.LeashRadiusMeters
+                : (isElite ? RuntimeConfig.EliteLeashRadiusMeters : RuntimeConfig.NormalLeashRadiusMeters);
 
-            // Leash check (> 30m returns to spawn and heals to full) (`15` §4.1, Test A2)
-            if (monster.State != MonsterAiState.Idle &&
-                !monster.IsReturningToSpawn &&
-                distToSpawn > monster.Template.LeashRadiusMeters)
+            // Multi-trigger ARPG leash evaluation
+            if (monster.State != MonsterAiState.Idle)
             {
-                monster.IsReturningToSpawn = true;
-                monster.PendingSkill = null;
-                TransitionState(monster, MonsterAiState.Chase, intents);
-            }
-
-            if (monster.IsReturningToSpawn)
-            {
-                var dir = monster.SpawnPosition - monster.Combatant.Position;
-                float len = dir.Length();
-                float step = monster.Combatant.Derived.MaxHealth > 0 ? monster.Template.MoveSpeedMeters * 1.4f * dt : 0f;
-                if (len <= MathF.Max(0.5f, step))
+                if (monster.Template.GetEffectiveLeashMode() == MonsterLeashMode.ArenaBound)
                 {
-                    monster.Combatant.Position = monster.SpawnPosition;
-                    monster.Combatant.RestoreFullResources();
-                    monster.ResetCooldownsAndThreat();
-                    TransitionState(monster, MonsterAiState.Idle, intents);
-                    intents.Add(new AiIntent(monster.Combatant.Id, AiIntentKind.LeashResetIntent, monster.SpawnPosition));
+                    if (isInsideBossArena != null && !isInsideBossArena(player.Position))
+                    {
+                        monster.OutOfRangeSeconds += dt;
+                        if (monster.OutOfRangeSeconds >= RuntimeConfig.BossArenaResetSeconds)
+                        {
+                            EnterReturning(monster, intents);
+                            continue;
+                        }
+                    }
+                    else
+                    {
+                        monster.OutOfRangeSeconds = 0f;
+                    }
                 }
                 else
                 {
-                    monster.Combatant.Position += Vector2.Normalize(dir) * step;
-                    intents.Add(new AiIntent(monster.Combatant.Id, AiIntentKind.MoveIntent, monster.SpawnPosition));
+                    if (distToSpawn > leashRadius)
+                    {
+                        EnterReturning(monster, intents);
+                        continue;
+                    }
+
+                    float maxChase = isElite ? RuntimeConfig.EliteMaxChaseDistanceMeters : RuntimeConfig.NormalMaxChaseDistanceMeters;
+                    float maxSepSec = isElite ? RuntimeConfig.EliteDisengageSeconds : RuntimeConfig.NormalDisengageSeconds;
+                    if (distToPlayer > maxChase)
+                    {
+                        monster.OutOfRangeSeconds += dt;
+                        if (monster.OutOfRangeSeconds >= maxSepSec)
+                        {
+                            EnterReturning(monster, intents);
+                            continue;
+                        }
+                    }
+                    else
+                    {
+                        monster.OutOfRangeSeconds = 0f;
+                    }
+
+                    if (hasLineOfSight != null &&
+                        distToSpawn > monster.Template.AggroRadiusMeters &&
+                        !hasLineOfSight(monster.Combatant.Position, player.Position))
+                    {
+                        monster.NoLosSeconds += dt;
+                        float maxNoLosSec = isElite ? RuntimeConfig.EliteNoLosLeashSeconds : RuntimeConfig.NormalNoLosLeashSeconds;
+                        if (monster.NoLosSeconds >= maxNoLosSec)
+                        {
+                            EnterReturning(monster, intents);
+                            continue;
+                        }
+                    }
+                    else
+                    {
+                        monster.NoLosSeconds = 0f;
+                    }
                 }
-                continue;
             }
 
             if (monster.Template.Kind == CombatantKind.Boss && bossController != null && monster.State != MonsterAiState.Idle)
@@ -118,6 +168,7 @@ public sealed partial class EnemyAiSystem
             switch (monster.State)
             {
                 case MonsterAiState.Idle:
+                    if (clock.ElapsedSeconds < monster.ReAggroCooldownUntilSeconds) break;
                     // Staggered perception (`15` §2.2, Test A13): within 30m every tick, beyond 30m every 10 ticks
                     bool shouldCheckPerception = distToPlayer <= ClosePerceptionRadiusMeters || (tick + monster.EntityIndex) % 10 == 0;
                     if (shouldCheckPerception &&
@@ -181,8 +232,28 @@ public sealed partial class EnemyAiSystem
                         var toPlayer = player.Position - monster.Combatant.Position;
                         if (toPlayer.LengthSquared() > 0.001f)
                         {
-                            float moveStep = monster.Template.MoveSpeedMeters * dt;
-                            monster.Combatant.Position += Vector2.Normalize(toPlayer) * MathF.Min(moveStep, toPlayer.Length());
+                            var prevPos = monster.Combatant.Position;
+                            monster.RecordBreadcrumb(prevPos);
+                            float desiredStep = MathF.Min(monster.Template.MoveSpeedMeters * dt, toPlayer.Length());
+                            var desiredPos = prevPos + Vector2.Normalize(toPlayer) * desiredStep;
+                            var nextPos = resolveMove != null ? resolveMove(prevPos, desiredPos) : desiredPos;
+                            monster.Combatant.Position = nextPos;
+                            float actualMoved = Vector2.Distance(prevPos, nextPos);
+                            if (actualMoved < desiredStep * 0.25f && distToPlayer > BasicMeleeRangeMeters)
+                            {
+                                monster.ChaseStuckSeconds += dt;
+                                if (monster.Template.GetEffectiveLeashMode() == MonsterLeashMode.HomeRadius &&
+                                    monster.ChaseStuckSeconds >= RuntimeConfig.MonsterChaseStuckSeconds &&
+                                    distToSpawn > monster.Template.AggroRadiusMeters * 0.5f)
+                                {
+                                    EnterReturning(monster, intents);
+                                    break;
+                                }
+                            }
+                            else
+                            {
+                                monster.ChaseStuckSeconds = 0f;
+                            }
                             intents.Add(new AiIntent(monster.Combatant.Id, AiIntentKind.MoveIntent, player.Position, player.Id));
                         }
                     }
@@ -235,7 +306,19 @@ public sealed partial class EnemyAiSystem
                     var awayDir = monster.Combatant.Position - player.Position;
                     if (awayDir.LengthSquared() > 0.001f)
                     {
-                        monster.Combatant.Position += Vector2.Normalize(awayDir) * monster.Template.MoveSpeedMeters * dt;
+                        var prevPos = monster.Combatant.Position;
+                        var desiredPos = prevPos + Vector2.Normalize(awayDir) * monster.Template.MoveSpeedMeters * dt;
+                        if (monster.Template.GetEffectiveLeashMode() == MonsterLeashMode.HomeRadius)
+                        {
+                            float clampRadius = MathF.Max(2f, leashRadius - 2.0f);
+                            var fromSpawn = desiredPos - monster.SpawnPosition;
+                            if (fromSpawn.LengthSquared() > clampRadius * clampRadius)
+                            {
+                                TransitionState(monster, MonsterAiState.Chase, intents);
+                                break;
+                            }
+                        }
+                        monster.Combatant.Position = resolveMove != null ? resolveMove(prevPos, desiredPos) : desiredPos;
                         intents.Add(new AiIntent(monster.Combatant.Id, AiIntentKind.MoveIntent, monster.Combatant.Position, player.Id));
                     }
                     if (monster.StateRemainingSeconds <= 0.0)
@@ -246,21 +329,150 @@ public sealed partial class EnemyAiSystem
             }
         }
 
-        SeparateEngagedMonsters(monsters, dt);
+        SeparateEngagedMonsters(monsters, dt, resolveMove);
         return intents;
     }
 
-    private static void SeparateEngagedMonsters(IReadOnlyList<MonsterEntity> monsters, float dt)
+    private static void EnterReturning(MonsterEntity monster, List<AiIntent> intents)
+    {
+        monster.PendingSkill = null;
+        monster.ResetCooldownsAndThreat();
+        monster.Combatant.IsImmuneToDamage = true;
+        TransitionState(monster, MonsterAiState.Returning, intents);
+    }
+
+    private static void TickReturning(
+        MonsterEntity monster,
+        float dt,
+        GameClock clock,
+        Func<Vector2, Vector2, bool>? hasLineOfSight,
+        BossController? bossController,
+        Func<Vector2, Vector2, Vector2>? resolveMove,
+        Func<Vector2, float, Vector2>? findNearestWalkable,
+        List<AiIntent> intents)
+    {
+        monster.ReturnElapsedSeconds += dt;
+        var pos = monster.Combatant.Position;
+
+        Vector2 target;
+        if (hasLineOfSight == null || hasLineOfSight(pos, monster.SpawnPosition))
+        {
+            monster.ClearBreadcrumbs();
+            target = monster.SpawnPosition;
+        }
+        else
+        {
+            while (monster.TryPeekBreadcrumb(out var crumb) && Vector2.DistanceSquared(pos, crumb) <= 1.2f * 1.2f)
+            {
+                monster.PopBreadcrumb();
+            }
+            target = monster.TryPeekBreadcrumb(out var nextCrumb) ? nextCrumb : monster.SpawnPosition;
+        }
+
+        float returnSpeed = MathF.Max(
+            RuntimeConfig.MonsterMinReturnSpeedMeters,
+            monster.Template.MoveSpeedMeters * RuntimeConfig.MonsterReturnSpeedMultiplier);
+        float step = returnSpeed * dt;
+
+        if (Vector2.Distance(pos, monster.SpawnPosition) <= MathF.Max(0.55f, step))
+        {
+            CompleteReturn(monster, clock, bossController, findNearestWalkable, intents);
+            return;
+        }
+
+        var toTarget = target - pos;
+        float distToTarget = toTarget.Length();
+        if (distToTarget > 0.001f)
+        {
+            float desiredStep = MathF.Min(step, distToTarget);
+            var dir = toTarget / distToTarget;
+            var desiredPos = pos + dir * desiredStep;
+            var nextPos = resolveMove != null ? resolveMove(pos, desiredPos) : desiredPos;
+            float actualMoved = Vector2.Distance(pos, nextPos);
+
+            if (actualMoved < desiredStep * 0.25f && resolveMove != null)
+            {
+                float side = monster.EntityIndex % 2 == 0 ? 1f : -1f;
+                var perpA = new Vector2(-dir.Y * side, dir.X * side);
+                var altA = resolveMove(pos, pos + perpA * desiredStep);
+                if (Vector2.Distance(pos, altA) >= desiredStep * 0.25f)
+                {
+                    nextPos = altA;
+                    monster.ReturnStuckSeconds = 0f;
+                }
+                else
+                {
+                    var perpB = new Vector2(dir.Y * side, -dir.X * side);
+                    var altB = resolveMove(pos, pos + perpB * desiredStep);
+                    if (Vector2.Distance(pos, altB) >= desiredStep * 0.25f)
+                    {
+                        nextPos = altB;
+                        monster.ReturnStuckSeconds = 0f;
+                    }
+                    else
+                    {
+                        monster.ReturnStuckSeconds += dt;
+                    }
+                }
+            }
+            else
+            {
+                monster.ReturnStuckSeconds = 0f;
+            }
+
+            monster.Combatant.Position = nextPos;
+            intents.Add(new AiIntent(monster.Combatant.Id, AiIntentKind.MoveIntent, target));
+        }
+        else
+        {
+            monster.ReturnStuckSeconds += dt;
+        }
+
+        if (monster.ReturnStuckSeconds >= RuntimeConfig.MonsterReturnStuckSnapSeconds ||
+            monster.ReturnElapsedSeconds >= RuntimeConfig.MonsterReturnMaxSeconds)
+        {
+            CompleteReturn(monster, clock, bossController, findNearestWalkable, intents);
+        }
+    }
+
+    private static void CompleteReturn(
+        MonsterEntity monster,
+        GameClock clock,
+        BossController? bossController,
+        Func<Vector2, float, Vector2>? findNearestWalkable,
+        List<AiIntent> intents)
+    {
+        var homePos = findNearestWalkable != null
+            ? findNearestWalkable(monster.SpawnPosition, 6f)
+            : monster.SpawnPosition;
+        monster.Combatant.Position = homePos;
+        monster.Combatant.RestoreFullResources();
+        monster.Combatant.IsImmuneToDamage = false;
+        monster.ResetCooldownsAndThreat();
+        monster.PendingSkill = null;
+        if (monster.Template.Kind == CombatantKind.Boss && bossController != null)
+        {
+            bossController.ResetOnPlayerWipe(monster, homePos);
+        }
+        monster.ReAggroCooldownUntilSeconds = clock.ElapsedSeconds + RuntimeConfig.MonsterReAggroGraceSeconds;
+        TransitionState(monster, MonsterAiState.Idle, intents);
+        intents.Add(new AiIntent(monster.Combatant.Id, AiIntentKind.LeashResetIntent, homePos));
+    }
+
+    private static void SeparateEngagedMonsters(
+        IReadOnlyList<MonsterEntity> monsters,
+        float dt,
+        Func<Vector2, Vector2, Vector2>? resolveMove)
     {
         float maxPush = SeparationPushMetersPerSecond * dt;
         for (int i = 0; i < monsters.Count; i++)
         {
             var a = monsters[i];
-            if (!a.Combatant.IsAlive || a.Template.Kind == CombatantKind.Boss) continue;
+            if (!a.Combatant.IsAlive || a.Template.Kind == CombatantKind.Boss || a.State == MonsterAiState.Returning) continue;
             for (int j = i + 1; j < monsters.Count; j++)
             {
                 var b = monsters[j];
-                if (!b.Combatant.IsAlive || b.Template.Kind == CombatantKind.Boss) continue;
+                if (!b.Combatant.IsAlive || b.Template.Kind == CombatantKind.Boss || b.State == MonsterAiState.Returning) continue;
                 if (a.State == MonsterAiState.Idle && b.State == MonsterAiState.Idle) continue;
 
                 var delta = b.Combatant.Position - a.Combatant.Position;
@@ -280,8 +492,10 @@ public sealed partial class EnemyAiSystem
                 }
 
                 float push = MathF.Min(maxPush, (MinMonsterSeparationMeters - dist) * 0.5f);
-                a.Combatant.Position -= dir * push;
-                b.Combatant.Position += dir * push;
+                var nextA = a.Combatant.Position - dir * push;
+                var nextB = b.Combatant.Position + dir * push;
+                a.Combatant.Position = resolveMove != null ? resolveMove(a.Combatant.Position, nextA) : nextA;
+                b.Combatant.Position = resolveMove != null ? resolveMove(b.Combatant.Position, nextB) : nextB;
             }
         }
     }
