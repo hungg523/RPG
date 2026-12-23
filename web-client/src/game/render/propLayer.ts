@@ -1,6 +1,7 @@
 import type { MapBreakableDto, MapPropDto, MapTerrainSnapshot, Vec2Dto } from "../../api/types";
 import { getPropImage } from "../assetLoader";
 import type { GameSettings } from "../gameSettings";
+import { drawDirectionalShadow, drawGroundSkirt, type BiomeProfileKey } from "./biomeVisuals";
 import { getCanvasTheme } from "./themeTokens";
 
 const LUMINOUS_PROPS = new Set([
@@ -54,27 +55,91 @@ function drawFallback(ctx: CanvasRenderingContext2D, prop: MapPropDto, x: number
   ctx.restore();
 }
 
-export function drawSingleProp(ctx: CanvasRenderingContext2D, prop: MapPropDto, sp: Vec2Dto, elapsed: number, settings: GameSettings, zoom: number, alpha = 1): void {
-  const theme=getCanvasTheme(), size=56*prop.scale*zoom;
-  ctx.save(); ctx.globalAlpha=alpha;
-  if(settings.showShadows){ctx.globalAlpha*=.28;ctx.fillStyle=theme.shadowInk;ctx.beginPath();ctx.ellipse(sp.x,sp.y-size*.04,size*.38,size*.13,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=alpha;}
-  if(LUMINOUS_PROPS.has(prop.propType)){const col=/FROST|ICE/.test(prop.propType)?theme.frostGlow:/ACID/.test(prop.propType)?theme.acidGlow:/CHASM|OBSIDIAN|DEEP/.test(prop.propType)?theme.chasmGlow:/WARD/.test(prop.propType)?theme.damageLightning:/SANCTUARY/.test(prop.propType)?theme.interactableGold:theme.flameCrystal; const r=size*.72;const g=ctx.createRadialGradient(sp.x,sp.y-size*.3,0,sp.x,sp.y-size*.3,r);g.addColorStop(0,col);g.addColorStop(1,"transparent");ctx.globalAlpha=alpha*.16*(.85+Math.sin(elapsed*2.4+sp.x)*.15);ctx.fillStyle=g;ctx.beginPath();ctx.arc(sp.x,sp.y-size*.3,r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=alpha;}
-  const image=getPropImage(prop.propType); if(image)ctx.drawImage(image,sp.x-size*.5,sp.y-size*.82,size,size);else drawFallback(ctx,prop,sp.x,sp.y,size);ctx.restore();
-}
-export function drawBreakable(ctx: CanvasRenderingContext2D, b: MapBreakableDto, sp: Vec2Dto, settings: GameSettings, zoom: number): void {
+export function drawSingleProp(
+  ctx: CanvasRenderingContext2D,
+  prop: MapPropDto,
+  sp: Vec2Dto,
+  elapsed: number,
+  settings: GameSettings,
+  zoom: number,
+  alpha = 1,
+  biomeProfile: BiomeProfileKey = "fields"
+): void {
   const theme = getCanvasTheme();
-  const img=getPropImage(b.breakableType), size=44*zoom;
-  if(b.isBroken)return; if(img){ctx.drawImage(img,sp.x-size/2,sp.y-size*.8,size,size);return;}
+  const size = 56 * prop.scale * zoom;
   ctx.save();
-  if (settings.showShadows) {
-    ctx.fillStyle = theme.shadowInk;
-    ctx.globalAlpha = 0.28;
-    ctx.beginPath();
-    ctx.ellipse(sp.x, sp.y - size * 0.03, size * 0.38, size * 0.12, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
+  ctx.globalAlpha = alpha;
+  if (prop.scale >= 0.85) {
+    drawGroundSkirt(ctx, sp.x, sp.y - size * 0.03, size * 0.56, size * 0.23, biomeProfile, alpha * 0.72);
   }
-  ctx.fillStyle=theme.bgSurface;ctx.strokeStyle=theme.borderSubtle;ctx.lineWidth=2*zoom;ctx.beginPath();ctx.moveTo(sp.x,sp.y-size);ctx.lineTo(sp.x+size*.38,sp.y-size*.68);ctx.lineTo(sp.x+size*.3,sp.y);ctx.lineTo(sp.x-size*.3,sp.y);ctx.lineTo(sp.x-size*.38,sp.y-size*.68);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+  if (settings.showShadows) {
+    drawDirectionalShadow(ctx, sp.x, sp.y, size * 0.36, size * 0.13, size * 0.78, biomeProfile, zoom, alpha);
+  }
+  if (LUMINOUS_PROPS.has(prop.propType)) {
+    const col = /FROST|ICE/.test(prop.propType)
+      ? theme.frostGlow
+      : /ACID/.test(prop.propType)
+        ? theme.acidGlow
+        : /CHASM|OBSIDIAN|DEEP/.test(prop.propType)
+          ? theme.chasmGlow
+          : /WARD/.test(prop.propType)
+            ? theme.damageLightning
+            : /SANCTUARY/.test(prop.propType)
+              ? theme.interactableGold
+              : theme.flameCrystal;
+    const r = size * 0.72;
+    if (typeof ctx.createRadialGradient === "function") {
+      const g = ctx.createRadialGradient(sp.x, sp.y - size * 0.3, 0, sp.x, sp.y - size * 0.3, r);
+      g.addColorStop(0, col);
+      g.addColorStop(1, "transparent");
+      ctx.globalAlpha = alpha * 0.18 * (0.85 + Math.sin(elapsed * 2.4 + sp.x) * 0.15);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y - size * 0.3, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = alpha;
+    }
+  }
+  ctx.globalAlpha = alpha;
+  const image = getPropImage(prop.propType);
+  if (image) ctx.drawImage(image, sp.x - size * 0.5, sp.y - size * 0.82, size, size);
+  else drawFallback(ctx, prop, sp.x, sp.y, size);
+  ctx.restore();
+}
+
+export function drawBreakable(
+  ctx: CanvasRenderingContext2D,
+  b: MapBreakableDto,
+  sp: Vec2Dto,
+  settings: GameSettings,
+  zoom: number,
+  biomeProfile: BiomeProfileKey = "fields"
+): void {
+  const theme = getCanvasTheme();
+  const img = getPropImage(b.breakableType);
+  const size = 44 * zoom;
+  if (b.isBroken) return;
+  if (settings.showShadows) {
+    drawDirectionalShadow(ctx, sp.x, sp.y, size * 0.34, size * 0.11, size * 0.62, biomeProfile, zoom, 0.95);
+  }
+  if (img) {
+    ctx.drawImage(img, sp.x - size / 2, sp.y - size * 0.8, size, size);
+    return;
+  }
+  ctx.save();
+  ctx.fillStyle = theme.bgSurface;
+  ctx.strokeStyle = theme.borderSubtle;
+  ctx.lineWidth = 2 * zoom;
+  ctx.beginPath();
+  ctx.moveTo(sp.x, sp.y - size);
+  ctx.lineTo(sp.x + size * 0.38, sp.y - size * 0.68);
+  ctx.lineTo(sp.x + size * 0.3, sp.y);
+  ctx.lineTo(sp.x - size * 0.3, sp.y);
+  ctx.lineTo(sp.x - size * 0.38, sp.y - size * 0.68);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 }
 
 export function renderPropLayer(

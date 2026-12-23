@@ -293,7 +293,7 @@ public sealed partial class GameSessionController
             }
         }
 
-        UnlockedWaypointIds.UnionWith(["AR01", "AR02", "AR03", "AR04", "AR05", "AR06", "AR07", "AR08", "AR09", "AR10", "AR11", "AR12", "AR13", "AR14"]);
+        UnlockedWaypointIds.UnionWith(["AR01", "AR02", "AR03", "AR04", "AR05", "AR06", "AR07", "AR08", "AR09", "AR10", "AR11", "AR12", "AR13", "AR14", "AR15", "AR16"]);
         WorldMap.UnlockEndgameTiers(4);
         ApplyBuildArchetype(archetype);
         EnterArea(areaId, tier: 2);
@@ -320,7 +320,7 @@ public sealed partial class GameSessionController
             }
         }
 
-        if (areaId == "AR04")
+        if (IsTownArea(areaId))
         {
             DoTs.ClearTarget(Player.Id);
             Player.SetStatusModifiers([]);
@@ -340,7 +340,7 @@ public sealed partial class GameSessionController
         UnlockedWaypointIds.Clear();
         UnlockedWaypointIds.Add("AR01");
         if (WorldMap.ClearedAreaIds.Contains("AR01") || WorldMap.CompletedActIds.Contains("ACT01") ||
-            savedAreaId == "AR04" || WorldMap.CurrentArea?.Id == "AR04")
+            IsTownArea(savedAreaId) || IsTownArea(WorldMap.CurrentArea?.Id))
         {
             UnlockedWaypointIds.UnionWith(["AR04", "AR05"]);
         }

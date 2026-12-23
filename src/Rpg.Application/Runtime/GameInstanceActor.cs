@@ -18,6 +18,11 @@ public sealed class GameInstanceActor : IAsyncDisposable
     public sealed record CooperativeKillEvent(string MonsterTemplateId, bool IsBoss, long XpReward, int MonsterLevel, System.Numerics.Vector2 Position);
     public sealed record CooperativeSkillHitResult(int HitCount, IReadOnlyList<CooperativeKillEvent> Kills);
     public Func<Guid, string, IReadOnlyList<MonsterTickDto>?>? PartyMonstersProvider { get; set; }
+    private object? _activeFieldZoneId;
+    public Guid? ActiveFieldZoneId { get => Volatile.Read(ref _activeFieldZoneId) is Guid id ? id : null; set => Volatile.Write(ref _activeFieldZoneId, value); }
+    public Func<Guid, SharedZoneStateSnapshot?>? FieldZoneSnapshotProvider { get; set; }
+    public Action<Guid, System.Numerics.Vector2>? OnOccupantMoved { get; set; }
+    public Func<Guid?, Guid, IReadOnlyList<ActiveFieldInstanceDto>>? FieldInstancesProvider { get; set; }
     public Action<Guid, string, float, float, bool, int>? OnVitalsUpdated { get; set; }
     public Func<string, Task>? OnMilestoneReached { get; set; }
     private readonly GameSessionController _session;
@@ -111,6 +116,9 @@ public sealed class GameInstanceActor : IAsyncDisposable
         string chId = ChannelId;
         string chName = ChannelName;
         var tick = BuildTickSnapshotOnly(session, includeExplored);
+        string areaId = session.WorldMap.CurrentArea?.Id ?? "AR01";
+        bool isTown = session.IsTownArea(areaId);
+        Guid? zoneId = isTown ? null : (ActiveFieldZoneId ?? session.ActiveFieldZoneId);
         return (GameSnapshotMapper.BuildMapTerrain(session, chId, chName), tick);
     }
 
@@ -119,20 +127,26 @@ public sealed class GameInstanceActor : IAsyncDisposable
         string chId = ChannelId;
         string chName = ChannelName;
         string areaId = session.WorldMap.CurrentArea?.Id ?? "AR01";
+        bool isTown = session.IsTownArea(areaId);
+        Guid? zoneId = isTown ? null : (ActiveFieldZoneId ?? session.ActiveFieldZoneId);
         _channels?.UpdatePresence(
             CharacterId, chId, session.Player.Name, session.ActiveBuildArchetype,
             session.Progression.Level, areaId, session.IsPrivateMapInstance,
             session.Player.Position, session.Player.Health, session.Player.MaxHealth,
             session.Player.IsAlive, session.Player.InCombat(session.Clock.ElapsedSeconds),
-            OwnerUserId);
+            OwnerUserId, isTown, zoneId);
+        if (zoneId.HasValue) OnOccupantMoved?.Invoke(zoneId.Value, session.Player.Position);
         OnVitalsUpdated?.Invoke(CharacterId, areaId, session.Player.Health, session.Player.MaxHealth, session.Player.IsAlive, session.Progression.Level);
 
-        IReadOnlyList<OtherPlayerDto> others = (!session.IsPrivateMapInstance && _channels != null && !string.IsNullOrEmpty(chId))
-            ? _channels.GetOtherPlayersInArea(chId, areaId, CharacterId)
+        IReadOnlyList<OtherPlayerDto> others = (_channels != null && !string.IsNullOrEmpty(chId))
+            ? _channels.GetOtherPlayersInArea(chId, areaId, CharacterId, isTown, zoneId)
             : [];
 
         var tick = GameSnapshotMapper.BuildWorldTick(session, InstanceId, CharacterId, includeExplored, chId, chName, others);
-        if (!session.IsPrivateMapInstance && PartyMonstersProvider != null)
+        var fieldState = !isTown && zoneId.HasValue ? FieldZoneSnapshotProvider?.Invoke(zoneId.Value) : null;
+        if (fieldState != null)
+            tick = tick with { Monsters = fieldState.Monsters, Breakables = fieldState.Breakables ?? tick.Breakables, Interactives = fieldState.Interactives, GroundLoot = fieldState.GroundLoot, ActiveHazards = fieldState.ActiveHazards ?? tick.ActiveHazards, IsBossDoorLocked = fieldState.IsBossDoorLocked, IsExitUnlocked = fieldState.IsExitUnlocked, ExploredBase64 = fieldState.ExploredBase64 ?? tick.ExploredBase64 };
+        else if (PartyMonstersProvider != null)
         {
             var sharedMonsters = PartyMonstersProvider(CharacterId, areaId);
             if (sharedMonsters != null) tick = tick with { Monsters = sharedMonsters };

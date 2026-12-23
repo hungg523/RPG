@@ -32,7 +32,7 @@ public sealed partial class SaveAndPipelineTests
             Loc.SetLocale("en");
 
             // 2. Unified maps AR01..AR14 (3 Slice + 11 Core expansion maps)
-            Assert.Equal(14, catalog.Maps.Count);
+            Assert.Equal(16, catalog.Maps.Count);
 
             string tempRoot = Path.Combine(Path.GetTempPath(), $"rpg_gap_test_{Guid.NewGuid():N}");
             string tempData = Path.Combine(tempRoot, "data");
@@ -41,7 +41,7 @@ public sealed partial class SaveAndPipelineTests
             {
                 ContentJsonSerializer.ExportCatalogToDirectory(catalog, tempData);
                 var reloaded = ContentJsonSerializer.LoadFromDirectory(tempData);
-                Assert.Equal(14, reloaded.Maps.Count);
+                Assert.Equal(16, reloaded.Maps.Count);
 
                 // 3. Procedural 88-entry asset pack generation (80 RGBA PNG + 8 PCM WAV)
                 AssetRegistry.ExportManifestToDirectory(catalog, tempAssets);

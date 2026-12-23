@@ -1,0 +1,29 @@
+{
+  "id": "AR15",
+  "name": "loc.map.ar15.name",
+  "kind": "Campaign",
+  "recommendedLevel": 10,
+  "tileset": "keep",
+  "layout": "Hub",
+  "sizePreset": "Small",
+  "spawnBudget": 0,
+  "spawnTableId": "LTT_AR02",
+  "lootTableId": "LOT_AR02",
+  "mapModifiersAllowed": false,
+  "maxMapModifiers": 0,
+  "mapModifiersApplyToBoss": false,
+  "respawnPolicy": "OnEnter",
+  "exits": [
+    { "toAreaId": "AR02", "gate": "None" },
+    { "toAreaId": "AR07", "gate": "None" },
+    { "toAreaId": "AR08", "gate": "None" },
+    { "toAreaId": "AR04", "gate": "None" }
+  ],
+  "bossId": null,
+  "achievementIds": [],
+  "endgameTierBase": 1,
+  "spawnPoints": [],
+  "checkpoints": [{ "x": 0, "y": 0 }],
+  "vignetteKey": "vig.ar15",
+  "motifKey": "motif.gates"
+}

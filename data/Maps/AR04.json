@@ -33,6 +33,14 @@
     {
       "toAreaId": "AR09",
       "gate": "None"
+    },
+    {
+      "toAreaId": "AR15",
+      "gate": "None"
+    },
+    {
+      "toAreaId": "AR16",
+      "gate": "None"
     }
   ],
   "bossId": null,

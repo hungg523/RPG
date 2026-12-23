@@ -4,6 +4,7 @@ import type { GameSettings } from "../gameSettings";
 import { computePose, deathPose, drawPosedSprite, pendingImpacts, shadowScale, type Pose, type SpriteSource } from "./entityAnimator";
 import { ISO_HALF_H, ISO_HALF_W, findNpcAtWorld, type RenderState } from "./isoMath";
 import type { Palette } from "./terrainLayer";
+import { drawDirectionalShadow, resolveBiomeProfile } from "./biomeVisuals";
 import { getCanvasTheme } from "./themeTokens";
 import { drawBreakable, drawSingleProp } from "./propLayer";
 
@@ -62,6 +63,7 @@ export function renderEntityLayer(
   const theme = getCanvasTheme();
   const zoom = settings.cameraZoom;
   const particles = settings.vfxLevel !== "low";
+  const biomeProfile = resolveBiomeProfile(terrain?.areaId, terrain?.tileset);
   state.anim.beginFrame(dt);
   const damageColors: Record<string, string> = {
     Fire: theme.telegraphDanger,
@@ -229,14 +231,14 @@ export function renderEntityLayer(
             pScreen.x <= x + w + 14 &&
             pScreen.y >= y - 14 &&
             pScreen.y <= y + h + 14;
-          drawSingleProp(ctx, prop, scratchScreen, elapsed, settings, zoom, overlaps ? 0.45 : 1);
+          drawSingleProp(ctx, prop, scratchScreen, elapsed, settings, zoom, overlaps ? 0.45 : 1, biomeProfile);
           break;
         }
         case "breakable": {
           const b = breakables![slot.index];
           scratchScreen.x = slot.screenX;
           scratchScreen.y = slot.screenY;
-          drawBreakable(ctx, b, scratchScreen, settings, zoom);
+          drawBreakable(ctx, b, scratchScreen, settings, zoom, biomeProfile);
           break;
         }
         case "monster": {
@@ -260,10 +262,7 @@ export function renderEntityLayer(
 
           if (settings.showShadows) {
             const sh = shadowScale(pose, zoom);
-            ctx.beginPath();
-            ctx.ellipse(pos.x + pose.dx * 0.5, pos.y + r * 0.55, r * 0.85 * sh, r * 0.35 * sh, 0, 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(0,0,0,0.45)";
-            ctx.fill();
+            drawDirectionalShadow(ctx, pos.x + pose.dx * 0.5, pos.y + r * 0.58, r * 0.9 * sh, r * 0.36 * sh, r * (isBoss ? 2.4 : 1.9), biomeProfile, zoom, 1.0);
           }
 
           if (isTargeted) {
@@ -461,10 +460,7 @@ export function renderEntityLayer(
           const ringColor = isHostileFaction ? theme.hostileRing : theme.textGold;
 
           if (settings.showShadows) {
-            ctx.beginPath();
-            ctx.ellipse(nScreen.x, nScreen.y + 11 * zoom, 15 * zoom, 6 * zoom, 0, 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(0,0,0,0.46)";
-            ctx.fill();
+            drawDirectionalShadow(ctx, nScreen.x, nScreen.y + 12 * zoom, 15 * zoom, 6 * zoom, 32 * zoom, biomeProfile, zoom, 1.0);
           }
           ctx.beginPath();
           ctx.arc(nScreen.x, nScreen.y, (isHovered ? 23 : 19) * zoom, 0, Math.PI * 2);
@@ -532,10 +528,7 @@ export function renderEntityLayer(
 
           if (settings.showShadows) {
             const sh = shadowScale(pPose, zoom);
-            ctx.beginPath();
-            ctx.ellipse(pScreen.x, pScreen.y + 11 * zoom, 15 * zoom * sh, 6 * zoom * sh, 0, 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(0,0,0,0.48)";
-            ctx.fill();
+            drawDirectionalShadow(ctx, pScreen.x, pScreen.y + 12 * zoom, 15 * zoom * sh, 6 * zoom * sh, 34 * zoom, biomeProfile, zoom, 1.0);
           }
           ctx.beginPath();
           ctx.arc(pScreen.x, pScreen.y, 20 * zoom, 0, Math.PI * 2);

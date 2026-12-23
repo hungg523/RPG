@@ -6,10 +6,43 @@ import { drawBreakable, renderPropLayer } from "../game/render/propLayer";
 import type { Palette } from "../game/render/terrainLayer";
 import { VFX_ACCENTS, VFX_ARCANE_PALETTE, VFX_PALETTES, getCanvasTheme } from "../game/render/themeTokens";
 import { getClientDecor } from "../game/render/clientDecor";
+import { renderMinimap } from "../game/minimapRenderer";
 import { renderAtmosphereLayer } from "../game/render/atmosphereLayer";
 import { DEFAULT_GAME_SETTINGS } from "../game/gameSettings";
 import { SkillVfxSystem } from "../game/skillVfx";
 import { getSoundSettings, playSfx, setSoundMuted, setSoundVolume } from "../game/soundEngine";
+import { EMPTY_PERF_SNAPSHOT, PerfTelemetryCollector, renderPerfGraph } from "../game/perfTelemetry";
+
+describe("performance telemetry", () => {
+  it("reports empty state and wraps its fixed ring buffer oldest-to-newest", () => {
+    const collector = new PerfTelemetryCollector();
+    expect(collector.getSnapshot()).toBe(EMPTY_PERF_SNAPSHOT);
+    for (let i = 1; i <= 150; i++) collector.push(10, i, i + 1, i + 2, i);
+    expect(collector.getSeriesCount()).toBe(120);
+    expect(collector.getSampleAt(0).renderMs).toBe(31);
+    expect(collector.getSampleAt(119).renderMs).toBe(150);
+    const snapshot = collector.getSnapshot();
+    expect(snapshot.fps).toBe(100);
+    expect(snapshot.frameMs).toBe(10);
+    expect(snapshot.p95FrameMs).toBe(10);
+    expect(snapshot.entityCount).toBe(150);
+    collector.reset();
+    expect(collector.getSnapshot()).toBe(EMPTY_PERF_SNAPSHOT);
+  });
+
+  it("renders empty and populated graphs without throwing", () => {
+    const ctx = {
+      clearRect: vi.fn(), fillRect: vi.fn(), beginPath: vi.fn(), setLineDash: vi.fn(),
+      moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(),
+    } as unknown as CanvasRenderingContext2D;
+    const collector = new PerfTelemetryCollector();
+    expect(() => renderPerfGraph(ctx, 240, 80, collector)).not.toThrow();
+    collector.push(16.7, 4, 3, 33.3, 12);
+    collector.push(28, 7, 5, 17, 14);
+    expect(() => renderPerfGraph(ctx, 240, 80, collector)).not.toThrow();
+    expect(ctx.stroke).toHaveBeenCalled();
+  });
+});
 
 describe("isoMath coordinate transforms", () => {
   it("round-trips world -> screen -> world accurately", () => {
@@ -34,6 +67,48 @@ describe("prop rendering and map DTO additions", () => {
     const tiles=new Uint8Array(256).fill(1);
     const a=getClientDecor(terrain,tiles), b=getClientDecor(terrain,tiles);
     expect(a).toEqual(b); expect(a.length).toBeGreaterThanOrEqual(60); expect(a.length).toBeLessThanOrEqual(95);
+  });
+  it("keeps client decor off roads, bridges, sanctum floors, and points of interest", () => {
+    const terrain = { areaSeed: 3401, areaId: "AR10", width: 40, height: 40, originX: 0, originY: 0,
+      activeCheckpoint: { x: 2, y: 2 }, exitPortalPosition: { x: 4, y: 4 }, props: [{ position: { x: 6, y: 6 } }] } as MapTerrainSnapshot;
+    const tiles = new Uint8Array(1600);
+    for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) tiles[y * 40 + x] = x % 4 === 0 ? 4 : x % 4 === 1 ? 7 : x % 4 === 2 ? 8 : 1;
+    const decor = getClientDecor(terrain, tiles);
+    expect(decor.length).toBeGreaterThanOrEqual(60);
+    expect(decor.length).toBeLessThanOrEqual(95);
+    for (const item of decor) expect(tiles[Math.floor(item.y) * 40 + Math.floor(item.x)]).toBe(1);
+    expect(decor.every((d) => Math.hypot(d.x - 2, d.y - 2) >= 2 && Math.hypot(d.x - 4, d.y - 4) >= 2 && Math.hypot(d.x - 6, d.y - 6) >= .9)).toBe(true);
+  });
+  it("gates minimap markers by explored cells and sight", () => {
+    const explored = new Uint8Array(200);
+    for (const [x, y] of [[2, 2], [5, 2], [25, 25], [10, 10], [11, 10]]) { const i = y * 40 + x; explored[i >> 3] |= 1 << (i & 7); }
+    const terrain = { areaId: "AR10", areaSeed: 881, width: 40, height: 40, originX: 0, originY: 0,
+      tilesBase64: btoa(String.fromCharCode(...new Uint8Array(1600).fill(1))), activeCheckpoint: { x: 2, y: 2 },
+      exitPortalPosition: { x: 11, y: 10 } } as MapTerrainSnapshot;
+    const monster = (id: string, kind: string, x: number, y: number) => ({ id, kind, position: { x, y }, rarity: "Normal", level: 1, health: 10, maxHealth: 10, isImmuneToDamage: false, dotCount: 0, bossPhase: 0 });
+    const makeTick = (exploredBase64: string | null, monsters: unknown[], interactives: unknown[] = []) => ({
+      exploredBase64, isBossDoorLocked: false, isExitUnlocked: true,
+      player: { position: { x: 2, y: 2 } }, otherPlayers: [], monsters, interactives, groundLoot: [],
+    }) as unknown as WorldTickSnapshot;
+    const draws = (tick: WorldTickSnapshot, areaSeed: number) => {
+      const rects: number[][] = [];
+      const ctx = { fillRect: (...args: number[]) => rects.push(args), beginPath: vi.fn(), arc: vi.fn(), fill: vi.fn(), stroke: vi.fn(), save: vi.fn(), restore: vi.fn() } as unknown as CanvasRenderingContext2D;
+      renderMinimap(ctx, 400, 400, { ...terrain, areaSeed }, tick);
+      return rects;
+    };
+    const encoded = btoa(String.fromCharCode(...explored));
+    const tick = makeTick(encoded, [monster("unexplored", "Monster", 12, 12), monster("far", "Monster", 25, 25), monster("near", "Monster", 5, 2), monster("boss", "Boss", 25, 25), monster("hidden-boss", "Boss", 28, 28)],
+      [{ id: "hidden", kind: "Station", position: { x: 10, y: 11 }, isActivated: false }, { id: "shown", kind: "Station", position: { x: 10, y: 10 }, isActivated: false }]);
+    const rects = draws(tick, 881);
+    expect(rects).not.toContainEqual([118.75, 118.75, 2.5, 2.5]);
+    expect(rects).not.toContainEqual([248.75, 248.75, 2.5, 2.5]);
+    expect(rects).toContainEqual([48.75, 18.75, 2.5, 2.5]);
+    expect(rects).toContainEqual([247.5, 247.5, 5, 5]);
+    expect(rects).not.toContainEqual([277.5, 277.5, 5, 5]);
+    expect(rects).not.toContainEqual([98.2, 108.2, 3.6, 3.6]);
+    expect(rects).toContainEqual([98.2, 98.2, 3.6, 3.6]);
+    expect(rects).toContainEqual([107.5, 97.5, 5, 5]);
+    expect(draws(makeTick(null, [monster("late", "Monster", 20, 20)]), 882)).not.toContainEqual([198.75, 198.75, 2.5, 2.5]);
   });
   it("safely renders atmosphere and breakables for representative areas",()=>{
     const grad={addColorStop:vi.fn()};

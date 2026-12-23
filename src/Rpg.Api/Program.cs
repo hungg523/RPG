@@ -177,6 +177,7 @@ var app = builder.Build();
     if (instMgr != null && partyCoord != null)
     {
         instMgr.PartyMonstersProvider = partyCoord.GetSharedMonstersForMember;
+        instMgr.PartyIdProvider = charId => partyCoord.Directory.GetPartyForCharacter(charId)?.PartyId;
         instMgr.OnLeaderMonstersPublished = partyCoord.PublishLeaderMonsters;
         instMgr.OnMemberVitalsUpdated = partyCoord.UpdateMemberVitals;
         instMgr.OnPartyChannelChanged = partyCoord.OnLeaderChannelChanged;

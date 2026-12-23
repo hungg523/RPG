@@ -232,16 +232,30 @@ public sealed class ApiEndToEndTests : IClassFixture<ApiTestFactory>
         Assert.NotNull(enterA);
         Assert.NotNull(enterB);
 
-        // Shared channel map seed must be identical for both players in (ch-01, AR01)
+        // Wild field maps are isolated per solo player/party (realm-isolated instancing)
         Assert.Equal("ch-01", enterA!.Channel.Id);
         Assert.Equal("ch-01", enterB!.Channel.Id);
-        Assert.Equal(enterA.MapTerrain.AreaSeed, enterB.MapTerrain.AreaSeed);
-        Assert.False(enterA.MapTerrain.IsPrivateInstance);
+        Assert.True(enterA.MapTerrain.IsPrivateInstance);
+        Assert.True(enterB.MapTerrain.IsPrivateInstance);
+        Assert.NotEqual(enterA.MapTerrain.AreaSeed, enterB.MapTerrain.AreaSeed);
+        Assert.DoesNotContain(enterA.WorldTick.OtherPlayers ?? [], p => p.CharacterId == charB.Id);
+
+        // Travel both players to Town sanctuary AR04 -> shared channel town seed & mutual presence
+        var townA = await (await clientA.PostAsJsonAsync(
+            $"/api/v1/instances/{enterA.InstanceId}/world/waypoint",
+            new WaypointRequest("AR04", 1))).Content.ReadFromJsonAsync<ActionWorldResponse>();
+        var townB = await (await clientB.PostAsJsonAsync(
+            $"/api/v1/instances/{enterB.InstanceId}/world/waypoint",
+            new WaypointRequest("AR04", 1))).Content.ReadFromJsonAsync<ActionWorldResponse>();
+        Assert.NotNull(townA);
+        Assert.NotNull(townB);
+        Assert.Equal(townA!.MapTerrain.AreaSeed, townB!.MapTerrain.AreaSeed);
+        Assert.False(townA.MapTerrain.IsPrivateInstance);
 
         var chAfterJoin = await clientA.GetFromJsonAsync<List<ChannelSummaryDto>>("/api/v1/channels");
         var ch01 = chAfterJoin!.First(c => c.Id == "ch-01");
         Assert.True(ch01.OnlinePlayers >= 2);
-        Assert.True(ch01.AreaPopulation.TryGetValue("AR01", out int ar01Pop) && ar01Pop >= 2);
+        Assert.True(ch01.AreaPopulation.TryGetValue("AR04", out int ar04Pop) && ar04Pop >= 2);
 
         // 3. Connect both over SignalR -> A sees B in OtherPlayers & receives B's chat
         var seenOther = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -291,7 +305,7 @@ public sealed class ApiEndToEndTests : IClassFixture<ApiTestFactory>
         var switched = await switchRes.Content.ReadFromJsonAsync<SwitchChannelResponse>();
         Assert.NotNull(switched);
         Assert.Equal("ch-02", switched!.Channel.Id);
-        Assert.NotEqual(enterA.MapTerrain.AreaSeed, switched.MapTerrain.AreaSeed);
+        Assert.NotEqual(townA.MapTerrain.AreaSeed, switched.MapTerrain.AreaSeed);
 
         var stateA = await clientA.GetFromJsonAsync<EnterWorldResponse>($"/api/v1/instances/{enterA.InstanceId}/state");
         Assert.DoesNotContain(stateA!.WorldTick.OtherPlayers ?? [], p => p.CharacterId == charB.Id);

@@ -196,3 +196,21 @@
 .atlas-legend-dot.legend-boss-cleared { background: var(--text-success); border-color: var(--text-success); }
 .atlas-legend-dot.legend-pinnacle { background: var(--bg-elevated); border-color: var(--border-crimson); }
 .atlas-legend-dot.legend-locked { background: var(--bg-header); border-color: var(--text-muted); }
+
+.atlas-node-box.town {
+  stroke: var(--text-gold);
+  stroke-width: 2;
+  fill: var(--bg-header);
+}
+
+.instance-list {
+  margin: 8px 0;
+  padding: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+}
+
+.instance-list h3 { margin: 0 0 6px; font-size: 12px; color: var(--text-secondary); }
+.instance-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 5px 0; border-top: 1px solid var(--border-subtle); }
+.instance-row strong { margin-right: auto; }

@@ -157,7 +157,7 @@ public sealed partial class GameSessionController
                 return true;
             }
         }
-        else if (areaId == "AR04")
+        else if (IsTownArea(areaId))
         {
             if (Vector2.DistanceSquared(worldPos, new Vector2(-2.2f, 3.8f)) <= rSq)
             {
@@ -252,11 +252,11 @@ public sealed partial class GameSessionController
         Vector2? targetPos = interactiveId switch
         {
             "AR01_CACHE" when areaId == "AR01" && !IntroSupplyCacheOpened => new Vector2(6f, 2f),
-            "AR04_WELL" when areaId == "AR04" => new Vector2(-2.2f, 3.8f),
-            "AR04_STASH" when areaId == "AR04" => new Vector2(-0.8f, -5.2f),
-            "AR04_VAULT" when areaId == "AR04" => new Vector2(2.4f, -5.4f),
-            "AR04_CRUCIBLE" when areaId == "AR04" => new Vector2(5.4f, -2.4f),
-            "AR04_OBELISK" when areaId == "AR04" => new Vector2(5.2f, 3.2f),
+            _ when IsTownArea(areaId) && interactiveId.Equals($"{areaId}_WELL", StringComparison.OrdinalIgnoreCase) => new Vector2(-2.2f, 3.8f),
+            _ when IsTownArea(areaId) && interactiveId.Equals($"{areaId}_STASH", StringComparison.OrdinalIgnoreCase) => new Vector2(-0.8f, -5.2f),
+            _ when IsTownArea(areaId) && interactiveId.Equals($"{areaId}_VAULT", StringComparison.OrdinalIgnoreCase) => new Vector2(2.4f, -5.4f),
+            _ when IsTownArea(areaId) && interactiveId.Equals($"{areaId}_CRUCIBLE", StringComparison.OrdinalIgnoreCase) => new Vector2(5.4f, -2.4f),
+            _ when IsTownArea(areaId) && interactiveId.Equals($"{areaId}_OBELISK", StringComparison.OrdinalIgnoreCase) => new Vector2(5.2f, 3.2f),
             _ => WorldMap.CurrentMapInstance?.Interactives.FirstOrDefault(o => !o.IsActivated && o.Id.Equals(interactiveId, StringComparison.OrdinalIgnoreCase))?.Position
         };
 
@@ -279,29 +279,29 @@ public sealed partial class GameSessionController
 
     public bool TryReturnToHub()
     {
-        if (!UnlockedWaypointIds.Contains("AR04"))
-        {
-            LastStatusToast = "Hearthfall Sanctuary waypoint is not unlocked yet.";
-            return false;
-        }
         string curArea = WorldMap.CurrentArea?.Id ?? "AR01";
-        if (curArea == "AR04")
+        string targetTown = ResolveTownForArea(curArea);
+        if (!UnlockedWaypointIds.Contains(targetTown)) targetTown = "AR04";
+        if (!UnlockedWaypointIds.Contains(targetTown)) return false;
+        string townName = Catalog.Maps.TryGetValue(targetTown, out var tm) ? Loc.Key(tm.Name) : "Town";
+        if (IsTownArea(curArea))
         {
-            LastStatusToast = "Already in Hearthfall Sanctuary.";
+            LastStatusToast = $"Already in {townName}.";
             return false;
         }
 
         TownReturnAreaId = curArea;
         TownReturnPosition = Player.Position;
-        EnterArea("AR04", WorldMap.CurrentEndgameTier);
-        LastStatusToast = "Opened Town Portal to Hearthfall Sanctuary.";
+        TownReturnFieldZoneId = ActiveFieldZoneId;
+        EnterArea(targetTown, WorldMap.CurrentEndgameTier);
+        LastStatusToast = $"Opened Town Portal to {townName}.";
         return true;
     }
 
     public bool TryReturnFromHubPortal()
     {
         string curArea = WorldMap.CurrentArea?.Id ?? "AR01";
-        if (curArea != "AR04" || string.IsNullOrWhiteSpace(TownReturnAreaId))
+        if (!IsTownArea(curArea) || string.IsNullOrWhiteSpace(TownReturnAreaId))
         {
             LastStatusToast = "No active return portal.";
             return false;
@@ -311,6 +311,8 @@ public sealed partial class GameSessionController
         var destPos = TownReturnPosition;
         TownReturnAreaId = null;
         TownReturnPosition = null;
+        ActiveFieldZoneId = TownReturnFieldZoneId;
+        TownReturnFieldZoneId = null;
         EnterArea(destArea, WorldMap.CurrentEndgameTier);
         if (destPos.HasValue)
         {

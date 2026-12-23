@@ -10,8 +10,18 @@ internal static partial class SliceCatalogItemsAndWorld
     {
         AddCoreMap(reg, "AR04", "Hearthfall Sanctuary", MapKind.Campaign, 1, "hub", MapLayoutKey.Hub,
             MapSizePreset.Small, 0, "LTT_AR01", "LOT_AR01", false, 0, false, null, 1,
-            [new MapExitDef("AR05"), new MapExitDef("AR02"), new MapExitDef("AR08"), new MapExitDef("AR01"), new MapExitDef("AR09")],
+            [new MapExitDef("AR05"), new MapExitDef("AR02"), new MapExitDef("AR08"), new MapExitDef("AR01"), new MapExitDef("AR09"), new MapExitDef("AR15"), new MapExitDef("AR16")],
             [], [new Vector2(0, 0)], "vig.ar04", "motif.lamps");
+
+        AddCoreMap(reg, "AR15", "Ironwatch Camp", MapKind.Campaign, 10, "keep", MapLayoutKey.Hub,
+            MapSizePreset.Small, 0, "LTT_AR02", "LOT_AR02", false, 0, false, null, 1,
+            [new MapExitDef("AR02"), new MapExitDef("AR07"), new MapExitDef("AR08"), new MapExitDef("AR04")],
+            [], [new Vector2(0, 0)], "vig.ar15", "motif.gates");
+
+        AddCoreMap(reg, "AR16", "Frosthollow Haven", MapKind.Campaign, 22, "hub", MapLayoutKey.Hub,
+            MapSizePreset.Small, 0, "LTT_AR03", "LOT_AR03", false, 0, false, null, 1,
+            [new MapExitDef("AR08"), new MapExitDef("AR03"), new MapExitDef("AR09"), new MapExitDef("AR10"), new MapExitDef("AR04")],
+            [], [new Vector2(0, 0)], "vig.ar16", "motif.lamps");
 
         AddCoreMap(reg, "AR05", "The Glass March", MapKind.Campaign, 4, "fields", MapLayoutKey.CanyonSplit,
             MapSizePreset.Medium, 52, "LTT_AR01", "LOT_AR01", false, 0, false, "SB01", 1,

@@ -64,6 +64,9 @@ public static class PartyEndpoints
             if (!res.Success || res.Value == null)
                 return Results.Problem(title: "Party error", detail: res.ErrorMessage, statusCode: res.StatusCode);
 
+            if (owned.Value.ActiveFieldZoneId is { } soloZoneId)
+                instances.FieldZones.TransferOwnerToParty(soloZoneId, res.Value.PartyId);
+
             await coordinator.BroadcastPartyUpdatedAsync(res.Value);
             return Results.Ok(res.Value);
         });
@@ -133,12 +136,26 @@ public static class PartyEndpoints
                 return Results.Problem(title: "Instance error", detail: owned.ErrorMessage, statusCode: owned.StatusCode);
 
             var leavingParty = coordinator.Directory.GetPartyForCharacter(owned.Value.CharacterId);
+            bool wasInPartyZone = owned.Value.ActiveFieldZoneId is { } leavingZoneId &&
+                instances.FieldZones.GetZoneById(leavingZoneId)?.PartyId != null;
             var res = coordinator.Directory.LeaveParty(owned.Value.CharacterId);
             if (!res.Result.Success)
                 return Results.Problem(title: "Leave failed", detail: res.Result.ErrorMessage, statusCode: res.Result.StatusCode);
 
             if (res.Result.Value == null && leavingParty != null)
                 coordinator.SharedZones.ClearParty(leavingParty.PartyId);
+
+            if (wasInPartyZone)
+            {
+                var town = await owned.Value.ExecuteAsync(s =>
+                {
+                    string candidate = s.ResolveTownForArea(s.WorldMap.CurrentArea?.Id);
+                    if (!s.UnlockedWaypointIds.Contains(candidate)) candidate = "AR04";
+                    return (AreaId: candidate, Tier: s.WorldMap.CurrentEndgameTier);
+                });
+                await instances.BindActorToAreaAsync(owned.Value, town.AreaId, town.Tier);
+                await instances.PushSnapshotsAsync(owned.Value);
+            }
 
             await coordinator.BroadcastPartyUpdatedAsync(res.Result.Value, res.AffectedUserIds);
             return Results.Ok(new { left = true, party = res.Result.Value });
@@ -155,9 +172,23 @@ public static class PartyEndpoints
                 return Results.Problem(title: "Instance error", detail: owned.ErrorMessage, statusCode: owned.StatusCode);
 
             var targetActor = instances.GetActorByCharacterId(req.TargetCharacterId);
+            bool wasInPartyZone = targetActor?.ActiveFieldZoneId is { } kickedZoneId &&
+                instances.FieldZones.GetZoneById(kickedZoneId)?.PartyId != null;
             var res = coordinator.Directory.KickMember(owned.Value.CharacterId, req.TargetCharacterId);
             if (!res.Success || res.Value == null)
                 return Results.Problem(title: "Kick failed", detail: res.ErrorMessage, statusCode: res.StatusCode);
+
+            if (wasInPartyZone && targetActor != null)
+            {
+                var town = await targetActor.ExecuteAsync(s =>
+                {
+                    string candidate = s.ResolveTownForArea(s.WorldMap.CurrentArea?.Id);
+                    if (!s.UnlockedWaypointIds.Contains(candidate)) candidate = "AR04";
+                    return (AreaId: candidate, Tier: s.WorldMap.CurrentEndgameTier);
+                });
+                await instances.BindActorToAreaAsync(targetActor, town.AreaId, town.Tier);
+                await instances.PushSnapshotsAsync(targetActor);
+            }
 
             var extra = targetActor != null ? new[] { targetActor.OwnerUserId } : Array.Empty<Guid>();
             await coordinator.BroadcastPartyUpdatedAsync(res.Value, extra);

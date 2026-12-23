@@ -40,7 +40,7 @@ public sealed class PackageAApiTests
 
         // 1. Catalog exposes Codex + Crucible payloads
         var catalog = await client.GetFromJsonAsync<JsonElement>("/api/v1/catalog");
-        Assert.Equal(34, catalog.GetProperty("loreEntries").GetArrayLength());
+        Assert.Equal(36, catalog.GetProperty("loreEntries").GetArrayLength());
         Assert.Equal(12, catalog.GetProperty("achievements").GetArrayLength());
         Assert.Equal(13, catalog.GetProperty("monsters").GetArrayLength());
         Assert.Equal(8, catalog.GetProperty("crucibleRecipes").GetArrayLength());
@@ -99,6 +99,6 @@ public sealed class PackageAApiTests
         var spireAbandon = await client.PostAsync($"/api/v1/instances/{instanceId}/spire/abandon", null);
         spireAbandon.EnsureSuccessStatusCode();
         var abandonBody = await spireAbandon.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("AR04", abandonBody.GetProperty("mapTerrain").GetProperty("areaId").GetString());
+        Assert.Equal("AR16", abandonBody.GetProperty("mapTerrain").GetProperty("areaId").GetString());
     }
 }

@@ -12,6 +12,8 @@ import { getHeroPortraitUrl } from "../../game/assetLoader";
 import { formatKeybindLabel, type GameSettings } from "../../game/gameSettings";
 import { t, type UiLang } from "../../i18n/uiText";
 import { PartyHud } from "../PartyHud";
+import { PerfOverlay } from "./PerfOverlay";
+import type { PerfSnapshot } from "../../game/perfTelemetry";
 
 interface Props {
   instanceId: string;
@@ -23,8 +25,10 @@ interface Props {
   settings: GameSettings;
   party: PartyDto | null;
   pendingInvites: PartyInviteDto[];
-  fps: number;
   pingMs: number;
+  perf: PerfSnapshot;
+  perfCanvasRef: React.MutableRefObject<HTMLCanvasElement | null>;
+  onCyclePerfMode: () => void;
   minimapExpanded: boolean;
   minimapRef: React.MutableRefObject<HTMLCanvasElement | null>;
   onOpenChannels: () => void;
@@ -47,8 +51,10 @@ export function HudTopBar({
   settings,
   party,
   pendingInvites,
-  fps,
   pingMs,
+  perf,
+  perfCanvasRef,
+  onCyclePerfMode,
   minimapExpanded,
   minimapRef,
   onOpenChannels,
@@ -88,6 +94,7 @@ export function HudTopBar({
               <div className="hud-area-title">
                 <span className={`status-dot ${connected ? "" : "offline"}`} title={connected ? "Connected" : "Reconnecting"} />
                 <span className="hud-area-name">{terrain.areaName}</span>
+                <span className="instance-scope-pill tabular-nums">{terrain.isTown || ["AR04", "AR15", "AR16"].includes(terrain.areaId) ? `${t(lang, "instanceTown")} · ${terrain.channelName}` : party && party.members.length > 1 ? t(lang, "instanceParty") : t(lang, "instanceSolo")}</span>
                 <span className="badge tabular">Lv.{terrain.effectiveMonsterLevel}</span>
               </div>
               <div className="hud-badge-strip">
@@ -206,12 +213,7 @@ export function HudTopBar({
             <MapIcon size={12} />
           </button>
         </div>
-        {settings.showPerfOverlay && (
-          <div className="perf-overlay tabular">
-            <span>{fps} FPS</span>
-            <span>{pingMs} ms</span>
-          </div>
-        )}
+        <PerfOverlay mode={settings.perfOverlayMode} perf={perf} perfCanvasRef={perfCanvasRef} serverLabel={terrain.channelName || terrain.channelId || "LOCAL"} onCycleMode={onCyclePerfMode} />
       </div>
     </>
   );

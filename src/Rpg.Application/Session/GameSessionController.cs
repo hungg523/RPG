@@ -74,6 +74,16 @@ public sealed partial class GameSessionController
     public List<SkillVisualPing> VisualPings { get; } = [];
     public HashSet<string> UnlockedLoreIds { get; } = new(StringComparer.Ordinal);
     public HashSet<string> UnlockedWaypointIds { get; } = new(StringComparer.Ordinal);
+    public Guid? ActiveFieldZoneId { get; set; }
+    public Guid? TownReturnFieldZoneId { get; set; }
+    public bool IsTownArea(string? areaId) => !string.IsNullOrWhiteSpace(areaId) && (string.Equals(areaId, "AR04", StringComparison.OrdinalIgnoreCase) || (Catalog.Maps.TryGetValue(areaId, out var m) && m.IsTown));
+    public string ResolveTownForArea(string? areaId) => areaId switch
+    {
+        "AR01" or "AR05" or "AR06" => "AR04",
+        "AR02" or "AR07" => UnlockedWaypointIds.Contains("AR15") ? "AR15" : "AR04",
+        "AR08" or "AR03" or "AR09" or "AR10" or "AR11" or "AR12" or "AR13" or "AR14" => UnlockedWaypointIds.Contains("AR16") ? "AR16" : "AR04",
+        _ => "AR04"
+    };
     public HashSet<string> StoryFlags { get; } = new(StringComparer.Ordinal);
     public Dictionary<CurrencyOrbType, int> CurrencyStash { get; } = new();
     public long FlameDustBalance { get; private set; }
@@ -87,6 +97,7 @@ public sealed partial class GameSessionController
     public Func<string, ulong?>? ChannelAreaSeedResolver { get; set; }
     public bool IsPrivateMapInstance { get; private set; }
     public string LastStatusToast { get; private set; } = "Ready";
+    public void SetStatusToast(string message) => LastStatusToast = message;
     public float UiScalePercent { get; set; } = 100f;
     public bool IsRealTimeMode { get; set; } = false;
     public bool UseCastWindup { get; set; } = false;
@@ -181,7 +192,8 @@ public sealed partial class GameSessionController
     public void EnterArea(string areaId, int tier = 1, bool forcePrivateInstance = false, bool preserveSpireRun = false)
     {
         MapData? map;
-        if (areaId == "AR04")
+        bool isTown = IsTownArea(areaId);
+        if (isTown)
         {
             string nextHubTarget = !WorldMap.CompletedActIds.Contains("ACT01")
                 ? (WorldMap.ClearedAreaIds.Contains("AR05") ? "AR06" : "AR05")
@@ -191,10 +203,11 @@ public sealed partial class GameSessionController
                         ? (WorldMap.ClearedAreaIds.Contains("AR08") ? "AR03" : "AR08")
                         : "AR09";
 
-            Catalog.Maps.TryGetValue("AR04", out var baseHub);
+            Catalog.Maps.TryGetValue(areaId, out var baseHub);
+            if (baseHub == null) Catalog.Maps.TryGetValue("AR04", out baseHub);
             map = new MapData
             {
-                Id = "AR04",
+                Id = areaId,
                 Name = baseHub?.Name ?? "loc.map.ar04.name",
                 Kind = MapKind.Campaign,
                 RecommendedLevel = 1,
@@ -210,6 +223,9 @@ public sealed partial class GameSessionController
                 VignetteKey = baseHub?.VignetteKey ?? "vig.ar04",
                 MotifKey = baseHub?.MotifKey ?? "motif.lamps"
             };
+            IsPrivateMapInstance = false;
+            ActiveFieldZoneId = null;
+            RefillAllFlaskCharges();
         }
         else if (!Catalog.Maps.TryGetValue(areaId, out map))
         {
@@ -225,7 +241,7 @@ public sealed partial class GameSessionController
         }
 
         ulong? explicitSeed = forcePrivateInstance ? null : ChannelAreaSeedResolver?.Invoke(areaId);
-        IsPrivateMapInstance = forcePrivateInstance || !explicitSeed.HasValue;
+        if (!isTown) IsPrivateMapInstance = true;
 
         var spawned = WorldMap.EnterArea(
             map,
@@ -255,7 +271,7 @@ public sealed partial class GameSessionController
             IsCurrentSpireFloorCleared = false;
             SpireRun.AbandonRun();
         }
-        if (areaId != "AR04")
+        if (!isTown)
         {
             foreach (var elite in ActiveMonsters)
             {
@@ -274,9 +290,9 @@ public sealed partial class GameSessionController
         HazardSystem.InitializeAreaHazards(areaId, Catalog.Hazards.Values.ToList(), Rng);
 
         UnlockedWaypointIds.Add(areaId);
-        if (areaId == "AR04")
+        if (isTown)
         {
-            UnlockedWaypointIds.Add("AR05");
+            if (areaId == "AR04") UnlockedWaypointIds.Add("AR05");
             RefillAllFlaskCharges();
         }
         else if (areaId is "AR08" or "AR03")
@@ -354,6 +370,8 @@ public sealed partial class GameSessionController
                         ? (WorldMap.ClearedAreaIds.Contains("AR08") ? "AR03" : "AR08")
                         : "AR09",
             "AR03" => "AR04",
+            "AR15" => "AR02",
+            "AR16" => "AR08",
             _ => map.Exits[0].ToAreaId
         };
     }
@@ -393,7 +411,7 @@ public sealed partial class GameSessionController
         {
             WorldMap.ClearedAreaIds.Add("AR06");
             WorldMap.CompletedActIds.Add("ACT01");
-            UnlockedWaypointIds.UnionWith(["AR02", "AR04"]);
+            UnlockedWaypointIds.UnionWith(["AR02", "AR04", "AR15"]);
             UnlockManualLore("LRE010", "LRE015");
         }
         else if (map.Id == "AR02")
@@ -405,7 +423,7 @@ public sealed partial class GameSessionController
         {
             WorldMap.ClearedAreaIds.Add("AR07");
             WorldMap.CompletedActIds.Add("ACT02");
-            UnlockedWaypointIds.Add("AR08");
+            UnlockedWaypointIds.UnionWith(["AR08", "AR16"]);
             UnlockManualLore("LRE011", "LRE014");
         }
         else if (map.Id == "AR08")

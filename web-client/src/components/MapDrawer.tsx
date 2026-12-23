@@ -176,7 +176,7 @@ export function MapDrawer({
     setBusy(true);
     setError(null);
     try {
-      const returnBack = build.currentAreaId === "AR04" && Boolean(build.townReturnAreaId);
+      const returnBack = ["AR04", "AR15", "AR16"].includes(build.currentAreaId) && Boolean(build.townReturnAreaId);
       const res = await api.townPortal(instanceId, returnBack);
       onWorldUpdated(res);
       onClose();
@@ -425,6 +425,22 @@ export function MapDrawer({
                   </button>
                 </div>
               </div>
+
+              <section className="instance-list" aria-label={t(lang, "activeInstancesTitle")}>
+                <h3>{t(lang, "activeInstancesTitle")}</h3>
+                {(build.activeFieldInstances ?? []).map((inst) => {
+                  const seconds = Math.max(0, inst.remainingTtlSeconds);
+                  const ttl = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+                  return <div className="instance-row" key={inst.zoneId}>
+                    <strong>{getAreaDisplayName(inst.areaId, catalog)}</strong>
+                    <span className="muted tabular-nums">{inst.isDormant ? `${t(lang, "instanceDormant")} ${ttl}` : t(lang, "instanceActive")}</span>
+                    <span className="badge">{inst.isPartyZone ? t(lang, "instanceParty") : t(lang, "solo")}</span>
+                    <span className="muted tabular">{inst.occupantCount}</span>
+                    <button className="btn btn-sm" disabled={busy} onClick={() => void travel(inst.areaId)}>{t(lang, "rejoinInstance")}</button>
+                    <button className="btn btn-sm" disabled={busy} onClick={() => void newInstance(inst.areaId)}>{t(lang, "newInstance")}</button>
+                  </div>;
+                })}
+              </section>
 
               {quieterChannel && currentChannel && (
                 <div className="panel quieter-channel-bar">

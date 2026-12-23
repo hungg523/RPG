@@ -38,6 +38,70 @@ public static class NpcCatalog
     public static IReadOnlyList<NpcDefinition> DefaultNpcs { get; } =
     [
         new(
+            Id: "NPC_BREN",
+            Name: "Quartermaster Bren",
+            Title: "Camp Quartermaster",
+            Faction: "Wardens",
+            AreaId: "AR15",
+            WorldX: -2.5f,
+            WorldY: 0.8f,
+            Role: NpcRole.CrystalAssayer,
+            QuickActionScreen: "Market",
+            SpriteId: "NPC_ASSAYER",
+            Lines:
+            [
+                new("BRN_1", "V2", "Keep your crystal receipts dry; the camp ledger dislikes smudges."),
+                new("BRN_2", "V2", "Trade fairly, and the watch will remember your name.")
+            ]),
+        new(
+            Id: "NPC_VEYRA",
+            Name: "Forge-Warden Veyra",
+            Title: "Keeper of the Camp Forge",
+            Faction: "Wardens",
+            AreaId: "AR15",
+            WorldX: 2.0f,
+            WorldY: -2.4f,
+            Role: NpcRole.CrucibleSmith,
+            QuickActionScreen: "Inventory",
+            SpriteId: "NPC_SMITH",
+            Lines:
+            [
+                new("VEY_1", "V0", "Set the cracked pieces aside; I will sort them by the morning bell."),
+                new("VEY_2", "V0", "A steady heat saves more steel than a hurried hand.")
+            ]),
+        new(
+            Id: "NPC_SOREN",
+            Name: "Sanctum Keeper Soren",
+            Title: "Keeper of the Hearth Lamps",
+            Faction: "Hearthfall",
+            AreaId: "AR16",
+            WorldX: -2.5f,
+            WorldY: 0.8f,
+            Role: NpcRole.HubGuide,
+            QuickActionScreen: "Map",
+            SpriteId: "NPC_ODVAR",
+            Lines:
+            [
+                new("SOR_1", "V3", "The lamps mark a clear path through the snow."),
+                new("SOR_2", "V3", "Rest here before taking the high road east.")
+            ]),
+        new(
+            Id: "NPC_MARA",
+            Name: "Archivist Mara",
+            Title: "Sanctum Record Keeper",
+            Faction: "Wardens",
+            AreaId: "AR16",
+            WorldX: 2.8f,
+            WorldY: 0.6f,
+            Role: NpcRole.WardenArchivist,
+            QuickActionScreen: "Lore",
+            SpriteId: "NPC_ROOK",
+            Lines:
+            [
+                new("MAR_1", "V2", "I keep each travel record beside its matching seal."),
+                new("MAR_2", "V2", "Bring me a name, and I will find the page.")
+            ]),
+        new(
             Id: "NPC_ODVAR",
             Name: "Reeve Odvar Stenn",
             Title: "Keeper of Bells & Doors",

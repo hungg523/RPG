@@ -23,6 +23,8 @@ public sealed class ChannelDirectory
         public int Level { get; set; }
         public string AreaId { get; set; } = "AR01";
         public bool IsPrivateInstance { get; set; }
+        public bool IsTown { get; set; }
+        public Guid? FieldZoneId { get; set; }
         public Vector2 Position { get; set; }
         public float Health { get; set; }
         public float MaxHealth { get; set; }
@@ -97,7 +99,9 @@ public sealed class ChannelDirectory
         string areaId,
         bool isPrivateInstance,
         out ChannelDefinition? resolved,
-        out string error)
+        out string error,
+        bool isTown = false,
+        Guid? fieldZoneId = null)
     {
         var def = GetDefinition(channelId);
         resolved = def;
@@ -134,7 +138,9 @@ public sealed class ChannelDirectory
                     Archetype = archetype,
                     Level = level,
                     AreaId = areaId,
-                    IsPrivateInstance = isPrivateInstance
+                    IsPrivateInstance = isPrivateInstance,
+                    IsTown = isTown,
+                    FieldZoneId = fieldZoneId
                 };
             }
             else
@@ -145,6 +151,8 @@ public sealed class ChannelDirectory
                 existing.Level = level;
                 existing.AreaId = areaId;
                 existing.IsPrivateInstance = isPrivateInstance;
+                existing.IsTown = isTown;
+                existing.FieldZoneId = fieldZoneId;
             }
         }
 
@@ -165,7 +173,9 @@ public sealed class ChannelDirectory
         float maxHealth,
         bool isAlive,
         bool inCombat,
-        Guid? userId = null)
+        Guid? userId = null,
+        bool isTown = false,
+        Guid? fieldZoneId = null)
     {
         lock (_gate)
         {
@@ -193,6 +203,8 @@ public sealed class ChannelDirectory
             entry.Level = level;
             entry.AreaId = areaId;
             entry.IsPrivateInstance = isPrivateInstance;
+            entry.IsTown = isTown;
+            entry.FieldZoneId = fieldZoneId;
             entry.Position = position;
             entry.Health = health;
             entry.MaxHealth = maxHealth;
@@ -212,10 +224,13 @@ public sealed class ChannelDirectory
     public IReadOnlyList<OtherPlayerDto> GetOtherPlayersInArea(
         string channelId,
         string areaId,
-        Guid excludeCharacterId)
+        Guid excludeCharacterId,
+        bool isTown = false,
+        Guid? fieldZoneId = null)
     {
         if (string.IsNullOrWhiteSpace(channelId) || string.IsNullOrWhiteSpace(areaId))
             return [];
+        if (!isTown && !fieldZoneId.HasValue) return [];
 
         lock (_gate)
         {
@@ -223,9 +238,11 @@ public sealed class ChannelDirectory
             foreach (var p in _presence.Values)
             {
                 if (p.CharacterId == excludeCharacterId) continue;
-                if (p.IsPrivateInstance) continue;
-                if (!p.ChannelId.Equals(channelId, StringComparison.OrdinalIgnoreCase)) continue;
-                if (!p.AreaId.Equals(areaId, StringComparison.OrdinalIgnoreCase)) continue;
+                if (isTown)
+                {
+                    if (!p.IsTown || p.IsPrivateInstance || !p.ChannelId.Equals(channelId, StringComparison.OrdinalIgnoreCase) || !p.AreaId.Equals(areaId, StringComparison.OrdinalIgnoreCase)) continue;
+                }
+                else if (p.IsTown || p.FieldZoneId != fieldZoneId) continue;
 
                 result.Add(new OtherPlayerDto(
                     p.CharacterId,

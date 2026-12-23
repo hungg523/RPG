@@ -118,6 +118,86 @@ public sealed class PartyCombatCoordinator
         Guid? targetMonsterId = null)
     {
         var party = _parties.GetPartyForCharacter(casterActor.CharacterId);
+
+        // Primary SharedFieldZoneActor path (solo or party in any wild/field map)
+        if (casterActor.ActiveFieldZoneId is { } zoneId &&
+            _instances.FieldZones.GetZoneById(zoneId) is { } zone)
+        {
+            var zoneCast = await casterActor.ExecuteAsync(session =>
+            {
+                string areaId = session.WorldMap.CurrentArea?.Id ?? "AR01";
+                if (session.IsTownArea(areaId))
+                    return (CanCast: false, AreaId: areaId, Name: session.Player.Name, BaseDmg: 0f, DmgType: "Physical", Origin: session.Player.Position, AimX: 0f, AimY: 0f, Radius: 2.5f);
+                if (!session.SkillBar.TryGetValue(slotIndex, out var entry) || !session.Catalog.Skills.TryGetValue(entry.SkillId, out var skill))
+                    return (CanCast: false, AreaId: areaId, Name: session.Player.Name, BaseDmg: 0f, DmgType: "Physical", Origin: session.Player.Position, AimX: 0f, AimY: 0f, Radius: 2.5f);
+
+                var composed = session.GetComposedSlotSkill(slotIndex);
+                var aim = targetX.HasValue && targetY.HasValue
+                    ? new System.Numerics.Vector2(targetX.Value, targetY.Value)
+                    : session.Player.Position + new System.Numerics.Vector2(3f, 0f);
+
+                var localRes = session.CastSlotSkillAtTarget(slotIndex, aim, standStill);
+                if (!localRes.Success)
+                    return (CanCast: false, AreaId: areaId, Name: session.Player.Name, BaseDmg: 0f, DmgType: "Physical", Origin: session.Player.Position, AimX: aim.X, AimY: aim.Y, Radius: 2.5f);
+
+                float hitDamage = MathF.Max(15f, (composed?.PreviewEstimatedDps ?? 25f) * 0.65f);
+                float radius = MathF.Max(2.4f, composed?.EffectiveAreaOfEffect ?? skill.AreaOfEffect);
+                string dmgType = (composed?.EffectiveDamageType ?? skill.DamageType).ToString();
+                casterActor.MarkDirty();
+                return (CanCast: true, AreaId: areaId, Name: session.Player.Name, BaseDmg: hitDamage, DmgType: dmgType, Origin: session.Player.Position, AimX: aim.X, AimY: aim.Y, Radius: radius);
+            });
+
+            if (!zoneCast.CanCast) return;
+
+            var zoneHitResult = await zone.ApplySkillImpactAsync(
+                zoneCast.Origin,
+                zoneCast.BaseDmg,
+                zoneCast.DmgType,
+                zoneCast.AimX,
+                zoneCast.AimY,
+                zoneCast.Radius,
+                casterActor.CharacterId,
+                zoneCast.Name,
+                targetMonsterId);
+
+            if (zoneHitResult.Kills.Count > 0)
+            {
+                var occupantIds = zone.GetOccupantIds();
+                if (party != null && occupantIds.Count > 1)
+                {
+                    foreach (var member in party.Members)
+                    {
+                        if (!occupantIds.Contains(member.CharacterId)) continue;
+                        var memberActor = _instances.GetActorByCharacterId(member.CharacterId);
+                        if (memberActor == null) continue;
+                        var memberPos = await memberActor.ExecuteAsync(s => s.Player.Position);
+                        foreach (var kill in zoneHitResult.Kills)
+                        {
+                            if (kill.IsBoss || SharedZoneRegistry.IsWithinShareRadius(kill.Position, memberPos))
+                            {
+                                await memberActor.GrantPartyShareAsync(kill);
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    await casterActor.ExecuteAsync(session =>
+                    {
+                        foreach (var kill in zoneHitResult.Kills)
+                        {
+                            session.GrantXpWithEventBonus(kill.XpReward);
+                            if (kill.IsBoss) session.WorldMap.KilledBossIds.Add(kill.MonsterTemplateId);
+                            session.RecordPartyKillQuestCredit(kill.MonsterTemplateId, kill.IsBoss);
+                        }
+                        casterActor.MarkDirty();
+                        return true;
+                    });
+                }
+            }
+            return;
+        }
+
         if (party == null || party.LeaderCharacterId == casterActor.CharacterId)
         {
             casterActor.EnqueueCommand(session =>
@@ -230,7 +310,8 @@ public sealed class PartyCombatCoordinator
         var leaderPos = await leaderActor.ExecuteAsync(s => (
             AreaId: s.WorldMap.CurrentArea?.Id ?? "AR01",
             Tier: s.WorldMap.CurrentEndgameTier,
-            ChannelId: leaderActor.ChannelId), ct);
+            ChannelId: leaderActor.ChannelId,
+            LeaderZoneId: leaderActor.ActiveFieldZoneId), ct);
 
         if (!memberActor.ChannelId.Equals(leaderPos.ChannelId, StringComparison.OrdinalIgnoreCase))
         {
@@ -238,19 +319,23 @@ public sealed class PartyCombatCoordinator
             if (!sw.Success || sw.Value == null) return sw;
         }
 
+        await _instances.BindActorToAreaAsync(
+            memberActor,
+            leaderPos.AreaId,
+            leaderPos.Tier,
+            preferredZoneId: leaderPos.LeaderZoneId,
+            ct: ct);
+
         var warped = await memberActor.ExecuteAsync(s =>
         {
-            s.EnterArea(leaderPos.AreaId, leaderPos.Tier, forcePrivateInstance: false);
             memberActor.MarkDirty();
             var pair = memberActor.BuildCurrentSnapshots(s, includeExplored: true);
-            var build = GameSnapshotMapper.BuildInventoryAndBuild(s, memberActor.CharacterId);
+            var build = _instances.BuildEnrichedBuildSnapshot(s, memberActor.CharacterId);
             return (pair.Map, pair.Tick, build);
         }, ct);
 
         await _instances.SaveInstanceAsync(instanceId, ct);
-        var groupName = GameHub.GroupName(instanceId);
-        await _hubContext.Clients.Group(groupName).SendAsync("MapTerrain", warped.Map, ct);
-        await _hubContext.Clients.Group(groupName).SendAsync("WorldTick", warped.Tick, ct);
+        await _instances.PushSnapshotsAsync(memberActor, ct);
 
         var summary = new Rpg.Application.Channels.ChannelSummaryDto(
             leaderPos.ChannelId,
