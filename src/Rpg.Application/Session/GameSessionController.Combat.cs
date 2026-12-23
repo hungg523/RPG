@@ -104,13 +104,28 @@ public sealed partial class GameSessionController
 
     private void ApplySkillExecutionFeedback(SkillData skill, ComposedSkill composed, System.Numerics.Vector2 aimPos, SkillExecutionResult res)
     {
+        var hitPositions = res.AffectedTargetIds
+            .Select(id => ActiveMonsters.FirstOrDefault(m => m.Combatant.Id == id)?.Combatant.Position ?? aimPos)
+            .ToList();
+        bool snapsToTarget = skill.Targeting is SkillTargeting.Projectile or SkillTargeting.SingleTarget;
+        var impactPos = snapsToTarget && hitPositions.Count > 0 ? hitPositions[0] : aimPos;
+        float impactDelay = SkillPresentationTiming.ImpactDelaySeconds(skill, System.Numerics.Vector2.Distance(Player.Position, impactPos));
+        float pingSeconds = MathF.Max(0.75f, impactDelay + 0.4f);
+
         VisualPings.Add(new SkillVisualPing(
-            aimPos,
+            impactPos,
             MathF.Max(1.6f, composed.EffectiveAreaOfEffect),
             composed.EffectiveDamageType,
             IsBeneficial: true,
-            RemainingSeconds: 0.75f,
-            TotalSeconds: 0.75f));
+            RemainingSeconds: pingSeconds,
+            TotalSeconds: pingSeconds,
+            SkillId: skill.Id,
+            OriginMeters: Player.Position,
+            ImpactDelaySeconds: impactDelay,
+            HitTargetIds: res.AffectedTargetIds.ToList(),
+            HitPositions: hitPositions,
+            AnyCritical: res.Hits.Any(h => h.IsCritical),
+            Sequence: ++_visualSequence));
 
         for (int i = 0; i < res.AffectedTargetIds.Count; i++)
         {
@@ -156,7 +171,8 @@ public sealed partial class GameSessionController
                     targetMonster.Combatant.Position + new System.Numerics.Vector2(Rng.NextRange(-0.4f, 0.4f), -0.8f),
                     h.IsCritical,
                     isDot: false,
-                    isImmune: h.Immune);
+                    isImmune: h.Immune,
+                    delaySeconds: impactDelay);
             }
         }
 
@@ -372,6 +388,11 @@ public sealed partial class GameSessionController
         for (int i = FloatingNumbers.Count - 1; i >= 0; i--)
         {
             var fn = FloatingNumbers[i];
+            if (fn.DelaySeconds > 0f)
+            {
+                fn.DelaySeconds -= dt;
+                continue;
+            }
             fn.RemainingSeconds -= dt;
             fn.WorldPosition += new System.Numerics.Vector2(0f, -0.9f * dt);
             if (fn.RemainingSeconds <= 0f) FloatingNumbers.RemoveAt(i);
@@ -386,7 +407,7 @@ public sealed partial class GameSessionController
         }
     }
 
-    private void AddFloatingNumber(string text, System.Numerics.Vector2 worldPos, bool isCritical, bool isDot, bool isImmune)
+    private void AddFloatingNumber(string text, System.Numerics.Vector2 worldPos, bool isCritical, bool isDot, bool isImmune, float delaySeconds = 0f)
     {
         while (FloatingNumbers.Count >= 30)
         {
@@ -402,7 +423,8 @@ public sealed partial class GameSessionController
             IsDot = isDot,
             IsImmune = isImmune,
             RemainingSeconds = 1.6f,
-            TotalSeconds = 1.6f
+            TotalSeconds = 1.6f,
+            DelaySeconds = delaySeconds
         });
     }
 

@@ -169,7 +169,8 @@ public sealed record FloatingNumberDto(
     bool IsDot,
     bool IsImmune,
     float RemainingSeconds,
-    float TotalSeconds);
+    float TotalSeconds,
+    float DelaySeconds = 0f);
 
 public sealed record VisualPingDto(
     Vec2Dto Center,
@@ -177,7 +178,14 @@ public sealed record VisualPingDto(
     string DamageType,
     bool IsBeneficial,
     float RemainingSeconds,
-    float TotalSeconds);
+    float TotalSeconds,
+    string SkillId = "",
+    Vec2Dto? Origin = null,
+    float ImpactDelaySeconds = 0f,
+    IReadOnlyList<Guid>? HitTargetIds = null,
+    IReadOnlyList<Vec2Dto>? HitPositions = null,
+    bool AnyCritical = false,
+    long Sequence = 0);
 
 public sealed record WorldTickSnapshot(
     Guid InstanceId,

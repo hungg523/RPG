@@ -219,6 +219,7 @@ export interface FloatingNumberDto {
   isImmune: boolean;
   remainingSeconds: number;
   totalSeconds: number;
+  delaySeconds?: number;
 }
 
 export interface VisualPingDto {
@@ -228,6 +229,13 @@ export interface VisualPingDto {
   isBeneficial: boolean;
   remainingSeconds: number;
   totalSeconds: number;
+  skillId?: string;
+  origin?: Vec2Dto | null;
+  impactDelaySeconds?: number;
+  hitTargetIds?: string[] | null;
+  hitPositions?: Vec2Dto[] | null;
+  anyCritical?: boolean;
+  sequence?: number;
 }
 
 export interface WorldTickSnapshot {

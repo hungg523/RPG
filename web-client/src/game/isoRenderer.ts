@@ -21,6 +21,7 @@ import {
 import { renderLootLayer } from "./render/lootLayer";
 import { PALETTES, renderTerrainLayer } from "./render/terrainLayer";
 import { getCanvasTheme } from "./render/themeTokens";
+import { SkillVfxSystem } from "./skillVfx";
 
 export {
   ISO_HALF_H,
@@ -91,7 +92,11 @@ export function renderArena(
     state.lootHitboxes = [];
     state.interactiveHitboxes = [];
     state.exitPortalHitbox = null;
+    state.vfx = new SkillVfxSystem();
   }
+
+  state.vfx.ingest(tick.visualPings);
+  state.vfx.update(dt);
 
   const serverPos = tick.player.position;
   const prevSrv = state.lastTickServerPos;
@@ -178,7 +183,7 @@ export function renderArena(
     state.smoothCamera.y += (camTargetY - state.smoothCamera.y) * camAlpha;
   }
 
-  const critCount = tick.floatingNumbers.filter((fn) => fn.isCritical).length;
+  const critCount = tick.floatingNumbers.filter((fn) => fn.isCritical && (fn.delaySeconds ?? 0) <= 0).length;
   if (critCount > state.lastCritCount && settings.screenShake > 0) {
     state.shakeTimer = Math.max(state.shakeTimer, 0.14);
   }
@@ -226,7 +231,12 @@ export function renderArena(
     if (!otherIds.has(id)) state.smoothOthers.delete(id);
   }
 
+  const vfxShakeX = state.vfx.shake.x * settings.screenShake;
+  const vfxShakeY = state.vfx.shake.y * settings.screenShake;
+  ctx.save();
+  ctx.translate(vfxShakeX, vfxShakeY);
   renderTerrainLayer(ctx, width, height, elapsed, terrain, tick, state, settings, cam, halfW, halfH, pal, tilesetKey, npcs, w2s);
   renderLootLayer(ctx, tick, state, settings, cam, w2s);
   renderEntityLayer(ctx, width, height, dt, elapsed, tick, state, settings, cam, halfW, halfH, pal, npcs, npcQuestMarkers, w2s);
+  ctx.restore();
 }

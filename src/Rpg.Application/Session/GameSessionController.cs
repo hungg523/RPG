@@ -22,6 +22,8 @@ public sealed class FloatingDamageTextEntry
     public bool IsImmune { get; init; }
     public float RemainingSeconds { get; set; } = 1.2f;
     public float TotalSeconds { get; init; } = 1.2f;
+    /// <summary>Hidden until the skill visually lands; the hit itself is already resolved.</summary>
+    public float DelaySeconds { get; set; }
 }
 
 public sealed record GroundLootEntry(ItemInstance Item, System.Numerics.Vector2 WorldPosition);
@@ -32,7 +34,14 @@ public sealed record SkillVisualPing(
     DamageType DamageType,
     bool IsBeneficial,
     float RemainingSeconds,
-    float TotalSeconds);
+    float TotalSeconds,
+    string SkillId = "",
+    System.Numerics.Vector2 OriginMeters = default,
+    float ImpactDelaySeconds = 0f,
+    IReadOnlyList<Guid>? HitTargetIds = null,
+    IReadOnlyList<System.Numerics.Vector2>? HitPositions = null,
+    bool AnyCritical = false,
+    long Sequence = 0);
 
 /// <summary>
 /// Presentation-layer facade bridging Godot UI/gameplay scenes cleanly to `Rpg.Core` and `Rpg.Content` (`03` §3, `24` K-8).
@@ -91,6 +100,7 @@ public sealed partial class GameSessionController
     private readonly List<UniqueItemData> _cachedUniques;
     private readonly List<string> _cachedGemPool;
     private int _floatingStagger;
+    private long _visualSequence;
     private double _realTimeAccumulator;
 
     public const float RespawnGraceDurationSeconds = 20.0f;

@@ -1,7 +1,7 @@
 import type { NpcDto, Vec2Dto, WorldTickSnapshot } from "../../api/types";
 import { getCombatantImage, getHeroSheetImage, getHeroSpriteImage, getNpcSpriteImage } from "../assetLoader";
 import type { GameSettings } from "../gameSettings";
-import { findNpcAtWorld, type RenderState } from "./isoMath";
+import { ISO_HALF_H, ISO_HALF_W, findNpcAtWorld, type RenderState } from "./isoMath";
 import type { Palette } from "./terrainLayer";
 import { getCanvasTheme } from "./themeTokens";
 
@@ -71,6 +71,7 @@ export function renderEntityLayer(
   if (settings.vfxLevel !== "low") {
     const alphaScale = settings.vfxLevel === "medium" ? 0.6 : 1.0;
     for (const vp of tick.visualPings) {
+      if (state.vfx.handles(vp)) continue;
       const fade = Math.max(0, Math.min(1, vp.remainingSeconds / Math.max(0.01, vp.totalSeconds)));
       const pt = w2s(vp.center, cam);
       const col = damageColors[vp.damageType] ?? theme.beneficialTeal;
@@ -136,6 +137,17 @@ export function renderEntityLayer(
       ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
       ctx.fillStyle = isBoss ? theme.telegraphDanger : isElite ? theme.rarityRare : theme.resHealth;
       ctx.fill();
+    }
+
+    const flash = state.vfx.hitFlash(m.id);
+    if (flash > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.85 * flash;
+      ctx.fillStyle = theme.hitFlash;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, r + 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     ctx.beginPath();
@@ -422,9 +434,16 @@ export function renderEntityLayer(
     ctx.fillText(`${tick.player.name} Lv.${tick.player.level}`, pScreen.x, pScreen.y + 30);
   }
 
+  // Skill VFX layer (iso pixel space anchored at world origin)
+  ctx.save();
+  ctx.translate(width * 0.5 - (cam.x - cam.y) * halfW, height * 0.48 - (cam.x + cam.y) * halfH);
+  ctx.scale(halfW / ISO_HALF_W, halfH / ISO_HALF_H);
+  state.vfx.draw(ctx);
+  ctx.restore();
+
   // Floating damage numbers with smooth float-up and fade (capped at 30)
   if (settings.damageNumbers !== "off") {
-    const visibleFns = tick.floatingNumbers.slice(-MAX_FLOATING_NUMBERS);
+    const visibleFns = tick.floatingNumbers.filter((fn) => (fn.delaySeconds ?? 0) <= 0).slice(-MAX_FLOATING_NUMBERS);
     for (const fn of visibleFns) {
       if (settings.damageNumbers === "crits" && !fn.isCritical) continue;
       const total = Math.max(0.05, fn.totalSeconds || 0.8);
@@ -435,7 +454,8 @@ export function renderEntityLayer(
       const col = fn.isImmune ? theme.resEs : fn.isCritical ? theme.textGold : fn.isDot ? theme.dotViolet : theme.textPrimary;
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.font = fn.isCritical ? "700 16px Segoe UI, sans-serif" : "600 13px Segoe UI, sans-serif";
+      const pop = 1 + 0.7 * Math.max(0, 1 - (fn.totalSeconds - fn.remainingSeconds) / 0.15);
+      ctx.font = `${fn.isCritical ? 700 : 600} ${Math.round((fn.isCritical ? 18 : 13) * pop)}px Segoe UI, sans-serif`;
       ctx.textAlign = "center";
       ctx.fillStyle = theme.shadowInk;
       ctx.fillText(fn.text, pt.x + 1, pt.y - 29 - floatY);

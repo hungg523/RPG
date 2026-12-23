@@ -1,4 +1,5 @@
 import type { MapTerrainSnapshot, MonsterTickDto, NpcDto, Vec2Dto, WorldTickSnapshot } from "../../api/types";
+import { SkillVfxSystem } from "../skillVfx";
 
 export const ISO_HALF_W = 32;
 export const ISO_HALF_H = 16;
@@ -42,6 +43,7 @@ export interface RenderState {
   exitPortalHitbox: ScreenRect | null;
   hoveredTargetId: string | null;
   selectedTargetId: string | null;
+  vfx: SkillVfxSystem;
 }
 
 export function createRenderState(): RenderState {
@@ -71,6 +73,7 @@ export function createRenderState(): RenderState {
     exitPortalHitbox: null,
     hoveredTargetId: null,
     selectedTargetId: null,
+    vfx: new SkillVfxSystem(),
   };
 }
 
