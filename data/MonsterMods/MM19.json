@@ -1,0 +1,35 @@
+{
+  "id": "MM19",
+  "name": "loc.mm.mm19.name",
+  "scope": "Offensive",
+  "weight": 80,
+  "modifiers": [
+    {
+      "id": "MM19_P",
+      "type": "ResistancePenetration",
+      "mode": "Added",
+      "appliesTo": "Physical",
+      "value": 12,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MM19_D",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Physical",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": [
+    "Melee",
+    "Beast",
+    "Armored"
+  ],
+  "excludedModIds": [],
+  "minAreaLevel": 10,
+  "rewardBonusMultiplier": 0.14
+}

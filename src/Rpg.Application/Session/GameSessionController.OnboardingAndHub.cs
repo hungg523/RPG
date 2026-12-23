@@ -342,7 +342,7 @@ public sealed partial class GameSessionController
                     float angle = i * (MathF.Tau / 3f);
                     var candidate = obj.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 2.8f;
                     var spawn = WorldMap.CurrentMapInstance?.FindNearestWalkablePosition(candidate) ?? candidate;
-                    var modPool = Catalog.MonsterMods.Values.ToList();
+                    var modPool = Catalog.MonsterModPool;
                     var mods = i == 0 && modPool.Count > 0 ? new[] { modPool[Rng.NextInt(0, modPool.Count)] } : null;
                     var escort = MonsterEntity.CreateScaled(leaderTemplate, level, spawn, Rng.NextInt(10000, int.MaxValue), mapMods, mods, i == 0 ? MonsterRarity.Magic : MonsterRarity.Normal);
                     ActiveMonsters.Add(escort);
@@ -350,7 +350,7 @@ public sealed partial class GameSessionController
                 }
                 var rareCandidate = obj.Position + new Vector2(0f, 2.8f);
                 var rareSpawn = WorldMap.CurrentMapInstance?.FindNearestWalkablePosition(rareCandidate) ?? rareCandidate;
-                var rarePack = RareAffixPackRoller.RollPack(Catalog.MonsterMods.Values.ToList(), Rng, 2);
+                var rarePack = RareAffixPackRoller.RollPack(Catalog.MonsterModPool, Rng, 2);
                 var leader = MonsterEntity.CreateScaled(leaderTemplate, level, rareSpawn, Rng.NextInt(10000, int.MaxValue), mapMods, rarePack.SelectedMods, MonsterRarity.Rare, rarePack);
                 ActiveMonsters.Add(leader);
                 spawnedIds.Add(leader.Combatant.Id);

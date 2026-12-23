@@ -552,6 +552,7 @@ export interface CatalogCanonicalCurrencyDto {
 export interface CatalogResponse {
   schemaVersion: string;
   contentVersion: string;
+  contentHash?: string | null;
   skills: Array<{
     id: string;
     name: string;
@@ -768,7 +769,152 @@ export interface NpcDto {
 export interface LiveEventDto { id: string; code: string; title: string; description: string; eventType: LiveEventType; modifierValue: number; startsAtUtc: string | null; endsAtUtc: string | null; isActive: boolean; }
 export type LiveEventType = "BonusXp" | "BonusComponentDrop" | "SpireSurge" | "BossInvasion" | "Announcement";
 export interface CreateLiveEventRequest { code: string; title: string; description: string; eventType: LiveEventType; modifierValue: number; startsAtUtc?: string; endsAtUtc?: string; isActive: boolean; }
-export interface DeepHealthDto { canConnect: boolean; dbConnected: boolean; quickCheck: string; databaseBytes: number; walBytes: number; users: number; characters: number; activeMarketListings: number; pendingPayouts: number; liveEvents: number; economyAuditLogs: number; hub: { activeConnections: number; rejectedRateLimit: number; rejectedInvalidPayload: number }; instances: { activeInstances: number; totalConnectedClients: number; avgTickMs: number; maxTickMs: number; totalDroppedBroadcasts: number }; modules: string[]; workingSetMb: number; uptimeSeconds: number; }
+export interface DeepHealthDto {
+  canConnect: boolean;
+  dbConnected: boolean;
+  quickCheck: string;
+  databaseBytes: number;
+  walBytes: number;
+  users: number;
+  characters: number;
+  activeMarketListings: number;
+  pendingPayouts: number;
+  liveEvents: number;
+  economyAuditLogs: number;
+  hub: {
+    activeConnections: number;
+    rateLimitedCalls?: number;
+    rejectedInvalidPayloads?: number;
+    rejectedRateLimit?: number;
+    rejectedInvalidPayload?: number;
+  };
+  instances: {
+    activeInstances: number;
+    totalConnectedClients: number;
+    avgTickMs: number;
+    maxTickMs: number;
+    totalDroppedBroadcasts: number;
+  };
+  modules: string[];
+  workingSetMb: number;
+  uptimeSeconds: number;
+}
+export interface AdminInstanceDetailDto {
+  instanceId: string;
+  characterId: string;
+  characterName: string;
+  ownerUserId: string;
+  archetype: string;
+  playerLevel: number;
+  areaId: string;
+  areaName: string;
+  channelId: string;
+  connectedClients: number;
+  activeMonsters: number;
+  lastTickDurationMs: number;
+  maxTickDurationMs: number;
+  droppedBroadcasts: number;
+  isDirty: boolean;
+  lastActivityUtc: string;
+}
+export interface AdminCharacterSummaryDto {
+  characterId: string;
+  name: string;
+  archetype: string;
+  level: number;
+  currentAreaId: string;
+  highestEndgameTier: number;
+  highestSpireFloor: number;
+  playtimeSeconds: number;
+  updatedAtUtc: string;
+}
+export interface AdminUserSummaryDto {
+  userId: string;
+  username: string;
+  email: string;
+  role: string;
+  createdAtUtc: string;
+  characterCount: number;
+  activeInstances: number;
+  isOnline: boolean;
+  characters: AdminCharacterSummaryDto[];
+}
+export interface AdminCatalogCountsDto {
+  monsters: number;
+  monsterMods: number;
+  rarePacks: number;
+  affixes: number;
+  mapModifiers: number;
+  baseItems: number;
+  uniqueItems: number;
+  skills: number;
+  supports: number;
+  maps: number;
+  quests: number;
+  npcs: number;
+  loreEntries: number;
+}
+export interface AdminMonsterModSummaryDto {
+  id: string;
+  name: string;
+  scope: string;
+  weight: number;
+  minAreaLevel: number;
+  rewardBonusMultiplier: number;
+  allowedTags: string[];
+  excludedModIds: string[];
+  modifierSummary: string;
+}
+export interface AdminRarePackSummaryDto {
+  packId: string;
+  name: string;
+  telegraphColorHex: string;
+  counterplayHint: string;
+  maxEhpMultiplierCap: number;
+  preferredScopes: string[];
+  auraSummary: string;
+}
+export interface AdminMapModifierSummaryDto {
+  id: string;
+  name: string;
+  scope: string;
+  weight: number;
+  modifierSummary: string;
+}
+export interface AdminCatalogOverviewDto {
+  schemaVersion: string;
+  contentVersion: string;
+  contentHash: string;
+  dataSource: string;
+  isFrozen: boolean;
+  validationPassed: boolean;
+  validationErrorCount: number;
+  validationWarningCount: number;
+  validationWarnings: string[];
+  counts: AdminCatalogCountsDto;
+  monsterMods: AdminMonsterModSummaryDto[];
+  rarePacks: AdminRarePackSummaryDto[];
+  mapModifiers: AdminMapModifierSummaryDto[];
+}
+export interface AdminMarketListingDto {
+  id: string;
+  sellerUserId: string;
+  sellerCharacterName: string;
+  displayName: string;
+  baseItemId: string;
+  slot: string;
+  rarity: string;
+  itemLevel: number;
+  priceOrbType: string;
+  priceAmount: number;
+  status: string;
+  createdAtUtc: string;
+  soldAtUtc: string | null;
+}
+export interface AdminActionResultDto {
+  success: boolean;
+  message: string;
+}
 export interface EconomyAuditLogDto {
   id: string;
   actionType: string;

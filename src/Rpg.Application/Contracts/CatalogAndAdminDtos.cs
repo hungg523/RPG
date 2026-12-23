@@ -141,7 +141,8 @@ public sealed record CatalogResponseDto(
     IReadOnlyList<CatalogLoreEntryDto>? LoreEntries = null,
     IReadOnlyList<CatalogAchievementDto>? Achievements = null,
     IReadOnlyList<CatalogMonsterDto>? Monsters = null,
-    IReadOnlyList<CatalogCrucibleRecipeDto>? CrucibleRecipes = null);
+    IReadOnlyList<CatalogCrucibleRecipeDto>? CrucibleRecipes = null,
+    string? ContentHash = null);
 
 public sealed record LocaleResponseDto(string Locale, IReadOnlyDictionary<string, string> Entries);
 
@@ -194,3 +195,121 @@ public sealed record ServerControlActionResponseDto(
     ServerStatusDto Server,
     int DrainedInstances,
     string Message);
+
+public sealed record AdminInstanceDetailDto(
+    Guid InstanceId,
+    Guid CharacterId,
+    string CharacterName,
+    Guid OwnerUserId,
+    string Archetype,
+    int PlayerLevel,
+    string AreaId,
+    string AreaName,
+    string ChannelId,
+    int ConnectedClients,
+    int ActiveMonsters,
+    double LastTickDurationMs,
+    double MaxTickDurationMs,
+    long DroppedBroadcasts,
+    bool IsDirty,
+    DateTimeOffset LastActivityUtc);
+
+public sealed record AdminCharacterSummaryDto(
+    Guid CharacterId,
+    string Name,
+    string Archetype,
+    int Level,
+    string CurrentAreaId,
+    int HighestEndgameTier,
+    int HighestSpireFloor,
+    double PlaytimeSeconds,
+    DateTimeOffset UpdatedAtUtc);
+
+public sealed record AdminUserSummaryDto(
+    Guid UserId,
+    string Username,
+    string Email,
+    string Role,
+    DateTimeOffset CreatedAtUtc,
+    int CharacterCount,
+    int ActiveInstances,
+    bool IsOnline,
+    IReadOnlyList<AdminCharacterSummaryDto> Characters);
+
+public sealed record AdminUpdateUserRoleRequestDto(string Role);
+
+public sealed record AdminReasonRequestDto(string? Reason = null);
+
+public sealed record AdminCatalogCountsDto(
+    int Monsters,
+    int MonsterMods,
+    int RarePacks,
+    int Affixes,
+    int MapModifiers,
+    int BaseItems,
+    int UniqueItems,
+    int Skills,
+    int Supports,
+    int Maps,
+    int Quests,
+    int Npcs,
+    int LoreEntries);
+
+public sealed record AdminMonsterModSummaryDto(
+    string Id,
+    string Name,
+    string Scope,
+    int Weight,
+    int MinAreaLevel,
+    float RewardBonusMultiplier,
+    IReadOnlyList<string> AllowedTags,
+    IReadOnlyList<string> ExcludedModIds,
+    string ModifierSummary);
+
+public sealed record AdminRarePackSummaryDto(
+    string PackId,
+    string Name,
+    string TelegraphColorHex,
+    string CounterplayHint,
+    float MaxEhpMultiplierCap,
+    IReadOnlyList<string> PreferredScopes,
+    string AuraSummary);
+
+public sealed record AdminMapModifierSummaryDto(
+    string Id,
+    string Name,
+    string Scope,
+    int Weight,
+    string ModifierSummary);
+
+public sealed record AdminCatalogOverviewDto(
+    string SchemaVersion,
+    string ContentVersion,
+    string ContentHash,
+    string DataSource,
+    bool IsFrozen,
+    bool ValidationPassed,
+    int ValidationErrorCount,
+    int ValidationWarningCount,
+    IReadOnlyList<string> ValidationWarnings,
+    AdminCatalogCountsDto Counts,
+    IReadOnlyList<AdminMonsterModSummaryDto> MonsterMods,
+    IReadOnlyList<AdminRarePackSummaryDto> RarePacks,
+    IReadOnlyList<AdminMapModifierSummaryDto> MapModifiers);
+
+public sealed record AdminMarketListingDto(
+    Guid Id,
+    Guid SellerUserId,
+    string SellerCharacterName,
+    string DisplayName,
+    string BaseItemId,
+    string Slot,
+    string Rarity,
+    int ItemLevel,
+    string PriceOrbType,
+    int PriceAmount,
+    string Status,
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset? SoldAtUtc);
+
+public sealed record AdminActionResultDto(bool Success, string Message);

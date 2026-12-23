@@ -1,0 +1,31 @@
+{
+  "id": "MM22",
+  "name": "loc.mm.mm22.name",
+  "scope": "OnHit",
+  "weight": 85,
+  "modifiers": [
+    {
+      "id": "MM22_R",
+      "type": "ColdResistance",
+      "mode": "Added",
+      "appliesTo": "Cold",
+      "value": 25,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MM22_D",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Cold",
+      "value": 0.12,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": [],
+  "excludedModIds": [],
+  "minAreaLevel": 6,
+  "rewardBonusMultiplier": 0.11
+}

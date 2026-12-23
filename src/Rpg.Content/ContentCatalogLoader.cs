@@ -52,18 +52,29 @@ public static class ContentCatalogLoader
         return null;
     }
 
-    public static ContentRegistry LoadRuntimeCatalog(string? configuredDataDir = null, bool validate = true, bool freeze = true)
+    /// <summary>
+    /// Loads the runtime catalog. When <paramref name="requireDataDirectory"/> is true, or an explicit
+    /// <paramref name="configuredDataDir"/> does not exist, throws <see cref="DirectoryNotFoundException"/>
+    /// instead of silently falling back to the built-in slice catalog.
+    /// </summary>
+    public static ContentRegistry LoadRuntimeCatalog(
+        string? configuredDataDir = null,
+        bool validate = true,
+        bool freeze = true,
+        bool requireDataDirectory = false)
     {
+        EnsureConfiguredDirectoryExists(configuredDataDir);
         string? dataDir = ResolveDataDirectory(configuredDataDir);
-        ContentRegistry reg;
-        if (dataDir != null)
+        if (dataDir == null && requireDataDirectory)
         {
-            reg = ContentJsonSerializer.LoadFromDirectory(dataDir);
+            throw new DirectoryNotFoundException(
+                "Content data directory is required but could not be resolved (expected `data/packs/core.json`). Configure `Content:DataPath`.");
         }
-        else
-        {
-            reg = SliceCatalogFactory.CreateSliceCatalog();
-        }
+
+        ContentRegistry reg = dataDir != null
+            ? ContentJsonSerializer.LoadFromDirectory(dataDir)
+            : SliceCatalogFactory.CreateSliceCatalog();
+        reg.DataSource = dataDir ?? "SliceCatalog";
 
         if (validate)
         {
@@ -79,12 +90,20 @@ public static class ContentCatalogLoader
         return reg;
     }
 
+    private static void EnsureConfiguredDirectoryExists(string? configuredDataDir)
+    {
+        if (string.IsNullOrWhiteSpace(configuredDataDir)) return;
+        string full = Path.GetFullPath(configuredDataDir);
+        if (!Directory.Exists(full))
+            throw new DirectoryNotFoundException($"Configured content data directory not found: {full}");
+    }
+
     public static ContentRegistry GetOrLoadDefaultRuntimeCatalog()
     {
         if (_cachedDefault != null) return _cachedDefault;
         lock (CacheGate)
         {
-            _cachedDefault ??= LoadRuntimeCatalog(validate: false, freeze: true);
+            _cachedDefault ??= LoadRuntimeCatalog(validate: true, freeze: true);
             return _cachedDefault;
         }
     }

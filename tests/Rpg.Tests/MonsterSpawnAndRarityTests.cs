@@ -77,14 +77,19 @@ public sealed class MonsterSpawnAndRarityTests
 
         Assert.Equal(MonsterRarity.Magic, magic.Rarity);
         Assert.True(magic.Combatant.MaxHealth > normal.Combatant.MaxHealth * 1.4f);
-        Assert.Equal(RuntimeConfig.MagicMonsterXpMultiplier, magic.RewardExperienceMultiplier);
-        Assert.Equal(RuntimeConfig.MagicMonsterLootMultiplier, magic.RewardLootMultiplier);
+        float magicBonus = 1f + mods[0].RewardBonusMultiplier;
+        Assert.Equal(RuntimeConfig.MagicMonsterXpMultiplier * magicBonus, magic.RewardExperienceMultiplier, 4);
+        Assert.Equal(RuntimeConfig.MagicMonsterLootMultiplier * magicBonus, magic.RewardLootMultiplier, 4);
 
         Assert.Equal(MonsterRarity.Rare, rare.Rarity);
         Assert.NotNull(rare.RarePack);
         Assert.True(rare.Combatant.MaxHealth > normal.Combatant.MaxHealth * 2.0f);
-        Assert.Equal(RuntimeConfig.RareMonsterXpMultiplier, rare.RewardExperienceMultiplier);
-        Assert.Equal(RuntimeConfig.RareMonsterLootMultiplier, rare.RewardLootMultiplier);
+        float rareBonus = 1f + pack.SelectedMods.DistinctBy(m => m.Id).Sum(m => m.RewardBonusMultiplier);
+        Assert.Equal(RuntimeConfig.RareMonsterXpMultiplier * rareBonus, rare.RewardExperienceMultiplier, 4);
+        Assert.Equal(RuntimeConfig.RareMonsterLootMultiplier * rareBonus, rare.RewardLootMultiplier, 4);
+
+        var gilded = MonsterEntity.CreateScaled(tmpl, 10, Vector2.Zero, 4, eliteMods: [catalog.MonsterMods["MM30"]], rarityOverride: MonsterRarity.Rare);
+        Assert.Equal(RuntimeConfig.RareMonsterLootMultiplier * 1.65f, gilded.RewardLootMultiplier, 4);
     }
 
     [Fact]

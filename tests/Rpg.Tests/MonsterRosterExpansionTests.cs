@@ -16,7 +16,8 @@ public sealed class MonsterRosterExpansionTests
     {
         var sliceCatalog = SliceCatalogFactory.CreateSliceCatalog();
         Assert.Equal(26, sliceCatalog.Monsters.Count);
-        Assert.Equal(13, sliceCatalog.MonsterMods.Count);
+        Assert.Equal(30, sliceCatalog.MonsterMods.Count);
+        Assert.Equal(12, sliceCatalog.MapModifiers.Count);
         Assert.Equal(12, sliceCatalog.MonsterInfrequents.Count);
         Assert.Equal(49, sliceCatalog.LoreEntries.Count);
 
@@ -27,7 +28,8 @@ public sealed class MonsterRosterExpansionTests
         string dataDir = ContentCatalogLoader.ResolveDataDirectory() ?? throw new DirectoryNotFoundException("data/ directory not found");
         var runtimeCatalog = ContentJsonSerializer.LoadFromDirectory(dataDir);
         Assert.Equal(26, runtimeCatalog.Monsters.Count);
-        Assert.Equal(13, runtimeCatalog.MonsterMods.Count);
+        Assert.Equal(30, runtimeCatalog.MonsterMods.Count);
+        Assert.Equal(12, runtimeCatalog.MapModifiers.Count);
         Assert.Equal(12, runtimeCatalog.MonsterInfrequents.Count);
 
         for (int i = 1; i <= 18; i++)

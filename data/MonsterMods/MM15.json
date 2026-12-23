@@ -1,0 +1,37 @@
+{
+  "id": "MM15",
+  "name": "loc.mm.mm15.name",
+  "scope": "Defensive",
+  "weight": 80,
+  "modifiers": [
+    {
+      "id": "MM15_PR",
+      "type": "PhysicalResistance",
+      "mode": "Added",
+      "appliesTo": "Physical",
+      "value": 28,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MM15_B",
+      "type": "BlockChance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 15,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": [
+    "Armored",
+    "Shielded",
+    "Construct"
+  ],
+  "excludedModIds": [
+    "MM12"
+  ],
+  "minAreaLevel": 6,
+  "rewardBonusMultiplier": 0.12
+}

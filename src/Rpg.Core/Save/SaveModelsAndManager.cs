@@ -20,6 +20,12 @@ public sealed record SavedItemDto
     public string? MonsterInfrequentId { get; init; }
     public List<SavedAffixDto> Prefixes { get; init; } = [];
     public List<SavedAffixDto> Suffixes { get; init; } = [];
+
+    /// <summary>Stable item identity; null on legacy saves (a fresh id is minted on load).</summary>
+    public Guid? InstanceId { get; init; }
+
+    /// <summary>Content catalog version the item was persisted against; null on legacy saves.</summary>
+    public string? ContentVersion { get; init; }
 }
 
 public sealed record SavedSkillSlotDto(int SlotIndex, string SkillId, List<string> SupportIds);

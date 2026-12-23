@@ -17,7 +17,13 @@ public static class RareAffixPackCatalog
         Pack("PACK_VOLTAIC_PURSUER", "rare.voltaic_pursuer", "#E9C747", "rare.counterplay.use_cover", 1.7f, [MonsterModScope.Offensive, MonsterModScope.OnHit], ModifierType.AttackSpeed, 0.08f),
         Pack("PACK_BLIGHTED_JUGGERNAUT", "rare.blighted_juggernaut", "#72A64A", "rare.counterplay.attack_from_range", 2.2f, [MonsterModScope.Defensive, MonsterModScope.Aura], ModifierType.Health, 0.10f),
         Pack("PACK_EMBER_VOLATILE", "rare.ember_volatile", "#ED713D", "rare.counterplay.retreat_before_death", 1.8f, [MonsterModScope.OnDeath, MonsterModScope.Offensive], ModifierType.FireResistance, 0.10f),
-        Pack("PACK_NULLIFIER_VANGUARD", "rare.nullifier_vanguard", "#9E78C8", "rare.counterplay.save_control_skills", 1.9f, [MonsterModScope.ControlImmune, MonsterModScope.Defensive], ModifierType.AllElementalResistance, 0.10f)
+        Pack("PACK_NULLIFIER_VANGUARD", "rare.nullifier_vanguard", "#9E78C8", "rare.counterplay.save_control_skills", 1.9f, [MonsterModScope.ControlImmune, MonsterModScope.Defensive], ModifierType.AllElementalResistance, 0.10f),
+        Pack("PACK_ASHWARD_BASTION", "rare.ashward_bastion", "#8AA3C7", "rare.counterplay.shatter_ward", 2.1f, [MonsterModScope.Defensive, MonsterModScope.Aura], ModifierType.EnergyShield, 0.18f),
+        Pack("PACK_SERRATED_HUNTER", "rare.serrated_hunter", "#C94A4A", "rare.counterplay.kite_bleed", 1.8f, [MonsterModScope.OnHit, MonsterModScope.Offensive], ModifierType.DamageOverTime, 0.12f),
+        Pack("PACK_WARBANNER_COHORT", "rare.warbanner_cohort", "#D49B38", "rare.counterplay.focus_banner", 2.0f, [MonsterModScope.Aura, MonsterModScope.Offensive], ModifierType.AttackSpeed, 0.10f),
+        Pack("PACK_RIME_SHATTERER", "rare.rime_shatterer", "#66D4E8", "rare.counterplay.dodge_shatter", 1.9f, [MonsterModScope.OnDeath, MonsterModScope.OnHit], ModifierType.ColdResistance, 0.14f),
+        Pack("PACK_SIPHON_COVEN", "rare.siphon_coven", "#A64D79", "rare.counterplay.burst_siphon", 2.0f, [MonsterModScope.OnHit, MonsterModScope.Defensive], ModifierType.Health, 0.12f),
+        Pack("PACK_GILDED_RELIQUARY", "rare.gilded_reliquary", "#E6B84C", "rare.counterplay.hunt_reliquary", 2.1f, [MonsterModScope.Damage, MonsterModScope.Defensive], ModifierType.AllElementalResistance, 0.10f)
     ];
 
     private static RareAffixPackDef Pack(string id, string name, string color, string hint, float cap, IReadOnlyList<MonsterModScope> scopes, ModifierType auraType, float value)
@@ -26,11 +32,13 @@ public static class RareAffixPackCatalog
 
 public static class RareAffixPackRoller
 {
-    public static RareAffixRollResult RollPack(IReadOnlyList<MonsterModData> pool, SeededRng rng, int maxMods = 2)
+    public static RareAffixRollResult RollPack(IReadOnlyList<MonsterModData> pool, SeededRng rng, int maxMods = 2, IReadOnlyList<string>? monsterTags = null, int areaLevel = 1)
     {
         var packs = RareAffixPackCatalog.DefaultPacks;
         var pack = packs[rng.NextInt(0, packs.Count)];
-        var available = pool.DistinctBy(m => m.Id).ToList();
+        var fullPool = pool.DistinctBy(m => m.Id).ToList();
+        var eligible = fullPool.Where(m => m.MinAreaLevel <= areaLevel && (m.AllowedTags.Count == 0 || monsterTags == null || monsterTags.Count == 0 || m.AllowedTags.Any(t => monsterTags.Contains(t, StringComparer.OrdinalIgnoreCase)))).ToList();
+        var available = eligible.Count > 0 ? eligible : fullPool;
         var selected = new List<MonsterModData>();
         var ehp = 1f;
         while (selected.Count < Math.Max(0, maxMods) && available.Count > 0)

@@ -39,23 +39,24 @@ public static class CatalogEndpoints
             .WithTags("Catalog")
             .RequireRateLimiting("api");
 
-        group.MapGet("/catalog", (ContentRegistry catalog, HttpResponse response) =>
+        group.MapGet("/catalog", (ContentRegistry catalog, HttpRequest request, HttpResponse response) =>
         {
-            response.Headers.CacheControl = "public, max-age=300";
+            if (ApplyRevalidationHeaders(catalog, request, response)) return Results.StatusCode(StatusCodes.Status304NotModified);
             return Results.Ok(GetOrBuildCatalog(catalog));
         })
-        .Produces<CatalogResponseDto>(200);
+        .Produces<CatalogResponseDto>(200)
+        .Produces(StatusCodes.Status304NotModified);
 
-        group.MapGet("/npcs", (ContentRegistry catalog, string? areaId, HttpResponse response) =>
+        group.MapGet("/npcs", (ContentRegistry catalog, string? areaId, HttpRequest request, HttpResponse response) =>
         {
-            response.Headers.CacheControl = "public, max-age=300";
-            IReadOnlyList<NpcDefinition> source = catalog.Npcs.Count > 0
-                ? catalog.Npcs.Values.OrderBy(n => n.Id, StringComparer.Ordinal).ToList()
-                : NpcCatalog.DefaultNpcs;
+            if (ApplyRevalidationHeaders(catalog, request, response)) return Results.StatusCode(StatusCodes.Status304NotModified);
+            IReadOnlyList<NpcDefinition> sorted = catalog.SortedNpcs;
+            IReadOnlyList<NpcDefinition> source = sorted.Count > 0 ? sorted : NpcCatalog.DefaultNpcs;
             if (string.IsNullOrWhiteSpace(areaId)) return Results.Ok(source);
             return Results.Ok(source.Where(n => n.AreaId.Equals(areaId.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray());
         })
-        .Produces<IReadOnlyList<NpcDefinition>>(200);
+        .Produces<IReadOnlyList<NpcDefinition>>(200)
+        .Produces(StatusCodes.Status304NotModified);
 
         group.MapGet("/locale/{lang}", (string lang, HttpResponse response) =>
         {
@@ -67,6 +68,33 @@ public static class CatalogEndpoints
         .Produces<LocaleResponseDto>(200);
 
         return group;
+    }
+
+    /// <summary>
+    /// Stamps the content-hash ETag and revalidation Cache-Control; returns true when the client's
+    /// If-None-Match (strong, weak, or <c>*</c>) already matches, so the caller can answer 304.
+    /// </summary>
+    private static bool ApplyRevalidationHeaders(ContentRegistry catalog, HttpRequest request, HttpResponse response)
+    {
+        string hash = string.IsNullOrEmpty(catalog.ContentHash) ? catalog.ComputeContentHash() : catalog.ContentHash;
+        string etag = $"\"{hash}\"";
+        response.Headers.ETag = etag;
+        response.Headers.CacheControl = "public, max-age=0, must-revalidate";
+        return IfNoneMatchContains(request.Headers.IfNoneMatch, etag);
+    }
+
+    private static bool IfNoneMatchContains(Microsoft.Extensions.Primitives.StringValues headerValues, string etag)
+    {
+        foreach (string? header in headerValues)
+        {
+            if (string.IsNullOrEmpty(header)) continue;
+            foreach (string raw in header.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                string candidate = raw.StartsWith("W/", StringComparison.Ordinal) ? raw[2..] : raw;
+                if (candidate == "*" || string.Equals(candidate, etag, StringComparison.Ordinal)) return true;
+            }
+        }
+        return false;
     }
 
     private static CatalogResponseDto GetOrBuildCatalog(ContentRegistry catalog)
@@ -183,8 +211,8 @@ public static class CatalogEndpoints
                 c.IsPrimaryTradeUnit))
             .ToList();
 
-        var npcs = catalog.Npcs.Count > 0
-            ? catalog.Npcs.Values.OrderBy(n => n.Id, StringComparer.Ordinal).ToList()
+        IReadOnlyList<NpcDefinition> npcs = catalog.Npcs.Count > 0
+            ? catalog.SortedNpcs.ToList()
             : NpcCatalog.DefaultNpcs;
 
         var quests = catalog.Quests.Values
@@ -241,6 +269,7 @@ public static class CatalogEndpoints
             loreEntries,
             achievements,
             monsters,
-            crucibleRecipes);
+            crucibleRecipes,
+            ContentHash: string.IsNullOrEmpty(catalog.ContentHash) ? catalog.ComputeContentHash() : catalog.ContentHash);
     }
 }

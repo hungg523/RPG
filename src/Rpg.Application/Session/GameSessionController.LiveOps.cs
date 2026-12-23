@@ -79,7 +79,7 @@ public sealed partial class GameSessionController
         if (monster.Rarity != MonsterRarity.Rare && monster.Template.Kind is not (Rpg.Core.Stats.CombatantKind.EliteMonster or Rpg.Core.Stats.CombatantKind.Boss))
             return null;
 
-        var result = RareAffixPackRoller.RollPack(Catalog.MonsterMods.Values.ToList(), Rng, maxMods);
+        var result = RareAffixPackRoller.RollPack(Catalog.MonsterModPool, Rng, maxMods);
         monster.RarePack = result;
         ActiveRarePacks[monster.Combatant.Id] = result;
 

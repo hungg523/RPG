@@ -1,0 +1,31 @@
+{
+  "id": "MM30",
+  "name": "loc.mm.mm30.name",
+  "scope": "Damage",
+  "weight": 45,
+  "modifiers": [
+    {
+      "id": "MM30_H",
+      "type": "Health",
+      "mode": "Increased",
+      "appliesTo": "Health",
+      "value": 0.25,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MM30_D",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "All",
+      "value": 0.15,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": [],
+  "excludedModIds": [],
+  "minAreaLevel": 4,
+  "rewardBonusMultiplier": 0.65
+}

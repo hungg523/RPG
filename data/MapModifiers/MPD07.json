@@ -1,0 +1,16 @@
+{
+  "id": "MPD07",
+  "nameKey": "loc.mpd.mpd07.name",
+  "scope": "Monster",
+  "modifier": {
+    "id": "MPD07",
+    "type": "CriticalChance",
+    "mode": "Added",
+    "appliesTo": "All",
+    "value": 12,
+    "priority": 0,
+    "description": ""
+  },
+  "weight": 90,
+  "requiresMapFlag": "mapModifiersAllowed"
+}

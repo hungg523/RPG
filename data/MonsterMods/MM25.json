@@ -1,0 +1,31 @@
+{
+  "id": "MM25",
+  "name": "loc.mm.mm25.name",
+  "scope": "OnHit",
+  "weight": 85,
+  "modifiers": [
+    {
+      "id": "MM25_R",
+      "type": "AcidResistance",
+      "mode": "Added",
+      "appliesTo": "Acid",
+      "value": 25,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MM25_D",
+      "type": "DamageOverTime",
+      "mode": "Increased",
+      "appliesTo": "Acid",
+      "value": 0.18,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": [],
+  "excludedModIds": [],
+  "minAreaLevel": 6,
+  "rewardBonusMultiplier": 0.11
+}

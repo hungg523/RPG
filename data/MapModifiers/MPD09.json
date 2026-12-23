@@ -1,0 +1,16 @@
+{
+  "id": "MPD09",
+  "nameKey": "loc.mpd.mpd09.name",
+  "scope": "Player",
+  "modifier": {
+    "id": "MPD09",
+    "type": "AllElementalResistance",
+    "mode": "Added",
+    "appliesTo": "All",
+    "value": -12,
+    "priority": 0,
+    "description": ""
+  },
+  "weight": 85,
+  "requiresMapFlag": "mapModifiersAllowed"
+}

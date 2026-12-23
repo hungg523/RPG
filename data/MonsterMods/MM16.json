@@ -1,0 +1,31 @@
+{
+  "id": "MM16",
+  "name": "loc.mm.mm16.name",
+  "scope": "Defensive",
+  "weight": 70,
+  "modifiers": [
+    {
+      "id": "MM16_ER",
+      "type": "AllElementalResistance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 22,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MM16_CR",
+      "type": "ChaosResistance",
+      "mode": "Added",
+      "appliesTo": "Chaos",
+      "value": 18,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": [],
+  "excludedModIds": [],
+  "minAreaLevel": 12,
+  "rewardBonusMultiplier": 0.14
+}

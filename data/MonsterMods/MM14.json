@@ -1,0 +1,33 @@
+{
+  "id": "MM14",
+  "name": "loc.mm.mm14.name",
+  "scope": "Defensive",
+  "weight": 85,
+  "modifiers": [
+    {
+      "id": "MM14_ES",
+      "type": "EnergyShield",
+      "mode": "Increased",
+      "appliesTo": "EnergyShield",
+      "value": 0.4,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MM14_RES",
+      "type": "AllElementalResistance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 15,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": [],
+  "excludedModIds": [
+    "MM02"
+  ],
+  "minAreaLevel": 4,
+  "rewardBonusMultiplier": 0.1
+}

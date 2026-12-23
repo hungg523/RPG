@@ -288,8 +288,8 @@ public sealed partial class GameSessionController
             Player,
             Catalog.LootTables,
             Catalog.GetCombinedMonsters(),
-            Catalog.MapModifiers.Values.ToList(),
-            Catalog.MonsterMods.Values.ToList(),
+            Catalog.MapModifierPool,
+            Catalog.MonsterModPool,
             SpawnSystem,
             Rng,
             Events,
@@ -306,6 +306,8 @@ public sealed partial class GameSessionController
         _ambushGuardianIds.Clear();
         _summonedMinionIds.Clear();
         _hymnBuffedIds.Clear();
+        _warBannerAuraBuffedIds.Clear();
+        _sanctuaryAuraBuffedIds.Clear();
         _pendingDeathBursts.Clear();
         bool mirrorFieldSession = IsMirroredFieldSession && !isTown;
         if (!mirrorFieldSession)
@@ -335,7 +337,7 @@ public sealed partial class GameSessionController
         MoveTargetWorld = null;
         ClearRespawnGrace();
         if (mirrorFieldSession) HazardSystem.Clear();
-        else HazardSystem.InitializeAreaHazards(areaId, Catalog.Hazards.Values.ToList(), Rng);
+        else HazardSystem.InitializeAreaHazards(areaId, Catalog.HazardPool, Rng);
 
         UnlockedWaypointIds.Add(areaId);
         if (isTown)

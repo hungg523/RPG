@@ -101,7 +101,7 @@ public sealed partial class SpawnSystem
             if (tmpl.Kind == CombatantKind.EliteMonster)
             {
                 if (!TryFindSpawnPosition(anchor, playerPosition, areaRng, mapInstance, out var elitePos)) continue;
-                var rarePack = RareAffixPackRoller.RollPack(eliteModPool, areaRng, 2);
+                var rarePack = RareAffixPackRoller.RollPack(eliteModPool, areaRng, 2, tmpl.Tags, monsterLevel);
                 var leader = MonsterEntity.CreateScaled(tmpl, monsterLevel, elitePos, _nextEntityIdx++, monsterMapMods, rarePack.SelectedMods, MonsterRarity.Rare, rarePack);
                 _activeMonsters.Add(leader);
                 _spentBudget += tmpl.SpawnCost;
@@ -129,7 +129,7 @@ public sealed partial class SpawnSystem
             else if (packRarity == MonsterRarity.Rare)
             {
                 if (!TryFindSpawnPosition(anchor, playerPosition, areaRng, mapInstance, out var leaderPos)) continue;
-                var rarePack = RareAffixPackRoller.RollPack(eliteModPool, areaRng, monsterLevel >= 15 ? 3 : 2);
+                var rarePack = RareAffixPackRoller.RollPack(eliteModPool, areaRng, monsterLevel >= 15 ? 3 : 2, tmpl.Tags, monsterLevel);
                 var leader = MonsterEntity.CreateScaled(tmpl, monsterLevel, leaderPos, _nextEntityIdx++, monsterMapMods, rarePack.SelectedMods, MonsterRarity.Rare, rarePack);
                 _activeMonsters.Add(leader);
                 _spentBudget += tmpl.SpawnCost;
@@ -275,7 +275,7 @@ public sealed partial class SpawnSystem
             if (normalIdx >= 0)
             {
                 var old = _activeMonsters[normalIdx];
-                var rarePack = RareAffixPackRoller.RollPack(eliteModPool, areaRng, monsterLevel >= 15 ? 3 : 2);
+                var rarePack = RareAffixPackRoller.RollPack(eliteModPool, areaRng, monsterLevel >= 15 ? 3 : 2, old.Template.Tags, monsterLevel);
                 _activeMonsters[normalIdx] = MonsterEntity.CreateScaled(old.Template, monsterLevel, old.SpawnPosition, old.EntityIndex, monsterMapMods, rarePack.SelectedMods, MonsterRarity.Rare, rarePack);
             }
         }

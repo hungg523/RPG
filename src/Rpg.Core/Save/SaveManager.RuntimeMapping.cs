@@ -281,9 +281,11 @@ public sealed partial class SaveManager
         return warnings;
     }
 
-    public static SavedItemDto ToSavedItem(ItemInstance item)
+    public static SavedItemDto ToSavedItem(ItemInstance item, string? contentVersion = null)
         => new()
         {
+            InstanceId = item.InstanceId,
+            ContentVersion = contentVersion,
             BaseItemId = item.BaseItem.Id,
             Rarity = item.Rarity,
             ItemLevel = item.ItemLevel,
@@ -319,6 +321,7 @@ public sealed partial class SaveManager
 
         var inst = new ItemInstance
         {
+            InstanceId = dto.InstanceId ?? Guid.NewGuid(),
             BaseItem = baseItem,
             Rarity = dto.Rarity,
             ItemLevel = dto.ItemLevel,

@@ -44,11 +44,39 @@ public sealed class RareAffixPackTests
     [Fact]
     public void DefaultPacks_HaveValidTelegraphsAndCounterplayKeys()
     {
-        Assert.Equal(6, RareAffixPackCatalog.DefaultPacks.Count);
+        Assert.Equal(12, RareAffixPackCatalog.DefaultPacks.Count);
         foreach (var pack in RareAffixPackCatalog.DefaultPacks)
         {
             Assert.Matches("^#[0-9A-Fa-f]{6}$", pack.TelegraphColorHex);
             Assert.False(string.IsNullOrWhiteSpace(pack.CounterplayHintKey));
+            Assert.True(pack.MaxEhpMultiplierCap <= 2.2f);
+        }
+    }
+
+    [Fact]
+    public void RollPack_RespectsMonsterTagsMinAreaLevelAndMutualExclusionsAcross100Seeds()
+    {
+        var catalog = Rpg.Content.SliceCatalogFactory.CreateSliceCatalog();
+        var pool = catalog.MonsterModPool;
+        var skittererTags = catalog.Monsters["MON006"].Tags;
+
+        for (ulong seed = 1; seed <= 100; seed++)
+        {
+            var rolled = RareAffixPackRoller.RollPack(pool, new SeededRng(seed), maxMods: 3, monsterTags: skittererTags, areaLevel: 12);
+            Assert.True(rolled.EstimatedEhpMultiplier <= rolled.Pack.MaxEhpMultiplierCap + 0.001f);
+            Assert.Equal(rolled.SelectedMods.Count, rolled.SelectedMods.Select(m => m.Id).Distinct().Count());
+            foreach (var mod in rolled.SelectedMods)
+            {
+                Assert.True(mod.MinAreaLevel <= 12, $"{mod.Id} minAreaLevel {mod.MinAreaLevel} > 12");
+                if (mod.AllowedTags.Count > 0)
+                {
+                    Assert.Contains(mod.AllowedTags, t => skittererTags.Contains(t, StringComparer.OrdinalIgnoreCase));
+                }
+                foreach (var other in rolled.SelectedMods.Where(o => o.Id != mod.Id))
+                {
+                    Assert.DoesNotContain(other.Id, mod.ExcludedModIds, StringComparer.OrdinalIgnoreCase);
+                }
+            }
         }
     }
 

@@ -37,6 +37,7 @@ public sealed class GameInstanceManager : IHostedService
 {
     private static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan IdleEvictionAfter = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan AdminProbeIdleSkipAfter = TimeSpan.FromMinutes(1);
 
     private readonly ConcurrentDictionary<Guid, GameInstanceActor> _instances = new();
     private readonly ConcurrentDictionary<Guid, Guid> _characterToInstance = new();
@@ -512,6 +513,107 @@ public sealed class GameInstanceManager : IHostedService
             actors.Length == 0 ? 0 : actors.Average(a => a.LastTickDurationMs),
             actors.Length == 0 ? 0 : actors.Max(a => a.MaxTickDurationMs),
             actors.Sum(a => a.DroppedBroadcasts));
+    }
+
+    public bool HasInstance(Guid instanceId) => _instances.ContainsKey(instanceId);
+
+    public int CountActiveInstancesForUser(Guid userId)
+    {
+        int count = 0;
+        foreach (var actor in _instances.Values)
+        {
+            if (actor.OwnerUserId == userId) count++;
+        }
+        return count;
+    }
+
+    /// <summary>
+    /// Captures a live admin view of every active instance. Each actor is probed with its own 2s budget;
+    /// actors that are disposed, closed, or unresponsive fall back to lock-free metrics only.
+    /// </summary>
+    public async Task<IReadOnlyList<AdminInstanceDetailDto>> GetActiveInstanceDetailsAsync(CancellationToken ct = default)
+    {
+        var actors = _instances.Values.ToArray();
+        var results = new List<AdminInstanceDetailDto>(actors.Length);
+        foreach (var actor in actors)
+        {
+            ct.ThrowIfCancellationRequested();
+            results.Add(await CaptureInstanceDetailAsync(actor, ct).ConfigureAwait(false));
+        }
+        return results.OrderByDescending(r => r.LastActivityUtc).ToArray();
+    }
+
+    private static async Task<AdminInstanceDetailDto> CaptureInstanceDetailAsync(GameInstanceActor actor, CancellationToken ct)
+    {
+        // Read before ExecuteAsync: the probe itself touches the actor's activity timestamp.
+        DateTimeOffset lastActivity = actor.LastActivityUtc;
+        (string Name, int Level, string AreaId, string AreaName, int Monsters) live = ("(unavailable)", 0, string.Empty, string.Empty, 0);
+        // Never probe idle disconnected actors: ExecuteAsync refreshes activity and would block idle eviction.
+        if (actor.ConnectedClients == 0 && DateTimeOffset.UtcNow - lastActivity > AdminProbeIdleSkipAfter)
+            return BuildInstanceDetail(actor, ("(idle)", 0, string.Empty, string.Empty, 0), lastActivity);
+
+        using var probeCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        probeCts.CancelAfter(TimeSpan.FromSeconds(2));
+        try
+        {
+            live = await actor.ExecuteAsync(s => (
+                s.Player.Name,
+                s.Progression.Level,
+                s.WorldMap.CurrentArea?.Id ?? string.Empty,
+                s.WorldMap.CurrentArea != null ? Rpg.Core.Common.Loc.Key(s.WorldMap.CurrentArea.Name) : string.Empty,
+                s.ActiveMonsters.Count(m => m.Combatant.IsAlive)), probeCts.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
+        catch (ObjectDisposedException) { }
+        catch (System.Threading.Channels.ChannelClosedException) { }
+
+        return BuildInstanceDetail(actor, live, lastActivity);
+    }
+
+    private static AdminInstanceDetailDto BuildInstanceDetail(
+        GameInstanceActor actor,
+        (string Name, int Level, string AreaId, string AreaName, int Monsters) live,
+        DateTimeOffset lastActivity)
+    {
+        return new AdminInstanceDetailDto(
+            actor.InstanceId, actor.CharacterId, live.Name, actor.OwnerUserId, actor.Archetype,
+            live.Level, live.AreaId, live.AreaName, actor.ChannelId, actor.ConnectedClients, live.Monsters,
+            actor.LastTickDurationMs, actor.MaxTickDurationMs, actor.DroppedBroadcasts, actor.IsDirty, lastActivity);
+    }
+
+    /// <summary>Notifies the instance's clients, saves, and evicts a single instance. Returns false when not found.</summary>
+    public async Task<bool> DrainSingleInstanceAsync(Guid instanceId, string? reason = null, CancellationToken ct = default)
+    {
+        if (!_instances.ContainsKey(instanceId)) return false;
+        string message = string.IsNullOrWhiteSpace(reason)
+            ? "Your session was closed by an administrator. Progress saved."
+            : reason.Trim();
+        try
+        {
+            await _hubContext.Clients.Group(GameHub.GroupName(instanceId)).SendAsync(
+                "SystemAnnouncement",
+                new { title = "Session Closed", message, sentAtUtc = DateTimeOffset.UtcNow },
+                ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Failed to notify instance {InstanceId} before draining.", instanceId);
+        }
+
+        await SaveAndEvictAsync(instanceId, ct, saveBeforeEvict: true).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>Drains every active instance owned by <paramref name="userId"/>. Returns the drained count.</summary>
+    public async Task<int> KickUserInstancesAsync(Guid userId, string? reason = null, CancellationToken ct = default)
+    {
+        Guid[] ids = _instances.Where(kv => kv.Value.OwnerUserId == userId).Select(kv => kv.Key).ToArray();
+        int drained = 0;
+        foreach (var id in ids)
+        {
+            if (await DrainSingleInstanceAsync(id, reason, ct).ConfigureAwait(false)) drained++;
+        }
+        return drained;
     }
 
     public async Task<bool> SaveInstanceAsync(Guid instanceId, CancellationToken ct = default)

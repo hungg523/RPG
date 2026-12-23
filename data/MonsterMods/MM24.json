@@ -1,0 +1,22 @@
+{
+  "id": "MM24",
+  "name": "loc.mm.mm24.name",
+  "scope": "OnHit",
+  "weight": 75,
+  "modifiers": [
+    {
+      "id": "MM24_H",
+      "type": "Health",
+      "mode": "Increased",
+      "appliesTo": "Health",
+      "value": 0.15,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "effects": [],
+  "allowedTags": [],
+  "excludedModIds": [],
+  "minAreaLevel": 8,
+  "rewardBonusMultiplier": 0.14
+}

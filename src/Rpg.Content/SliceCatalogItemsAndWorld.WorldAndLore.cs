@@ -148,7 +148,7 @@ internal static partial class SliceCatalogItemsAndWorld
         RegisterCoreBoss(reg, "SB02", "Kennel-Master Vorn", 2000f, 56f, [0.66f, 0.33f],
             new Dictionary<DamageType, float> { [DamageType.Acid] = 25f, [DamageType.Chaos] = 20f }, xp: 900, tags: ["Boss", "Beast", "Blight"]);
 
-        // 13 Monster Mods (`MM01–MM13`, `15` §6.2) with mutual-exclusion, tag targeting, and reward bonus metadata
+        // 30 Monster Mods (`MM01–MM30`) with mutual-exclusion, tag targeting, and reward bonus metadata
         AddMonsterMod(reg, "MM01", "Armored", MonsterModScope.Defensive, 100, [Mod("MM01", ModifierType.AllElementalResistance, ModifierMode.Added, "All", 20f)], excludedModIds: [], rewardBonus: 0.05f);
         AddMonsterMod(reg, "MM02", "Vital", MonsterModScope.Defensive, 100, [Mod("MM02", ModifierType.Health, ModifierMode.Increased, "Health", 0.35f)], excludedModIds: ["MM08", "MM12"], rewardBonus: 0.08f);
         AddMonsterMod(reg, "MM03", "Brutal", MonsterModScope.Offensive, 100, [Mod("MM03", ModifierType.DamageMultiplier, ModifierMode.Increased, "All", 0.25f)], excludedModIds: [], rewardBonus: 0.08f);
@@ -162,6 +162,23 @@ internal static partial class SliceCatalogItemsAndWorld
         AddMonsterMod(reg, "MM11", "Pack Frenzy", MonsterModScope.Offensive, 90, [Mod("MM11", ModifierType.AttackSpeed, ModifierMode.Increased, "Attack", 0.25f)], excludedModIds: [], rewardBonus: 0.09f, allowedTags: ["Swarm", "Beast"]);
         AddMonsterMod(reg, "MM12", "Runic Bulwark", MonsterModScope.Defensive, 85, [Mod("MM12_HP", ModifierType.Health, ModifierMode.Increased, "Health", 0.30f), Mod("MM12_PR", ModifierType.PhysicalResistance, ModifierMode.Added, "Physical", 15f)], excludedModIds: ["MM02"], rewardBonus: 0.11f, allowedTags: ["Construct", "Armored", "Shielded"]);
         AddMonsterMod(reg, "MM13", "Rime Shroud", MonsterModScope.Defensive, 85, [Mod("MM13_CR", ModifierType.ColdResistance, ModifierMode.Added, "Cold", 30f), Mod("MM13_DMG", ModifierType.DamageMultiplier, ModifierMode.Increased, "Cold", 0.15f)], excludedModIds: [], rewardBonus: 0.10f, allowedTags: ["Cold", "Elemental", "Undead"]);
+        AddMonsterMod(reg, "MM14", "Ash-Warded", MonsterModScope.Defensive, 85, [Mod("MM14_ES", ModifierType.EnergyShield, ModifierMode.Increased, "EnergyShield", 0.40f), Mod("MM14_RES", ModifierType.AllElementalResistance, ModifierMode.Added, "All", 15f)], excludedModIds: ["MM02"], minAreaLevel: 4, rewardBonus: 0.10f);
+        AddMonsterMod(reg, "MM15", "Shatterproof", MonsterModScope.Defensive, 80, [Mod("MM15_PR", ModifierType.PhysicalResistance, ModifierMode.Added, "Physical", 28f), Mod("MM15_B", ModifierType.BlockChance, ModifierMode.Added, "All", 15f)], allowedTags: ["Armored", "Shielded", "Construct"], excludedModIds: ["MM12"], minAreaLevel: 6, rewardBonus: 0.12f);
+        AddMonsterMod(reg, "MM16", "Adaptive Shell", MonsterModScope.Defensive, 70, [Mod("MM16_ER", ModifierType.AllElementalResistance, ModifierMode.Added, "All", 22f), Mod("MM16_CR", ModifierType.ChaosResistance, ModifierMode.Added, "Chaos", 18f)], minAreaLevel: 12, rewardBonus: 0.14f);
+        AddMonsterMod(reg, "MM17", "Executioner", MonsterModScope.Offensive, 80, [Mod("MM17_D", ModifierType.DamageMultiplier, ModifierMode.Increased, "All", 0.28f), Mod("MM17_C", ModifierType.CriticalMultiplier, ModifierMode.Added, "All", 0.35f)], minAreaLevel: 8, rewardBonus: 0.14f);
+        AddMonsterMod(reg, "MM18", "Volley-Cast", MonsterModScope.Offensive, 85, [Mod("MM18_S", ModifierType.SpellSpeed, ModifierMode.Increased, "Spell", 0.24f), Mod("MM18_D", ModifierType.DamageMultiplier, ModifierMode.Increased, "Spell", 0.18f)], allowedTags: ["Ranged", "Caster", "Artillery"], minAreaLevel: 6, rewardBonus: 0.12f);
+        AddMonsterMod(reg, "MM19", "Sundering Strikes", MonsterModScope.Offensive, 80, [Mod("MM19_P", ModifierType.ResistancePenetration, ModifierMode.Added, "Physical", 12f), Mod("MM19_D", ModifierType.DamageMultiplier, ModifierMode.Increased, "Physical", 0.20f)], allowedTags: ["Melee", "Beast", "Armored"], minAreaLevel: 10, rewardBonus: 0.14f);
+        AddMonsterMod(reg, "MM20", "Relentless", MonsterModScope.Offensive, 75, [Mod("MM20_A", ModifierType.AttackSpeed, ModifierMode.Increased, "Attack", 0.22f), Mod("MM20_C", ModifierType.CriticalChance, ModifierMode.Added, "All", 8f)], excludedModIds: ["MM04"], minAreaLevel: 12, rewardBonus: 0.14f);
+        AddMonsterMod(reg, "MM21", "Serrated", MonsterModScope.OnHit, 85, [Mod("MM21_D", ModifierType.DamageOverTime, ModifierMode.Increased, "Physical", 0.22f)], allowedTags: ["Melee", "Beast", "Fast"], minAreaLevel: 5, rewardBonus: 0.11f);
+        AddMonsterMod(reg, "MM22", "Rime-Touched", MonsterModScope.OnHit, 85, [Mod("MM22_R", ModifierType.ColdResistance, ModifierMode.Added, "Cold", 25f), Mod("MM22_D", ModifierType.DamageMultiplier, ModifierMode.Increased, "Cold", 0.12f)], minAreaLevel: 6, rewardBonus: 0.11f);
+        AddMonsterMod(reg, "MM23", "Arc-Charged", MonsterModScope.OnHit, 80, [Mod("MM23_R", ModifierType.LightningResistance, ModifierMode.Added, "Lightning", 25f), Mod("MM23_D", ModifierType.DamageMultiplier, ModifierMode.Increased, "Lightning", 0.14f)], minAreaLevel: 8, rewardBonus: 0.12f);
+        AddMonsterMod(reg, "MM24", "Siphoning", MonsterModScope.OnHit, 75, [Mod("MM24_H", ModifierType.Health, ModifierMode.Increased, "Health", 0.15f)], minAreaLevel: 8, rewardBonus: 0.14f);
+        AddMonsterMod(reg, "MM25", "Blight-Veined", MonsterModScope.OnHit, 85, [Mod("MM25_R", ModifierType.AcidResistance, ModifierMode.Added, "Acid", 25f), Mod("MM25_D", ModifierType.DamageOverTime, ModifierMode.Increased, "Acid", 0.18f)], minAreaLevel: 6, rewardBonus: 0.11f);
+        AddMonsterMod(reg, "MM26", "War-Banner Aura", MonsterModScope.Aura, 75, [Mod("MM26_D", ModifierType.DamageMultiplier, ModifierMode.Increased, "Attack", 0.15f), Mod("MM26_A", ModifierType.AttackSpeed, ModifierMode.Increased, "Attack", 0.10f)], minAreaLevel: 8, rewardBonus: 0.14f);
+        AddMonsterMod(reg, "MM27", "Sanctuary Aura", MonsterModScope.Aura, 75, [Mod("MM27_E", ModifierType.AllElementalResistance, ModifierMode.Added, "All", 16f), Mod("MM27_P", ModifierType.PhysicalResistance, ModifierMode.Added, "Physical", 12f)], excludedModIds: ["MM06"], minAreaLevel: 10, rewardBonus: 0.14f);
+        AddMonsterMod(reg, "MM28", "Frost-Shatter", MonsterModScope.OnDeath, 75, [Mod("MM28_R", ModifierType.ColdResistance, ModifierMode.Added, "Cold", 20f), Mod("MM28_D", ModifierType.DamageMultiplier, ModifierMode.Increased, "Cold", 0.12f)], excludedModIds: ["MM05"], minAreaLevel: 8, rewardBonus: 0.14f);
+        AddMonsterMod(reg, "MM29", "Blight-Rupture", MonsterModScope.OnDeath, 75, [Mod("MM29_R", ModifierType.AcidResistance, ModifierMode.Added, "Acid", 20f), Mod("MM29_D", ModifierType.DamageMultiplier, ModifierMode.Increased, "Acid", 0.12f)], excludedModIds: ["MM05", "MM28"], minAreaLevel: 10, rewardBonus: 0.14f);
+        AddMonsterMod(reg, "MM30", "Gilded Relic-Bearer", MonsterModScope.Damage, 45, [Mod("MM30_H", ModifierType.Health, ModifierMode.Increased, "Health", 0.25f), Mod("MM30_D", ModifierType.DamageMultiplier, ModifierMode.Increased, "All", 0.15f)], minAreaLevel: 4, rewardBonus: 0.65f);
 
         // Spawn & Loot Tables (`16` §3.3, `18` §3.5) — dedicated per-biome ecology
         reg.LootTables["LTT_AR01"] = new LootTableData
@@ -255,6 +272,13 @@ internal static partial class SliceCatalogItemsAndWorld
         AddMapMod(reg, "MPD03", "Resistant", MapModifierScope.Monster, ModifierType.AllElementalResistance, ModifierMode.Added, "All", 15f, 100);
         AddMapMod(reg, "MPD04", "Frail", MapModifierScope.Player, ModifierType.Health, ModifierMode.Reduced, "Health", 0.10f, 100);
         AddMapMod(reg, "MPD05", "Rewarding", MapModifierScope.Loot, ModifierType.DamageMultiplier, ModifierMode.More, "Loot", 1.50f, 100);
+        AddMapMod(reg, "MPD06", "Frenzied", MapModifierScope.Monster, ModifierType.AttackSpeed, ModifierMode.Increased, "Attack", 0.20f, 95);
+        AddMapMod(reg, "MPD07", "Lethal", MapModifierScope.Monster, ModifierType.CriticalChance, ModifierMode.Added, "All", 12f, 90);
+        AddMapMod(reg, "MPD08", "Blighted Grounds", MapModifierScope.Monster, ModifierType.DamageOverTime, ModifierMode.Increased, "All", 0.30f, 90);
+        AddMapMod(reg, "MPD09", "Exposed", MapModifierScope.Player, ModifierType.AllElementalResistance, ModifierMode.Added, "All", -12f, 85);
+        AddMapMod(reg, "MPD10", "Hexed Reserves", MapModifierScope.Player, ModifierType.Mana, ModifierMode.Reduced, "Mana", 0.15f, 85);
+        AddMapMod(reg, "MPD11", "Gilded Vaults", MapModifierScope.Loot, ModifierType.DamageMultiplier, ModifierMode.More, "Loot", 1.35f, 75);
+        AddMapMod(reg, "MPD12", "Relic Surge", MapModifierScope.Loot, ModifierType.DamageMultiplier, ModifierMode.More, "Loot", 1.75f, 45);
 
         // 6 Environmental Hazards (`22` §6.4: HZ_01-HZ_06)
         reg.Hazards["HZ_01"] = new HazardData { Id = "HZ_01", Name = "Ember Vent", AreaIds = ["AR05", "AR06", "AR09"], WindupSeconds = 0.70f, RadiusMeters = 3.0f, DamageType = DamageType.Fire, BaseDamage = 35f, StatusId = "STE001", StatusDurationSeconds = 4.0f };
@@ -470,6 +494,8 @@ internal static partial class SliceCatalogItemsAndWorld
         Loc.Register("rare.counterplay.attack_from_range", "Attack from range and kite the aura.");
         Loc.Register("rare.counterplay.retreat_before_death", "Retreat before death detonation.");
         Loc.Register("rare.counterplay.save_control_skills", "Save burst; control skills are resisted.");
+        Loc.Register("rare.ashward_bastion", "Ash-Ward Bastion"); Loc.Register("rare.serrated_hunter", "Serrated Hunter"); Loc.Register("rare.warbanner_cohort", "War-Banner Cohort"); Loc.Register("rare.rime_shatterer", "Rime Shatterer"); Loc.Register("rare.siphon_coven", "Siphon Coven"); Loc.Register("rare.gilded_reliquary", "Gilded Reliquary");
+        Loc.Register("rare.counterplay.shatter_ward", "Break through the ward before the bastion closes in."); Loc.Register("rare.counterplay.kite_bleed", "Keep distance and let the bleeding edge pass."); Loc.Register("rare.counterplay.focus_banner", "Focus the banner bearer to weaken the cohort."); Loc.Register("rare.counterplay.dodge_shatter", "Move clear when the rime-bound foe falls."); Loc.Register("rare.counterplay.burst_siphon", "Burst the coven down before it can drain you."); Loc.Register("rare.counterplay.hunt_reliquary", "Hunt the reliquary bearer for its gilded spoils.");
     }
 
     private static void AddMonster(
@@ -521,7 +547,8 @@ internal static partial class SliceCatalogItemsAndWorld
         IReadOnlyList<Modifier> mods,
         IReadOnlyList<string>? excludedModIds = null,
         float rewardBonus = 0f,
-        IReadOnlyList<string>? allowedTags = null)
+        IReadOnlyList<string>? allowedTags = null,
+        int minAreaLevel = 1)
     {
         string key = $"loc.mm.{id.ToLowerInvariant()}.name";
         Loc.Register(key, enName);
@@ -529,7 +556,7 @@ internal static partial class SliceCatalogItemsAndWorld
         {
             Id = id, Name = key, Scope = scope, Weight = weight, Modifiers = mods,
             AllowedTags = allowedTags ?? [],
-            ExcludedModIds = excludedModIds ?? [], RewardBonusMultiplier = rewardBonus
+            ExcludedModIds = excludedModIds ?? [], RewardBonusMultiplier = rewardBonus, MinAreaLevel = minAreaLevel
         };
     }
 
