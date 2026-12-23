@@ -94,6 +94,7 @@ export function HudTopBar({
               <div className="hud-area-title">
                 <span className={`status-dot ${connected ? "" : "offline"}`} title={connected ? "Connected" : "Reconnecting"} />
                 <span className="hud-area-name">{terrain.areaName}</span>
+                <span className="instance-scope-pill tabular-nums">{terrain.isTown || ["AR04", "AR15", "AR16"].includes(terrain.areaId) ? `${t(lang, "instanceTown")} · ${terrain.channelName}` : party && party.members.length > 1 ? t(lang, "instanceParty") : t(lang, "instanceSolo")}</span>
                 <span className="badge tabular">Lv.{terrain.effectiveMonsterLevel}</span>
               </div>
               <div className="hud-badge-strip">

@@ -278,7 +278,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
     const curTerrain = terrainRef.current;
     const curTick = tickRef.current;
     const hasReturn = Boolean(curTick.player.townReturnAreaId ?? build.townReturnAreaId);
-    if (curTerrain.areaId === "AR04") {
+    if (curTerrain.isTown || ["AR04", "AR15", "AR16"].includes(curTerrain.areaId)) {
       if (hasReturn) hubRef.current?.returnFromHubPortal();
     } else {
       hubRef.current?.returnToHub();

@@ -62,6 +62,8 @@ const AREA_FALLBACK_NAMES: Record<string, string> = {
   AR12: "Weeping Fen",
   AR13: "Deepmouth",
   AR14: "The Sundered Mile",
+  AR15: "Ironwatch Camp",
+  AR16: "Frosthollow Haven",
 };
 
 const SCREEN_NAMES: Record<string, Record<UiLang, string>> = {

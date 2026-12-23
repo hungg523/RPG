@@ -1522,3 +1522,14 @@
 .boss-state-vulnerable { border-color: var(--beneficial-teal); color: var(--beneficial-teal); }
 .boss-state-enraged { border-color: var(--telegraph-danger); color: var(--telegraph-danger); }
 .target-counterplay-hint { margin-top: 3px; color: var(--text-gold); }
+
+.instance-scope-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-sm);
+  color: var(--text-gold);
+  font-size: 10px;
+  white-space: nowrap;
+}

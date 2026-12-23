@@ -58,7 +58,12 @@ export interface MapPropDto {
   variant?: string;
 }
 
+export interface ActiveFieldInstanceDto {
+  zoneId: string; areaId: string; tier: number; occupantCount: number; isDormant: boolean; remainingTtlSeconds: number; isPartyZone: boolean;
+}
+
 export interface MapTerrainSnapshot {
+  isTown?: boolean; fieldZoneId?: string | null; instanceTtlSeconds?: number | null;
   channelId: string; channelName: string; isPrivateInstance: boolean;
   areaId: string;
   areaName: string;
@@ -341,6 +346,8 @@ export interface DerivedStatsDto {
 }
 
 export interface InventoryAndBuildSnapshot {
+  activeFieldZoneId?: string | null;
+  activeFieldInstances?: ActiveFieldInstanceDto[] | null;
   characterId: string;
   characterName: string;
   archetype: string;

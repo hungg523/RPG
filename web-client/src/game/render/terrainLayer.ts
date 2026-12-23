@@ -364,7 +364,7 @@ export function renderTerrainLayer(
   }
 
   // Subtle warm sanctuary lamplight pools in AR04 hub
-  if (tilesetKey === "hub" || terrain.areaId === "AR04") {
+  if (terrain.isTown || tilesetKey === "hub" || ["AR04", "AR15", "AR16"].includes(terrain.areaId)) {
     const lightPoints: Vec2Dto[] = [
       ...tick.interactives.filter((o) => !o.isActivated).map((o) => o.position),
       ...npcs.map((n) => ({ x: n.worldX, y: n.worldY })),
