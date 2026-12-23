@@ -214,6 +214,8 @@ public sealed partial class GameSessionController
             {
                 return ActivateProceduralInteractive(targetObj);
             }
+            var breakable = mapInst.Breakables.FirstOrDefault(b => !b.IsBroken && Vector2.DistanceSquared(b.Position, worldPos) <= rSq);
+            if (breakable != null) return TryShatterBreakablesAlongImpact(Player.Position, breakable.Position, 1.0f) > 0;
         }
 
         return false;
@@ -310,6 +312,50 @@ public sealed partial class GameSessionController
 
     private bool ActivateProceduralInteractive(MapInteractiveObject obj)
     {
+        if (obj.Kind == MapInteractiveKind.AmbushBeacon)
+        {
+            if (!obj.GuardingWaveSpawned)
+            {
+                obj.GuardingWaveSpawned = true;
+                var monsters = Catalog.GetCombinedMonsters().Values.ToList();
+                var normalTemplates = monsters.Where(m => m.Kind == Rpg.Core.Stats.CombatantKind.NormalMonster).ToList();
+                var leaderTemplate = normalTemplates.Count > 0 ? normalTemplates[Rng.NextInt(0, normalTemplates.Count)] : monsters.First(m => m.Kind != Rpg.Core.Stats.CombatantKind.Boss);
+                int level = Math.Max(1, WorldMap.EffectiveMonsterLevel);
+                var mapMods = WorldMap.BuildSummedMonsterModifiers();
+                for (int i = 0; i < 3; i++)
+                {
+                    float angle = i * (MathF.Tau / 3f);
+                    var candidate = obj.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 2.8f;
+                    var spawn = WorldMap.CurrentMapInstance?.FindNearestWalkablePosition(candidate) ?? candidate;
+                    var modPool = Catalog.MonsterMods.Values.ToList();
+                    var mods = i == 0 && modPool.Count > 0 ? new[] { modPool[Rng.NextInt(0, modPool.Count)] } : null;
+                    ActiveMonsters.Add(MonsterEntity.CreateScaled(leaderTemplate, level, spawn, Rng.NextInt(10000, int.MaxValue), mapMods, mods, i == 0 ? MonsterRarity.Magic : MonsterRarity.Normal));
+                }
+                var rareCandidate = obj.Position + new Vector2(0f, 2.8f);
+                var rareSpawn = WorldMap.CurrentMapInstance?.FindNearestWalkablePosition(rareCandidate) ?? rareCandidate;
+                var rarePack = RareAffixPackRoller.RollPack(Catalog.MonsterMods.Values.ToList(), Rng, 2);
+                var leader = MonsterEntity.CreateScaled(leaderTemplate, level, rareSpawn, Rng.NextInt(10000, int.MaxValue), mapMods, rarePack.SelectedMods, MonsterRarity.Rare, rarePack);
+                ActiveMonsters.Add(leader);
+                ActiveRarePacks[leader.Combatant.Id] = rarePack;
+                RecordAudioVfx("SFX_BOSS_PHASE");
+                LastStatusToast = "Ambush awakened! Slay the guardians to claim the cache.";
+                return true;
+            }
+            if (ActiveMonsters.Any(m => m.Combatant.IsAlive && Vector2.DistanceSquared(m.Combatant.Position, obj.Position) <= 196f))
+            {
+                LastStatusToast = "Defeat the ambush guardians first!";
+                return false;
+            }
+            obj.IsActivated = true;
+            FlameDustBalance += Rng.NextInt(45, 76);
+            GrantRandomOrbAndComponent(orbCount: 1, componentCount: 1);
+            var ambushBases = Catalog.BaseItems.Values.ToList();
+            GroundLoot.Add(new GroundLootEntry(AffixAndLootGenerator.GenerateItem(ambushBases[Rng.NextInt(0, ambushBases.Count)], ItemRarity.Rare, Math.Max(1, WorldMap.MinimumLootItemLevel), Catalog.Affixes.Values.ToList(), Rng), obj.Position + new Vector2(0.8f, 0.4f)));
+            Progression.GrantExperience(100, Player, Events);
+            BumpBuildVersion(); RecordAudioVfx("SFX_LEVEL_UP");
+            LastStatusToast = "Ambush cleared! Claimed cache and Flame Dust.";
+            return true;
+        }
         if (obj.Kind == MapInteractiveKind.FlameVein)
         {
             obj.IsActivated = true;

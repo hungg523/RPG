@@ -4,6 +4,8 @@ namespace Rpg.Application.Contracts;
 
 public sealed record Vec2Dto(float X, float Y);
 public sealed record MapPropDto(string Id, string PropType, Vec2Dto Position, float Scale, bool BlocksMovement, float CollisionRadius, string Variant = "");
+public sealed record MapSceneDto(string Id, string SceneKind, Vec2Dto Center, float RadiusMeters, string BiomeProfile, string Label, bool HasAmbush, bool AmbushTriggered = false);
+public sealed record MapBreakableDto(string Id, string BreakableType, Vec2Dto Position, bool IsBroken);
 
 public sealed record MapInteractiveDto(
     string Id,
@@ -37,7 +39,9 @@ public sealed record MapTerrainSnapshot(
     string ChannelId = "",
     string ChannelName = "",
     bool IsPrivateInstance = false,
-    IReadOnlyList<MapPropDto>? Props = null);
+    IReadOnlyList<MapPropDto>? Props = null,
+    IReadOnlyList<MapSceneDto>? Scenes = null,
+    string? BiomeProfile = null);
 
 public sealed record ActiveStatusDto(
     string StatusId,
@@ -215,7 +219,8 @@ public sealed record WorldTickSnapshot(
     IReadOnlyList<ActiveHazardDto>? ActiveHazards = null,
     TrackedQuestSummaryDto? TrackedQuest = null,
     IReadOnlyList<AudioVfxEventDto>? AudioVfxEvents = null,
-    SpireFloorDto? SpireFloor = null);
+    SpireFloorDto? SpireFloor = null,
+    IReadOnlyList<MapBreakableDto>? Breakables = null);
 
 public sealed record TooltipLineDto(string Text, string ColorHex, string ModeLabel);
 
