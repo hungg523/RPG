@@ -6,6 +6,7 @@ import { getHeroPortraitUrl } from "../game/assetLoader";
 import { getArchetypeLabel, getAreaDisplayName } from "../game/displayNames";
 import { setSavedLang, t, type UiLang } from "../i18n/uiText";
 import { ConfirmModal } from "./hud/ConfirmModal";
+import { LoadingScreen } from "./LoadingScreen";
 
 interface Props {
   user: UserProfileDto;
@@ -34,6 +35,7 @@ export function CharacterSelectScreen({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [entering, setEntering] = useState(false);
 
   const [name, setName] = useState("");
   const [archetype, setArchetype] = useState<string>("ASHWALKER_MALE");
@@ -82,11 +84,13 @@ export function CharacterSelectScreen({
 
   async function handlePlay(charId: string) {
     setBusyId(charId);
+    setEntering(true);
     setError(null);
     try {
       const entered = await api.enterWorld(charId, selectedChannelId || undefined);
       onEnterWorld(entered);
     } catch (err) {
+      setEntering(false);
       setError(err instanceof ApiError ? err.message : "Could not enter world instance.");
     } finally {
       setBusyId(null);
@@ -289,6 +293,8 @@ export function CharacterSelectScreen({
           onConfirm={() => void confirmDelete(pendingDelete)}
         />
       )}
+
+      {entering && <LoadingScreen overlay progress={0} label={t(lang, "loadingConnecting")} />}
     </div>
   );
 }

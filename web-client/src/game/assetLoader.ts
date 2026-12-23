@@ -67,6 +67,33 @@ export function getOrLoadImage(url: string): HTMLImageElement | null {
   return entry.loaded && !entry.failed ? entry.img : null;
 }
 
+/** Loads every URL into the shared cache; resolves once each has loaded or failed. */
+export function preloadImages(urls: string[], onEach?: () => void): Promise<void> {
+  return Promise.all(
+    [...new Set(urls)].map(
+      (url) =>
+        new Promise<void>((resolve) => {
+          getOrLoadImage(url);
+          const entry = cache.get(url)!;
+          const done = () => {
+            onEach?.();
+            resolve();
+          };
+          if (entry.loaded || entry.failed) done();
+          else {
+            entry.img.addEventListener("load", done, { once: true });
+            entry.img.addEventListener("error", done, { once: true });
+          }
+        })
+    )
+  ).then(() => undefined);
+}
+
+export function getHeroSheetUrl(archetype: string): string {
+  const spriteId = HERO_SPRITE_BY_ARCHETYPE[(archetype ?? "").toUpperCase()] ?? "HERO_ASHWALKER_MALE";
+  return `/assets/sprites/sheets/${spriteId}_SHEET.png`;
+}
+
 export function getTilesetImage(id: string): HTMLImageElement | null {
   return getOrLoadImage(getImageUrlForAsset("tileset", id));
 }

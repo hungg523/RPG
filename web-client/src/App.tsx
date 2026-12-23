@@ -4,7 +4,10 @@ import type { CatalogResponse, EnterWorldResponse, UserProfileDto } from "./api/
 import { AuthScreen } from "./components/AuthScreen";
 import { CharacterSelectScreen } from "./components/CharacterSelectScreen";
 import { GameView } from "./components/GameView";
-import { getSavedLang, t, type UiLang } from "./i18n/uiText";
+import { enterMenuAudio } from "./game/gameAudio";
+import { bindAudioUnlock, playSfx } from "./game/soundEngine";
+import { LoadingScreen } from "./components/LoadingScreen";
+import { getSavedLang, hydrateServerLocale, t, type UiLang } from "./i18n/uiText";
 
 const AdminConsoleScreen = lazy(() => import("./components/AdminConsoleScreen"));
 
@@ -29,8 +32,26 @@ export function App() {
   }, [lang]);
 
   useEffect(() => {
+    bindAudioUnlock();
+    const onClick = (e: MouseEvent) => {
+      const btn = (e.target as HTMLElement | null)?.closest?.("button");
+      if (btn && !btn.disabled) playSfx("UI_CLICK");
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
+
+  useEffect(() => {
+    if (!activeSession) enterMenuAudio();
+  }, [activeSession]);
+
+  useEffect(() => {
     let cancelled = false;
     async function boot() {
+      void api
+        .getLocale(getSavedLang())
+        .then((res) => res?.entries && hydrateServerLocale(getSavedLang(), res.entries))
+        .catch(() => {});
       try {
         const cat = await api.getCatalog();
         if (!cancelled) setCatalog(cat);
@@ -55,11 +76,7 @@ export function App() {
   }, []);
 
   if (booting) {
-    return (
-      <div className="screen-center">
-        <div className="muted">Loading {t(lang, "appTitle")}...</div>
-      </div>
-    );
+    return <LoadingScreen progress={null} label={t(lang, "loadingBoot")} />;
   }
 
   if (!user) {

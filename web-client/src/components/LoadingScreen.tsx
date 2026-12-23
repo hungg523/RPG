@@ -1,0 +1,119 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { getSavedLang, subscribeServerLocale, tServer } from "../i18n/uiText";
+
+interface Props {
+  /** 0..1, or null for an indeterminate bar. */
+  progress: number | null;
+  label: string;
+  /** When true the screen fades out; `onHidden` fires after the fade. */
+  done?: boolean;
+  onHidden?: () => void;
+  overlay?: boolean;
+}
+
+const KEY_ART = ["/assets/ui/LOADING_KEYART.png", "/assets/ui/UI_WORLD_ATLAS_MAP.png"];
+const TIP_SECONDS = 7;
+const FADE_MS = 650;
+
+const FALLBACK_TIPS = {
+  en: [
+    "Ash remembers every fire. So do the dead who walk in it.",
+    "Rare drops ring out when they land. Listen for them.",
+    "Waypoints let you return to any shrine you have lit.",
+  ],
+  vi: [
+    "Tro tàn nhớ mọi ngọn lửa. Những kẻ chết bước trong tro cũng vậy.",
+    "Vật phẩm hiếm vang lên khi chạm đất. Hãy lắng nghe.",
+    "Điểm dịch chuyển cho phép quay lại mọi đền thờ bạn đã thắp.",
+  ],
+};
+
+function loreTips(): string[] {
+  const lang = getSavedLang();
+  const tips: string[] = [];
+  for (let i = 1; i <= 40; i++) {
+    const key = `loc.lore.lre${String(i).padStart(3, "0")}.body`;
+    const text = tServer(lang, key, "");
+    if (text) tips.push(text);
+  }
+  return tips.length > 0 ? tips : FALLBACK_TIPS[lang];
+}
+
+export function LoadingScreen({ progress, label, done = false, onHidden, overlay = false }: Props) {
+  const [tips, setTips] = useState(loreTips);
+  const [tipIdx, setTipIdx] = useState(() => Math.floor(Math.random() * 1000));
+  const [artIdx, setArtIdx] = useState(0);
+  const [artLoaded, setArtLoaded] = useState(false);
+
+  useEffect(() => subscribeServerLocale(() => setTips(loreTips())), []);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setTipIdx((i) => i + 1), TIP_SECONDS * 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const onHiddenRef = useRef(onHidden);
+  onHiddenRef.current = onHidden;
+  useEffect(() => {
+    if (!done) return;
+    const id = window.setTimeout(() => onHiddenRef.current?.(), FADE_MS);
+    return () => window.clearTimeout(id);
+  }, [done]);
+
+  const embers = useMemo(
+    () =>
+      Array.from({ length: 28 }, (_, i) => ({
+        left: `${(i * 37) % 100}%`,
+        delay: `${-((i * 1.7) % 9)}s`,
+        duration: `${7 + ((i * 3) % 6)}s`,
+        size: `${2 + (i % 3)}px`,
+      })),
+    []
+  );
+
+  const pct = progress === null ? null : Math.round(Math.min(1, Math.max(0, progress)) * 100);
+  const tip = tips[tipIdx % tips.length];
+
+  return (
+    <div
+      className={`loading-screen ${overlay ? "overlay" : ""} ${done ? "is-done" : ""}`}
+      role="status"
+      aria-live="polite"
+      aria-busy={!done}
+    >
+      {artIdx < KEY_ART.length && (
+        <img
+          className={`loading-art ${artLoaded ? "is-loaded" : ""}`}
+          src={KEY_ART[artIdx]}
+          alt=""
+          onLoad={() => setArtLoaded(true)}
+          onError={() => setArtIdx((i) => i + 1)}
+        />
+      )}
+      <div className="loading-vignette" />
+      <div className="loading-embers" aria-hidden>
+        {embers.map((e, i) => (
+          <span key={i} style={{ left: e.left, animationDelay: e.delay, animationDuration: e.duration, width: e.size, height: e.size }} />
+        ))}
+      </div>
+      <div className="loading-content">
+        <h1 className="loading-title">Ashwalker Online</h1>
+        <div className="loading-bar">
+          <div
+            className={`loading-bar-fill ${pct === null ? "indeterminate" : ""}`}
+            style={pct === null ? undefined : { width: `${pct}%` }}
+          />
+        </div>
+        <div className="loading-label">
+          <span>{label}</span>
+          {pct !== null && <span className="tabular">{pct}%</span>}
+        </div>
+        {tip && (
+          <p key={tipIdx % tips.length} className="loading-tip">
+            {tip}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

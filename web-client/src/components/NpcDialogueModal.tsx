@@ -4,7 +4,9 @@ import { api, ApiError } from "../api/client";
 import type { InventoryAndBuildSnapshot, NpcDto } from "../api/types";
 import { getImageUrlForAsset } from "../game/assetLoader";
 import { getQuestStatusLabel, getScreenLabel } from "../game/displayNames";
+import { playSfx } from "../game/soundEngine";
 import { useDialogA11y } from "../hooks/useDialogA11y";
+import { useTypewriter } from "../hooks/useTypewriter";
 import { getSavedLang, t, type UiLang } from "../i18n/uiText";
 
 interface Props {
@@ -35,6 +37,11 @@ export function NpcDialogueModal({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const current = lines[lineIndex] ?? lines[0];
   const hasNext = lines.length > 1;
+  const typed = useTypewriter(current?.text ?? "", 55);
+  const nextLine = () => {
+    playSfx("UI_PAGE");
+    setLineIndex((i) => (i + 1) % lines.length);
+  };
 
   useDialogA11y(dialogRef, onClose);
 
@@ -116,12 +123,18 @@ export function NpcDialogueModal({
         </div>
 
         {current ? (
-          <div className="npc-dialogue-box">
+          <div
+            className={`npc-dialogue-box ${typed.done ? "" : "is-typing"}`}
+            onClick={() => (typed.done ? hasNext && nextLine() : typed.complete())}
+          >
             <div className="muted tabular tiny-label inline-icon-row">
               <MessageSquare size={11} />
               <span>{lineIndex + 1}/{lines.length}</span>
             </div>
-            <p className="npc-dialogue-text">{current.text}</p>
+            <p className="npc-dialogue-text">
+              {typed.visible}
+              {!typed.done && <span className="cutscene-caret" />}
+            </p>
           </div>
         ) : (
           <div className="muted small-label">{t(activeLang, "noDialogue")}</div>
@@ -175,7 +188,7 @@ export function NpcDialogueModal({
 
         <div className="drawer-section-head">
           {hasNext ? (
-            <button type="button" className="btn btn-sm" onClick={() => setLineIndex((i) => (i + 1) % lines.length)}>
+            <button type="button" className="btn btn-sm" onClick={nextLine}>
               {t(activeLang, "nextLine")}
             </button>
           ) : (

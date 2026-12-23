@@ -1,5 +1,12 @@
+@font-face {
+  font-family: "Ashwalker Serif";
+  src: url("/assets/fonts/IMFellEnglishVN.woff2") format("woff2");
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
+  --font-story: "Ashwalker Serif", Georgia, "Times New Roman", serif;
 
   /* Forged-iron & aged-brass ARPG surfaces (mirrored from UiDesignTokens.cs) */
   --bg-void: #0a0908;

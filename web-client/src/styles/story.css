@@ -1,0 +1,168 @@
+.cutscene {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  overflow: hidden;
+  background: #000;
+  cursor: pointer;
+  animation: cutscene-in 900ms var(--ease-out);
+  transition: opacity 700ms var(--ease-out);
+}
+
+.cutscene.is-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cutscene-shot {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transform-origin: var(--from-origin);
+  transform: scale(var(--from-scale));
+  transition: opacity 1.2s ease;
+  filter: saturate(0.85) contrast(1.08);
+}
+
+.cutscene-shot.is-active {
+  opacity: 1;
+  animation: cutscene-pan 11s ease-out forwards;
+}
+
+.cutscene-tint {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: overlay;
+}
+
+.cutscene-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78) 100%);
+}
+
+.cutscene-letterbox {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 11vh;
+  background: #000;
+}
+
+.cutscene-letterbox.top { top: 0; }
+.cutscene-letterbox.bottom { bottom: 0; }
+
+.cutscene-text {
+  position: absolute;
+  left: 50%;
+  bottom: 15vh;
+  transform: translateX(-50%);
+  width: min(820px, 86vw);
+  margin: 0;
+  font-size: clamp(16px, 1.9vw, 22px);
+  line-height: 1.6;
+  text-align: center;
+  color: #f2e8d4;
+  text-shadow: 0 2px 6px #000, 0 0 18px rgba(0, 0, 0, 0.9);
+  font-family: var(--font-story);
+}
+
+.cutscene-caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  background: var(--text-gold);
+  animation: cutscene-caret 0.8s steps(2) infinite;
+}
+
+.cutscene-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(40, 18, 8, 0.6), rgba(0, 0, 0, 0.92));
+  animation: cutscene-title-in 1.4s var(--ease-out);
+}
+
+.cutscene-title h1 {
+  margin: 0;
+  font-family: var(--font-story);
+  font-size: clamp(30px, 5vw, 60px);
+  letter-spacing: 0.12em;
+  color: var(--text-gold);
+  text-shadow: 0 0 30px rgba(240, 120, 40, 0.55);
+}
+
+.cutscene-title p {
+  margin: 14px 0 0;
+  font-style: italic;
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+}
+
+.cutscene-progress {
+  position: absolute;
+  bottom: calc(11vh + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+}
+
+.cutscene-progress span {
+  width: 22px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background 400ms;
+}
+
+.cutscene-progress span.on {
+  background: var(--text-gold);
+}
+
+.cutscene-skip {
+  position: absolute;
+  top: calc(11vh + 14px);
+  right: 22px;
+  opacity: 0.75;
+}
+
+@keyframes cutscene-pan {
+  from { transform-origin: var(--from-origin); transform: scale(var(--from-scale)); }
+  to { transform-origin: var(--to-origin); transform: scale(var(--to-scale)); }
+}
+
+@keyframes cutscene-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes cutscene-title-in {
+  from { opacity: 0; letter-spacing: 0.3em; }
+  to { opacity: 1; }
+}
+
+@keyframes cutscene-caret {
+  50% { opacity: 0; }
+}
+
+/* NPC dialogue polish */
+.npc-dialogue-box.is-typing {
+  cursor: pointer;
+}
+
+.npc-dialogue-text,
+.cutscene-title p {
+  font-family: var(--font-story);
+}
+
+.npc-dialogue-text .cutscene-caret {
+  height: 0.9em;
+}
