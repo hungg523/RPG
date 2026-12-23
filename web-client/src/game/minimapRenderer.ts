@@ -17,6 +17,24 @@ function isBitSet(bits: Uint8Array | null, idx: number): boolean {
   return (bits[byteIdx] & (1 << (idx & 7))) !== 0;
 }
 
+export function isWorldExplored(terrain: MapTerrainSnapshot, explored: Uint8Array | null, wx: number, wy: number): boolean {
+  if (terrain.areaId === "AR04") return true;
+  if (!explored) return false;
+  const gx = Math.floor(wx) - terrain.originX;
+  const gy = Math.floor(wy) - terrain.originY;
+  return gx >= 0 && gx < terrain.width && gy >= 0 && gy < terrain.height && isBitSet(explored, gy * terrain.width + gx);
+}
+
+export function isWithinSight(tick: WorldTickSnapshot, wx: number, wy: number, radiusMeters: number): boolean {
+  const radiusSquared = radiusMeters * radiusMeters;
+  const inRange = (position: { x: number; y: number }) => {
+    const dx = wx - position.x;
+    const dy = wy - position.y;
+    return dx * dx + dy * dy <= radiusSquared;
+  };
+  return inRange(tick.player.position) || (tick.otherPlayers ?? []).some((ally) => ally.isAlive && inRange(ally.position));
+}
+
 function drawStaticTerrain(
   ctx: CanvasRenderingContext2D,
   terrain: MapTerrainSnapshot,
@@ -25,7 +43,8 @@ function drawStaticTerrain(
   isBossDoorLocked: boolean,
   scale: number,
   offX: number,
-  offY: number
+  offY: number,
+  playerPos: { x: number; y: number }
 ): void {
   const theme = getCanvasTheme();
   const cellSize = Math.max(1, scale);
@@ -35,6 +54,11 @@ function drawStaticTerrain(
       const tile = tiles[idx];
       if (tile === 0) continue;
       if (explored && !isBitSet(explored, idx)) continue;
+      if (!explored && terrain.areaId !== "AR04") {
+        const dx = terrain.originX + x + 0.5 - playerPos.x;
+        const dy = terrain.originY + y + 0.5 - playerPos.y;
+        if (dx * dx + dy * dy > 13 * 13) continue;
+      }
 
       if (tile === 2 || tile === 6) ctx.fillStyle = theme.minimapWall;
       else if (tile === 3) ctx.fillStyle = theme.minimapWater;
@@ -83,7 +107,10 @@ export function renderMinimap(
   const offY = (height - terrain.height * scale) * 0.5;
 
   if (cachedTiles) {
-    const key = `${terrain.areaSeed}|${cachedExploredB64 ?? ""}|${tick.isBossDoorLocked ? 1 : 0}|${width}x${height}`;
+    const pendingVisionCell = !cachedExplored && terrain.areaId !== "AR04"
+      ? `|${Math.floor(tick.player.position.x)},${Math.floor(tick.player.position.y)}`
+      : "";
+    const key = `${terrain.areaSeed}|${cachedExploredB64 ?? ""}${pendingVisionCell}|${tick.isBossDoorLocked ? 1 : 0}|${width}x${height}`;
     if (typeof document !== "undefined") {
       if (!cachedTerrainCanvas || cachedTerrainKey !== key) {
         const off = cachedTerrainCanvas ?? document.createElement("canvas");
@@ -92,7 +119,7 @@ export function renderMinimap(
         const octx = off.getContext("2d");
         if (octx) {
           octx.clearRect(0, 0, width, height);
-          drawStaticTerrain(octx, terrain, cachedTiles, cachedExplored, tick.isBossDoorLocked, scale, offX, offY);
+          drawStaticTerrain(octx, terrain, cachedTiles, cachedExplored, tick.isBossDoorLocked, scale, offX, offY, tick.player.position);
           cachedTerrainCanvas = off;
           cachedTerrainKey = key;
         }
@@ -101,7 +128,7 @@ export function renderMinimap(
         ctx.drawImage(cachedTerrainCanvas, 0, 0);
       }
     } else {
-      drawStaticTerrain(ctx, terrain, cachedTiles, cachedExplored, tick.isBossDoorLocked, scale, offX, offY);
+      drawStaticTerrain(ctx, terrain, cachedTiles, cachedExplored, tick.isBossDoorLocked, scale, offX, offY, tick.player.position);
     }
   }
 
@@ -109,6 +136,8 @@ export function renderMinimap(
     x: offX + (wx - terrain.originX) * scale,
     y: offY + (wy - terrain.originY) * scale,
   });
+  const isHub = terrain.areaId === "AR04";
+  const isVisibleMarker = (wx: number, wy: number) => isWorldExplored(terrain, cachedExplored, wx, wy) || (!cachedExplored && !isHub && isWithinSight(tick, wx, wy, 13));
 
   // Checkpoint waypoint marker
   const cp = toMini(terrain.activeCheckpoint.x, terrain.activeCheckpoint.y);
@@ -119,6 +148,7 @@ export function renderMinimap(
 
   // Interactive stations and shrines
   for (const obj of tick.interactives) {
+    if (!isVisibleMarker(obj.position.x, obj.position.y)) continue;
     if (obj.isActivated) continue;
     const ip = toMini(obj.position.x, obj.position.y);
     ctx.fillStyle = obj.isCorruptedShrine ? theme.dotViolet : /ambush|beacon/i.test(`${obj.id} ${obj.kind}`) ? theme.ambushBeacon : obj.kind === "Wellspring" ? theme.resEs : theme.interactableGold;
@@ -129,6 +159,7 @@ export function renderMinimap(
   for (const g of tick.groundLoot) {
     const cat = classifyGroundLoot(g);
     if (cat === "Unique" || cat === "FlameCrystal" || cat === "AshmarkedRelic" || g.rarity === "Rare") {
+      if (!isVisibleMarker(g.position.x, g.position.y)) continue;
       const lp = toMini(g.position.x, g.position.y);
       ctx.fillStyle =
         cat === "Unique"
@@ -144,7 +175,7 @@ export function renderMinimap(
     }
   }
 
-  if (terrain.exitPortalPosition) {
+  if (terrain.exitPortalPosition && (isHub || isVisibleMarker(terrain.exitPortalPosition.x, terrain.exitPortalPosition.y))) {
     const e = toMini(terrain.exitPortalPosition.x, terrain.exitPortalPosition.y);
     ctx.fillStyle = tick.isExitUnlocked ? theme.interactableGold : theme.telegraphDanger;
     ctx.fillRect(e.x - 2.5, e.y - 2.5, 5, 5);
@@ -166,6 +197,12 @@ export function renderMinimap(
   }
 
   for (const m of tick.monsters) {
+    const visible = m.kind === "Boss"
+      ? (cachedExplored ? isWorldExplored(terrain, cachedExplored, m.position.x, m.position.y) : isWithinSight(tick, m.position.x, m.position.y, 13))
+      : (isHub || (cachedExplored
+        ? isWorldExplored(terrain, cachedExplored, m.position.x, m.position.y) && isWithinSight(tick, m.position.x, m.position.y, 16)
+        : isWithinSight(tick, m.position.x, m.position.y, 13)));
+    if (!visible) continue;
     const mp = toMini(m.position.x, m.position.y);
     const isBoss = m.kind === "Boss";
     const isRare = m.rarity === "Rare" || m.kind === "EliteMonster";
@@ -193,6 +230,16 @@ export function renderMinimap(
   }
 
   const p = toMini(tick.player.position.x, tick.player.position.y);
+  if (!isHub) {
+    ctx.save();
+    ctx.globalAlpha = 0.2;
+    ctx.strokeStyle = theme.beneficialTeal;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 13 * scale, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.fillStyle = theme.beneficialTeal;
   ctx.beginPath();
   ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
