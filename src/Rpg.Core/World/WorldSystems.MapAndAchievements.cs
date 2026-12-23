@@ -100,7 +100,7 @@ public sealed partial class WorldMapManager
 
     public bool CanUseExit(MapExitDef exit, IReadOnlyDictionary<string, ActData> acts)
     {
-        return exit.Gate switch
+        bool exitAllowed = exit.Gate switch
         {
             ExitGateType.None => true,
             ExitGateType.BossAlive => CurrentBossController == null || CurrentBossController.IsBossDefeated ||
@@ -108,6 +108,22 @@ public sealed partial class WorldMapManager
             ExitGateType.ActCompleted => acts.Values.Any(a => a.AreaIds.Contains(CurrentArea?.Id ?? "") && CompletedActIds.Contains(a.Id)),
             _ => true
         };
+        if (!exitAllowed) return false;
+
+        var currentAct = CurrentArea == null
+            ? null
+            : acts.Values.FirstOrDefault(a => a.AreaIds.Contains(CurrentArea.Id));
+        var targetAct = acts.Values.FirstOrDefault(a => a.AreaIds.Contains(exit.ToAreaId));
+        if (targetAct != null &&
+            targetAct != currentAct &&
+            targetAct.GateInType == ActGateType.ActCompleted &&
+            !string.IsNullOrEmpty(targetAct.GateInRefId) &&
+            !CompletedActIds.Contains(targetAct.GateInRefId))
+        {
+            return false;
+        }
+
+        return true;
     }
 
     public void OnBossKilled(string bossId, Combatant player)

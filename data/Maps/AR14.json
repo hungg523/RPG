@@ -2,12 +2,12 @@
   "id": "AR14",
   "name": "loc.map.ar14.name",
   "kind": "EndgameMap",
-  "recommendedLevel": 20,
+  "recommendedLevel": 38,
   "tileset": "fields",
   "layout": "ArenaSingle",
   "sizePreset": "Large",
   "spawnBudget": 85,
-  "spawnTableId": "LTT_AR03",
+  "spawnTableId": "LTT_AR12_14",
   "lootTableId": "LOT_AR03",
   "mapModifiersAllowed": true,
   "maxMapModifiers": 5,
@@ -21,7 +21,7 @@
   ],
   "bossId": "B06",
   "achievementIds": [],
-  "endgameTierBase": 20,
+  "endgameTierBase": 38,
   "spawnPoints": [
     {
       "x": 14,

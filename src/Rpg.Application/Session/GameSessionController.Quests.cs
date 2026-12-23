@@ -29,10 +29,30 @@ public sealed partial class GameSessionController
         if (npc == null)
             return (false, $"NPC '{npcId}' not found.", []);
 
+        LastTalkedNpcId = npc.Id;
         Events.Publish(new CombatEvent(CombatEventKind.NpcTalked, Player.Id, Guid.Empty, RefId: npc.Id));
         var completed = Quests.RecordProgress(QuestObjectiveKind.TalkNpc, npc.Id, 1, playerLevel: Progression.Level);
         foreach (var grant in completed)
             ApplyQuestRewards(grant);
+
+        if (npc.Id.Equals("NPC_ODVAR", StringComparison.OrdinalIgnoreCase))
+        {
+            UnlockManualLore("LRE016");
+        }
+        else if (npc.Id.Equals("NPC_CORVIN", StringComparison.OrdinalIgnoreCase))
+        {
+            UnlockManualLore("LRE010", "LRE015");
+        }
+        else if (npc.Id.Equals("NPC_ROOK", StringComparison.OrdinalIgnoreCase))
+        {
+            UnlockManualLore("LRE011");
+            if (StoryFlags.Contains("B02_DEFEATED") || StoryFlags.Contains("ACT1_COMPLETE") || StoryFlags.Contains("ACT2_COMPLETE"))
+                UnlockManualLore("LRE014");
+        }
+        else if (npc.Id.Equals("NPC_ILVARA_LECTERN", StringComparison.OrdinalIgnoreCase))
+        {
+            UnlockManualLore("LRE011", "LRE014");
+        }
 
         var unlockedLines = npc.Lines.Where(l => Quests.EvaluateCondition(l.UnlockCondition)).ToList();
         LastStatusToast = completed.Count > 0
@@ -79,6 +99,15 @@ public sealed partial class GameSessionController
             ApplyQuestRewards(grant);
     }
 
+    internal void UnlockManualLore(params string[] loreIds)
+    {
+        foreach (string id in loreIds)
+        {
+            if (Catalog.LoreEntries.ContainsKey(id))
+                UnlockedLoreIds.Add(id);
+        }
+    }
+
     private void ApplyQuestRewards(QuestRewardGrant grant)
     {
         var r = grant.Rewards;
@@ -86,10 +115,17 @@ public sealed partial class GameSessionController
         if (r.PassivePoints > 0) Progression.GrantBonusPassivePoints(r.PassivePoints);
         if (r.UnlockWaypointIds is { Count: > 0 }) UnlockedWaypointIds.UnionWith(r.UnlockWaypointIds);
         if (!string.IsNullOrWhiteSpace(r.UnlockActId)) WorldMap.CompletedActIds.Add(r.UnlockActId);
+        if (r.SetFlags is { Count: > 0 })
+        {
+            if (r.SetFlags.Contains("PROLOGUE_DONE")) UnlockManualLore("LRE016");
+            if (r.SetFlags.Contains("ACT1_ROAD_CLEARED") || r.SetFlags.Contains("ACT1_COMPLETE"))
+                UnlockManualLore("LRE010", "LRE015");
+            if (r.SetFlags.Contains("ACT2_COMPLETE")) UnlockManualLore("LRE011", "LRE014");
+            if (r.SetFlags.Contains("ACT3_COMPLETE")) UnlockManualLore("LRE012");
+        }
         if (r.FlameDust > 0)
         {
-            int dustTokens = (int)Math.Min(int.MaxValue, Math.Max(1L, r.FlameDust / 25));
-            CurrencyStash[CurrencyOrbType.Chaos] = CurrencyStash.GetValueOrDefault(CurrencyOrbType.Chaos, 0) + dustTokens;
+            FlameDustBalance += r.FlameDust;
         }
         if (!string.IsNullOrWhiteSpace(r.DropTableId) && Catalog.DropTables.ContainsKey(r.DropTableId))
         {

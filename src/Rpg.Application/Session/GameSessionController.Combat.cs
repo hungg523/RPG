@@ -104,6 +104,9 @@ public sealed partial class GameSessionController
 
     private void ApplySkillExecutionFeedback(SkillData skill, ComposedSkill composed, System.Numerics.Vector2 aimPos, SkillExecutionResult res)
     {
+        if (string.Equals(skill.Id, "SKL001", StringComparison.OrdinalIgnoreCase))
+            UnlockManualLore("LRE013");
+
         var hitPositions = res.AffectedTargetIds
             .Select(id => ActiveMonsters.FirstOrDefault(m => m.Combatant.Id == id)?.Combatant.Position ?? aimPos)
             .ToList();

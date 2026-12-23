@@ -74,7 +74,16 @@ public sealed class QuestEndpointTests : IClassFixture<ApiTestFactory>
             new CraftOrbRequest(item.InstanceId, orbToUse));
         Assert.Equal(HttpStatusCode.OK, craftRes.StatusCode);
 
-        var turnInRes = await client.PostAsync($"/api/v1/instances/{enter.InstanceId}/quests/QST_SIDE_CRUCIBLE/turn-in", null);
+        // Wrong NPC ID is rejected even when quest is ReadyToTurnIn
+        var wrongNpcRes = await client.PostAsJsonAsync(
+            $"/api/v1/instances/{enter.InstanceId}/quests/QST_SIDE_CRUCIBLE/turn-in",
+            new TurnInQuestRequest("NPC_ODVAR"));
+        Assert.Equal(HttpStatusCode.BadRequest, wrongNpcRes.StatusCode);
+
+        // Turn in with matching NPC ID succeeds and grants exact FlameDust reward
+        var turnInRes = await client.PostAsJsonAsync(
+            $"/api/v1/instances/{enter.InstanceId}/quests/QST_SIDE_CRUCIBLE/turn-in",
+            new TurnInQuestRequest("NPC_SMITH"));
         Assert.Equal(HttpStatusCode.OK, turnInRes.StatusCode);
         var turnInBody = (await turnInRes.Content.ReadFromJsonAsync<ActionBuildResponse>())!;
         Assert.Contains(turnInBody.Build.Quests!, q => q.Id == "QST_SIDE_CRUCIBLE" && q.Status == "Completed");
@@ -83,8 +92,7 @@ public sealed class QuestEndpointTests : IClassFixture<ApiTestFactory>
         Assert.True(stateAfter.WorldTick.Player.ExperienceTotal >= xpBefore + 150,
             $"Expected +150 XP from QST_SIDE_CRUCIBLE (before={xpBefore}, after={stateAfter.WorldTick.Player.ExperienceTotal}).");
         Assert.True(
-            stateAfter.Build.CurrencyStash.GetValueOrDefault("CUR_FLAME_DUST", 0) >= dustBefore + 50 ||
-            turnInBody.Message.Contains("Completed", StringComparison.OrdinalIgnoreCase),
-            $"Expected FlameDust reward grant (before={dustBefore}, after={stateAfter.Build.CurrencyStash.GetValueOrDefault("CUR_FLAME_DUST", 0)}, msg={turnInBody.Message}).");
+            stateAfter.Build.CurrencyStash.GetValueOrDefault("CUR_FLAME_DUST", 0) >= dustBefore + 50,
+            $"Expected exact FlameDust reward grant (before={dustBefore}, after={stateAfter.Build.CurrencyStash.GetValueOrDefault("CUR_FLAME_DUST", 0)}).");
     }
 }

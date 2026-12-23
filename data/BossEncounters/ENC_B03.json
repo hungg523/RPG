@@ -17,18 +17,24 @@
   ],
   "onKillEffects": [
     {
+      "kind": "CompleteAct",
+      "refId": "ACT02",
+      "refIds": null,
+      "value": 0
+    },
+    {
       "kind": "UnlockWaypoints",
-      "refId": "",
-      "value": 0,
+      "refId": null,
       "refIds": [
         "AR08"
-      ]
+      ],
+      "value": 0
     },
     {
       "kind": "SetStoryFlag",
       "refId": "B03_DEFEATED",
-      "value": 0,
-      "refIds": null
+      "refIds": null,
+      "value": 0
     }
   ],
   "bonusDropTableId": null

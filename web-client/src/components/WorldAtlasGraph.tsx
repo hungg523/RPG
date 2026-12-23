@@ -49,25 +49,29 @@ const FIXED_CENTERS: Record<string, { x: number; y: number }> = {
 };
 
 const FALLBACK_LINKS: Array<readonly [string, string]> = [
-  ["AR01", "AR02"],
-  ["AR02", "AR03"],
-  ["AR04", "AR01"],
-  ["AR04", "AR02"],
-  ["AR04", "AR03"],
+  ["AR01", "AR04"],
   ["AR04", "AR05"],
   ["AR05", "AR06"],
+  ["AR06", "AR04"],
+  ["AR04", "AR02"],
+  ["AR02", "AR07"],
   ["AR07", "AR08"],
   ["AR08", "AR03"],
+  ["AR03", "AR04"],
   ["AR04", "AR09"],
-  ["AR04", "AR10"],
-  ["AR04", "AR11"],
-  ["AR04", "AR12"],
-  ["AR04", "AR13"],
-  ["AR04", "AR14"],
+  ["AR09", "AR10"],
+  ["AR09", "AR11"],
+  ["AR09", "AR12"],
+  ["AR09", "AR13"],
+  ["AR10", "AR14"],
+  ["AR11", "AR14"],
+  ["AR12", "AR14"],
+  ["AR13", "AR14"],
+  ["AR14", "AR04"],
 ];
 
 function isPinnacle(m: AtlasMap): boolean {
-  return m.isPinnacle ?? (m.id === "AR12" || m.id === "AR13");
+  return m.isPinnacle ?? m.id === "AR14";
 }
 
 function resolveCenters(maps: AtlasMap[]): Record<string, { x: number; y: number }> {

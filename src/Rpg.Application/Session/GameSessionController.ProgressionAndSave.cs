@@ -342,25 +342,44 @@ public sealed partial class GameSessionController
         if (WorldMap.ClearedAreaIds.Contains("AR01") || WorldMap.CompletedActIds.Contains("ACT01") ||
             savedAreaId == "AR04" || WorldMap.CurrentArea?.Id == "AR04")
         {
-            UnlockedWaypointIds.UnionWith(["AR04", "AR02", "AR05"]);
+            UnlockedWaypointIds.UnionWith(["AR04", "AR05"]);
         }
         if (WorldMap.ClearedAreaIds.Contains("AR05") || savedAreaId == "AR06" || WorldMap.CurrentArea?.Id == "AR06")
         {
             UnlockedWaypointIds.Add("AR06");
         }
-        if (WorldMap.ClearedAreaIds.Contains("AR06") || savedAreaId == "AR07" || WorldMap.CurrentArea?.Id == "AR07")
+        if (WorldMap.CompletedActIds.Contains("ACT01") || WorldMap.ClearedAreaIds.Contains("AR06") ||
+            StoryFlags.Contains("B02_DEFEATED") || savedAreaId == "AR02" || WorldMap.CurrentArea?.Id == "AR02")
+        {
+            UnlockedWaypointIds.Add("AR02");
+        }
+        if (WorldMap.ClearedAreaIds.Contains("AR02") || savedAreaId == "AR07" || WorldMap.CurrentArea?.Id == "AR07")
         {
             UnlockedWaypointIds.Add("AR07");
         }
-        if (WorldMap.ClearedAreaIds.Contains("AR02") || WorldMap.ClearedAreaIds.Contains("AR07") ||
-            WorldMap.CompletedActIds.Contains("ACT02") ||
-            savedAreaId is "AR03" or "AR08" || WorldMap.CurrentArea?.Id is "AR03" or "AR08")
+        if (WorldMap.CompletedActIds.Contains("ACT02") || WorldMap.ClearedAreaIds.Contains("AR07") ||
+            StoryFlags.Contains("B03_DEFEATED") || savedAreaId == "AR08" || WorldMap.CurrentArea?.Id == "AR08")
         {
-            UnlockedWaypointIds.UnionWith(["AR03", "AR08"]);
+            UnlockedWaypointIds.Add("AR08");
         }
-        if (WorldMap.CompletedActIds.Contains("ACT03") || WorldMap.ClearedAreaIds.Contains("AR03"))
+        if (WorldMap.ClearedAreaIds.Contains("AR08") || savedAreaId == "AR03" || WorldMap.CurrentArea?.Id == "AR03")
         {
-            UnlockedWaypointIds.UnionWith(["AR01", "AR02", "AR03", "AR04", "AR05", "AR06", "AR07", "AR08", "AR09", "AR10", "AR11", "AR12", "AR13", "AR14"]);
+            UnlockedWaypointIds.Add("AR03");
+        }
+        if (WorldMap.CompletedActIds.Contains("ACT03") || WorldMap.ClearedAreaIds.Contains("AR03") ||
+            StoryFlags.Contains("B01_DEFEATED"))
+        {
+            UnlockedWaypointIds.UnionWith(["AR01", "AR02", "AR03", "AR04", "AR05", "AR06", "AR07", "AR08", "AR09"]);
+        }
+        if (WorldMap.ClearedAreaIds.Contains("AR09") || StoryFlags.Contains("B04_DEFEATED"))
+        {
+            UnlockedWaypointIds.UnionWith(["AR10", "AR11", "AR12", "AR13"]);
+        }
+        if (StoryFlags.Contains("B05_DEFEATED") ||
+            WorldMap.ClearedAreaIds.Contains("AR10") || WorldMap.ClearedAreaIds.Contains("AR11") ||
+            WorldMap.ClearedAreaIds.Contains("AR12") || WorldMap.ClearedAreaIds.Contains("AR13"))
+        {
+            UnlockedWaypointIds.Add("AR14");
         }
         if (!string.IsNullOrEmpty(savedAreaId))
         {

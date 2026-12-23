@@ -16,7 +16,7 @@
     {
       "id": "STP_END_03",
       "objectiveKey": "loc.qst.end03.step1",
-      "targetAreaId": "AR09",
+      "targetAreaId": "AR04",
       "objectives": [
         {
           "id": "OBJ_END_SPIRE5",

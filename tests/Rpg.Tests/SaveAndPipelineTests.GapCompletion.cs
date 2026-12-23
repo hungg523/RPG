@@ -94,7 +94,8 @@ public sealed partial class SaveAndPipelineTests
             bossB02.Combatant.ApplyDamage(bossB02.Combatant.MaxHealth * 10f);
             Assert.True(session.TryUseExitPortalAt(exitAr06));
             Assert.Equal("AR04", session.WorldMap.CurrentArea?.Id);
-            Assert.Contains("AR07", session.UnlockedWaypointIds);
+            Assert.Contains("ACT01", session.WorldMap.CompletedActIds);
+            Assert.Contains("AR02", session.UnlockedWaypointIds);
 
             session.EnterArea("AR02", tier: 1);
             Assert.Contains(session.ActiveMonsters, m => m.Template.Id == "SB02");

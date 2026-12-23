@@ -34,7 +34,13 @@ describe("displayNames and support tag compatibility", () => {
     expect(getArchetypeLabel("ASHWALKER_FEMALE", "vi")).toContain("Tro Hành");
     expect(getSlotLabel("MainHand", "vi")).toBe("Vũ khí chính");
     expect(getRarityLabel("Unique", "vi")).toBe("Độc bản");
+    expect(getAreaDisplayName("AR03")).toBe("Warlord's Keep");
     expect(getAreaDisplayName("AR04")).toBe("Hearthfall Sanctuary");
+    expect(getAreaDisplayName("AR05")).toBe("The Glass March");
+    expect(getAreaDisplayName("AR06")).toBe("Cinderwatch Bastion");
+    expect(getAreaDisplayName("AR09")).toBe("Ashglass Caldera");
+    expect(getAreaDisplayName("AR10")).toBe("Stillmere");
+    expect(getAreaDisplayName("AR14")).toBe("The Sundered Mile");
     expect(formatReadableId("LORE_HEARTHFALL_FOUNDING")).toBe("Hearthfall Founding");
   });
 

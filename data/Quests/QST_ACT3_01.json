@@ -15,7 +15,7 @@
   "steps": [
     {
       "id": "STP_A3_01",
-      "objectiveKey": "loc.qst.a3_01.step1",
+      "summaryKey": "loc.qst.a3_01.step1",
       "targetAreaId": "AR08",
       "objectives": [
         {
@@ -24,17 +24,24 @@
           "refId": "AR08",
           "requiredCount": 1,
           "optional": false,
-          "descriptionKey": "loc.qst.obj.obj_a3_ar08",
-          "onCompleteFlags": null
-        },
+          "labelKey": "loc.qst.obj.obj_a3_ar08",
+          "setFlagsOnComplete": null
+        }
+      ]
+    },
+    {
+      "id": "STP_A3_02",
+      "summaryKey": "loc.qst.a3_01.step2",
+      "targetAreaId": "AR03",
+      "objectives": [
         {
           "id": "OBJ_A3_B01",
           "kind": "KillBoss",
           "refId": "B01",
           "requiredCount": 1,
           "optional": false,
-          "descriptionKey": "loc.qst.obj.obj_a3_b01",
-          "onCompleteFlags": [
+          "labelKey": "loc.qst.obj.obj_a3_b01",
+          "setFlagsOnComplete": [
             "B01_DEFEATED"
           ]
         }
@@ -46,7 +53,9 @@
     "flameDust": 400,
     "dropTableId": null,
     "passivePoints": 2,
-    "unlockWaypointIds": null,
+    "unlockWaypointIds": [
+      "AR09"
+    ],
     "unlockActId": "ACT03",
     "setFlags": [
       "ACT3_COMPLETE"

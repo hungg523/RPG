@@ -136,6 +136,74 @@ public static partial class ContentValidator
                 DetectQuestCycle(qId, reg.Quests, qState, [], errors);
             }
         }
+
+        // World map reachability BFS from AR01 across exits, act unlocks, quest waypoints, and boss on-kill waypoints
+        if (reg.Maps.ContainsKey("AR01"))
+        {
+            var reachableMaps = new HashSet<string>(StringComparer.Ordinal) { "AR01" };
+            var mapQueue = new Queue<string>();
+            mapQueue.Enqueue("AR01");
+
+            void EnqueueMap(string? id)
+            {
+                if (!string.IsNullOrEmpty(id) && reg.Maps.ContainsKey(id) && reachableMaps.Add(id))
+                    mapQueue.Enqueue(id);
+            }
+
+            foreach (var act in reg.Acts.Values)
+            {
+                foreach (var unlock in act.Unlocks)
+                {
+                    if (string.Equals(unlock.Kind, "Area", StringComparison.OrdinalIgnoreCase))
+                        EnqueueMap(unlock.RefId);
+                }
+            }
+            foreach (var quest in reg.Quests.Values)
+            {
+                if (quest.Rewards.UnlockWaypointIds != null)
+                {
+                    foreach (string wp in quest.Rewards.UnlockWaypointIds)
+                        EnqueueMap(wp);
+                }
+            }
+            foreach (var enc in reg.BossEncounters.Values)
+            {
+                foreach (var eff in enc.OnKillEffects)
+                {
+                    if (eff.Kind == Rpg.Core.AI.BossOnKillEffectKind.UnlockWaypoints && eff.RefIds != null)
+                    {
+                        foreach (string wp in eff.RefIds)
+                            EnqueueMap(wp);
+                    }
+                }
+            }
+
+            while (mapQueue.Count > 0)
+            {
+                string currentId = mapQueue.Dequeue();
+                if (!reg.Maps.TryGetValue(currentId, out var currentMap)) continue;
+                foreach (var exit in currentMap.Exits)
+                    EnqueueMap(exit.ToAreaId);
+            }
+
+            if (reachableMaps.Count != reg.Maps.Count)
+            {
+                var unreachable = reg.Maps.Keys.Except(reachableMaps).OrderBy(k => k, StringComparer.Ordinal);
+                errors.Add($"Unreachable maps detected from AR01: {string.Join(", ", unreachable)}.");
+            }
+        }
+
+        // BossEncounter primary area boss parity check
+        foreach (var enc in reg.BossEncounters.Values)
+        {
+            if (!string.IsNullOrEmpty(enc.AreaId) && reg.Maps.TryGetValue(enc.AreaId, out var encMap))
+            {
+                if (!string.Equals(encMap.BossId, enc.BossMonsterId, StringComparison.Ordinal))
+                {
+                    errors.Add($"BossEncounter {enc.Id} expects boss {enc.BossMonsterId} in {enc.AreaId}, but map BossId is '{encMap.BossId ?? "null"}'.");
+                }
+            }
+        }
     }
 
     private static void DetectQuestCycle(
@@ -253,6 +321,13 @@ public static partial class ContentValidator
         {
             if (orderedActs[i].Order != i + 1)
                 errors.Add($"Act {orderedActs[i].Id} order {orderedActs[i].Order} breaks contiguous sequence.");
+        }
+
+        // Reverse-reference lint warnings for unplaced hazards
+        foreach (var hz in reg.Hazards.Values)
+        {
+            if (hz.AreaIds.Count == 0)
+                warnings.Add($"Hazard {hz.Id} is not assigned to any area.");
         }
 
         // Baseline minimums & invariants (replace exact slice-count lock-in for extensible content authoring)

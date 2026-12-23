@@ -8,10 +8,9 @@ namespace Rpg.Content;
 /// </summary>
 public static class BossEncounterCatalogFactory
 {
-    private static readonly string[] AllAreas =
+    private static readonly string[] CampaignThroughCalderaAreas =
     [
-        "AR01", "AR02", "AR03", "AR04", "AR05", "AR06", "AR07",
-        "AR08", "AR09", "AR10", "AR11", "AR12", "AR13", "AR14"
+        "AR01", "AR02", "AR03", "AR04", "AR05", "AR06", "AR07", "AR08", "AR09"
     ];
 
     public static void PopulateBossEncounters(ContentRegistry reg)
@@ -27,7 +26,7 @@ public static class BossEncounterCatalogFactory
             [
                 new(BossOnKillEffectKind.CompleteAct, RefId: "ACT03"),
                 new(BossOnKillEffectKind.UnlockEndgameTiers, Value: 4),
-                new(BossOnKillEffectKind.UnlockWaypoints, RefIds: AllAreas),
+                new(BossOnKillEffectKind.UnlockWaypoints, RefIds: CampaignThroughCalderaAreas),
                 new(BossOnKillEffectKind.SetStoryFlag, RefId: "B01_DEFEATED")
             ]));
 
@@ -35,7 +34,8 @@ public static class BossEncounterCatalogFactory
             "ENC_B02", "B02", "AR06", 150f,
             [new(2, 0.50f, 1.5f, "HZ_01", "MON002", 2, 8.0f, 4.0f)],
             [
-                new(BossOnKillEffectKind.UnlockWaypoints, RefIds: ["AR07"]),
+                new(BossOnKillEffectKind.CompleteAct, RefId: "ACT01"),
+                new(BossOnKillEffectKind.UnlockWaypoints, RefIds: ["AR02"]),
                 new(BossOnKillEffectKind.SetStoryFlag, RefId: "B02_DEFEATED")
             ]));
 
@@ -43,6 +43,7 @@ public static class BossEncounterCatalogFactory
             "ENC_B03", "B03", "AR07", 165f,
             [new(2, 0.50f, 1.6f, "HZ_02", "MON004", 2, 8.0f, 4.0f)],
             [
+                new(BossOnKillEffectKind.CompleteAct, RefId: "ACT02"),
                 new(BossOnKillEffectKind.UnlockWaypoints, RefIds: ["AR08"]),
                 new(BossOnKillEffectKind.SetStoryFlag, RefId: "B03_DEFEATED")
             ]));
@@ -53,15 +54,21 @@ public static class BossEncounterCatalogFactory
                 new(2, 0.66f, 1.5f, "HZ_01", "MON002", 2, 8.0f, 4.0f),
                 new(3, 0.33f, 2.0f, "HZ_01", "MON005", 2, 9.0f, 4.5f)
             ],
-            [new(BossOnKillEffectKind.SetStoryFlag, RefId: "B04_DEFEATED")]));
+            [
+                new(BossOnKillEffectKind.UnlockWaypoints, RefIds: ["AR10", "AR11", "AR12", "AR13"]),
+                new(BossOnKillEffectKind.SetStoryFlag, RefId: "B04_DEFEATED")
+            ]));
 
         Add(reg, new BossEncounterData(
             "ENC_B05", "B05", "AR10", 180f,
             [
                 new(2, 0.66f, 1.5f, "HZ_04", "MON005", 2, 8.0f, 4.0f),
-                new(3, 0.33f, 2.0f, "HZ_05", "MON003", 3, 9.0f, 4.5f)
+                new(3, 0.33f, 2.0f, "HZ_04", "MON003", 3, 9.0f, 4.5f)
             ],
-            [new(BossOnKillEffectKind.SetStoryFlag, RefId: "B05_DEFEATED")]));
+            [
+                new(BossOnKillEffectKind.UnlockWaypoints, RefIds: ["AR14"]),
+                new(BossOnKillEffectKind.SetStoryFlag, RefId: "B05_DEFEATED")
+            ]));
 
         Add(reg, new BossEncounterData(
             "ENC_B06", "B06", "AR14", 180f,

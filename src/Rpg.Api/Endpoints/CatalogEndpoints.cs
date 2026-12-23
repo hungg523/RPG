@@ -82,7 +82,7 @@ public static class CatalogEndpoints
                 float ax = hasPos ? pos.X : 62f + (idx % 5) * 112f;
                 float ay = hasPos ? pos.Y : 408f - (idx / 5) * 46f;
                 bool isHub = m.Layout == MapLayoutKey.Hub || m.Id == "AR04";
-                bool isPinnacle = m.Id is "AR12" or "AR13";
+                bool isPinnacle = m.Id == "AR14";
                 return new CatalogMapDto(
                     m.Id,
                     Loc.Key(m.Name),

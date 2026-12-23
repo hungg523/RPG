@@ -27,10 +27,21 @@
   ],
   "onKillEffects": [
     {
+      "kind": "UnlockWaypoints",
+      "refId": null,
+      "refIds": [
+        "AR10",
+        "AR11",
+        "AR12",
+        "AR13"
+      ],
+      "value": 0
+    },
+    {
       "kind": "SetStoryFlag",
       "refId": "B04_DEFEATED",
-      "value": 0,
-      "refIds": null
+      "refIds": null,
+      "value": 0
     }
   ],
   "bonusDropTableId": null

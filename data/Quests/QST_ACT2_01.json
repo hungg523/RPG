@@ -65,7 +65,7 @@
     "unlockWaypointIds": [
       "AR08"
     ],
-    "unlockActId": null,
+    "unlockActId": "ACT02",
     "setFlags": [
       "ACT2_COMPLETE"
     ]

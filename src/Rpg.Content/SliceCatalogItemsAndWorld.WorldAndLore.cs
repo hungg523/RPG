@@ -78,6 +78,21 @@ internal static partial class SliceCatalogItemsAndWorld
             Id = "LTT_AR03", Kind = "Spawn",
             Entries = [new("MON001", 40, 2, 3), new("MON003", 25, 1, 2), new("MON005", 20, 1, 1), new("MON004", 15, 1, 1)]
         };
+        reg.LootTables["LTT_AR09"] = new LootTableData
+        {
+            Id = "LTT_AR09", Kind = "Spawn",
+            Entries = [new("MON002", 45, 2, 3), new("MON001", 30, 2, 3), new("MON005", 25, 1, 2)]
+        };
+        reg.LootTables["LTT_AR10_11"] = new LootTableData
+        {
+            Id = "LTT_AR10_11", Kind = "Spawn",
+            Entries = [new("MON005", 35, 1, 2), new("MON004", 35, 1, 2), new("MON002", 20, 1, 2), new("MON001", 10, 2, 3)]
+        };
+        reg.LootTables["LTT_AR12_14"] = new LootTableData
+        {
+            Id = "LTT_AR12_14", Kind = "Spawn",
+            Entries = [new("MON003", 30, 2, 3), new("MON004", 25, 1, 2), new("MON005", 25, 1, 2), new("MON002", 20, 1, 2)]
+        };
 
         reg.LootTables["LOT_AR01"] = new LootTableData { Id = "LOT_AR01", Kind = "Loot", BaseDropChance = 0.30f, Entries = [new("BASE001", 20), new("BASE003", 20), new("BASE007", 20), new("BASE010", 20), new("BASE023", 20)] };
         reg.LootTables["LOT_AR02"] = new LootTableData { Id = "LOT_AR02", Kind = "Loot", BaseDropChance = 0.38f, Entries = [new("BASE004", 20), new("BASE006", 20), new("BASE011", 20), new("BASE014", 20), new("BASE024", 20)] };
@@ -109,7 +124,7 @@ internal static partial class SliceCatalogItemsAndWorld
             Id = "AR01", Name = "loc.map.ar01.name", Kind = MapKind.Campaign, RecommendedLevel = 1,
             Tileset = "fields", Layout = MapLayoutKey.Linear, SizePreset = MapSizePreset.Small,
             SpawnBudget = 30, SpawnTableId = "LTT_AR01", LootTableId = "LOT_AR01",
-            MapModifiersAllowed = false, MaxMapModifiers = 0, Exits = [new MapExitDef("AR02")],
+            MapModifiersAllowed = false, MaxMapModifiers = 0, Exits = [new MapExitDef("AR04")],
             AchievementIds = ["ACH001", "ACH003"],
             SpawnPoints = [new Vector2(14, 0), new Vector2(24, 3), new Vector2(36, -2)],
             Checkpoints = [new Vector2(0, 0), new Vector2(28, 0)], VignetteKey = "vig.ar01", MotifKey = "motif.ash"
@@ -121,7 +136,7 @@ internal static partial class SliceCatalogItemsAndWorld
             Id = "AR02", Name = "loc.map.ar02.name", Kind = MapKind.Dungeon, RecommendedLevel = 8,
             Tileset = "crypt", Layout = MapLayoutKey.Rooms, SizePreset = MapSizePreset.Medium,
             SpawnBudget = 60, SpawnTableId = "LTT_AR02", LootTableId = "LOT_AR02",
-            MapModifiersAllowed = true, MaxMapModifiers = 5, Exits = [new MapExitDef("AR03")],
+            MapModifiersAllowed = true, MaxMapModifiers = 5, BossId = "SB02", Exits = [new MapExitDef("AR07")],
             AchievementIds = ["ACH002", "ACH007"],
             SpawnPoints = [new Vector2(14, 2), new Vector2(26, -6), new Vector2(38, 5), new Vector2(50, 0)],
             Checkpoints = [new Vector2(0, 0), new Vector2(30, 0)], VignetteKey = "vig.ar02", MotifKey = "motif.rosters"
@@ -135,18 +150,18 @@ internal static partial class SliceCatalogItemsAndWorld
             SpawnBudget = 80, SpawnTableId = "LTT_AR03", LootTableId = "LOT_AR03",
             MapModifiersAllowed = true, MaxMapModifiers = 5, MapModifiersApplyToBoss = true,
             BossId = "B01", EndgameTierBase = 20,
-            Exits = [new MapExitDef("AR01", ExitGateType.BossAlive)],
+            Exits = [new MapExitDef("AR04", ExitGateType.BossAlive)],
             AchievementIds = ["ACH009", "ACH010", "ACH011"],
             SpawnPoints = [new Vector2(14, 0), new Vector2(24, 6), new Vector2(36, -6), new Vector2(54, 0)],
             Checkpoints = [new Vector2(0, 0), new Vector2(42, 0)], VignetteKey = "vig.ar03", MotifKey = "motif.gates"
         };
         Loc.Register("loc.map.ar03.name", "Warlord's Keep");
 
-        // 3 Slice Acts (`23` §2.3 / §11: ACT01-ACT03)
+        // 3 Campaign Acts (`23` §2.3 / §11: ACT01-ACT03) aligned to full core route
         reg.Acts["ACT01"] = new ActData
         {
-            Id = "ACT01", TitleKey = "loc.act.act01.title", Order = 1, AreaIds = ["AR01"],
-            GateInType = ActGateType.None, CompletionType = ActCompletionType.ExitReached, CompletionRefId = "AR01",
+            Id = "ACT01", TitleKey = "loc.act.act01.title", Order = 1, AreaIds = ["AR01", "AR04", "AR05", "AR06"],
+            GateInType = ActGateType.None, CompletionType = ActCompletionType.ExitReached, CompletionRefId = "AR06",
             Unlocks = [new ActUnlockDef("Area", "AR02")], FlavorKey = "loc.act.act01.flavor"
         };
         Loc.Register("loc.act.act01.title", "Act I — The Ashfall");
@@ -154,18 +169,18 @@ internal static partial class SliceCatalogItemsAndWorld
 
         reg.Acts["ACT02"] = new ActData
         {
-            Id = "ACT02", TitleKey = "loc.act.act02.title", Order = 2, AreaIds = ["AR02"],
-            GateInType = ActGateType.ActCompleted, GateInRefId = "ACT01", CompletionType = ActCompletionType.ExitReached, CompletionRefId = "AR02",
-            Unlocks = [new ActUnlockDef("Area", "AR03")], FlavorKey = "loc.act.act02.flavor"
+            Id = "ACT02", TitleKey = "loc.act.act02.title", Order = 2, AreaIds = ["AR02", "AR07"],
+            GateInType = ActGateType.ActCompleted, GateInRefId = "ACT01", CompletionType = ActCompletionType.ExitReached, CompletionRefId = "AR07",
+            Unlocks = [new ActUnlockDef("Area", "AR08")], FlavorKey = "loc.act.act02.flavor"
         };
         Loc.Register("loc.act.act02.title", "Act II — Beneath the Waterline");
         Loc.Register("loc.act.act02.flavor", "The Bone Guard holds its rounds in black miasma.");
 
         reg.Acts["ACT03"] = new ActData
         {
-            Id = "ACT03", TitleKey = "loc.act.act03.title", Order = 3, AreaIds = ["AR03"],
+            Id = "ACT03", TitleKey = "loc.act.act03.title", Order = 3, AreaIds = ["AR08", "AR03"],
             GateInType = ActGateType.ActCompleted, GateInRefId = "ACT02", CompletionType = ActCompletionType.ExitReached, CompletionRefId = "AR03",
-            Unlocks = [new ActUnlockDef("EndgameTier", "T1")], FlavorKey = "loc.act.act03.flavor"
+            Unlocks = [new ActUnlockDef("Area", "AR09"), new ActUnlockDef("EndgameTier", "T1")], FlavorKey = "loc.act.act03.flavor"
         };
         Loc.Register("loc.act.act03.title", "Act III — The Bound Gate");
         Loc.Register("loc.act.act03.flavor", "Behind humming wards, the Warlord keeps watch for an enemy that never came.");
@@ -242,7 +257,7 @@ internal static partial class SliceCatalogItemsAndWorld
             "Something native to the Emberwake came halfway through when the crater fused, and glass closed around its ribs before it could turn back. Every flame it throws tries to melt the rim wide enough to finish leaving.",
             introLine: "Halfway through the fused rim, it pushes back against the glass that trapped it.");
         AddLore(reg, "LRE026", LoreKind.Boss, "The Plane-Bound Chorus", "BossAggro", "B05", 95,
-            "Four wounds in the Reach refused to scar clean. Where cold stalled mid-splash, lightning stayed upright, fen-water chewed bone, or stone exhaled, the tear grew a keeper around itself. Each answers a different plane and guards the same quiet.",
+            "Four wounds refused to scar clean: Stillmere froze mid-splash, Roarcliff held lightning upright, Weeping Fen chewed bone, and Deepmouth exhaled stone. Each fracture grew a keeper around itself, answering a different plane as one chorus guarding the same quiet.",
             introLine: "Four fractures speak with one voice. Choose which quiet you disturb.");
         AddLore(reg, "LRE027", LoreKind.Boss, "The Mile-Warden", "BossAggro", "B06", 95,
             "He still measures every pace between milestone zero and milestone one, though the road folded ten leagues into eleven footsteps when the Veil broke. On his ledger you have not crossed the border yet, and only the dead keep marching.",
@@ -258,7 +273,7 @@ internal static partial class SliceCatalogItemsAndWorld
         AddLore(reg, "LRE032", LoreKind.Area, "The Sundered Mile", "AreaEntered", "AR14", 95,
             "The old north road folded back on itself during the Fall until distance stopped obeying iron chains. Milestones sit out of sequence beside wagons from forgotten years. Here, travel is measured in wounds rather than leagues.");
         AddLore(reg, "LRE033", LoreKind.Boss, "Furnace-Speaker Vael", "BossAggro", "SB01", 95,
-            "Overseer of the eastbound ember wagons along the Glass March. Vael logs every crate of molten fallglass like a quartermaster and sings liturgy over the slag. Destroy his tally and the Choir's supply line falters.",
+            "Overseer of the eastbound ember wagons along the Glass March. In Choir blasphemy he took the ancient Warder's name, logging every crate of molten fallglass like a quartermaster and singing liturgy over the slag. Destroy his tally and the supply line falters.",
             introLine: "The eastbound wagons do not halt for ash or wanderers. Step off the glass.");
         AddLore(reg, "LRE034", LoreKind.Boss, "Kennel-Master Vorn", "BossAggro", "SB02", 95,
             "Keeper of the Old Kingdom's hunt-kennels beneath the crypt's east wing. Vorn stayed after the seepage flooded the drains, feeding black water to beasts that forgot their masters' names but kept the scent of living steps.",

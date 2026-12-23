@@ -1,0 +1,32 @@
+{
+  "id": "LTT_AR10_11",
+  "kind": "Spawn",
+  "baseDropChance": 0.3,
+  "entries": [
+    {
+      "refId": "MON005",
+      "weight": 35,
+      "minCount": 1,
+      "maxCount": 2
+    },
+    {
+      "refId": "MON004",
+      "weight": 35,
+      "minCount": 1,
+      "maxCount": 2
+    },
+    {
+      "refId": "MON002",
+      "weight": 20,
+      "minCount": 1,
+      "maxCount": 2
+    },
+    {
+      "refId": "MON001",
+      "weight": 10,
+      "minCount": 2,
+      "maxCount": 3
+    }
+  ],
+  "bossGuarantees": null
+}

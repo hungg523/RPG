@@ -38,9 +38,9 @@
     "dropTableId": null,
     "passivePoints": 1,
     "unlockWaypointIds": [
-      "AR07"
+      "AR02"
     ],
-    "unlockActId": null,
+    "unlockActId": "ACT01",
     "setFlags": [
       "ACT1_COMPLETE"
     ]

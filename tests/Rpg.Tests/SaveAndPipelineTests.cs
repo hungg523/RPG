@@ -406,46 +406,87 @@ public sealed partial class SaveAndPipelineTests
         Assert.False(session.TravelToWaypoint("AR04"));
         Assert.Equal("AR01", session.WorldMap.CurrentArea?.Id);
 
-        // Step 2: Clearing Intro AR01 exit transitions into Safe Hub AR04 and completes ACT01
+        // Step 2: Clearing Intro AR01 exit transitions into Safe Hub AR04 and unlocks AR05 (ACT01 is NOT done yet!)
         var ar01Exit = session.GetExitPortalWorldPosition();
         Assert.NotNull(ar01Exit);
         Assert.True(session.TryUseExitPortalAt(ar01Exit.Value));
         Assert.Equal("AR04", session.WorldMap.CurrentArea?.Id);
         Assert.Empty(session.ActiveMonsters);
-        Assert.Contains("ACT01", session.WorldMap.CompletedActIds);
+        Assert.DoesNotContain("ACT01", session.WorldMap.CompletedActIds);
         Assert.Contains("AR04", session.UnlockedWaypointIds);
+        Assert.Contains("AR05", session.UnlockedWaypointIds);
+        Assert.DoesNotContain("AR02", session.UnlockedWaypointIds);
+
+        // Step 3: Hub -> AR05 (The Glass March) -> AR06 (Cinderwatch Bastion)
+        Assert.True(session.TryUseExitPortalAt(session.GetExitPortalWorldPosition()!.Value));
+        Assert.Equal("AR05", session.WorldMap.CurrentArea?.Id);
+        Assert.True(session.TryUseExitPortalAt(session.GetExitPortalWorldPosition()!.Value));
+        Assert.Equal("AR06", session.WorldMap.CurrentArea?.Id);
+
+        // Step 4: AR06 exit is gated while B02 is alive; slaying B02 completes ACT01 and unlocks AR02
+        var ar06Exit = session.GetExitPortalWorldPosition()!.Value;
+        Assert.False(session.TryUseExitPortalAt(ar06Exit));
+        var b02 = Assert.Single(session.ActiveMonsters, m => m.Template.Id == "B02");
+        b02.Combatant.ApplyDamage(b02.Combatant.MaxHealth + 100f);
+        Assert.True(session.TryUseExitPortalAt(ar06Exit));
+        Assert.Equal("AR04", session.WorldMap.CurrentArea?.Id);
+        Assert.Contains("ACT01", session.WorldMap.CompletedActIds);
         Assert.Contains("AR02", session.UnlockedWaypointIds);
 
-        // Step 3: Exiting Safe Hub AR04 leads to Act II AR02
-        var ar04Exit = session.GetExitPortalWorldPosition();
-        Assert.NotNull(ar04Exit);
-        Assert.True(session.TryUseExitPortalAt(ar04Exit.Value));
+        // Step 5: Hub -> AR02 (Sunken Crypt) -> AR07 (Drowned Ossuary)
+        Assert.True(session.TryUseExitPortalAt(session.GetExitPortalWorldPosition()!.Value));
         Assert.Equal("AR02", session.WorldMap.CurrentArea?.Id);
+        Assert.True(session.TryUseExitPortalAt(session.GetExitPortalWorldPosition()!.Value));
+        Assert.Equal("AR07", session.WorldMap.CurrentArea?.Id);
+        Assert.DoesNotContain("ACT02", session.WorldMap.CompletedActIds);
 
-        // Step 4: Exiting Act II AR02 completes ACT02, unlocks AR03, and enters Act III AR03
-        var ar02Exit = session.GetExitPortalWorldPosition();
-        Assert.NotNull(ar02Exit);
-        Assert.True(session.TryUseExitPortalAt(ar02Exit.Value));
-        Assert.Equal("AR03", session.WorldMap.CurrentArea?.Id);
+        // Step 6: AR07 exit is gated while B03 is alive; slaying B03 completes ACT02 and enters AR08
+        var ar07Exit = session.GetExitPortalWorldPosition()!.Value;
+        Assert.False(session.TryUseExitPortalAt(ar07Exit));
+        var b03 = Assert.Single(session.ActiveMonsters, m => m.Template.Id == "B03");
+        b03.Combatant.ApplyDamage(b03.Combatant.MaxHealth + 100f);
+        Assert.True(session.TryUseExitPortalAt(ar07Exit));
+        Assert.Equal("AR08", session.WorldMap.CurrentArea?.Id);
         Assert.Contains("ACT02", session.WorldMap.CompletedActIds);
-        Assert.Contains("AR03", session.UnlockedWaypointIds);
+        Assert.Contains("AR08", session.UnlockedWaypointIds);
 
-        // Step 5: Act III AR03 exit is gated while Warlord B01 is alive
-        var ar03Exit = session.GetExitPortalWorldPosition();
-        Assert.NotNull(ar03Exit);
-        Assert.False(session.TryUseExitPortalAt(ar03Exit.Value));
+        // Step 7: AR08 (Pass of Spears) -> AR03 (Warlord's Keep)
+        Assert.True(session.TryUseExitPortalAt(session.GetExitPortalWorldPosition()!.Value));
         Assert.Equal("AR03", session.WorldMap.CurrentArea?.Id);
 
-        // Step 6: Slaying Warlord B01 unlocks exit, completes ACT03 + campaign, unlocks Tier 4, and returns to Hub
+        // Step 8: Act III AR03 exit is gated while Warlord B01 is alive
+        var ar03Exit = session.GetExitPortalWorldPosition()!.Value;
+        Assert.False(session.TryUseExitPortalAt(ar03Exit));
+        Assert.Equal("AR03", session.WorldMap.CurrentArea?.Id);
+
+        // Step 9: Slaying Warlord B01 unlocks exit, completes ACT03 + campaign, unlocks Tier 4 + AR09 (NOT AR14 yet)
         var boss = Assert.Single(session.ActiveMonsters, m => m.Template.Id == "B01");
         boss.Combatant.ApplyDamage(boss.Combatant.Health + 100f);
-        Assert.True(session.TryUseExitPortalAt(ar03Exit.Value));
+        Assert.True(session.TryUseExitPortalAt(ar03Exit));
         Assert.True(session.IsCampaignCompleted);
         Assert.Contains("ACT03", session.WorldMap.CompletedActIds);
         Assert.Equal(4, session.WorldMap.HighestTierUnlocked);
         Assert.Equal("AR04", session.WorldMap.CurrentArea?.Id);
+        Assert.Contains("AR09", session.UnlockedWaypointIds);
+        Assert.DoesNotContain("AR14", session.UnlockedWaypointIds);
 
-        // Step 7: Endgame Tier 4 Waygate travel to AR03 succeeds now that campaign is cleared
+        // Step 10: Endgame progression Hub -> AR09 (B04 unlocks AR10..AR13) -> AR10 (B05 unlocks AR14)
+        Assert.True(session.TryUseExitPortalAt(session.GetExitPortalWorldPosition()!.Value));
+        Assert.Equal("AR09", session.WorldMap.CurrentArea?.Id);
+        var b04 = Assert.Single(session.ActiveMonsters, m => m.Template.Id == "B04");
+        b04.Combatant.ApplyDamage(b04.Combatant.MaxHealth + 100f);
+        Assert.True(session.TryUseExitPortalAt(session.GetExitPortalWorldPosition()!.Value));
+        Assert.Contains("AR10", session.UnlockedWaypointIds);
+        Assert.Contains("AR13", session.UnlockedWaypointIds);
+        Assert.DoesNotContain("AR14", session.UnlockedWaypointIds);
+
+        Assert.True(session.TravelToWaypoint("AR10", tier: 1));
+        var b05 = Assert.Single(session.ActiveMonsters, m => m.Template.Id == "B05");
+        b05.Combatant.ApplyDamage(b05.Combatant.MaxHealth + 100f);
+        Assert.True(session.TryUseExitPortalAt(session.GetExitPortalWorldPosition()!.Value));
+        Assert.Contains("AR14", session.UnlockedWaypointIds);
+
+        // Step 11: Endgame Tier 4 Waygate travel to AR03 succeeds now that campaign is cleared
         Assert.True(session.TravelToWaypoint("AR03", tier: 4));
         Assert.Equal("AR03", session.WorldMap.CurrentArea?.Id);
         Assert.Equal(4, session.WorldMap.CurrentEndgameTier);

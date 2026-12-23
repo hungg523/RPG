@@ -19,8 +19,14 @@
     {
       "id": "CRV_2",
       "voiceCode": "V1",
-      "text": "I stood at the outer lamp and listened to nothing answering me \u2014 no, hold the stair, while the Hymn crosses the water.",
+      "text": "I stood at the outer lamp and listened to nothing answering me — no, hold the stair, while the Hymn crosses the water.",
       "unlockCondition": null
+    },
+    {
+      "id": "CRV_3",
+      "voiceCode": "V1",
+      "text": "Break the brazier if you must — the ember-tithe wagons already cleared the eastern bend, and the Hymn carries farther than fire.",
+      "unlockCondition": "flag:B02_DEFEATED"
     }
   ]
 }

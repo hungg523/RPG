@@ -3,12 +3,15 @@
   "titleKey": "loc.act.act01.title",
   "order": 1,
   "areaIds": [
-    "AR01"
+    "AR01",
+    "AR04",
+    "AR05",
+    "AR06"
   ],
   "gateInType": "None",
   "gateInRefId": "",
   "completionType": "ExitReached",
-  "completionRefId": "AR01",
+  "completionRefId": "AR06",
   "unlocks": [
     {
       "kind": "Area",

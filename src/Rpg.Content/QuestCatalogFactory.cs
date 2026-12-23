@@ -15,7 +15,27 @@ public static class QuestCatalogFactory
         {
             foreach (var npc in NpcCatalog.DefaultNpcs)
             {
-                if (npc.Id == "NPC_ROOK")
+                if (npc.Id == "NPC_ODVAR")
+                {
+                    var lines = npc.Lines.ToList();
+                    lines.Add(new NpcDialogueLine(
+                        "ODV_3",
+                        "V3",
+                        "The Watch bells stopped ringing after the Warlord's shard shattered. Whatever Draeven held back, the dial on the north square now remembers six more doors.",
+                        UnlockCondition: "flag:B01_DEFEATED"));
+                    reg.Npcs[npc.Id] = npc with { Lines = lines };
+                }
+                else if (npc.Id == "NPC_CORVIN")
+                {
+                    var lines = npc.Lines.ToList();
+                    lines.Add(new NpcDialogueLine(
+                        "CRV_3",
+                        "V1",
+                        "Break the brazier if you must — the ember-tithe wagons already cleared the eastern bend, and the Hymn carries farther than fire.",
+                        UnlockCondition: "flag:B02_DEFEATED"));
+                    reg.Npcs[npc.Id] = npc with { Lines = lines };
+                }
+                else if (npc.Id == "NPC_ROOK")
                 {
                     var lines = npc.Lines.ToList();
                     lines.Add(new NpcDialogueLine(
@@ -23,6 +43,11 @@ public static class QuestCatalogFactory
                         "V2",
                         "The Answering Flame fell mid-hymn. Proceed beneath the waterline — the Sunken Crypt and Drowned Ossuary answer no gate seal.",
                         UnlockCondition: "flag:B02_DEFEATED"));
+                    lines.Add(new NpcDialogueLine(
+                        "ROK_5",
+                        "V2",
+                        "Before you take the Pass of Spears, read my Account: my pen skipped an hour at the fourth bell. Check the gate iron — you will find two closure times.",
+                        UnlockCondition: "flag:ACT2_COMPLETE"));
                     lines.Add(new NpcDialogueLine(
                         "ROK_4",
                         "V2",
@@ -36,8 +61,13 @@ public static class QuestCatalogFactory
                     lines.Add(new NpcDialogueLine(
                         "ASY_3",
                         "V3",
-                        "The Keep's shard rings against six distant wounds now. Set the Resonance Dial to any site — Ashglass, Stillmere, Roarcliff, the Fen, Deepmouth, or the folded mile — and weigh what comes back.",
+                        "The Keep's shard rings against six distant wounds now. Set the Resonance Dial to Ashglass first — weigh what comes back before waking the northern four.",
                         UnlockCondition: "flag:B01_DEFEATED"));
+                    lines.Add(new NpcDialogueLine(
+                        "ASY_4",
+                        "V3",
+                        "The caldera shard answered clean. Four breaches wake together now — Stillmere, Roarcliff, Weeping Fen, Deepmouth — and beyond them the folded mile awaits.",
+                        UnlockCondition: "flag:ENDGAME_INITIATED"));
                     reg.Npcs[npc.Id] = npc with { Lines = lines };
                 }
                 else if (npc.Id == "NPC_SMITH")
@@ -91,7 +121,7 @@ public static class QuestCatalogFactory
 
         AddQuest(reg, "QST_ACT1_02", "ACT01", QuestCategory.Main,
             "The Answering Flame",
-            "Silently defeat B02 The Answering Flame inside Cinderwatch Bastion and report to Captain Ilyen Rook.",
+            "Confront B02 The Answering Flame inside Cinderwatch Bastion as Corvin withdraws east, then report to Captain Ilyen Rook.",
             minLevel: 1, prereqs: ["QST_ACT1_01"], reqFlags: [],
             giverNpc: "NPC_ODVAR", turnInNpc: "NPC_ROOK", autoAccept: true,
             steps:
@@ -101,11 +131,11 @@ public static class QuestCatalogFactory
                     RegObj("OBJ_A1_B02", QuestObjectiveKind.KillBoss, "B02", 1, false, "Slay B02 The Answering Flame (AR06)", ["B02_DEFEATED"])
                 ])
             ],
-            rewards: new QuestRewardDef(Xp: 500, FlameDust: 150, PassivePoints: 1, UnlockWaypointIds: ["AR07"], SetFlags: ["ACT1_COMPLETE"]));
+            rewards: new QuestRewardDef(Xp: 500, FlameDust: 150, PassivePoints: 1, UnlockActId: "ACT01", UnlockWaypointIds: ["AR02"], SetFlags: ["ACT1_COMPLETE"]));
 
         AddQuest(reg, "QST_ACT2_01", "ACT02", QuestCategory.Main,
             "Beneath the Waterline",
-            "Recover Ilvara's marginalia, clear Kennel-Master Vorn in AR02, and defeat B03 The Ossuary King in AR07.",
+            "Recover Ilvara's marginalia, clear Kennel-Master Vorn in AR02, defeat B03 The Ossuary King in AR07, and hear Rook's Account of the skipped hour.",
             minLevel: 1, prereqs: ["QST_ACT1_02"], reqFlags: [],
             giverNpc: "NPC_ROOK", turnInNpc: "NPC_ROOK", autoAccept: false,
             steps:
@@ -117,29 +147,32 @@ public static class QuestCatalogFactory
                 ]),
                 new QuestStepDef("STP_A2_02", "loc.qst.a2_01.step2", "AR07",
                 [
-                    RegObj("OBJ_A2_B03", QuestObjectiveKind.KillBoss, "B03", 1, false, "Slay B03 The Ossuary King (AR07)", ["B03_DEFEATED"])
+                    RegObj("OBJ_A2_B03", QuestObjectiveKind.KillBoss, "B03", 1, false, "Slay B03 The Ossuary King (AR07) and return for Rook's Account", ["B03_DEFEATED"])
                 ])
             ],
-            rewards: new QuestRewardDef(Xp: 900, FlameDust: 250, PassivePoints: 1, UnlockWaypointIds: ["AR08"], SetFlags: ["ACT2_COMPLETE"]));
+            rewards: new QuestRewardDef(Xp: 900, FlameDust: 250, PassivePoints: 1, UnlockActId: "ACT02", UnlockWaypointIds: ["AR08"], SetFlags: ["ACT2_COMPLETE"]));
 
         AddQuest(reg, "QST_ACT3_01", "ACT03", QuestCategory.Main,
             "The Bound Gate",
-            "Cross the Pass of Spears (AR08) and free Draeven, The Warlord (B01), inside the Keep.",
+            "Cross the Pass of Spears (AR08) to inspect the gate's two closure times, then shatter the shard binding Draeven, The Warlord (B01), inside Warlord's Keep (AR03).",
             minLevel: 1, prereqs: ["QST_ACT2_01"], reqFlags: [],
             giverNpc: "NPC_ROOK", turnInNpc: "NPC_ODVAR", autoAccept: false,
             steps:
             [
                 new QuestStepDef("STP_A3_01", "loc.qst.a3_01.step1", "AR08",
                 [
-                    RegObj("OBJ_A3_AR08", QuestObjectiveKind.EnterArea, "AR08", 1, false, "Cross the Pass of Spears (AR08)"),
-                    RegObj("OBJ_A3_B01", QuestObjectiveKind.KillBoss, "B01", 1, false, "Defeat B01 The Warlord (AR03)", ["B01_DEFEATED"])
+                    RegObj("OBJ_A3_AR08", QuestObjectiveKind.EnterArea, "AR08", 1, false, "Cross the Pass of Spears (AR08) and inspect the double-scratched gate")
+                ]),
+                new QuestStepDef("STP_A3_02", "loc.qst.a3_01.step2", "AR03",
+                [
+                    RegObj("OBJ_A3_B01", QuestObjectiveKind.KillBoss, "B01", 1, false, "Break the shard binding B01 The Warlord (AR03)", ["B01_DEFEATED"])
                 ])
             ],
-            rewards: new QuestRewardDef(Xp: 1500, FlameDust: 400, PassivePoints: 2, UnlockActId: "ACT03", SetFlags: ["ACT3_COMPLETE"]));
+            rewards: new QuestRewardDef(Xp: 1500, FlameDust: 400, PassivePoints: 2, UnlockActId: "ACT03", UnlockWaypointIds: ["AR09"], SetFlags: ["ACT3_COMPLETE"]));
 
         AddQuest(reg, "QST_ENDGAME_01", "ACT03", QuestCategory.Main,
             "Resonance Sites",
-            "Enter Ashglass Caldera (AR09) via the Resonance Dial and defeat B04 The Cinder-Stuck.",
+            "Enter Ashglass Caldera (AR09) via the Resonance Dial and defeat B04 The Cinder-Stuck to unseal the northern four breaches.",
             minLevel: 1, prereqs: ["QST_ACT3_01"], reqFlags: [],
             giverNpc: "NPC_ASSAYER", turnInNpc: "NPC_ASSAYER", autoAccept: false,
             steps:
@@ -149,18 +182,21 @@ public static class QuestCatalogFactory
                     RegObj("OBJ_END_B04", QuestObjectiveKind.KillBoss, "B04", 1, false, "Defeat B04 The Cinder-Stuck (AR09)")
                 ])
             ],
-            rewards: new QuestRewardDef(Xp: 2000, FlameDust: 600, DropTableId: DropTableCatalogFactory.IdCurrencyPool, SetFlags: ["ENDGAME_INITIATED"]));
+            rewards: new QuestRewardDef(Xp: 2000, FlameDust: 600, DropTableId: DropTableCatalogFactory.IdCurrencyPool, UnlockWaypointIds: ["AR10", "AR11", "AR12", "AR13"], SetFlags: ["ENDGAME_INITIATED"]));
 
         AddQuest(reg, "QST_ENDGAME_02", "ACT03", QuestCategory.Main,
             "Chorus of the Breaches",
-            "Track the remaining wounds across AR10-AR14 and silence both The Plane-Bound Chorus (B05) and The Mile-Warden (B06).",
+            "Silence B05 The Plane-Bound Chorus across AR10-AR13, then cross The Sundered Mile (AR14) to defeat B06 The Mile-Warden.",
             minLevel: 1, prereqs: ["QST_ENDGAME_01"], reqFlags: [],
             giverNpc: "NPC_ASSAYER", turnInNpc: "NPC_ASSAYER", autoAccept: false,
             steps:
             [
-                new QuestStepDef("STP_END_02", "loc.qst.end02.step1", "AR10",
+                new QuestStepDef("STP_END_02A", "loc.qst.end02.step1", "AR10",
                 [
-                    RegObj("OBJ_END_B05", QuestObjectiveKind.KillBoss, "B05", 1, false, "Silence B05 The Plane-Bound Chorus (AR10-AR13)"),
+                    RegObj("OBJ_END_B05", QuestObjectiveKind.KillBoss, "B05", 1, false, "Silence B05 The Plane-Bound Chorus (AR10-AR13)")
+                ]),
+                new QuestStepDef("STP_END_02B", "loc.qst.end02.step2", "AR14",
+                [
                     RegObj("OBJ_END_B06", QuestObjectiveKind.KillBoss, "B06", 1, false, "Defeat B06 The Mile-Warden (AR14)")
                 ])
             ],
@@ -168,12 +204,12 @@ public static class QuestCatalogFactory
 
         AddQuest(reg, "QST_ENDGAME_03", "ACT03", QuestCategory.Main,
             "Ascent of the Endless Spire",
-            "Enter the Endless Spire and defeat the milestone keeper on floor 5 for Captain Ilyen Rook.",
+            "Enter the Endless Spire from Hearthfall Sanctuary and defeat the milestone keeper on floor 5 for Captain Ilyen Rook.",
             minLevel: 1, prereqs: ["QST_ACT3_01"], reqFlags: [],
             giverNpc: "NPC_ROOK", turnInNpc: "NPC_ROOK", autoAccept: false,
             steps:
             [
-                new QuestStepDef("STP_END_03", "loc.qst.end03.step1", "AR09",
+                new QuestStepDef("STP_END_03", "loc.qst.end03.step1", "AR04",
                 [
                     RegObj("OBJ_END_SPIRE5", QuestObjectiveKind.InteractProp, "SPIRE_FLOOR_5", 1, false, "Clear floor 5 of the Endless Spire")
                 ])
