@@ -41,7 +41,12 @@ public sealed record MapTerrainSnapshot(
     bool IsPrivateInstance = false,
     IReadOnlyList<MapPropDto>? Props = null,
     IReadOnlyList<MapSceneDto>? Scenes = null,
-    string? BiomeProfile = null);
+    string? BiomeProfile = null,
+    bool IsTown = false,
+    Guid? FieldZoneId = null,
+    int? InstanceTtlSeconds = null);
+
+public sealed record ActiveFieldInstanceDto(Guid ZoneId, string AreaId, int Tier, int OccupantCount, bool IsDormant, int RemainingTtlSeconds, bool IsPartyZone);
 
 public sealed record ActiveStatusDto(
     string StatusId,
@@ -331,7 +336,9 @@ public sealed record InventoryAndBuildSnapshot(
     IReadOnlyList<MaterialMasteryDto>? MaterialMastery = null,
     IReadOnlyList<string>? UnlockedBlueprintIds = null,
     int HighestSpireFloor = 0,
-    SpireFloorDto? ActiveSpireFloor = null);
+    SpireFloorDto? ActiveSpireFloor = null,
+    Guid? ActiveFieldZoneId = null,
+    IReadOnlyList<ActiveFieldInstanceDto>? ActiveFieldInstances = null);
 
 public sealed record BestiaryEntryDto(
     string MonsterId,

@@ -27,6 +27,7 @@ public static class GameSnapshotMapper
         string areaId = map?.Id ?? "AR01";
         string areaName = map != null ? Loc.Key(map.Name) : areaId;
         string tileset = map?.Tileset ?? "fields";
+        bool isTown = map?.Layout == MapLayoutKey.Hub || areaId == "AR04";
 
         int originX = inst?.OriginX ?? -8;
         int originY = inst?.OriginY ?? -10;
@@ -78,7 +79,8 @@ public static class GameSnapshotMapper
             BiomeProfile: inst?.BiomeProfile,
             ChannelId: channelId,
             ChannelName: channelName,
-            IsPrivateInstance: session.IsPrivateMapInstance);
+            IsPrivateInstance: session.IsPrivateMapInstance,
+            IsTown: isTown);
     }
 
     public static WorldTickSnapshot BuildWorldTick(
@@ -521,13 +523,13 @@ public static class GameSnapshotMapper
                 false,
                 false));
         }
-        else if (areaId == "AR04")
+        else if (session.WorldMap.CurrentArea?.Layout == MapLayoutKey.Hub || areaId == "AR04")
         {
-            list.Add(new MapInteractiveDto("AR04_WELL", "Wellspring", new Vec2Dto(-2.2f, 3.8f), "Sanctuary Wellspring", false, false, false));
-            list.Add(new MapInteractiveDto("AR04_STASH", "Stash", new Vec2Dto(-0.8f, -5.2f), "Caravan Stash", false, false, false));
-            list.Add(new MapInteractiveDto("AR04_VAULT", "AccountVault", new Vec2Dto(2.4f, -5.4f), "Account Shared Vault", false, false, false));
-            list.Add(new MapInteractiveDto("AR04_CRUCIBLE", "Crucible", new Vec2Dto(5.4f, -2.4f), "Ash Crucible", false, false, false));
-            list.Add(new MapInteractiveDto("AR04_OBELISK", "Obelisk", new Vec2Dto(5.2f, 3.2f), "Waygate Obelisk", false, false, false));
+            list.Add(new MapInteractiveDto($"{areaId}_WELL", "Wellspring", new Vec2Dto(-2.2f, 3.8f), "Sanctuary Wellspring", false, false, false));
+            list.Add(new MapInteractiveDto($"{areaId}_STASH", "Stash", new Vec2Dto(-0.8f, -5.2f), "Caravan Stash", false, false, false));
+            list.Add(new MapInteractiveDto($"{areaId}_VAULT", "AccountVault", new Vec2Dto(2.4f, -5.4f), "Account Shared Vault", false, false, false));
+            list.Add(new MapInteractiveDto($"{areaId}_CRUCIBLE", "Crucible", new Vec2Dto(5.4f, -2.4f), "Ash Crucible", false, false, false));
+            list.Add(new MapInteractiveDto($"{areaId}_OBELISK", "Obelisk", new Vec2Dto(5.2f, 3.2f), "Waygate Obelisk", false, false, false));
         }
 
         if (session.WorldMap.CurrentMapInstance is { } inst)
