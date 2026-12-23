@@ -97,6 +97,7 @@ public sealed partial class GameSessionController
     public Func<string, ulong?>? ChannelAreaSeedResolver { get; set; }
     public bool IsPrivateMapInstance { get; private set; }
     public string LastStatusToast { get; private set; } = "Ready";
+    public void SetStatusToast(string message) => LastStatusToast = message;
     public float UiScalePercent { get; set; } = 100f;
     public bool IsRealTimeMode { get; set; } = false;
     public bool UseCastWindup { get; set; } = false;

@@ -474,7 +474,7 @@ public sealed partial class GameSessionController
     }
 
 
-    private void HandleDefeatedMonsters()
+    internal void HandleDefeatedMonsters()
     {
         float lootMult = MathF.Max(1f, WorldMap.RareAndUniqueWeightMultiplier);
         int areaLevel = Math.Max(1, WorldMap.EffectiveMonsterLevel);
@@ -732,7 +732,7 @@ public sealed partial class GameSessionController
         }
     }
 
-    private System.Numerics.Vector2 ResolveMapMovement(System.Numerics.Vector2 from, System.Numerics.Vector2 to)
+    public System.Numerics.Vector2 ResolveMapMovement(System.Numerics.Vector2 from, System.Numerics.Vector2 to)
     {
         if (WorldMap.CurrentMapInstance != null)
         {

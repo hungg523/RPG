@@ -102,7 +102,7 @@ public static class InstanceEndpoints
             var snap = await actor.ExecuteAsync(s =>
             {
                 var pair = actor.BuildCurrentSnapshots(s, includeExplored: true);
-                var build = GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId);
+                var build = manager.BuildEnrichedBuildSnapshot(s, actor.CharacterId);
                 return (pair.Map, pair.Tick, build, areaId: s.WorldMap.CurrentArea?.Id ?? "AR01");
             }, ct);
             var ch = channels.GetChannelSummary(actor.ChannelId)
@@ -221,13 +221,31 @@ public static class InstanceEndpoints
                 return (true, s.LastStatusToast);
             }, ct));
 
-        group.MapPost("/{instanceId:guid}/spire/abandon", (
+        group.MapPost("/{instanceId:guid}/spire/abandon", async (
             Guid instanceId, ClaimsPrincipal user, GameInstanceManager m, CancellationToken ct) =>
-            RunWorldAction(instanceId, user, m, s =>
+        {
+            var owned = m.GetOwnedActor(user.GetRequiredUserId(), instanceId);
+            if (!owned.Success || owned.Value == null)
+                return Results.Problem(title: "Instance error", detail: owned.ErrorMessage, statusCode: owned.StatusCode);
+
+            var actor = owned.Value;
+            var outcome = await actor.ExecuteAsync(s =>
             {
                 s.AbandonSpireAndReturnToHub();
-                return (true, s.LastStatusToast);
-            }, ct));
+                actor.MarkDirty();
+                return (Msg: s.LastStatusToast, AreaId: s.WorldMap.CurrentArea?.Id ?? "AR04", Tier: s.WorldMap.CurrentEndgameTier);
+            }, ct);
+
+            await m.BindActorToAreaAsync(actor, outcome.AreaId, outcome.Tier, ct: ct);
+            var response = await actor.ExecuteAsync(s =>
+            {
+                var pair = actor.BuildCurrentSnapshots(s, includeExplored: true);
+                return new ActionWorldResponse(true, outcome.Msg, pair.Map, pair.Tick, m.BuildEnrichedBuildSnapshot(s, actor.CharacterId));
+            }, ct);
+            await m.CheckpointSaveAsync(instanceId, "world_action", forceImmediate: true, ct);
+            await m.PushSnapshotsAsync(actor, ct);
+            return Results.Ok(response);
+        });
 
         group.MapPost("/{instanceId:guid}/progression/allocate-attribute", (
             Guid instanceId, ClaimsPrincipal user, [FromBody] AllocateAttributeRequest req, GameInstanceManager m, CancellationToken ct) =>
@@ -269,37 +287,153 @@ public static class InstanceEndpoints
                 return (ok, s.LastStatusToast);
             }, ct));
 
-        group.MapPost("/{instanceId:guid}/world/waypoint", (
+        group.MapGet("/{instanceId:guid}/world/field-instances", (
+            Guid instanceId, ClaimsPrincipal user, GameInstanceManager m) =>
+        {
+            var owned = m.GetOwnedActor(user.GetRequiredUserId(), instanceId);
+            if (!owned.Success || owned.Value == null)
+                return Results.Problem(title: "Instance error", detail: owned.ErrorMessage, statusCode: owned.StatusCode);
+
+            return Results.Ok(m.GetActiveFieldInstances(owned.Value.CharacterId));
+        })
+        .Produces<IReadOnlyList<ActiveFieldInstanceDto>>(200);
+
+        group.MapPost("/{instanceId:guid}/world/waypoint", async (
             Guid instanceId, ClaimsPrincipal user, [FromBody] WaypointRequest req, GameInstanceManager m, CancellationToken ct) =>
-            RunWorldAction(instanceId, user, m, s =>
+        {
+            var owned = m.GetOwnedActor(user.GetRequiredUserId(), instanceId);
+            if (!owned.Success || owned.Value == null)
+                return Results.Problem(title: "Instance error", detail: owned.ErrorMessage, statusCode: owned.StatusCode);
+
+            var actor = owned.Value;
+            var check = await actor.ExecuteAsync(s =>
             {
                 bool ok = s.TravelToWaypoint(req.AreaId, req.Tier);
-                return (ok, s.LastStatusToast);
-            }, ct));
+                if (ok) actor.MarkDirty();
+                return (Ok: ok, Msg: s.LastStatusToast);
+            }, ct);
+            if (!check.Ok)
+                return Results.Problem(title: "World action rejected", detail: check.Msg, statusCode: 400);
 
-        group.MapPost("/{instanceId:guid}/world/new-instance", (
-            Guid instanceId, ClaimsPrincipal user, [FromBody] NewMapInstanceRequest req, GameInstanceManager m, CancellationToken ct) =>
-            RunWorldAction(instanceId, user, m, s =>
+            var binding = await m.BindActorToAreaAsync(actor, req.AreaId, req.Tier, ct: ct);
+            if (binding.CooldownRejected)
+                return Results.Problem(title: "New instance cooldown", detail: "Please wait before opening a new field instance.", statusCode: 429);
+
+            var response = await actor.ExecuteAsync(s =>
             {
-                bool ok = s.OpenNewMapInstance(req.AreaId, req.Tier);
-                return (ok, s.LastStatusToast);
-            }, ct));
+                var pair = actor.BuildCurrentSnapshots(s, includeExplored: true);
+                return new ActionWorldResponse(true, check.Msg, pair.Map, pair.Tick, m.BuildEnrichedBuildSnapshot(s, actor.CharacterId));
+            }, ct);
+            await m.CheckpointSaveAsync(instanceId, "world_action", forceImmediate: true, ct);
+            await m.PushSnapshotsAsync(actor, ct);
+            return Results.Ok(response);
+        });
 
-        group.MapPost("/{instanceId:guid}/world/respawn", (
+        group.MapPost("/{instanceId:guid}/world/new-instance", async (
+            Guid instanceId, ClaimsPrincipal user, [FromBody] NewMapInstanceRequest req, GameInstanceManager m, CancellationToken ct) =>
+        {
+            var owned = m.GetOwnedActor(user.GetRequiredUserId(), instanceId);
+            if (!owned.Success || owned.Value == null)
+                return Results.Problem(title: "Instance error", detail: owned.ErrorMessage, statusCode: owned.StatusCode);
+
+            var actor = owned.Value;
+            var check = await actor.ExecuteAsync(s =>
+            {
+                string targetArea = string.IsNullOrWhiteSpace(req.AreaId) ? (s.WorldMap.CurrentArea?.Id ?? "AR01") : req.AreaId;
+                int targetTier = req.Tier ?? s.WorldMap.CurrentEndgameTier;
+                if (!s.Catalog.Maps.ContainsKey(targetArea) && !s.UnlockedWaypointIds.Contains(targetArea))
+                    return (Ok: false, Msg: $"Unknown area '{targetArea}'.", AreaId: targetArea, Tier: targetTier);
+                if (s.IsTownArea(targetArea))
+                    return (Ok: false, Msg: "Cannot force a private instance of a Town sanctuary.", AreaId: targetArea, Tier: targetTier);
+                return (Ok: true, Msg: string.Empty, AreaId: targetArea, Tier: targetTier);
+            }, ct);
+            if (!check.Ok)
+                return Results.Problem(title: "World action rejected", detail: check.Msg, statusCode: 400);
+
+            var binding = await m.BindActorToAreaAsync(actor, check.AreaId, check.Tier, forceNew: true, ct: ct);
+            if (binding.CooldownRejected)
+                return Results.Problem(title: "New instance cooldown", detail: "Please wait 3 seconds before opening another new field instance.", statusCode: 429);
+
+            var response = await actor.ExecuteAsync(s =>
+            {
+                actor.MarkDirty();
+                var pair = actor.BuildCurrentSnapshots(s, includeExplored: true);
+                s.SetStatusToast($"Opened new instance of {check.AreaId} (Seed 0x{s.WorldMap.CurrentAreaSeed:X8})");
+                return new ActionWorldResponse(true, s.LastStatusToast, pair.Map, pair.Tick, m.BuildEnrichedBuildSnapshot(s, actor.CharacterId));
+            }, ct);
+            await m.CheckpointSaveAsync(instanceId, "world_action", forceImmediate: true, ct);
+            await m.PushSnapshotsAsync(actor, ct);
+            return Results.Ok(response);
+        });
+
+        group.MapPost("/{instanceId:guid}/world/respawn", async (
             Guid instanceId, ClaimsPrincipal user, GameInstanceManager m, CancellationToken ct) =>
-            RunWorldAction(instanceId, user, m, s =>
+        {
+            var owned = m.GetOwnedActor(user.GetRequiredUserId(), instanceId);
+            if (!owned.Success || owned.Value == null)
+                return Results.Problem(title: "Instance error", detail: owned.ErrorMessage, statusCode: owned.StatusCode);
+
+            var actor = owned.Value;
+            var local = await actor.ExecuteAsync(s =>
             {
                 s.RespawnAtCheckpoint();
-                return (true, s.LastStatusToast);
-            }, ct));
+                actor.MarkDirty();
+                return (Msg: s.LastStatusToast, Checkpoint: s.WorldMap.ActiveCheckpoint);
+            }, ct);
 
-        group.MapPost("/{instanceId:guid}/world/town-portal", (
-            Guid instanceId, ClaimsPrincipal user, [FromBody] TownPortalRequest req, GameInstanceManager m, CancellationToken ct) =>
-            RunWorldAction(instanceId, user, m, s =>
+            if (actor.ActiveFieldZoneId is { } zoneId && m.FieldZones.GetZoneById(zoneId) is { } zone)
             {
+                await zone.PushMonstersFromCheckpointAsync(local.Checkpoint, fullReset: zone.OccupantCount <= 1, ct: ct);
+            }
+
+            var response = await actor.ExecuteAsync(s =>
+            {
+                var pair = actor.BuildCurrentSnapshots(s, includeExplored: true);
+                return new ActionWorldResponse(true, local.Msg, pair.Map, pair.Tick, m.BuildEnrichedBuildSnapshot(s, actor.CharacterId));
+            }, ct);
+            await m.CheckpointSaveAsync(instanceId, "world_action", forceImmediate: true, ct);
+            return Results.Ok(response);
+        });
+
+        group.MapPost("/{instanceId:guid}/world/town-portal", async (
+            Guid instanceId, ClaimsPrincipal user, [FromBody] TownPortalRequest req, GameInstanceManager m, CancellationToken ct) =>
+        {
+            var owned = m.GetOwnedActor(user.GetRequiredUserId(), instanceId);
+            if (!owned.Success || owned.Value == null)
+                return Results.Problem(title: "Instance error", detail: owned.ErrorMessage, statusCode: owned.StatusCode);
+
+            var actor = owned.Value;
+            var outcome = await actor.ExecuteAsync(s =>
+            {
+                Guid? returnZoneId = req.ReturnToPrevious ? s.TownReturnFieldZoneId : null;
+                var destPos = req.ReturnToPrevious ? s.TownReturnPosition : null;
                 bool ok = req.ReturnToPrevious ? s.TryReturnFromHubPortal() : s.TryReturnToHub();
-                return (ok, s.LastStatusToast);
-            }, ct));
+                if (ok) actor.MarkDirty();
+                return (Ok: ok, Msg: s.LastStatusToast, AreaId: s.WorldMap.CurrentArea?.Id ?? "AR04", Tier: s.WorldMap.CurrentEndgameTier, ReturnZoneId: returnZoneId, DestPos: destPos);
+            }, ct);
+            if (!outcome.Ok)
+                return Results.Problem(title: "World action rejected", detail: outcome.Msg, statusCode: 400);
+
+            var binding = await m.BindActorToAreaAsync(actor, outcome.AreaId, outcome.Tier, preferredZoneId: outcome.ReturnZoneId, ct: ct);
+            if (req.ReturnToPrevious && binding.RejoinedExisting && outcome.DestPos.HasValue)
+            {
+                await actor.ExecuteAsync(s =>
+                {
+                    s.Player.Position = s.ResolveMapMovement(s.Player.Position, outcome.DestPos.Value);
+                    s.WorldMap.CurrentMapInstance?.RevealAround(s.Player.Position);
+                    return true;
+                }, ct);
+            }
+
+            var response = await actor.ExecuteAsync(s =>
+            {
+                var pair = actor.BuildCurrentSnapshots(s, includeExplored: true);
+                return new ActionWorldResponse(true, outcome.Msg, pair.Map, pair.Tick, m.BuildEnrichedBuildSnapshot(s, actor.CharacterId));
+            }, ct);
+            await m.CheckpointSaveAsync(instanceId, "world_action", forceImmediate: true, ct);
+            await m.PushSnapshotsAsync(actor, ct);
+            return Results.Ok(response);
+        });
 
         group.MapPost("/{instanceId:guid}/npcs/{npcId}/talk", async (
             Guid instanceId, string npcId, ClaimsPrincipal user, GameInstanceManager m, CancellationToken ct) =>
@@ -364,7 +498,7 @@ public static class InstanceEndpoints
         {
             var (ok, msg) = action(s);
             if (ok) actor.MarkDirty();
-            return new ActionBuildResponse(ok, msg, GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId));
+            return new ActionBuildResponse(ok, msg, manager.BuildEnrichedBuildSnapshot(s, actor.CharacterId));
         }, ct);
 
         if (result.Success)
@@ -397,7 +531,7 @@ public static class InstanceEndpoints
                 msg,
                 pair.Map,
                 pair.Tick,
-                GameSnapshotMapper.BuildInventoryAndBuild(s, actor.CharacterId));
+                manager.BuildEnrichedBuildSnapshot(s, actor.CharacterId));
         }, ct);
 
         if (result.Success)

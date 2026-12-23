@@ -283,9 +283,10 @@ public sealed partial class GameSessionController
         string targetTown = ResolveTownForArea(curArea);
         if (!UnlockedWaypointIds.Contains(targetTown)) targetTown = "AR04";
         if (!UnlockedWaypointIds.Contains(targetTown)) return false;
+        string townName = Catalog.Maps.TryGetValue(targetTown, out var tm) ? Loc.Key(tm.Name) : "Town";
         if (IsTownArea(curArea))
         {
-            LastStatusToast = "Already in Hearthfall Sanctuary.";
+            LastStatusToast = $"Already in {townName}.";
             return false;
         }
 
@@ -293,7 +294,7 @@ public sealed partial class GameSessionController
         TownReturnPosition = Player.Position;
         TownReturnFieldZoneId = ActiveFieldZoneId;
         EnterArea(targetTown, WorldMap.CurrentEndgameTier);
-        LastStatusToast = "Opened Town Portal to Hearthfall Sanctuary.";
+        LastStatusToast = $"Opened Town Portal to {townName}.";
         return true;
     }
 

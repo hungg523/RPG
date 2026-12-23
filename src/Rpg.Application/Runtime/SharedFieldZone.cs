@@ -49,6 +49,128 @@ public sealed class SharedFieldZoneActor : IAsyncDisposable
     public void JoinOccupant(Guid characterId, Vector2 pos, DateTimeOffset? nowUtc = null) { _occupants[characterId] = pos; Interlocked.Exchange(ref _lastEmptyTicks, 0); }
     public void LeaveOccupant(Guid characterId, DateTimeOffset? nowUtc = null) { _occupants.TryRemove(characterId, out _); if (IsDormant) Interlocked.Exchange(ref _lastEmptyTicks, (nowUtc ?? DateTimeOffset.UtcNow).UtcTicks); }
     public void UpdateOccupantPosition(Guid characterId, Vector2 pos) { if (_occupants.ContainsKey(characterId)) _occupants[characterId] = pos; }
+    public IReadOnlyCollection<Guid> GetOccupantIds() => _occupants.Keys.ToArray();
+
+    public Task<GameInstanceActor.CooperativeSkillHitResult> ApplySkillImpactAsync(
+        Vector2 attackerOrigin,
+        float baseDamage,
+        string damageTypeStr,
+        float targetX,
+        float targetY,
+        float radiusMeters,
+        Guid attackerCharacterId,
+        string attackerName,
+        Guid? targetMonsterId = null,
+        CancellationToken ct = default)
+        => ExecuteAsync(session =>
+        {
+            var aim = new Vector2(targetX, targetY);
+            if (targetMonsterId.HasValue)
+            {
+                var explicitTarget = session.ActiveMonsters.FirstOrDefault(m => m.Combatant.IsAlive && m.Combatant.Id == targetMonsterId.Value);
+                if (explicitTarget != null) aim = explicitTarget.Combatant.Position;
+            }
+
+            float shatterRadius = MathF.Max(2.2f, radiusMeters);
+            session.TryShatterBreakablesAlongImpact(attackerOrigin, aim, shatterRadius);
+
+            float hitRadius = MathF.Max(2.5f, radiusMeters);
+            var alive = session.ActiveMonsters.Where(m => m.Combatant.IsAlive).ToList();
+            var hits = alive.Where(m => Vector2.Distance(m.Combatant.Position, aim) <= hitRadius).ToList();
+
+            if (targetMonsterId.HasValue)
+            {
+                var explicitTarget = alive.FirstOrDefault(m => m.Combatant.Id == targetMonsterId.Value);
+                if (explicitTarget != null && !hits.Contains(explicitTarget) &&
+                    Vector2.Distance(explicitTarget.Combatant.Position, aim) <= MathF.Max(6f, radiusMeters + 2.5f))
+                {
+                    hits.Add(explicitTarget);
+                }
+            }
+
+            if (hits.Count == 0 && alive.Count > 0)
+            {
+                var nearest = alive.OrderBy(m => Vector2.DistanceSquared(m.Combatant.Position, aim)).First();
+                if (Vector2.Distance(nearest.Combatant.Position, aim) <= MathF.Max(4f, radiusMeters + 1.5f))
+                    hits.Add(nearest);
+            }
+
+            var kills = new List<GameInstanceActor.CooperativeKillEvent>();
+            foreach (var m in hits)
+            {
+                bool wasAlive = m.Combatant.IsAlive;
+                float dmg = m.Combatant.IsImmuneToDamage ? 0f : MathF.Max(0f, baseDamage);
+                if (!m.Combatant.IsImmuneToDamage)
+                    m.Combatant.Health = MathF.Max(0f, m.Combatant.Health - dmg);
+                session.FloatingNumbers.Add(new FloatingDamageTextEntry
+                {
+                    Text = $"{attackerName}: {dmg:F0}",
+                    WorldPosition = m.Combatant.Position,
+                    IsImmune = m.Combatant.IsImmuneToDamage,
+                    RemainingSeconds = 0.8f,
+                    TotalSeconds = 0.8f
+                });
+                if (wasAlive && !m.Combatant.IsAlive)
+                {
+                    kills.Add(new GameInstanceActor.CooperativeKillEvent(
+                        m.Template.Id,
+                        m.Template.Kind == Rpg.Core.Stats.CombatantKind.Boss,
+                        (long)Math.Round(m.Template.ExperienceReward * m.RewardExperienceMultiplier, MidpointRounding.AwayFromZero),
+                        m.Combatant.Level,
+                        m.Combatant.Position));
+                }
+            }
+
+            if (kills.Count > 0) session.HandleDefeatedMonsters();
+            CaptureUnsafe(session);
+            return new GameInstanceActor.CooperativeSkillHitResult(hits.Count, kills);
+        }, ct);
+
+    public Task<Rpg.Core.Items.ItemInstance?> ClaimGroundLootAsync(Guid itemInstanceId, CancellationToken ct = default)
+        => ExecuteAsync(session =>
+        {
+            int idx = session.GroundLoot.FindIndex(g => g.Item.InstanceId == itemInstanceId);
+            if (idx < 0) return (Rpg.Core.Items.ItemInstance?)null;
+            var item = session.GroundLoot[idx].Item;
+            session.GroundLoot.RemoveAt(idx);
+            CaptureUnsafe(session);
+            return item;
+        }, ct);
+
+    public Task<(bool Success, string? NavigateScreen, string Toast)> InteractByIdAsync(string interactiveId, Vector2 playerPos, CancellationToken ct = default)
+        => ExecuteAsync(session =>
+        {
+            session.Player.Position = playerPos;
+            bool ok = session.TryInteractById(interactiveId, out var nav);
+            CaptureUnsafe(session);
+            return (ok, nav, session.LastStatusToast);
+        }, ct);
+
+    public Task PushMonstersFromCheckpointAsync(Vector2 checkpoint, bool fullReset, float safeRadius = 14.0f, CancellationToken ct = default)
+        => ExecuteAsync(session =>
+        {
+            if (fullReset)
+            {
+                session.RespawnAtCheckpoint();
+            }
+            else
+            {
+                foreach (var m in session.ActiveMonsters)
+                {
+                    if (!m.Combatant.IsAlive || m.State == Rpg.Core.AI.MonsterAiState.Dead) continue;
+                    if (Vector2.Distance(m.Combatant.Position, checkpoint) < safeRadius)
+                    {
+                        var delta = m.Combatant.Position - checkpoint;
+                        var dir = delta.LengthSquared() > 0.0001f ? Vector2.Normalize(delta) : Vector2.UnitX;
+                        m.Combatant.Position = checkpoint + dir * safeRadius;
+                        m.ResetCooldownsAndThreat();
+                        m.State = Rpg.Core.AI.MonsterAiState.Idle;
+                    }
+                }
+            }
+            CaptureUnsafe(session);
+            return true;
+        }, ct);
 
     public Task<T> ExecuteAsync<T>(Func<GameSessionController, T> work, CancellationToken ct = default)
     {

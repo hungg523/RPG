@@ -247,7 +247,7 @@ public sealed class GameHub : Hub
         var actor = owned.Value;
         if (actor.ActiveFieldZoneId is { } zoneId && _instances.FieldZones.GetZoneById(zoneId) is { } zone)
         {
-            var claimed = await zone.ExecuteAsync(session => { int i = session.GroundLoot.FindIndex(g => g.Item.InstanceId == itemInstanceId); if (i < 0) return (Rpg.Core.Items.ItemInstance?)null; var item = session.GroundLoot[i].Item; session.GroundLoot.RemoveAt(i); return item; });
+            var claimed = await zone.ClaimGroundLootAsync(itemInstanceId);
             if (claimed != null) await actor.ExecuteAsync(session => { session.Inventory.TryAddItem(claimed); actor.MarkDirty(); return true; });
             return;
         }
@@ -266,7 +266,17 @@ public sealed class GameHub : Hub
         if (!owned.Success || owned.Value == null) return;
 
         var zone = owned.Value.ActiveFieldZoneId is { } zoneId ? _instances.FieldZones.GetZoneById(zoneId) : null;
-        if (zone != null) { await zone.ExecuteAsync(session => { session.TryInteractById(interactiveId, out _); return true; }); return; }
+        if (zone != null)
+        {
+            var playerPos = await owned.Value.ExecuteAsync(s => s.Player.Position);
+            var res = await zone.InteractByIdAsync(interactiveId, playerPos);
+            await owned.Value.ExecuteAsync(s => { s.SetStatusToast(res.Toast); owned.Value.MarkDirty(); return true; });
+            if (!string.IsNullOrEmpty(res.NavigateScreen))
+            {
+                await Clients.Caller.SendAsync("NavigateScreen", res.NavigateScreen);
+            }
+            return;
+        }
         var navScreen = await owned.Value.ExecuteAsync(session =>
         {
             session.TryInteractById(interactiveId, out var nav);
@@ -286,20 +296,27 @@ public sealed class GameHub : Hub
         var owned = _instances.GetOwnedActor(userId, instanceId);
         if (!owned.Success || owned.Value == null) return;
 
-        await owned.Value.ExecuteAsync(session =>
+        var actor = owned.Value;
+        var outcome = await actor.ExecuteAsync(session =>
         {
             var exit = session.GetExitPortalWorldPosition();
-            if (!exit.HasValue) return false;
+            if (!exit.HasValue) return (Used: false, NewArea: string.Empty, Tier: 1);
             float distSq = System.Numerics.Vector2.DistanceSquared(session.Player.Position, exit.Value);
             if (distSq > 4.2f * 4.2f)
             {
                 session.MoveTargetWorld = exit.Value;
-                return false;
+                return (Used: false, NewArea: string.Empty, Tier: 1);
             }
             bool used = session.TryUseExitPortalAt(exit.Value, 3.0f);
-            if (used) owned.Value.MarkDirty();
-            return used;
+            if (used) actor.MarkDirty();
+            return (Used: used, NewArea: session.WorldMap.CurrentArea?.Id ?? "AR01", Tier: session.WorldMap.CurrentEndgameTier);
         });
+
+        if (outcome.Used)
+        {
+            await _instances.BindActorToAreaAsync(actor, outcome.NewArea, outcome.Tier);
+            await _instances.PushSnapshotsAsync(actor);
+        }
     }
 
     public async Task ReturnToHub(Guid instanceId)
@@ -308,17 +325,18 @@ public sealed class GameHub : Hub
         var owned = _instances.GetOwnedActor(userId, instanceId);
         if (!owned.Success || owned.Value == null) return;
 
-        var snap = await owned.Value.ExecuteAsync(session =>
+        var actor = owned.Value;
+        var outcome = await actor.ExecuteAsync(session =>
         {
             bool ok = session.TryReturnToHub();
-            if (!ok) return ((Rpg.Application.Contracts.MapTerrainSnapshot Map, Rpg.Application.Contracts.WorldTickSnapshot Tick)?)null;
-            owned.Value.MarkDirty();
-            return owned.Value.BuildCurrentSnapshots(session, includeExplored: true);
+            if (!ok) return (Ok: false, TownArea: string.Empty, Tier: 1);
+            actor.MarkDirty();
+            return (Ok: true, TownArea: session.WorldMap.CurrentArea?.Id ?? "AR04", Tier: session.WorldMap.CurrentEndgameTier);
         });
-        if (snap.HasValue)
+        if (outcome.Ok)
         {
-            await Clients.Caller.SendAsync("MapTerrain", snap.Value.Map);
-            await Clients.Caller.SendAsync("WorldTick", snap.Value.Tick);
+            await _instances.BindActorToAreaAsync(actor, outcome.TownArea, outcome.Tier);
+            await _instances.PushSnapshotsAsync(actor);
         }
     }
 
@@ -328,17 +346,29 @@ public sealed class GameHub : Hub
         var owned = _instances.GetOwnedActor(userId, instanceId);
         if (!owned.Success || owned.Value == null) return;
 
-        var snap = await owned.Value.ExecuteAsync(session =>
+        var actor = owned.Value;
+        var outcome = await actor.ExecuteAsync(session =>
         {
+            Guid? returnZoneId = session.TownReturnFieldZoneId;
+            var destPos = session.TownReturnPosition;
             bool ok = session.TryReturnFromHubPortal();
-            if (!ok) return ((Rpg.Application.Contracts.MapTerrainSnapshot Map, Rpg.Application.Contracts.WorldTickSnapshot Tick)?)null;
-            owned.Value.MarkDirty();
-            return owned.Value.BuildCurrentSnapshots(session, includeExplored: true);
+            if (!ok) return (Ok: false, DestArea: string.Empty, Tier: 1, ReturnZoneId: (Guid?)null, DestPos: (System.Numerics.Vector2?)null);
+            actor.MarkDirty();
+            return (Ok: true, DestArea: session.WorldMap.CurrentArea?.Id ?? "AR01", Tier: session.WorldMap.CurrentEndgameTier, ReturnZoneId: returnZoneId, DestPos: destPos);
         });
-        if (snap.HasValue)
+        if (outcome.Ok)
         {
-            await Clients.Caller.SendAsync("MapTerrain", snap.Value.Map);
-            await Clients.Caller.SendAsync("WorldTick", snap.Value.Tick);
+            var binding = await _instances.BindActorToAreaAsync(actor, outcome.DestArea, outcome.Tier, preferredZoneId: outcome.ReturnZoneId);
+            if (binding.RejoinedExisting && outcome.DestPos.HasValue)
+            {
+                await actor.ExecuteAsync(s =>
+                {
+                    s.Player.Position = s.ResolveMapMovement(s.Player.Position, outcome.DestPos.Value);
+                    s.WorldMap.CurrentMapInstance?.RevealAround(s.Player.Position);
+                    return true;
+                });
+            }
+            await _instances.PushSnapshotsAsync(actor);
         }
     }
 
