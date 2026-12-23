@@ -123,78 +123,38 @@ public sealed class PartyCombatCoordinator
         if (casterActor.ActiveFieldZoneId is { } zoneId &&
             _instances.FieldZones.GetZoneById(zoneId) is { } zone)
         {
-            var zoneCast = await casterActor.ExecuteAsync(session =>
+            System.Numerics.Vector2? aimOverride = targetX.HasValue && targetY.HasValue
+                ? new System.Numerics.Vector2(targetX.Value, targetY.Value)
+                : null;
+            if (targetMonsterId.HasValue && zone.LatestSnapshot?.Monsters is { Count: > 0 } snapMonsters)
+            {
+                var explicitMon = snapMonsters.FirstOrDefault(m => m.Id == targetMonsterId.Value);
+                if (explicitMon != null)
+                {
+                    aimOverride = new System.Numerics.Vector2(explicitMon.Position.X, explicitMon.Position.Y);
+                }
+            }
+
+            var prep = await casterActor.ExecuteAsync(session =>
             {
                 string areaId = session.WorldMap.CurrentArea?.Id ?? "AR01";
                 if (session.IsTownArea(areaId))
-                    return (CanCast: false, AreaId: areaId, Name: session.Player.Name, BaseDmg: 0f, DmgType: "Physical", Origin: session.Player.Position, AimX: 0f, AimY: 0f, Radius: 2.5f);
-                if (!session.SkillBar.TryGetValue(slotIndex, out var entry) || !session.Catalog.Skills.TryGetValue(entry.SkillId, out var skill))
-                    return (CanCast: false, AreaId: areaId, Name: session.Player.Name, BaseDmg: 0f, DmgType: "Physical", Origin: session.Player.Position, AimX: 0f, AimY: 0f, Radius: 2.5f);
-
-                var composed = session.GetComposedSlotSkill(slotIndex);
-                var aim = targetX.HasValue && targetY.HasValue
-                    ? new System.Numerics.Vector2(targetX.Value, targetY.Value)
-                    : session.Player.Position + new System.Numerics.Vector2(3f, 0f);
-
-                var localRes = session.CastSlotSkillAtTarget(slotIndex, aim, standStill);
-                if (!localRes.Success)
-                    return (CanCast: false, AreaId: areaId, Name: session.Player.Name, BaseDmg: 0f, DmgType: "Physical", Origin: session.Player.Position, AimX: aim.X, AimY: aim.Y, Radius: 2.5f);
-
-                float hitDamage = MathF.Max(15f, (composed?.PreviewEstimatedDps ?? 25f) * 0.65f);
-                float radius = MathF.Max(2.4f, composed?.EffectiveAreaOfEffect ?? skill.AreaOfEffect);
-                string dmgType = (composed?.EffectiveDamageType ?? skill.DamageType).ToString();
-                casterActor.MarkDirty();
-                return (CanCast: true, AreaId: areaId, Name: session.Player.Name, BaseDmg: hitDamage, DmgType: dmgType, Origin: session.Player.Position, AimX: aim.X, AimY: aim.Y, Radius: radius);
+                    return new Rpg.Application.Session.GameSessionController.MirroredSkillCastPrep(false, "Cannot cast in town.", null, null, null, default, 0f);
+                var result = session.PrepareAndConsumeMirroredSkillCast(slotIndex, aimOverride, standStill, targetIsMonster: targetMonsterId.HasValue);
+                if (result.Success) casterActor.MarkDirty();
+                return result;
             });
 
-            if (!zoneCast.CanCast) return;
+            if (!prep.Success || prep.CasterSnapshot == null || prep.Skill == null || prep.Composed == null)
+                return;
 
-            var zoneHitResult = await zone.ApplySkillImpactAsync(
-                zoneCast.Origin,
-                zoneCast.BaseDmg,
-                zoneCast.DmgType,
-                zoneCast.AimX,
-                zoneCast.AimY,
-                zoneCast.Radius,
-                casterActor.CharacterId,
-                zoneCast.Name,
+            await zone.ExecutePlayerSkillAsync(
+                prep.CasterSnapshot,
+                prep.Skill,
+                prep.Composed,
+                prep.AimPosition,
+                prep.WeaponAverageDamage,
                 targetMonsterId);
-
-            if (zoneHitResult.Kills.Count > 0)
-            {
-                var occupantIds = zone.GetOccupantIds();
-                if (party != null && occupantIds.Count > 1)
-                {
-                    foreach (var member in party.Members)
-                    {
-                        if (!occupantIds.Contains(member.CharacterId)) continue;
-                        var memberActor = _instances.GetActorByCharacterId(member.CharacterId);
-                        if (memberActor == null) continue;
-                        var memberPos = await memberActor.ExecuteAsync(s => s.Player.Position);
-                        foreach (var kill in zoneHitResult.Kills)
-                        {
-                            if (kill.IsBoss || SharedZoneRegistry.IsWithinShareRadius(kill.Position, memberPos))
-                            {
-                                await memberActor.GrantPartyShareAsync(kill);
-                            }
-                        }
-                    }
-                }
-                else
-                {
-                    await casterActor.ExecuteAsync(session =>
-                    {
-                        foreach (var kill in zoneHitResult.Kills)
-                        {
-                            session.GrantXpWithEventBonus(kill.XpReward);
-                            if (kill.IsBoss) session.WorldMap.KilledBossIds.Add(kill.MonsterTemplateId);
-                            session.RecordPartyKillQuestCredit(kill.MonsterTemplateId, kill.IsBoss);
-                        }
-                        casterActor.MarkDirty();
-                        return true;
-                    });
-                }
-            }
             return;
         }
 

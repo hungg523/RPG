@@ -213,13 +213,26 @@ public static class InstanceEndpoints
                 return (r.Success, r.Message);
             }, ct));
 
-        group.MapPost("/{instanceId:guid}/spire/enter", (
+        group.MapPost("/{instanceId:guid}/spire/enter", async (
             Guid instanceId, ClaimsPrincipal user, [FromBody] SpireEnterRequest req, GameInstanceManager m, CancellationToken ct) =>
-            RunWorldAction(instanceId, user, m, s =>
+        {
+            var owned = m.GetOwnedActor(user.GetRequiredUserId(), instanceId);
+            if (!owned.Success || owned.Value == null)
+                return Results.Problem(title: "Instance error", detail: owned.ErrorMessage, statusCode: owned.StatusCode);
+
+            var actor = owned.Value;
+            await m.DetachCharacterFromFieldZoneAsync(actor, ct);
+            var response = await actor.ExecuteAsync(s =>
             {
                 s.EnterEndlessSpireFloor(req.AdvanceNext, req.RunSeed);
-                return (true, s.LastStatusToast);
-            }, ct));
+                actor.MarkDirty();
+                var pair = actor.BuildCurrentSnapshots(s, includeExplored: true);
+                return new ActionWorldResponse(true, s.LastStatusToast, pair.Map, pair.Tick, m.BuildEnrichedBuildSnapshot(s, actor.CharacterId));
+            }, ct);
+            await m.CheckpointSaveAsync(instanceId, "world_action", forceImmediate: true, ct);
+            await m.PushSnapshotsAsync(actor, ct);
+            return Results.Ok(response);
+        });
 
         group.MapPost("/{instanceId:guid}/spire/abandon", async (
             Guid instanceId, ClaimsPrincipal user, GameInstanceManager m, CancellationToken ct) =>
@@ -378,11 +391,12 @@ public static class InstanceEndpoints
             {
                 s.RespawnAtCheckpoint();
                 actor.MarkDirty();
-                return (Msg: s.LastStatusToast, Checkpoint: s.WorldMap.ActiveCheckpoint);
+                return (Msg: s.LastStatusToast, Pos: s.Player.Position, Checkpoint: s.WorldMap.ActiveCheckpoint);
             }, ct);
 
             if (actor.ActiveFieldZoneId is { } zoneId && m.FieldZones.GetZoneById(zoneId) is { } zone)
             {
+                zone.UpdateOccupantState(actor.CharacterId, local.Pos, isAlive: true, isImmuneToDamage: true);
                 await zone.PushMonstersFromCheckpointAsync(local.Checkpoint, fullReset: zone.OccupantCount <= 1, ct: ct);
             }
 

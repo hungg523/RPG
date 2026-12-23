@@ -44,7 +44,8 @@ public sealed record SimulationReport
     public string SummaryText { get; init; } = string.Empty;
 
     public string ToDeterministicJson()
-        => JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
+        => JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true })
+            .Replace("\r\n", "\n", StringComparison.Ordinal);
 }
 
 /// <summary>

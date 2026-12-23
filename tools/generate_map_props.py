@@ -93,7 +93,7 @@ def draw(name, im, rng):
 
 NEW_PROPS = (
     "PROP_ICE_SPIRE", "PROP_FROZEN_SHARD", "PROP_CRACKED_ICE_PILLAR", "PROP_FROST_BRAZIER",
-    "PROP_MIRE_TREE", "PROP_ACID_VENT", "PROP_MOSS_MONOLITH", "PROP_REED_CLUSTER",
+    "PROP_MIRE_TREE", "PROP_ACID_VENT", "PROP_MOSS_MENHIR", "PROP_REED_CLUSTER",
     "PROP_BASALT_ARCH", "PROP_CHASM_CRYSTAL", "PROP_DEEP_OBELISK", "PROP_MILESTONE_STONE",
     "PROP_BARRICADE", "BREAK_CRATE", "BREAK_URN", "BREAK_BONE_CAIRN", "BREAK_GLASS_CLUSTER",
 )
@@ -115,7 +115,7 @@ def draw_new(name, im, rng):
  elif name=="PROP_ACID_VENT":
   poly(d,[(25,99),(33,79),(49,73),(54,59),(66,66),(76,57),(86,77),(99,84),(103,101),(84,109),(43,108)],(59,55,42,255),(31,34,28,255),2); ell(d,(49,71,79,86),(30,36,29,255),(106,116,42,255),2); ell(d,(55,73,72,81),(153,186,49,255),None)
   for x,y in ((42,60),(63,49),(80,64)): ell(d,(x,y,x+7,y+10),(159,192,53,120),(147,170,57,180),1)
- elif name=="PROP_MOSS_MONOLITH":
+ elif name=="PROP_MOSS_MENHIR":
   poly(d,[(34,104),(39,48),(52,34),(74,39),(88,58),(83,104)],(71,71,61,255),(39,43,38,255),2); poly(d,[(39,48),(52,34),(63,41),(59,96),(43,89)],(94,93,73,255),None)
   for y in (53,66,78,91): line(d,[(42+rng.randrange(7),y),(74+rng.randrange(8),y+rng.randrange(4))],(89,112,58,255),3)
  elif name=="PROP_REED_CLUSTER":

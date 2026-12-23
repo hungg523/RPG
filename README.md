@@ -1,48 +1,67 @@
-# Ashen Reach ARPG (Ashwalker Chronicles)
+# Ashen Reach: Ashwalker Chronicles
+
+![Ashen Reach: Ashwalker Chronicles](docs/images/hero-banner.png)
 
 A deterministic, 60 Hz dark-fantasy isometric action RPG monorepo built on a single **.NET 8** simulation core with a **Web-First** architecture:
+
+![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?style=flat-square&logo=dotnet&logoColor=white)
+![React 18 + TypeScript](https://img.shields.io/badge/React_18-TypeScript-3178C6?style=flat-square&logo=react&logoColor=white)
+![SignalR](https://img.shields.io/badge/Realtime-SignalR_60Hz-0B6E4F?style=flat-square)
+![Deterministic](https://img.shields.io/badge/Simulation-SeededRng_60Hz-B45309?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-4B5563?style=flat-square)
 
 - **React 18 + TypeScript + Vite** isometric web client (`web-client/` — primary active online client)
 - **ASP.NET Core + SignalR** multiplayer backend with EF Core SQLite Migrations (`src/Rpg.Api`)
 - **Godot 4.3 (.NET)** desktop prototype (`src/Rpg.Godot` — **frozen**, see [`src/Rpg.Godot/FROZEN.md`](src/Rpg.Godot/FROZEN.md))
 
-All combat math, loot generation, procedural maps, skill specialization, crafting, and persistence live in shared libraries (`Rpg.Core`, `Rpg.Content`, `Rpg.Application`) so desktop, web, server, and balance benchmarks execute identical rules.
+All combat math, loot generation, procedural maps, skill specialization, crafting, and persistence live inside shared libraries (`Rpg.Core`, `Rpg.Content`, `Rpg.Application`) so server, web client, desktop prototype, and balance benchmarks execute identical deterministic rules.
+
+---
+
+## Visual Showcase
+
+| Isometric Combat & Forged-Iron ARPG HUD | Dual-Panel Character Sheet, Bag & Item Tooltip |
+| :---: | :---: |
+| ![Isometric Combat and HUD](docs/images/gameplay-combat-hud.png) | ![Character Sheet, Inventory and Item Tooltip](docs/images/character-inventory-tooltip.png) |
+| Real-time 60 Hz combat inside `Ashen Fields` (`Solo Instance`) with engraved health/mana globes, 8-slot skill bar, quest tracker, minimap, and unified 2.5D Y-sort rendering. | Side-by-side Character Sheet (with automatic solo server pause), Paperdoll, Flame Currencies bar, and clean ARPG Item Tooltip (`Alt` hold or persistent `Detail` tier toggle). |
+
+| World Atlas & Multi-Instance Travel (`15m TTL`) |
+| :---: |
+| ![World Atlas and Instance Travel](docs/images/world-atlas-skill-tree.png) |
+| 16-area painted World Atlas spanning Campaign & Dungeons, 3 Regional Town Hubs, Resonance Sites (`Endgame Atlas`), and Pinnacle encounters alongside `Channels` and `Endless Spire` tabs. |
 
 ---
 
 ## Core Features
 
-### Deterministic 60 Hz Combat & Simulation
-- Fixed-timestep simulation backed by `SeededRng` for reproducible combat, loot rolls, and benchmarks.
+### Deterministic 60 Hz Combat & Single-Authority Field Zones
+- Fixed-timestep simulation backed by `SeededRng` for reproducible combat, loot rolls, map generation, and balance benchmarks.
 - Standardized 9-stage damage pipeline: **Base → More/Less → Increased/Reduced → Conversion → Resistance → Penetration → Crit → Ailments → Additive**.
-- Resistance caps enforced by target kind (Player `[-50%, +50%]`, Enemy `[-50%, +75%]`), 200% critical multiplier with crit avoidance, DoT stacking, status effects, area hazards, and multi-phase boss AI.
+- Target-kind resistance caps (Player `[-50%, +50%]`, Enemy `[-50%, +75%]`), 200% critical multiplier with crit avoidance, DoT stacking, status effects, area hazards, and multi-phase boss choreography.
+- **Single-Authority `SharedFieldZoneActor`**: Non-town field areas run inside one authoritative zone actor (`IsMirroredFieldSession` keeps personal actor sessions empty of local monsters/hazards to eliminate split-brain ghost monsters). Supports solo and party occupancy, **15-minute dormant TTL**, up to **4 dormant instances per owner**, seamless solo-to-party ownership transfer, non-blocking cross-actor damage/reward dispatch, and **server-authoritative solo pause** while inspecting character panels.
 - Respawn checkpoint grace protection (`IsImmuneToDamage`) with safe monster separation and automatic boss encounter reset on wipe.
 
-### Skill Composition & Fishbone Specialization
-- **Active + Support Linking**: 10 active skills (`SKL001`–`SKL010`) and 12 support gems (`SUP001`–`SUP012`) validated through tag compatibility rules across an **8-slot skill bar** (`1`–`8`) with linked support lens icons, OOM dim indicators, SVG cooldown sweeps, and skill hover tooltips.
-- **Fishbone Specialization Tree**: 30 specialization nodes (10 per core class skill: `SKL001`, `SKL004`, `SKL006`) featuring spine prerequisites, mutually exclusive apex transmuters, damage conversion, projectile/pierce/AoE/CDR scaling, and cascading refunds.
-- **Socketable Gem Components**: 8 original item components (`CMP001`–`CMP008`) that apply both gear stats and core-skill mutations when socketed into equipped items.
+### World, Biomes & Monster Biodiversity
+- **16 authored areas (`AR01`–`AR16`)** including **3 regional town sanctuaries** (`AR04 Hearthfall Sanctuary`, `AR15 Ironwatch Camp`, `AR16 Frosthollow Haven`) with walkable hub stations (Wellspring, Stash, Shared Vault, Ash Crucible, Waygate Obelisk) and **10 NPCs** (6 authored NPC definitions + regional town roles).
+- **26 monsters & bosses** (`MON001`–`MON018`, `SB01`–`SB02`, `B01`–`B06`) backed by **32 combatant sprites** and **26 curated portraits**, **8 Boss Encounters** with choreography states (`Telegraphing`, `TransitionChannel`, `Vulnerable +25% DMG`, `Enraged`), **13 monster modifiers**, and **6 Rare Affix Pack** archetypes with counterplay hints.
+- **46 biome prop sprites**, destructible breakables (yielding Flame Dust, flask charges, and materials), ambush beacons, Devotion Shrines, destructible secret walls, waypoints, boss-locked arenas, and fog-of-war minimap exploration.
+- Multi-scene Canvas renderer with unified 2.5D Y-sort, seamless biome grounds, ambient lighting, pixel combat FX, and proximity-aware boss health bar focus (`18m` engage / `26m` disengage hysteresis).
 
-### Itemization, Loot & Crafting
-- 30 base items across 10 equipment slots (`MainHand`, `OffHand`, `Helm`, `Chest`, `Gloves`, `Boots`, `Amulet`, `RingLeft`, `RingRight`, `Quiver`) with Weapon Set I/II support and a 12×8 inventory grid.
-- Local vs. global affix scoping with tiered roll ranges, 6 Unique items (`UNI001`–`UNI006`), and 6 target-farmable original Monster Infrequents (`MI001`–`MI006`).
-- 6 currency crafting orbs: **Transmutation**, **Alteration**, **Regal**, **Alchemy**, **Chaos** (rerolls Rare affixes while preserving MI implicits and socketed Components), and **Exalted**.
+### Skills, Itemization, Crafting & Lore
+- **Active + Support Linking**: **10 active skills** (`SKL001`–`SKL010`) and **12 support gems** (`SUP001`–`SUP012`) validated by tag compatibility across an 8-slot skill bar (`1`–`8`) with linked lens indicators, cooldown sweeps, and hover tooltips.
+- **Specialization & Passives**: **30 Fishbone specialization nodes** (spine prerequisites, exclusive apex transmuters, conversions, cascading refunds) plus **40 Constellation passive nodes**.
+- **Loot & Crafting**: **30 base items** across 10 equipment slots (with Weapon Set I/II support and 12×8 inventory grid), local/global affix scoping (**20 affixes**), **6 Uniques** (`UNI001`–`UNI006`), **12 Ashmarked Relics** (`MI001`–`MI012`), **8 socketable Components** (`CMP001`–`CMP008`), **6 crafting orbs** (plus **10 currency definitions**), **6 drop tables**, and **18 loot tables**.
+- **Progression & Bilingual Narrative**: **9 quests**, **12 achievements**, **49 canonical Lore Codex entries** (`LRE001`–`LRE049`), Bestiary Mastery (`5/20/50` kills), Salvage Material Mastery, **Ash Crucible** forging workbench, and full **English (`en`) / Vietnamese (`vi`)** localization.
 
-### Procedural World, Progression & Localization
-- 14 authored areas (`AR01`–`AR14`) spanning campaign intro, hub, acts, and 6 Resonance Sites (`AR09`–`AR14`, one per plane) paired with 5 procedural map layouts and 9 quests (`QST_ENDGAME_01`–`QST_ENDGAME_03`).
-- Devotion Shrines granting bonus passive points, destructible secret walls, treasure troves, waypoints, boss-locked arenas, and fog-of-war minimap exploration.
-- **Dual-Track Endgame & G1–G5 Live Systems**:
-  - **Track 1 — Resonance Sites (`AR09`–`AR14`)**: Endgame Tier ladder (`T1`–`T4`, `monsterLevel = base + (tier-1)*5`) chasing `B04–B06` (`QST_ENDGAME_01`/`QST_ENDGAME_02`), Unique relics, Monster Infrequents, and Flame Crystal currency.
-  - **Track 2 — Endless Spire (Zero-Fee)**: Deterministic SplitMix64 fracture floors cycling across `AR09`–`AR14`, Milestone Bosses every 5 floors (`QST_ENDGAME_03`), pure component/material rewards, persisted `HighestSpireFloor` column + `sort=spire` leaderboard.
-  - **G1–G4 Gameplay Loop**: Rare Affix Packs (6 telegraphed pack types with counterplay hints), Boss Choreography (`Telegraphing`, `TransitionChannel`, `Vulnerable +25% DMG`, `Enraged`), Bestiary Mastery (`5/20/50` kills → intel & damage bonuses) + Salvage Material Mastery, and the **Ash Crucible** workbench (`CMP001`–`CMP008` blueprint discovery & forging).
-- Passive constellation tree, Physique/Cunning/Spirit-style attribute allocation, achievements (`ACH001`–`ACH012`), full canon Lore Codex (`LRE001`–`LRE034`, 0 validator warnings), and bilingual **English (`en`) / Vietnamese (`vi`)** localization.
+### Dual-Track Endgame
+- **Track 1 — Resonance Sites (`AR09`–`AR14`)**: Tiered endgame ladder (`T1`–`T4`, `monsterLevel = base + (tier-1) * 5`) targeting pinnacle bosses (`B04`–`B06`), Unique relics, Ashmarked Relics, and Flame Crystal economy.
+- **Track 2 — Endless Spire (Zero-Fee)**: Deterministic fracture floors cycling across `AR09`–`AR14`, Milestone Bosses every 5 floors, component/material rewards, and persisted `HighestSpireFloor` leaderboard (`sort=spire`).
 
-### Multiplayer Server & Isometric Web Client
-- JWT bearer authentication with refresh token rotation, multi-channel instance management, and SQLite persistence via Entity Framework Core Migrations (provider-agnostic `Database:Provider` abstraction for future PostgreSQL/SQL Server migration).
-- Real-time SignalR hub (`/hubs/game`) streaming simulation snapshots (active hazards, enemy telegraphs, flask charges, statuses, tracked quests, sequenced audio/VFX), `Ping` RTT probes, party chat (`Channel`/`Area`/`Party`), rate-limit `HubFeedback`, payout notifications, and REST endpoints including `POST /api/v1/instances/{id}/inventory/salvage` and `POST /api/v1/instances/{id}/world/town-portal`.
-- Reworked **AR04 Hearthfall Sanctuary** hub with walkable stations (Wellspring, Stash, Shared Vault, Crucible, Waygate Obelisk), clear NPC spacing, fixed exit portal coordinates, and one-time sanctuary shrine reward gating.
-- Social & economy features: parties (invite countdown, kick, warp to leader), shared account stash, player marketplace (`CANONICAL_TRADE_CURRENCIES` incl. Flame Crystal & Sovereign Flame Core, hydrated item affix/stat tooltip previews, confirmation modals), and leaderboards.
-- Browser-based React 18 isometric Canvas client with `ui_profile: expressive` (`z-craft` 100/100 lint), 14 area biome palettes (`AR01`–`AR14`), curated monster/boss portraits (`B01`–`B06`, `MON001`–`MON005`, `SB01`–`SB02`), full bilingual `en`/`vi` UI localization, OpenAPI-generated TypeScript contracts (`npm run gen:api`), and Vitest unit tests (`npm run test`).
+### Multiplayer Server & Forged-Iron ARPG Web Client
+- JWT bearer authentication with refresh token rotation, multi-channel instance management, SQLite persistence via EF Core Migrations (`Database:Provider` abstraction), and operational **Admin Console** (`/admin`).
+- Real-time SignalR hub (`/hubs/game`) streaming simulation ticks, zone-merged floating damage numbers and visual pings, active hazards, telegraphs, flask charges, statuses, tracked quests, sequenced audio/VFX events, `Ping` RTT probes, and `Channel`/`Area`/`Party` chat.
+- Social & economy features: parties (invite countdown, kick, warp to leader), shared account stash, player marketplace (hydrated item tooltips & confirmation modals), and leaderboards.
+- **Forged-Iron & Aged-Brass ARPG Web Client**: 100% tokenized CSS (`web-client/src/styles/tokens.css`, enforced by `cssDesignSystem.test.ts`), 3-tier typography, compositor-only motion, dual-panel ARPG windows, prologue cutscene, clean ARPG item tooltips (`Alt` hold or persistent `Detail` toggle), procedural Web Audio SFX, OpenAPI-generated TypeScript contracts (`npm run gen:api`), and Vitest tests.
 
 ---
 
@@ -51,8 +70,8 @@ All combat math, loot generation, procedural maps, skill specialization, craftin
 ```mermaid
 flowchart TD
     Core["Rpg.Core\n(Deterministic 60Hz Engine)"]
-    Content["Rpg.Content\n(Catalog, Schemas, Original Extensions)"]
-    App["Rpg.Application\n(GameSessionController, Actors, Party, Channels)"]
+    Content["Rpg.Content\n(Catalog, Schemas, Asset Pipeline)"]
+    App["Rpg.Application\n(GameSessionController, SharedFieldZoneActor, Party)"]
     Api["Rpg.Api\n(ASP.NET Core, SignalR, EF Core SQLite)"]
     Godot["Rpg.Godot\n(FROZEN Desktop Prototype)"]
     Sim["Rpg.Simulator\n(Exporter, L1-L4 Validator, PerfProbe, Sim)"]
@@ -75,21 +94,21 @@ flowchart TD
 
 | Path | Responsibility |
 | :--- | :--- |
-| `src/Rpg.Core` | Pure .NET 8 deterministic simulation engine (combat, modifiers, AI, items, crafting, Fishbone skill tree, procedural maps, save models). |
-| `src/Rpg.Content` | Immutable runtime catalog loader (`ContentCatalogLoader` reading `data/` JSON), JSON serializer/schema exporter, `Assets/` pure .NET asset manifest & UI layout exporter (`AssetManifestPipeline`, `ProceduralAssetExporter`, `UiLayoutManifestData`), and `CatalogExtensionFactory`. |
-| `src/Rpg.Application` | Headless `GameSessionController`, runtime actor loop, `ChannelDirectory`, `PartyDirectory`, and snapshot DTOs/mappers. |
-| `src/Rpg.Api` | Minimal API REST endpoints, `GameHub` SignalR server, JWT auth, rate limiting, CORS, EF Core SQLite Migrations (`Database:Provider` abstraction), decomposed `Services/Economy/*` modules, OpenTelemetry-compatible `Meter("Rpg.Api")`, and static `/assets` hosting. |
-| `src/Rpg.Godot` | **(FROZEN — Web-First)** Godot 4.3 C# desktop prototype kept compiling with thin forwarding shims to `Rpg.Content.Assets`. See [`src/Rpg.Godot/FROZEN.md`](src/Rpg.Godot/FROZEN.md). |
-| `src/Rpg.Simulator` | CLI tool (decoupled from `Rpg.Godot`) for exporting JSON schemas/catalogs, running L1–L4 content validation, executing deterministic `PerfProbe` / balance benchmarks, and exporting UI layout manifests. |
-| `web-client/` | Active React 18 + TypeScript + Vite client consuming `Rpg.Api` REST endpoints (OpenAPI codegen via `npm run gen:api`) and SignalR streams; modular `game/render/`, `hooks/`, `components/hud/`, and `styles/`. |
-| `tools/` | Standalone Python + Pillow scripts for generating and slicing original sprite sheets, icons, tilesets, and props. |
-| `tests/Rpg.Tests` | Unit and contract tests for simulation, crafting, Fishbone tree, procedural maps, original catalog/asset exporters, and UI layout invariants. |
+| `src/Rpg.Core` | Pure .NET 8 deterministic simulation engine (combat, modifiers, AI, items, crafting, Fishbone tree, procedural maps, save models). |
+| `src/Rpg.Content` | Immutable runtime catalog loader (`data/` JSON), schema exporter, and `Assets/` manifest & UI layout pipeline (`overwriteExisting: false`). |
+| `src/Rpg.Application` | Headless `GameSessionController`, `GameInstanceActor`, single-authority `SharedFieldZoneActor`, `FieldZoneRegistry`, `ChannelDirectory`, `PartyDirectory`, and snapshot DTOs/mappers. |
+| `src/Rpg.Api` | Minimal API REST endpoints, `GameHub` SignalR server, JWT auth, rate limiting, CORS, EF Core SQLite Migrations, `Services/Economy/*`, metrics, and static `/assets` hosting. |
+| `src/Rpg.Godot` | **(FROZEN — Web-First)** Godot 4.3 C# desktop prototype kept compiling with thin shims. See [`src/Rpg.Godot/FROZEN.md`](src/Rpg.Godot/FROZEN.md). |
+| `src/Rpg.Simulator` | CLI tool for exporting schemas/catalogs, running L1–L4 content validation, executing deterministic `PerfProbe` / balance simulations, and exporting UI layout manifests. |
+| `web-client/` | Active React 18 + TypeScript + Vite isometric client with modular `game/render/`, `hooks/`, `components/hud/`, and tokenized `styles/`. |
+| `tools/` | Standalone Python + Pillow asset tooling and PowerShell helpers (`arch-guard.ps1`, `server-ctl.ps1`). |
+| `tests/Rpg.Tests` | Unit, contract, and regression tests (simulation, crafting, Fishbone tree, procedural maps, field zones, ghost-monster regressions). |
 | `tests/Rpg.Api.Tests` | End-to-end integration tests for auth, persistence isolation, SignalR loop, parties, shared stash, and marketplace flows. |
-| `assets/` | Original PNG artwork (icons, combatants, props, tilesets, UI frames) and WAV SFX plus `asset_manifest.json` and `tilesets/tileset_manifest.json`. |
-| `data/` & `schemas/` | Single immutable runtime catalog JSON (`data/`), localization (`data/locales/{en,vi}.json`), Draft-07 JSON Schemas, and OpenAPI contract (`schemas/openapi.v1.json`). |
-| `docs/` | Full technical design, combat math, narrative, scene, and traceability specifications (`00`–`26` + `R1`). |
+| `assets/` | Original PNG artwork (combatants, portraits, props, NPCs, UI frames, tilesets) and WAV SFX plus manifests. |
+| `data/` & `schemas/` | Single immutable runtime catalog (`data/`), bilingual locales (`data/locales/{en,vi}.json`), Draft-07 JSON Schemas, and OpenAPI contract (`schemas/openapi.v1.json`). |
+| `docs/` | Technical design, combat math, narrative, scene, and traceability specifications (`00`–`27` + `R1`) plus showcase visuals (`docs/images/`). |
 
-> **Layering invariant**: Keep all gameplay rules and RNG inside `Rpg.Core` and `Rpg.Application`. Clients (`Rpg.Godot`, `web-client/`) and transport layers (`Rpg.Api`) never duplicate combat or crafting formulas.
+> **Layering invariant**: Keep all gameplay rules, RNG, and state transitions inside `Rpg.Core` and `Rpg.Application`. Clients (`web-client/`, `Rpg.Godot`) and transport layers (`Rpg.Api`) never duplicate combat or crafting formulas.
 
 ---
 
@@ -99,14 +118,27 @@ flowchart TD
 | :--- | :--- | :--- |
 | **.NET SDK** | `8.0+` | All C# projects, API server, Simulator, tests |
 | **Node.js & npm** | `18+` | `web-client/` React + Vite frontend |
-| **Godot (.NET / Mono)** | `4.3` | Optional — running/editing the desktop client (`project.godot`) |
-| **Python + Pillow** | `3.10+` | Optional — running asset tooling in `tools/` |
+| **Godot (.NET / Mono)** | `4.3` | Optional — inspecting the frozen desktop prototype (`project.godot`) |
+| **Python + Pillow** | `3.10+` | Optional — offline asset generation scripts in `tools/` |
 
 ---
 
 ## Quick Start
 
-### 1. Run the Multiplayer API Server
+### One-Command Launcher (Windows)
+
+```powershell
+# Start both Rpg.Api (5080) and web-client (5174)
+.\start-server.ps1 start
+
+# Other actions: stop | restart | status | health | backup-db
+.\start-server.ps1 status
+.\start-server.ps1 restart -ApiOnly
+```
+
+### Manual Startup
+
+#### 1. Run the Multiplayer API Server
 
 ```bash
 dotnet run --project src/Rpg.Api
@@ -118,43 +150,31 @@ dotnet run --project src/Rpg.Api
 - SignalR hub: `ws://localhost:5080/hubs/game`
 - Shared assets: `http://localhost:5080/assets/...`
 
-In `Development`, the server configures a fallback local JWT signing key and applies EF Core SQLite Migrations automatically to `rpg_server.db` (bridging legacy `EnsureCreated` schemas transparently). For non-development environments, configure `Jwt:SigningKey` (minimum 32 characters), `Database:Provider` (`Sqlite` active), and `ConnectionStrings:DefaultConnection`.
+In `Development`, the server applies EF Core SQLite Migrations automatically to `rpg_server.db` and configures a local JWT signing key fallback. For non-development environments, configure `Jwt:SigningKey` (minimum 32 characters), `Database:Provider`, and `ConnectionStrings:DefaultConnection`.
 
-### 2. Run the React Isometric Web Client
-
-In a second terminal (while `Rpg.Api` is running on port `5080`):
+#### 2. Run the React Isometric Web Client
 
 ```bash
 npm --prefix web-client install
 npm --prefix web-client run dev
 ```
 
-- Dev URL: `http://localhost:5174`
+- Web client URL: `http://localhost:5174`
+- Admin Console URL: `http://localhost:5174/admin`
 - Vite proxies `/api`, `/hubs` (WebSockets), and `/assets` directly to `http://localhost:5080`.
 
-### 3. Godot 4.3 Desktop Prototype (Frozen)
-
-`src/Rpg.Godot` is frozen for new online features under the Web-First decision (see [`src/Rpg.Godot/FROZEN.md`](src/Rpg.Godot/FROZEN.md)). It remains compiling in `Rpg.sln` and can still be opened in Godot 4.3 (.NET) if needed (`dotnet build src/Rpg.Godot/Rpg.Godot.csproj`).
-
-### 4. Run the Simulator & Content CLI
+#### 3. Run the Simulator & Content CLI
 
 ```bash
 # Run all tasks (export data, validate L1-L4, run balance sim, export UI layouts)
 dotnet run --project src/Rpg.Simulator
 
-# Or invoke individual flags:
+# Individual flags:
 dotnet run --project src/Rpg.Simulator -- --export-data
-dotnet run --project src/Rpg.Simulator -- --validate
+dotnet run --project src/Rpg.Simulator -- --validate --perf-probe --compare
 dotnet run --project src/Rpg.Simulator -- --sim
 dotnet run --project src/Rpg.Simulator -- --export-ui-layouts
 ```
-
-| Flag | Output |
-| :--- | :--- |
-| `--export-data` | Writes `schemas/`, `data/`, `assets/asset_manifest.json`, and `assets/tilesets/tileset_manifest.json` without overwriting existing artwork. |
-| `--validate` | Runs L1 Schema, L2 Cross-Reference, L3 Semantic, and L4 Lint validation against `data/`. |
-| `--sim` | Runs deterministic 60 Hz balance benchmarks (seed `42`) and writes `report.json`. |
-| `--export-ui-layouts` | Exports canonical UI layout manifests for 80%, 100%, and 120% scales into `screenshots/layouts/`. |
 
 ---
 
@@ -167,57 +187,56 @@ dotnet run --project src/Rpg.Simulator -- --export-ui-layouts
 | **Catalog & Locale** | `/api/v1` | `GET /catalog`, `GET /locale/{lang}` (`en` / `vi`). |
 | **Channels** | `/api/v1/channels` | `GET /`, `GET /{channelId}`. |
 | **Characters** | `/api/v1/characters` | `GET /`, `POST /`, `DELETE /{characterId}`. |
-| **Instances & Actions** | `/api/v1/instances` | Enter/save instance, switch channel, chat history, state snapshot, equip/unequip, craft orbs, attach components, allocate attributes/passives/fishbone nodes, slot skills, waypoints, respawn. |
+| **Instances & World** | `/api/v1/instances` | Enter/save, channel switch, chat, equip/unequip, craft orbs, salvage, components, attributes/passives/fishbone, skill slots, waypoints, new instance, town portal, respawn, Endless Spire, NPC dialogue, field-instance list. |
 | **Party** | `/api/v1/party` | `GET /me`, `POST /create`, `/invite`, `/respond`, `/leave`, `/kick`, `/warp-to-leader`. |
 | **Stash** | `/api/v1/stash`, `/api/v1/instances/{id}/stash/*` | Read shared account stash; deposit and withdraw items. |
 | **Marketplace** | `/api/v1/market`, `/api/v1/instances/{id}/market/*` | Browse listings, view payouts, list/buy/cancel items, claim payouts. |
-| **Leaderboard** | `GET /api/v1/leaderboard` | Ranked player progression snapshots. |
-| **SignalR Hub** | `/hubs/game` | Real-time gameplay loop, movement/skill commands, snapshots, party & chat events. |
+| **Leaderboard** | `GET /api/v1/leaderboard` | Ranked player progression (`sort=level` / `sort=spire`). |
+| **Admin Ops** | `/api/v1/admin` | Maintenance gates, live events, deep health telemetry, and operator controls. |
+| **SignalR Hub** | `/hubs/game` | Real-time gameplay loop, movement/skill casts, `QuickInteract`, `SetPaused`, `Respawn`, snapshots, party & chat events. |
 
 ---
 
 ## Testing, Validation & Build Gates
 
-Run the full verification suite (mirrored by GitHub Actions CI in `.github/workflows/ci.yml`) before committing changes:
+Run the verification suite before opening a PR (see `.project-rule.md` §4):
 
 ```bash
-# 1. Build and run all unit + API integration tests
-dotnet test Rpg.sln -c Release --verbosity minimal
+# 1. Unit, contract & regression tests (use -c Release if Debug Rpg.Api is running)
+dotnet test tests/Rpg.Tests/Rpg.Tests.csproj -c Release --verbosity minimal
 
-# 2. Validate content catalog (L1-L4) and lock PerfProbe baseline
+# 2. Content catalog validation (L1-L4) & PerfProbe baseline
 dotnet run --project src/Rpg.Simulator -c Release -- --validate --perf-probe --compare
 
-# 3. Check architecture boundaries & hard-zero rules
+# 3. Architecture boundary & hard-zero guard
 pwsh -NoProfile -File tools/arch-guard.ps1
 
-# 4. Run Vitest unit tests, type-check, and build the React web client
-npm --prefix web-client run test && npm --prefix web-client run build
+# 4. Web client unit tests (incl. CSS design-system gate), type-check & build
+npm --prefix web-client test && npm --prefix web-client run build
 
-# 5. Verify all shipped assets against assets/asset_manifest.json
+# 5. Verify shipped assets against assets/asset_manifest.json
 python tools/generate_original_assets.py --verify
 
 # 6. Regenerate TypeScript API contracts after changing Rpg.Api endpoints
 npm --prefix web-client run gen:api
-
-# 7. Run the repository originality / IP compliance grep gate defined in .project-rule.md §4 (must return no output)
 ```
 
 ---
 
 ## Asset Pipeline & Originality Policy
 
-- All textures, sprites, icons, tilesets, UI frames, audio effects, component definitions, and lore shipped in this repository are **original assets**.
-- Python scripts in `tools/` (`generate_original_assets.py`, `slice_generated_sheets.py`, `slice_extra_assets.py`) handle offline asset generation and sheet slicing.
-- `AssetManifestPipeline` (`src/Rpg.Content/Assets/`) invokes `ProceduralAssetExporter` with `overwriteExisting: false`, guaranteeing that curated artwork under `assets/` is never overwritten by procedural fallbacks when regenerating manifests.
-- Third-party game assets, external install paths, proprietary archive/record formats, and third-party proper nouns are strictly prohibited outside comparative design research tables in `docs/`. See [`.project-rule.md`](.project-rule.md) for the complete policy.
+- All textures, sprites, icons, tilesets, UI frames, audio effects, component definitions, and lore shipped in this repository are **100% original work**.
+- `AssetManifestPipeline` (`src/Rpg.Content/Assets/`) invokes `ProceduralAssetExporter` with `overwriteExisting: false`, protecting curated artwork under `assets/` from being overwritten during manifest regeneration.
+- Third-party game assets, external install paths, proprietary archive/record formats, and third-party proper nouns are strictly prohibited outside comparative design research tables in `docs/`. See [`.project-rule.md`](.project-rule.md) for the complete policy and IP grep gate.
 
 ---
 
 ## Design Specifications & Contributing
 
-- **Authoritative Design Index**: [`docs/00_Index_and_Decision_Log.md`](docs/00_Index_and_Decision_Log.md) — index of specs `00`–`26` plus cross-cutting decision logs (`D-C##`, etc.).
-- **Engineering Rules & IP Policy**: [`.project-rule.md`](.project-rule.md) — architecture boundaries, determinism rules, verification gates, and agent directives.
-- **Commit Convention**: Follow **Conventional Commits** (`<type>(<scope>): <imperative lowercase English subject>`) with explicit targeted staging (`git add <paths>`). Never commit `bin/`, `obj/`, `.godot/`, `web-client/node_modules/`, `web-client/dist/`, `web-client/.vite/`, `*.tsbuildinfo`, or `*.db*` files.
+- **Authoritative Design Index**: [`docs/00_Index_and_Decision_Log.md`](docs/00_Index_and_Decision_Log.md) — specs `00`–`27` plus decision logs.
+- **Canonical Lore & Economy**: [`docs/27_Canonical_Ash_Lore_and_Flame_Crystal_Economy.md`](docs/27_Canonical_Ash_Lore_and_Flame_Crystal_Economy.md).
+- **Engineering Rules & UI Standard**: [`.project-rule.md`](.project-rule.md) — architecture boundaries, determinism rules, verification gates, and ARPG UI design tokens.
+- **Commit Convention**: Follow **Conventional Commits** (`<type>(<scope>): <imperative lowercase English subject>`) with explicit targeted staging (`git add <paths>`). Never commit `bin/`, `obj/`, `.godot/`, `web-client/node_modules/`, `web-client/dist/`, `web-client/.vite/`, `*.tsbuildinfo`, or `*.db*`.
 
 ---
 

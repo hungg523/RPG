@@ -198,13 +198,7 @@ public sealed class SkillExecutor
         events.Publish(new CombatEvent(CombatEventKind.OnStart, caster.Id, caster.Id, RefId: skill.Id), caster, caster);
 
         bool isAttack = skill.Tags.Contains("Attack", StringComparer.OrdinalIgnoreCase);
-        bool isSpell = skill.Tags.Contains("Spell", StringComparer.OrdinalIgnoreCase);
-        bool isArea = skill.Tags.Contains("Area", StringComparer.OrdinalIgnoreCase);
         float baseHit = skill.BaseDamage + (isAttack ? weaponAverageDamage * skill.WeaponDamageMultiplier : 0f);
-
-        float maxRange = ResolveCastRangeMeters(skill);
-        var clampedTargetPos = ClampTargetToRange(caster.Position, targetPosition, maxRange);
-        var selectedTargets = SelectTargets(caster, skill, composed.EffectiveAreaOfEffect, composed.EffectiveProjectileCount, composed.EffectivePierceCount, clampedTargetPos, candidateTargets, maxRange);
         var result = new SkillExecutionResult
         {
             Success = true,
@@ -219,6 +213,53 @@ public sealed class SkillExecutor
 
         // Apply self-targeted effects once per cast even if zero enemies are in range.
         ApplySkillEffects(caster, caster, skill, composed, baseHit, clock, dotManager, statusCatalog, result, selfOnly: true);
+
+        ResolveTargetsAndHits(caster, skill, composed, candidateTargets, targetPosition, clock, rng, dotManager, events, statusCatalog, weaponAverageDamage, result);
+
+        events.Publish(new CombatEvent(CombatEventKind.OnEnd, caster.Id, caster.Id, RefId: skill.Id), caster, caster);
+        return result;
+    }
+
+    public SkillExecutionResult ExecuteComposedAgainstTargets(
+        Combatant caster,
+        SkillData skill,
+        ComposedSkill composed,
+        IReadOnlyList<Combatant> candidateTargets,
+        Vector2 targetPosition,
+        GameClock clock,
+        SeededRng rng,
+        DoTManager dotManager,
+        EventBus events,
+        IReadOnlyDictionary<string, StatusEffectDefinition> statusCatalog,
+        float weaponAverageDamage = 0f)
+    {
+        var result = new SkillExecutionResult { Success = true };
+        ResolveTargetsAndHits(caster, skill, composed, candidateTargets, targetPosition, clock, rng, dotManager, events, statusCatalog, weaponAverageDamage, result);
+        return result;
+    }
+
+    private static void ResolveTargetsAndHits(
+        Combatant caster,
+        SkillData skill,
+        ComposedSkill composed,
+        IReadOnlyList<Combatant> candidateTargets,
+        Vector2 targetPosition,
+        GameClock clock,
+        SeededRng rng,
+        DoTManager dotManager,
+        EventBus events,
+        IReadOnlyDictionary<string, StatusEffectDefinition> statusCatalog,
+        float weaponAverageDamage,
+        SkillExecutionResult result)
+    {
+        bool isAttack = skill.Tags.Contains("Attack", StringComparer.OrdinalIgnoreCase);
+        bool isSpell = skill.Tags.Contains("Spell", StringComparer.OrdinalIgnoreCase);
+        bool isArea = skill.Tags.Contains("Area", StringComparer.OrdinalIgnoreCase);
+        float baseHit = skill.BaseDamage + (isAttack ? weaponAverageDamage * skill.WeaponDamageMultiplier : 0f);
+
+        float maxRange = ResolveCastRangeMeters(skill);
+        var clampedTargetPos = ClampTargetToRange(caster.Position, targetPosition, maxRange);
+        var selectedTargets = SelectTargets(caster, skill, composed.EffectiveAreaOfEffect, composed.EffectiveProjectileCount, composed.EffectivePierceCount, clampedTargetPos, candidateTargets, maxRange);
 
         int hitLoops = Math.Max(1, skill.MultihitCount);
         foreach (var target in selectedTargets)
@@ -278,9 +319,6 @@ public sealed class SkillExecutor
                 ApplySkillEffects(caster, target, skill, composed, preModBaseForEffects, clock, dotManager, statusCatalog, result, selfOnly: false);
             }
         }
-
-        events.Publish(new CombatEvent(CombatEventKind.OnEnd, caster.Id, caster.Id, RefId: skill.Id), caster, caster);
-        return result;
     }
 
     private static void ApplySkillEffects(
