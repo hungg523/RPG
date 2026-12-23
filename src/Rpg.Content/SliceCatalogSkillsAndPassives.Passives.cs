@@ -96,6 +96,98 @@ internal static partial class SliceCatalogSkillsAndPassives
             [Mod("PNS039A", ModifierType.Health, ModifierMode.Increased, "Health", 0.15f), Mod("PNS039B", ModifierType.EnergyShield, ModifierMode.Added, "EnergyShield", 80f)], false, 700, 540);
         AddNode(reg, "PNS040", "Aegis of Hearthfall", "+15% Block Chance & +10% All Elemental Res", "Utility", PassivePrerequisiteKind.Linked, "PNS039", [],
             [Mod("PNS040A", ModifierType.BlockChance, ModifierMode.Added, "Shield", 15f), Mod("PNS040B", ModifierType.AllElementalResistance, ModifierMode.Added, "All", 10f)], true, 780, 540);
+
+        // ---------------------------------------------------------------------------
+        // Deep Constellation Expansion (PNS041-PNS076): 4 Sub-Cluster Wheels + 4 Cardinal Hybrid Bridges
+        // ---------------------------------------------------------------------------
+
+        // Sub-Cluster 1: Attributes Specialization (PNS041-PNS046) branching off PNS002
+        AddNode(reg, "PNS041", "Aether Attunement", "+14 Intelligence, +35 Energy Shield", "Attributes", PassivePrerequisiteKind.Linked, "PNS002", [],
+            [Mod("PNS041A", ModifierType.Intelligence, ModifierMode.Added, "Intelligence", 14f), Mod("PNS041B", ModifierType.EnergyShield, ModifierMode.Added, "EnergyShield", 35f)], false, 240, 40);
+        AddNode(reg, "PNS042", "Primal Fortitude", "+14 Strength, +50 Health", "Attributes", PassivePrerequisiteKind.Linked, "PNS041", [],
+            [Mod("PNS042A", ModifierType.Strength, ModifierMode.Added, "Strength", 14f), Mod("PNS042B", ModifierType.Health, ModifierMode.Added, "Health", 50f)], false, 320, 40);
+        AddNode(reg, "PNS043", "Mind Over Matter", "+25% Increased Mana, +20% Increased Energy Shield", "Attributes", PassivePrerequisiteKind.Alternative, "PNS042", ["PNS044"],
+            [Mod("PNS043A", ModifierType.Mana, ModifierMode.Increased, "Mana", 0.25f), Mod("PNS043B", ModifierType.EnergyShield, ModifierMode.Increased, "EnergyShield", 0.20f)], false, 400, 10);
+        AddNode(reg, "PNS044", "Feral Reflexes", "+22 Dexterity, +120 Evasion, +40 Accuracy", "Attributes", PassivePrerequisiteKind.Alternative, "PNS042", ["PNS043"],
+            [Mod("PNS044A", ModifierType.Dexterity, ModifierMode.Added, "Dexterity", 22f), Mod("PNS044B", ModifierType.Evasion, ModifierMode.Added, "Evasion", 120f), Mod("PNS044C", ModifierType.Accuracy, ModifierMode.Added, "Accuracy", 40f)], false, 400, 70);
+        AddNode(reg, "PNS045", "Triune Harmony", "+12 STR / DEX / INT, +6% All Elemental Resistance", "Attributes", PassivePrerequisiteKind.Linked, "PNS042", [],
+            [Mod("PNS045A", ModifierType.Strength, ModifierMode.Added, "Strength", 12f), Mod("PNS045B", ModifierType.Dexterity, ModifierMode.Added, "Dexterity", 12f), Mod("PNS045C", ModifierType.Intelligence, ModifierMode.Added, "Intelligence", 12f), Mod("PNS045D", ModifierType.AllElementalResistance, ModifierMode.Added, "All", 6f)], false, 480, 40);
+        AddNode(reg, "PNS046", "Ascendant Vessel", "+22% More Mana & Energy Shield, -10% Physical Resistance", "Attributes", PassivePrerequisiteKind.Linked, "PNS045", [],
+            [Mod("PNS046A", ModifierType.Mana, ModifierMode.More, "Mana", 0.22f), Mod("PNS046B", ModifierType.EnergyShield, ModifierMode.More, "EnergyShield", 0.22f), Mod("PNS046C", ModifierType.PhysicalResistance, ModifierMode.Added, "Physical", -10f)], true, 560, 40);
+
+        // Sub-Cluster 2: Combat Specialization (PNS047-PNS052) branching off PNS012
+        AddNode(reg, "PNS047", "Elemental Focus", "+18% Fire, Cold & Lightning Damage", "Combat", PassivePrerequisiteKind.Linked, "PNS012", [],
+            [Mod("PNS047A", ModifierType.DamageMultiplier, ModifierMode.Increased, "Fire", 0.18f), Mod("PNS047B", ModifierType.DamageMultiplier, ModifierMode.Increased, "Cold", 0.18f), Mod("PNS047C", ModifierType.DamageMultiplier, ModifierMode.Increased, "Lightning", 0.18f)], false, 240, 180);
+        AddNode(reg, "PNS048", "Shattering Strikes", "+10% Elemental Resistance Penetration, +15% Critical Multiplier", "Combat", PassivePrerequisiteKind.Linked, "PNS047", [],
+            [Mod("PNS048A", ModifierType.ResistancePenetration, ModifierMode.Added, "Fire", 10f), Mod("PNS048B", ModifierType.ResistancePenetration, ModifierMode.Added, "Cold", 10f), Mod("PNS048C", ModifierType.ResistancePenetration, ModifierMode.Added, "Lightning", 10f), Mod("PNS048D", ModifierType.CriticalMultiplier, ModifierMode.Added, "All", 0.15f)], false, 320, 180);
+        AddNode(reg, "PNS049", "Cryomancer's Edge", "+32% Cold Damage, +12% Cold Penetration", "Combat", PassivePrerequisiteKind.Alternative, "PNS048", ["PNS050"],
+            [Mod("PNS049A", ModifierType.DamageMultiplier, ModifierMode.Increased, "Cold", 0.32f), Mod("PNS049B", ModifierType.ResistancePenetration, ModifierMode.Added, "Cold", 12f)], false, 400, 150);
+        AddNode(reg, "PNS050", "Stormcaller's Arc", "+32% Lightning Damage, +10% Attack & Spell Speed", "Combat", PassivePrerequisiteKind.Alternative, "PNS048", ["PNS049"],
+            [Mod("PNS050A", ModifierType.DamageMultiplier, ModifierMode.Increased, "Lightning", 0.32f), Mod("PNS050B", ModifierType.AttackSpeed, ModifierMode.Increased, "Attack", 0.10f), Mod("PNS050C", ModifierType.SpellSpeed, ModifierMode.Increased, "Spell", 0.10f)], false, 400, 210);
+        AddNode(reg, "PNS051", "Overcharged Conduit", "+6% Critical Chance, +20% Critical Multiplier", "Combat", PassivePrerequisiteKind.Linked, "PNS048", [],
+            [Mod("PNS051A", ModifierType.CriticalChance, ModifierMode.Added, "All", 6f), Mod("PNS051B", ModifierType.CriticalMultiplier, ModifierMode.Added, "All", 0.20f)], false, 480, 180);
+        AddNode(reg, "PNS052", "Cataclysmic Focus", "+45% Critical Multiplier, +12% Resistance Penetration, -15% Attack & Spell Speed", "Combat", PassivePrerequisiteKind.Linked, "PNS051", [],
+            [Mod("PNS052A", ModifierType.CriticalMultiplier, ModifierMode.Added, "All", 0.45f), Mod("PNS052B", ModifierType.ResistancePenetration, ModifierMode.Added, "All", 12f), Mod("PNS052C", ModifierType.AttackSpeed, ModifierMode.Reduced, "Attack", 0.15f), Mod("PNS052D", ModifierType.SpellSpeed, ModifierMode.Reduced, "Spell", 0.15f)], true, 560, 180);
+
+        // Sub-Cluster 3: DoT Specialization (PNS053-PNS058) branching off PNS022
+        AddNode(reg, "PNS053", "Seeping Toxins", "+22% Chaos & Acid Damage over Time", "DoT", PassivePrerequisiteKind.Linked, "PNS022", [],
+            [Mod("PNS053A", ModifierType.DamageOverTime, ModifierMode.Increased, "Chaos", 0.22f), Mod("PNS053B", ModifierType.DamageOverTime, ModifierMode.Increased, "Acid", 0.22f)], false, 240, 320);
+        AddNode(reg, "PNS054", "Cinder Scar", "+24% Fire & Physical Damage over Time", "DoT", PassivePrerequisiteKind.Linked, "PNS053", [],
+            [Mod("PNS054A", ModifierType.DamageOverTime, ModifierMode.Increased, "Fire", 0.24f), Mod("PNS054B", ModifierType.DamageOverTime, ModifierMode.Increased, "Physical", 0.24f)], false, 320, 320);
+        AddNode(reg, "PNS055", "Plague Alchemist", "+28% Acid Damage, +18% Chaos DoT Multiplier, +8% Acid Penetration", "DoT", PassivePrerequisiteKind.Alternative, "PNS054", ["PNS056"],
+            [Mod("PNS055A", ModifierType.DamageMultiplier, ModifierMode.Increased, "Acid", 0.28f), Mod("PNS055B", ModifierType.DamageOverTimeMultiplier, ModifierMode.Added, "Chaos", 0.18f), Mod("PNS055C", ModifierType.ResistancePenetration, ModifierMode.Added, "Acid", 8f)], false, 400, 290);
+        AddNode(reg, "PNS056", "Pyre Conflagration", "+28% Fire Damage, +18% Fire DoT Multiplier, +8% Fire Penetration", "DoT", PassivePrerequisiteKind.Alternative, "PNS054", ["PNS055"],
+            [Mod("PNS056A", ModifierType.DamageMultiplier, ModifierMode.Increased, "Fire", 0.28f), Mod("PNS056B", ModifierType.DamageOverTimeMultiplier, ModifierMode.Added, "Fire", 0.18f), Mod("PNS056C", ModifierType.ResistancePenetration, ModifierMode.Added, "Fire", 8f)], false, 400, 350);
+        AddNode(reg, "PNS057", "Festering Ruin", "+20% Damage over Time, +12% DoT Multiplier", "DoT", PassivePrerequisiteKind.Linked, "PNS054", [],
+            [Mod("PNS057A", ModifierType.DamageOverTime, ModifierMode.Increased, "All", 0.20f), Mod("PNS057B", ModifierType.DamageOverTimeMultiplier, ModifierMode.Added, "All", 0.12f)], false, 480, 320);
+        AddNode(reg, "PNS058", "Entropy Incarnate", "+32% More Damage over Time, -25% Less Hit Damage", "DoT", PassivePrerequisiteKind.Linked, "PNS057", [],
+            [Mod("PNS058A", ModifierType.DamageOverTime, ModifierMode.More, "All", 0.32f), Mod("PNS058B", ModifierType.DamageMultiplier, ModifierMode.Less, "All", 0.25f)], true, 560, 320);
+
+        // Sub-Cluster 4: Utility Specialization (PNS059-PNS064) branching off PNS032
+        AddNode(reg, "PNS059", "Arcane Resilience", "+55 Energy Shield, +8% Fire, Cold & Lightning Resistance", "Utility", PassivePrerequisiteKind.Linked, "PNS032", [],
+            [Mod("PNS059A", ModifierType.EnergyShield, ModifierMode.Added, "EnergyShield", 55f), Mod("PNS059B", ModifierType.FireResistance, ModifierMode.Added, "Fire", 8f), Mod("PNS059C", ModifierType.ColdResistance, ModifierMode.Added, "Cold", 8f), Mod("PNS059D", ModifierType.LightningResistance, ModifierMode.Added, "Lightning", 8f)], false, 240, 460);
+        AddNode(reg, "PNS060", "Tactical Cadence", "+10% Cooldown Reduction, -10% Resource Cost", "Utility", PassivePrerequisiteKind.Linked, "PNS059", [],
+            [Mod("PNS060A", ModifierType.CooldownReduction, ModifierMode.Reduced, "All", 0.10f), Mod("PNS060B", ModifierType.ResourceCost, ModifierMode.Reduced, "Mana", 0.10f)], false, 320, 460);
+        AddNode(reg, "PNS061", "Phantom Stride", "+140 Evasion, +20% Increased Evasion, +8% Attack Speed", "Utility", PassivePrerequisiteKind.Alternative, "PNS060", ["PNS062"],
+            [Mod("PNS061A", ModifierType.Evasion, ModifierMode.Added, "Evasion", 140f), Mod("PNS061B", ModifierType.Evasion, ModifierMode.Increased, "Evasion", 0.20f), Mod("PNS061C", ModifierType.AttackSpeed, ModifierMode.Increased, "Attack", 0.08f)], false, 400, 430);
+        AddNode(reg, "PNS062", "Iron Sentinel", "+12% Block Chance, +15% Block Effectiveness, +8% Physical Resistance", "Utility", PassivePrerequisiteKind.Alternative, "PNS060", ["PNS061"],
+            [Mod("PNS062A", ModifierType.BlockChance, ModifierMode.Added, "Shield", 12f), Mod("PNS062B", ModifierType.BlockEffectiveness, ModifierMode.Added, "Shield", 15f), Mod("PNS062C", ModifierType.PhysicalResistance, ModifierMode.Added, "Physical", 8f)], false, 400, 490);
+        AddNode(reg, "PNS063", "Sanctuary Aura", "+10% All Elemental Resistance, +10% Increased Health", "Utility", PassivePrerequisiteKind.Linked, "PNS060", [],
+            [Mod("PNS063A", ModifierType.AllElementalResistance, ModifierMode.Added, "All", 10f), Mod("PNS063B", ModifierType.Health, ModifierMode.Increased, "Health", 0.10f)], false, 480, 460);
+        AddNode(reg, "PNS064", "Timeless Bastion", "+18% Cooldown Reduction, -20% Resource Cost, +12% All Elemental Res, -10% Less Damage", "Utility", PassivePrerequisiteKind.Linked, "PNS063", [],
+            [Mod("PNS064A", ModifierType.CooldownReduction, ModifierMode.Reduced, "All", 0.18f), Mod("PNS064B", ModifierType.ResourceCost, ModifierMode.Reduced, "Mana", 0.20f), Mod("PNS064C", ModifierType.AllElementalResistance, ModifierMode.Added, "All", 12f), Mod("PNS064D", ModifierType.DamageMultiplier, ModifierMode.Less, "All", 0.10f)], true, 560, 460);
+
+        // Cardinal Hybrid Mastery Bridge 1: North (Attributes x Combat, PNS065-PNS067)
+        AddNode(reg, "PNS065", "Arcane Edge", "+12% Attack & Spell Speed", "Attributes", PassivePrerequisiteKind.Linked, "PNS041", [],
+            [Mod("PNS065A", ModifierType.AttackSpeed, ModifierMode.Increased, "Attack", 0.12f), Mod("PNS065B", ModifierType.SpellSpeed, ModifierMode.Increased, "Spell", 0.12f)], false, 640, 120);
+        AddNode(reg, "PNS066", "Battle Trance", "+18% Elemental Damage, +35 Mana, +25 Accuracy", "Attributes", PassivePrerequisiteKind.Linked, "PNS065", [],
+            [Mod("PNS066A", ModifierType.DamageMultiplier, ModifierMode.Increased, "Fire", 0.18f), Mod("PNS066B", ModifierType.DamageMultiplier, ModifierMode.Increased, "Cold", 0.18f), Mod("PNS066C", ModifierType.DamageMultiplier, ModifierMode.Increased, "Lightning", 0.18f), Mod("PNS066D", ModifierType.Mana, ModifierMode.Added, "Mana", 35f), Mod("PNS066E", ModifierType.Accuracy, ModifierMode.Added, "Accuracy", 25f)], false, 720, 120);
+        AddNode(reg, "PNS067", "Sovereign Conduit", "+25% More Critical Chance, +16% Attack & Spell Speed, +18% Resource Cost", "Attributes", PassivePrerequisiteKind.Linked, "PNS066", [],
+            [Mod("PNS067A", ModifierType.CriticalChance, ModifierMode.More, "All", 0.25f), Mod("PNS067B", ModifierType.AttackSpeed, ModifierMode.Increased, "Attack", 0.16f), Mod("PNS067C", ModifierType.SpellSpeed, ModifierMode.Increased, "Spell", 0.16f), Mod("PNS067D", ModifierType.ResourceCost, ModifierMode.Increased, "Mana", 0.18f)], true, 800, 120);
+
+        // Cardinal Hybrid Mastery Bridge 2: East (Combat x DoT, PNS068-PNS070)
+        AddNode(reg, "PNS068", "Vicious Wounds", "+18% Physical & Acid Damage, +15% Damage over Time", "Combat", PassivePrerequisiteKind.Linked, "PNS016", [],
+            [Mod("PNS068A", ModifierType.DamageMultiplier, ModifierMode.Increased, "Physical", 0.18f), Mod("PNS068B", ModifierType.DamageMultiplier, ModifierMode.Increased, "Acid", 0.18f), Mod("PNS068C", ModifierType.DamageOverTime, ModifierMode.Increased, "All", 0.15f)], false, 640, 260);
+        AddNode(reg, "PNS069", "Venomous Precision", "+4% Critical Chance, +18% Chaos & Physical DoT Multiplier", "Combat", PassivePrerequisiteKind.Linked, "PNS068", [],
+            [Mod("PNS069A", ModifierType.CriticalChance, ModifierMode.Added, "All", 4f), Mod("PNS069B", ModifierType.DamageOverTimeMultiplier, ModifierMode.Added, "Chaos", 0.18f), Mod("PNS069C", ModifierType.DamageOverTimeMultiplier, ModifierMode.Added, "Physical", 0.18f)], false, 720, 260);
+        AddNode(reg, "PNS070", "Crimson Harvest", "+22% More Damage over Time, +30% Critical Multiplier, -15% Less Health", "Combat", PassivePrerequisiteKind.Linked, "PNS069", [],
+            [Mod("PNS070A", ModifierType.DamageOverTime, ModifierMode.More, "All", 0.22f), Mod("PNS070B", ModifierType.CriticalMultiplier, ModifierMode.Added, "All", 0.30f), Mod("PNS070C", ModifierType.Health, ModifierMode.Less, "Health", 0.15f)], true, 800, 260);
+
+        // Cardinal Hybrid Mastery Bridge 3: South (DoT x Utility, PNS071-PNS073)
+        AddNode(reg, "PNS071", "Blighted Carapace", "+12% Chaos & Acid Resistance, +45 Energy Shield", "DoT", PassivePrerequisiteKind.Linked, "PNS053", [],
+            [Mod("PNS071A", ModifierType.ChaosResistance, ModifierMode.Added, "Chaos", 12f), Mod("PNS071B", ModifierType.AcidResistance, ModifierMode.Added, "Acid", 12f), Mod("PNS071C", ModifierType.EnergyShield, ModifierMode.Added, "EnergyShield", 45f)], false, 640, 400);
+        AddNode(reg, "PNS072", "Miasma Ward", "+16% Damage over Time, +8% Cooldown Reduction, +30 Health", "DoT", PassivePrerequisiteKind.Linked, "PNS071", [],
+            [Mod("PNS072A", ModifierType.DamageOverTime, ModifierMode.Increased, "All", 0.16f), Mod("PNS072B", ModifierType.CooldownReduction, ModifierMode.Reduced, "All", 0.08f), Mod("PNS072C", ModifierType.Health, ModifierMode.Added, "Health", 30f)], false, 720, 400);
+        AddNode(reg, "PNS073", "Hollow Covenant", "+45% More Energy Shield, +18% Chaos Resistance, -25% Less Health", "DoT", PassivePrerequisiteKind.Linked, "PNS072", [],
+            [Mod("PNS073A", ModifierType.EnergyShield, ModifierMode.More, "EnergyShield", 0.45f), Mod("PNS073B", ModifierType.ChaosResistance, ModifierMode.Added, "Chaos", 18f), Mod("PNS073C", ModifierType.Health, ModifierMode.Less, "Health", 0.25f)], true, 800, 400);
+
+        // Cardinal Hybrid Mastery Bridge 4: West (Utility x Attributes, PNS074-PNS076)
+        AddNode(reg, "PNS074", "Tempered Sinew", "+18 Strength, +55 Health, +6% Physical Resistance", "Utility", PassivePrerequisiteKind.Linked, "PNS036", [],
+            [Mod("PNS074A", ModifierType.Strength, ModifierMode.Added, "Strength", 18f), Mod("PNS074B", ModifierType.Health, ModifierMode.Added, "Health", 55f), Mod("PNS074C", ModifierType.PhysicalResistance, ModifierMode.Added, "Physical", 6f)], false, 640, 540);
+        AddNode(reg, "PNS075", "Unyielding Bulwark", "+10% Block Chance, +15% Increased Health", "Utility", PassivePrerequisiteKind.Linked, "PNS074", [],
+            [Mod("PNS075A", ModifierType.BlockChance, ModifierMode.Added, "Shield", 10f), Mod("PNS075B", ModifierType.Health, ModifierMode.Increased, "Health", 0.15f)], false, 720, 540);
+        AddNode(reg, "PNS076", "Colossus Oath", "+30% More Health, +15% Physical Resistance, -30% Less Evasion", "Utility", PassivePrerequisiteKind.Linked, "PNS075", [],
+            [Mod("PNS076A", ModifierType.Health, ModifierMode.More, "Health", 0.30f), Mod("PNS076B", ModifierType.PhysicalResistance, ModifierMode.Added, "Physical", 15f), Mod("PNS076C", ModifierType.Evasion, ModifierMode.Less, "Evasion", 0.30f)], true, 800, 540);
     }
 
     private static void AddNode(

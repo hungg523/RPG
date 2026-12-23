@@ -1,0 +1,32 @@
+{
+  "id": "PNS041",
+  "name": "loc.passive.pns041.name",
+  "description": "loc.passive.pns041.desc",
+  "branch": "Attributes",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS002",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS041A",
+      "type": "Intelligence",
+      "mode": "Added",
+      "appliesTo": "Intelligence",
+      "value": 14,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS041B",
+      "type": "EnergyShield",
+      "mode": "Added",
+      "appliesTo": "EnergyShield",
+      "value": 35,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 240,
+  "uiY": 40
+}

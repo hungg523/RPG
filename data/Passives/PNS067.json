@@ -1,0 +1,50 @@
+{
+  "id": "PNS067",
+  "name": "loc.passive.pns067.name",
+  "description": "loc.passive.pns067.desc",
+  "branch": "Attributes",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS066",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS067A",
+      "type": "CriticalChance",
+      "mode": "More",
+      "appliesTo": "All",
+      "value": 0.25,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS067B",
+      "type": "AttackSpeed",
+      "mode": "Increased",
+      "appliesTo": "Attack",
+      "value": 0.16,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS067C",
+      "type": "SpellSpeed",
+      "mode": "Increased",
+      "appliesTo": "Spell",
+      "value": 0.16,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS067D",
+      "type": "ResourceCost",
+      "mode": "Increased",
+      "appliesTo": "Mana",
+      "value": 0.18,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": true,
+  "uiX": 800,
+  "uiY": 120
+}

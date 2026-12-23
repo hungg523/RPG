@@ -1,0 +1,34 @@
+{
+  "id": "PNS043",
+  "name": "loc.passive.pns043.name",
+  "description": "loc.passive.pns043.desc",
+  "branch": "Attributes",
+  "prerequisite": "Alternative",
+  "prerequisiteNodeId": "PNS042",
+  "alternativeNodes": [
+    "PNS044"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_PNS043A",
+      "type": "Mana",
+      "mode": "Increased",
+      "appliesTo": "Mana",
+      "value": 0.25,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS043B",
+      "type": "EnergyShield",
+      "mode": "Increased",
+      "appliesTo": "EnergyShield",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 400,
+  "uiY": 10
+}

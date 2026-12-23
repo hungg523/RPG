@@ -1,0 +1,41 @@
+{
+  "id": "PNS068",
+  "name": "loc.passive.pns068.name",
+  "description": "loc.passive.pns068.desc",
+  "branch": "Combat",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS016",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS068A",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Physical",
+      "value": 0.18,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS068B",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Acid",
+      "value": 0.18,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS068C",
+      "type": "DamageOverTime",
+      "mode": "Increased",
+      "appliesTo": "All",
+      "value": 0.15,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 640,
+  "uiY": 260
+}

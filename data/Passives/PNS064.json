@@ -1,0 +1,50 @@
+{
+  "id": "PNS064",
+  "name": "loc.passive.pns064.name",
+  "description": "loc.passive.pns064.desc",
+  "branch": "Utility",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS063",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS064A",
+      "type": "CooldownReduction",
+      "mode": "Reduced",
+      "appliesTo": "All",
+      "value": 0.18,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS064B",
+      "type": "ResourceCost",
+      "mode": "Reduced",
+      "appliesTo": "Mana",
+      "value": 0.2,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS064C",
+      "type": "AllElementalResistance",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 12,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS064D",
+      "type": "DamageMultiplier",
+      "mode": "Less",
+      "appliesTo": "All",
+      "value": 0.1,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": true,
+  "uiX": 560,
+  "uiY": 460
+}

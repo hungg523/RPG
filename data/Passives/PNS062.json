@@ -1,0 +1,43 @@
+{
+  "id": "PNS062",
+  "name": "loc.passive.pns062.name",
+  "description": "loc.passive.pns062.desc",
+  "branch": "Utility",
+  "prerequisite": "Alternative",
+  "prerequisiteNodeId": "PNS060",
+  "alternativeNodes": [
+    "PNS061"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_PNS062A",
+      "type": "BlockChance",
+      "mode": "Added",
+      "appliesTo": "Shield",
+      "value": 12,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS062B",
+      "type": "BlockEffectiveness",
+      "mode": "Added",
+      "appliesTo": "Shield",
+      "value": 15,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS062C",
+      "type": "PhysicalResistance",
+      "mode": "Added",
+      "appliesTo": "Physical",
+      "value": 8,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 400,
+  "uiY": 490
+}

@@ -29,7 +29,8 @@ public sealed class CharacterProgression
 
     public void GrantBonusPassivePoints(int count = 1)
     {
-        if (count > 0) BonusPassivePoints += count;
+        if (count > 0)
+            BonusPassivePoints = Math.Min(RuntimeConfig.MaxBonusPassivePoints, BonusPassivePoints + count);
     }
 
     /// <summary>Formula: round(100 * L^1.8) per `12` §1.2 [D-P07].</summary>
@@ -121,7 +122,7 @@ public sealed class CharacterProgression
         AllocatedStrength = str;
         AllocatedDexterity = dex;
         AllocatedIntelligence = intl;
-        BonusPassivePoints = Math.Max(0, bonusPassivePoints);
+        BonusPassivePoints = Math.Clamp(bonusPassivePoints, 0, RuntimeConfig.MaxBonusPassivePoints);
         character.Level = Level;
         character.Attributes = new AttributeSet(str, dex, intl);
         character.RecomputeStats();

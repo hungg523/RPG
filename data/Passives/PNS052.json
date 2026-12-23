@@ -1,0 +1,50 @@
+{
+  "id": "PNS052",
+  "name": "loc.passive.pns052.name",
+  "description": "loc.passive.pns052.desc",
+  "branch": "Combat",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS051",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS052A",
+      "type": "CriticalMultiplier",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 0.45,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS052B",
+      "type": "ResistancePenetration",
+      "mode": "Added",
+      "appliesTo": "All",
+      "value": 12,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS052C",
+      "type": "AttackSpeed",
+      "mode": "Reduced",
+      "appliesTo": "Attack",
+      "value": 0.15,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS052D",
+      "type": "SpellSpeed",
+      "mode": "Reduced",
+      "appliesTo": "Spell",
+      "value": 0.15,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": true,
+  "uiX": 560,
+  "uiY": 180
+}

@@ -1,0 +1,41 @@
+{
+  "id": "PNS046",
+  "name": "loc.passive.pns046.name",
+  "description": "loc.passive.pns046.desc",
+  "branch": "Attributes",
+  "prerequisite": "Linked",
+  "prerequisiteNodeId": "PNS045",
+  "alternativeNodes": [],
+  "modifiers": [
+    {
+      "id": "MOD_PNS046A",
+      "type": "Mana",
+      "mode": "More",
+      "appliesTo": "Mana",
+      "value": 0.22,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS046B",
+      "type": "EnergyShield",
+      "mode": "More",
+      "appliesTo": "EnergyShield",
+      "value": 0.22,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS046C",
+      "type": "PhysicalResistance",
+      "mode": "Added",
+      "appliesTo": "Physical",
+      "value": -10,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": true,
+  "uiX": 560,
+  "uiY": 40
+}

@@ -1,0 +1,43 @@
+{
+  "id": "PNS050",
+  "name": "loc.passive.pns050.name",
+  "description": "loc.passive.pns050.desc",
+  "branch": "Combat",
+  "prerequisite": "Alternative",
+  "prerequisiteNodeId": "PNS048",
+  "alternativeNodes": [
+    "PNS049"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_PNS050A",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Lightning",
+      "value": 0.32,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS050B",
+      "type": "AttackSpeed",
+      "mode": "Increased",
+      "appliesTo": "Attack",
+      "value": 0.1,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS050C",
+      "type": "SpellSpeed",
+      "mode": "Increased",
+      "appliesTo": "Spell",
+      "value": 0.1,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 400,
+  "uiY": 210
+}

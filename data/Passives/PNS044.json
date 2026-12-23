@@ -1,0 +1,43 @@
+{
+  "id": "PNS044",
+  "name": "loc.passive.pns044.name",
+  "description": "loc.passive.pns044.desc",
+  "branch": "Attributes",
+  "prerequisite": "Alternative",
+  "prerequisiteNodeId": "PNS042",
+  "alternativeNodes": [
+    "PNS043"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_PNS044A",
+      "type": "Dexterity",
+      "mode": "Added",
+      "appliesTo": "Dexterity",
+      "value": 22,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS044B",
+      "type": "Evasion",
+      "mode": "Added",
+      "appliesTo": "Evasion",
+      "value": 120,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS044C",
+      "type": "Accuracy",
+      "mode": "Added",
+      "appliesTo": "Accuracy",
+      "value": 40,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 400,
+  "uiY": 70
+}

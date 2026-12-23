@@ -1,0 +1,43 @@
+{
+  "id": "PNS055",
+  "name": "loc.passive.pns055.name",
+  "description": "loc.passive.pns055.desc",
+  "branch": "DoT",
+  "prerequisite": "Alternative",
+  "prerequisiteNodeId": "PNS054",
+  "alternativeNodes": [
+    "PNS056"
+  ],
+  "modifiers": [
+    {
+      "id": "MOD_PNS055A",
+      "type": "DamageMultiplier",
+      "mode": "Increased",
+      "appliesTo": "Acid",
+      "value": 0.28,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS055B",
+      "type": "DamageOverTimeMultiplier",
+      "mode": "Added",
+      "appliesTo": "Chaos",
+      "value": 0.18,
+      "priority": 0,
+      "description": ""
+    },
+    {
+      "id": "MOD_PNS055C",
+      "type": "ResistancePenetration",
+      "mode": "Added",
+      "appliesTo": "Acid",
+      "value": 8,
+      "priority": 0,
+      "description": ""
+    }
+  ],
+  "isKeystone": false,
+  "uiX": 400,
+  "uiY": 290
+}
