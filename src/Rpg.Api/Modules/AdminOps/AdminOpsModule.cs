@@ -70,6 +70,33 @@ public sealed class AdminOpsModule : IRpgApiModule
             Results.Ok(await svc.GetEconomySummaryAsync(ct))).Produces<EconomySummaryDto>(200);
         admin.MapGet("/economy/audit", async (int? limit, SocialEconomyService svc, CancellationToken ct) =>
             Results.Ok(await svc.GetRecentAuditLogsAsync(limit ?? 100, ct))).Produces<IReadOnlyList<EconomyAuditLogDto>>(200);
+        admin.MapGet("/server/status", (ServerLifecycleState lifecycle, GameInstanceManager instances) =>
+            Results.Ok(lifecycle.GetSnapshot(instances.ActiveInstanceCount)))
+            .Produces<Rpg.Application.Contracts.ServerStatusDto>(200);
+        admin.MapPost("/server/start", (ClaimsPrincipal principal, ServerLifecycleState lifecycle, GameInstanceManager instances) =>
+        {
+            string actorName = principal.FindFirst(ClaimTypes.Name)?.Value ?? principal.Identity?.Name ?? "Admin";
+            var status = lifecycle.SetState(true, null, actorName, instances.ActiveInstanceCount);
+            return Results.Ok(new Rpg.Application.Contracts.ServerControlActionResponseDto(
+                status, 0, "Server started and accepting players."));
+        }).Produces<Rpg.Application.Contracts.ServerControlActionResponseDto>(200);
+        admin.MapPost("/server/stop", async (HttpContext http, ClaimsPrincipal principal, ServerLifecycleState lifecycle, GameInstanceManager instances, CancellationToken ct) =>
+        {
+            Rpg.Application.Contracts.ServerStopRequestDto? req = null;
+            if (http.Request.ContentLength > 0 &&
+                (http.Request.ContentType?.Contains("json", StringComparison.OrdinalIgnoreCase) ?? false))
+            {
+                req = await http.Request.ReadFromJsonAsync<Rpg.Application.Contracts.ServerStopRequestDto>(cancellationToken: ct);
+            }
+            bool drainInstances = req?.DrainInstances ?? true;
+            string? reason = req?.Reason;
+            string actorName = principal.FindFirst(ClaimTypes.Name)?.Value ?? principal.Identity?.Name ?? "Admin";
+            lifecycle.SetState(false, reason, actorName, instances.ActiveInstanceCount);
+            int drained = drainInstances ? await instances.DrainAllInstancesAsync(reason, ct) : 0;
+            var status = lifecycle.GetSnapshot(instances.ActiveInstanceCount);
+            return Results.Ok(new Rpg.Application.Contracts.ServerControlActionResponseDto(
+                status, drained, $"Server stopped for maintenance. Drained {drained} active instance(s)."));
+        }).Produces<Rpg.Application.Contracts.ServerControlActionResponseDto>(200);
         if (app is WebApplication wa && wa.Environment.IsDevelopment())
             app.MapPost("/api/v1/admin/dev/promote-self", async (ClaimsPrincipal principal, IDbContextFactory<RpgDbContext> factory, CancellationToken ct) =>
             {

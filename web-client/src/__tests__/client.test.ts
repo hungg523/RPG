@@ -79,4 +79,30 @@ describe("api client", () => {
     );
     await expect(api.listCharacters()).rejects.toThrow("Forbidden resource");
   });
+
+  it("calls admin server control endpoints with expected payloads", async () => {
+    const valid = makeJwt(Math.floor(Date.now() / 1000) + 3600);
+    setTokens(valid, "ref-admin");
+
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(new Response(JSON.stringify({ isAcceptingPlayers: true, status: "Online", activeInstances: 1 }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ server: { isAcceptingPlayers: false, status: "Maintenance", activeInstances: 0 }, drainedInstances: 1, message: "stopped" }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ server: { isAcceptingPlayers: true, status: "Online", activeInstances: 0 }, drainedInstances: 0, message: "started" }), { status: 200 }));
+
+    const st = await api.getAdminServerStatus();
+    expect(st.status).toBe("Online");
+
+    const stopped = await api.stopServer("Patch", true);
+    expect(stopped.drainedInstances).toBe(1);
+    const stopCall = vi.mocked(fetch).mock.calls[1];
+    expect(String(stopCall[0])).toContain("/api/v1/admin/server/stop");
+    expect(stopCall[1]?.method).toBe("POST");
+    expect(stopCall[1]?.body).toBe(JSON.stringify({ reason: "Patch", drainInstances: true }));
+
+    const started = await api.startServer();
+    expect(started.server.isAcceptingPlayers).toBe(true);
+    const startCall = vi.mocked(fetch).mock.calls[2];
+    expect(String(startCall[0])).toContain("/api/v1/admin/server/start");
+    expect(startCall[1]?.method).toBe("POST");
+  });
 });

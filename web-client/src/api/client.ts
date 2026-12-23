@@ -400,6 +400,15 @@ export const api = {
   toggleLiveEvent: (id: string, isActive: boolean) => request<void>(`/api/v1/admin/events/${encodeURIComponent(id)}/toggle`, { method: "PATCH", body: JSON.stringify({ isActive }) }),
   announceSystem: (title: string, message: string) => request<void>("/api/v1/admin/events/announce", { method: "POST", body: JSON.stringify({ title, message }) }),
   getDeepHealth: () => request<DeepHealthDto>("/api/v1/admin/health/deep"),
+  getServerStatus: () => request<import("./types").ServerStatusDto>("/api/v1/server/status"),
+  getAdminServerStatus: () => request<import("./types").ServerStatusDto>("/api/v1/admin/server/status"),
+  startServer: () =>
+    request<import("./types").ServerControlActionResponseDto>("/api/v1/admin/server/start", { method: "POST" }),
+  stopServer: (reason?: string, drainInstances = true) =>
+    request<import("./types").ServerControlActionResponseDto>("/api/v1/admin/server/stop", {
+      method: "POST",
+      body: JSON.stringify({ reason: reason?.trim() || null, drainInstances }),
+    }),
   checkpointDb: () => request<void>("/api/v1/admin/db/checkpoint", { method: "POST" }),
   auditSaves: () => request<import("./types").AuditSavesResult>("/api/v1/admin/db/audit-saves"),
   getEconomySummary: () => request<import("./types").EconomySummaryDto>("/api/v1/admin/economy/summary"),

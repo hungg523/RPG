@@ -350,6 +350,36 @@ public sealed class GameInstanceManager : IHostedService
         }
     }
 
+    public async Task<int> DrainAllInstancesAsync(string? reason = null, CancellationToken ct = default)
+    {
+        Guid[] ids = _instances.Keys.ToArray();
+        if (ids.Length == 0) return 0;
+
+        string message = string.IsNullOrWhiteSpace(reason)
+            ? "Server is entering maintenance. Progress saved."
+            : reason.Trim();
+
+        try
+        {
+            await _hubContext.Clients.All.SendAsync(
+                "SystemAnnouncement",
+                new { title = "Server Maintenance", message, sentAtUtc = DateTimeOffset.UtcNow },
+                ct).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to broadcast maintenance announcement before draining instances.");
+        }
+
+        await Parallel.ForEachAsync(
+            ids,
+            new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct },
+            async (id, token) => await SaveAndEvictAsync(id, token, saveBeforeEvict: true).ConfigureAwait(false))
+            .ConfigureAwait(false);
+
+        return ids.Length;
+    }
+
     private async Task SaveAndEvictAsync(Guid instanceId, CancellationToken ct, bool saveBeforeEvict = true)
     {
         _lastCheckpointUtc.TryRemove(instanceId, out _);

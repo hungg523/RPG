@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Activity, ArrowLeft, CalendarDays, RefreshCw, ScrollText } from "lucide-react";
+import { Activity, ArrowLeft, CalendarDays, Play, Power, RefreshCw, ScrollText } from "lucide-react";
 import { ApiError, api } from "../api/client";
 import type {
   AuditSavesResult,
@@ -8,6 +8,7 @@ import type {
   EconomySummaryDto,
   LiveEventDto,
   LiveEventType,
+  ServerStatusDto,
   UserProfileDto,
 } from "../api/types";
 import { getCurrencyDisplayName } from "../game/currencyDisplay";
@@ -51,6 +52,10 @@ function LoadingSkeleton() {
 export function AdminConsoleScreen({ user, onBack }: { user: UserProfileDto; onBack: () => void }) {
   const [tab, setTab] = useState<Tab>("Health");
   const [health, setHealth] = useState<DeepHealthDto | null>(null);
+  const [serverStatus, setServerStatus] = useState<ServerStatusDto | null>(null);
+  const [maintenanceReason, setMaintenanceReason] = useState("");
+  const [drainInstances, setDrainInstances] = useState(true);
+  const [serverActionNote, setServerActionNote] = useState<string | null>(null);
   const [events, setEvents] = useState<LiveEventDto[] | null>(null);
   const [audit, setAudit] = useState<EconomyAuditLogDto[] | null>(null);
   const [econSummary, setEconSummary] = useState<EconomySummaryDto | null>(null);
@@ -68,7 +73,9 @@ export function AdminConsoleScreen({ user, onBack }: { user: UserProfileDto; onB
   const loadHealth = useCallback(async () => {
     try {
       setHealthError(null);
-      setHealth(await api.getDeepHealth());
+      const [h, s] = await Promise.all([api.getDeepHealth(), api.getAdminServerStatus()]);
+      setHealth(h);
+      setServerStatus(s);
     } catch (e) {
       setHealthError(e);
     }
@@ -175,6 +182,81 @@ export function AdminConsoleScreen({ user, onBack }: { user: UserProfileDto; onB
             <LoadingSkeleton />
           ) : (
             <div className="admin-grid">
+              <article>
+                <h3>Server Control</h3>
+                {serverStatus ? (
+                  <>
+                    <dl>
+                      <dt>Status</dt>
+                      <dd>{serverStatus.status}</dd>
+                      <dt>Active instances</dt>
+                      <dd className="tabular">{formatNum(serverStatus.activeInstances)}</dd>
+                      <dt>Last updated</dt>
+                      <dd className="tabular">{formatDate(serverStatus.updatedAtUtc)}</dd>
+                      <dt>Updated by</dt>
+                      <dd>{serverStatus.updatedBy || "—"}</dd>
+                      {serverStatus.reason && (
+                        <>
+                          <dt>Reason</dt>
+                          <dd>{serverStatus.reason}</dd>
+                        </>
+                      )}
+                    </dl>
+                    {serverStatus.isAcceptingPlayers ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void runAction(async () => {
+                            const res = await api.stopServer(maintenanceReason, drainInstances);
+                            setServerStatus(res.server);
+                            setServerActionNote(res.message);
+                            setMaintenanceReason("");
+                          });
+                        }}
+                      >
+                        <label>
+                          Maintenance reason (optional)
+                          <input
+                            type="text"
+                            value={maintenanceReason}
+                            onChange={(e) => setMaintenanceReason(e.target.value)}
+                            placeholder="Patch deploy / Scheduled maintenance"
+                          />
+                        </label>
+                        <label className="admin-check">
+                          <input
+                            type="checkbox"
+                            checked={drainInstances}
+                            onChange={(e) => setDrainInstances(e.target.checked)}
+                          />
+                          Save &amp; disconnect active instances
+                        </label>
+                        <button type="submit" disabled={busy}>
+                          <Power size={16} /> Stop Server
+                        </button>
+                      </form>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          void runAction(async () => {
+                            const res = await api.startServer();
+                            setServerStatus(res.server);
+                            setServerActionNote(res.message);
+                          })
+                        }
+                      >
+                        <Play size={16} /> Start Server
+                      </button>
+                    )}
+                    {serverActionNote && <p className="admin-inline">{serverActionNote}</p>}
+                  </>
+                ) : (
+                  <p>Loading server status...</p>
+                )}
+              </article>
+
               <article>
                 <h3>Database</h3>
                 <dl>
