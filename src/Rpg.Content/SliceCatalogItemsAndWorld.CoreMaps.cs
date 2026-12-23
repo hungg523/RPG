@@ -14,63 +14,63 @@ internal static partial class SliceCatalogItemsAndWorld
             [], [new Vector2(0, 0)], "vig.ar04", "motif.lamps");
 
         AddCoreMap(reg, "AR05", "The Glass March", MapKind.Campaign, 4, "fields", MapLayoutKey.Linear,
-            MapSizePreset.Medium, 40, "LTT_AR01", "LOT_AR01", false, 0, false, "SB01", 1,
+            MapSizePreset.Medium, 52, "LTT_AR01", "LOT_AR01", false, 0, false, "SB01", 1,
             [new MapExitDef("AR06")],
-            [new Vector2(14, 0), new Vector2(26, 3), new Vector2(38, -2)],
+            [new Vector2(14, 0), new Vector2(26, 6), new Vector2(38, -6), new Vector2(50, 5), new Vector2(60, 0)],
             [new Vector2(0, 0), new Vector2(24, 0)], "vig.ar05", "motif.ash");
 
         AddCoreMap(reg, "AR06", "Cinderwatch Bastion", MapKind.Campaign, 6, "caldera", MapLayoutKey.ArenaSingle,
-            MapSizePreset.Medium, 50, "LTT_AR02", "LOT_AR02", false, 0, false, "B02", 1,
+            MapSizePreset.Medium, 58, "LTT_AR02", "LOT_AR02", false, 0, false, "B02", 1,
             [new MapExitDef("AR04", ExitGateType.BossAlive)],
-            [new Vector2(14, 0), new Vector2(28, 4), new Vector2(44, 0)],
+            [new Vector2(16, 0), new Vector2(30, 8), new Vector2(44, -8), new Vector2(58, 0)],
             [new Vector2(0, 0), new Vector2(32, 0)], "vig.ar06", "motif.ash");
 
         AddCoreMap(reg, "AR07", "Drowned Ossuary", MapKind.Dungeon, 12, "crypt", MapLayoutKey.Rooms,
-            MapSizePreset.Medium, 65, "LTT_AR02", "LOT_AR02", true, 5, false, "B03", 1,
+            MapSizePreset.Medium, 72, "LTT_AR02", "LOT_AR02", true, 5, false, "B03", 1,
             [new MapExitDef("AR08", ExitGateType.BossAlive)],
-            [new Vector2(14, 2), new Vector2(28, -5), new Vector2(42, 4), new Vector2(52, 0)],
+            [new Vector2(14, 3), new Vector2(28, -8), new Vector2(42, 8), new Vector2(54, -5), new Vector2(64, 0)],
             [new Vector2(0, 0), new Vector2(34, 0)], "vig.ar07", "motif.rosters");
 
         AddCoreMap(reg, "AR08", "Pass of Spears", MapKind.Campaign, 16, "keep", MapLayoutKey.Linear,
-            MapSizePreset.Medium, 70, "LTT_AR03", "LOT_AR03", true, 5, false, null, 1,
+            MapSizePreset.Medium, 76, "LTT_AR03", "LOT_AR03", true, 5, false, null, 1,
             [new MapExitDef("AR03")],
-            [new Vector2(14, 0), new Vector2(28, 5), new Vector2(40, -4), new Vector2(50, 0)],
+            [new Vector2(14, 0), new Vector2(28, 8), new Vector2(42, -8), new Vector2(54, 6), new Vector2(64, 0)],
             [new Vector2(0, 0), new Vector2(34, 0)], "vig.ar08", "motif.gates");
 
         AddCoreMap(reg, "AR09", "Ashglass Caldera", MapKind.EndgameMap, 25, "caldera", MapLayoutKey.ArenaSingle,
-            MapSizePreset.Large, 80, "LTT_AR09", "LOT_AR03", true, 5, true, "B04", 25,
+            MapSizePreset.Large, 92, "LTT_AR09", "LOT_AR03", true, 5, true, "B04", 25,
             [new MapExitDef("AR04", ExitGateType.BossAlive)],
-            [new Vector2(14, 0), new Vector2(28, 5), new Vector2(46, 0)],
+            [new Vector2(16, 0), new Vector2(28, 10), new Vector2(42, -10), new Vector2(54, 8), new Vector2(64, 0)],
             [new Vector2(0, 0), new Vector2(32, 0)], "vig.ar09", "motif.ash");
 
         AddCoreMap(reg, "AR10", "Stillmere", MapKind.EndgameMap, 28, "crypt", MapLayoutKey.Rooms,
-            MapSizePreset.Large, 80, "LTT_AR10_11", "LOT_AR03", true, 5, true, "B05", 28,
+            MapSizePreset.Large, 94, "LTT_AR10_11", "LOT_AR03", true, 5, true, "B05", 28,
             [new MapExitDef("AR04", ExitGateType.BossAlive)],
-            [new Vector2(14, 0), new Vector2(28, -5), new Vector2(46, 0)],
+            [new Vector2(16, 0), new Vector2(28, -10), new Vector2(42, 10), new Vector2(54, -8), new Vector2(64, 0)],
             [new Vector2(0, 0), new Vector2(32, 0)], "vig.ar10", "motif.rosters");
 
         AddCoreMap(reg, "AR11", "Roarcliff", MapKind.EndgameMap, 30, "keep", MapLayoutKey.Linear,
-            MapSizePreset.Large, 80, "LTT_AR10_11", "LOT_AR03", true, 5, true, "B05", 30,
+            MapSizePreset.Large, 96, "LTT_AR10_11", "LOT_AR03", true, 5, true, "B05", 30,
             [new MapExitDef("AR04", ExitGateType.BossAlive)],
-            [new Vector2(14, 0), new Vector2(28, 5), new Vector2(46, 0)],
+            [new Vector2(16, 0), new Vector2(28, 10), new Vector2(42, -10), new Vector2(54, 8), new Vector2(64, 0)],
             [new Vector2(0, 0), new Vector2(32, 0)], "vig.ar11", "motif.gates");
 
         AddCoreMap(reg, "AR12", "Weeping Fen", MapKind.EndgameMap, 32, "crypt", MapLayoutKey.Rooms,
-            MapSizePreset.Large, 85, "LTT_AR12_14", "LOT_AR03", true, 5, true, "B05", 32,
+            MapSizePreset.Large, 98, "LTT_AR12_14", "LOT_AR03", true, 5, true, "B05", 32,
             [new MapExitDef("AR04", ExitGateType.BossAlive)],
-            [new Vector2(14, 0), new Vector2(28, 4), new Vector2(48, 0)],
+            [new Vector2(16, 0), new Vector2(28, 10), new Vector2(42, -10), new Vector2(54, 8), new Vector2(66, 0)],
             [new Vector2(0, 0), new Vector2(34, 0)], "vig.ar12", "motif.rosters");
 
         AddCoreMap(reg, "AR13", "Deepmouth", MapKind.EndgameMap, 35, "crypt", MapLayoutKey.Crossroads,
-            MapSizePreset.Large, 85, "LTT_AR12_14", "LOT_AR03", true, 5, true, "B05", 35,
+            MapSizePreset.Large, 100, "LTT_AR12_14", "LOT_AR03", true, 5, true, "B05", 35,
             [new MapExitDef("AR04", ExitGateType.BossAlive)],
-            [new Vector2(14, 0), new Vector2(28, -4), new Vector2(48, 0)],
+            [new Vector2(16, 0), new Vector2(30, -10), new Vector2(42, 10), new Vector2(56, -8), new Vector2(66, 0)],
             [new Vector2(0, 0), new Vector2(34, 0)], "vig.ar13", "motif.rosters");
 
         AddCoreMap(reg, "AR14", "The Sundered Mile", MapKind.EndgameMap, 38, "fields", MapLayoutKey.ArenaSingle,
-            MapSizePreset.Large, 85, "LTT_AR12_14", "LOT_AR03", true, 5, true, "B06", 38,
+            MapSizePreset.Large, 104, "LTT_AR12_14", "LOT_AR03", true, 5, true, "B06", 38,
             [new MapExitDef("AR04", ExitGateType.BossAlive)],
-            [new Vector2(14, 0), new Vector2(28, 5), new Vector2(48, 0)],
+            [new Vector2(16, 0), new Vector2(28, 12), new Vector2(42, -12), new Vector2(56, 8), new Vector2(66, 0)],
             [new Vector2(0, 0), new Vector2(34, 0)], "vig.ar14", "motif.ash");
     }
 

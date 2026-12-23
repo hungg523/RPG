@@ -80,7 +80,8 @@ public sealed partial class WorldMapManager
         var monsterModList = BuildSummedMonsterModifiers();
         var spawnTable = lootTables[map.SpawnTableId];
         var entities = spawnSystem.SpawnInitialAreaWaves(
-            map, spawnTable, monsters, player.Position, EffectiveMonsterLevel, areaRng, monsterModList, eliteModPool);
+            map, spawnTable, monsters, player.Position, EffectiveMonsterLevel, areaRng, monsterModList, eliteModPool,
+            CurrentMapInstance, CurrentEndgameTier, ActiveMapModifiers.Count);
 
         CurrentBossController = !string.IsNullOrEmpty(map.BossId)
             ? new BossController(monsters[map.BossId].PhaseThresholds)

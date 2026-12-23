@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { VisualPingDto } from "../api/types";
+import type { MapTerrainSnapshot, MonsterTickDto, VisualPingDto } from "../api/types";
 import { screenToWorld, worldToScreen } from "../game/isoRenderer";
+import { renderPropLayer } from "../game/render/propLayer";
 import { VFX_ACCENTS, VFX_ARCANE_PALETTE, VFX_PALETTES } from "../game/render/themeTokens";
+import { DEFAULT_GAME_SETTINGS } from "../game/gameSettings";
 import { SkillVfxSystem } from "../game/skillVfx";
 import { getSoundSettings, playSfx, setSoundMuted, setSoundVolume } from "../game/soundEngine";
 
@@ -13,6 +15,35 @@ describe("isoMath coordinate transforms", () => {
     const back = screenToWorld(screen.x, screen.y, cam, 1280, 720, 1.15, 0.5);
     expect(back.x).toBeCloseTo(world.x, 5);
     expect(back.y).toBeCloseTo(world.y, 5);
+  });
+});
+
+describe("prop rendering and map DTO additions", () => {
+  it("safely renders empty and populated props with typed terrain and monster rarity", () => {
+    const monster: MonsterTickDto = {
+      id: "rare-1", templateId: "MONSTER_TEST", name: "Rare Beast", kind: "Monster", rarity: "Rare",
+      level: 1, position: { x: 1, y: 1 }, health: 10, maxHealth: 10, isImmuneToDamage: false,
+      dotCount: 0, bossPhase: 0,
+    };
+    const terrain = {
+      props: [{ id: "rock-1", propType: "PROP_BOULDER", position: { x: 1, y: 1 }, scale: 1,
+        blocksMovement: true, collisionRadius: 0.5 }],
+    } as MapTerrainSnapshot;
+    expect(terrain.props?.[0].propType).toBe("PROP_BOULDER");
+    expect(monster.rarity).toBe("Rare");
+
+    const ctx = {
+      save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), ellipse: vi.fn(), fill: vi.fn(),
+      moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), stroke: vi.fn(),
+    } as unknown as CanvasRenderingContext2D;
+    vi.stubGlobal("Image", class { src = ""; onload: (() => void) | null = null; onerror: (() => void) | null = null; });
+    const w2s = (pt: { x: number; y: number }) => pt;
+    expect(() => renderPropLayer(ctx, 100, 100, 0, { ...terrain, props: [] }, DEFAULT_GAME_SETTINGS,
+      { x: 0, y: 0 }, 1, w2s)).not.toThrow();
+    expect(() => renderPropLayer(ctx, 100, 100, 0, terrain, DEFAULT_GAME_SETTINGS,
+      { x: 0, y: 0 }, 1, w2s)).not.toThrow();
+    expect(ctx.beginPath).toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 });
 

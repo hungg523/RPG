@@ -6,7 +6,7 @@
   "tileset": "crypt",
   "layout": "Rooms",
   "sizePreset": "Medium",
-  "spawnBudget": 65,
+  "spawnBudget": 72,
   "spawnTableId": "LTT_AR02",
   "lootTableId": "LOT_AR02",
   "mapModifiersAllowed": true,
@@ -25,18 +25,22 @@
   "spawnPoints": [
     {
       "x": 14,
-      "y": 2
+      "y": 3
     },
     {
       "x": 28,
-      "y": -5
+      "y": -8
     },
     {
       "x": 42,
-      "y": 4
+      "y": 8
     },
     {
-      "x": 52,
+      "x": 54,
+      "y": -5
+    },
+    {
+      "x": 64,
       "y": 0
     }
   ],

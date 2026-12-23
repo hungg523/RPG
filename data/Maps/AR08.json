@@ -6,7 +6,7 @@
   "tileset": "keep",
   "layout": "Linear",
   "sizePreset": "Medium",
-  "spawnBudget": 70,
+  "spawnBudget": 76,
   "spawnTableId": "LTT_AR03",
   "lootTableId": "LOT_AR03",
   "mapModifiersAllowed": true,
@@ -29,14 +29,18 @@
     },
     {
       "x": 28,
-      "y": 5
+      "y": 8
     },
     {
-      "x": 40,
-      "y": -4
+      "x": 42,
+      "y": -8
     },
     {
-      "x": 50,
+      "x": 54,
+      "y": 6
+    },
+    {
+      "x": 64,
       "y": 0
     }
   ],

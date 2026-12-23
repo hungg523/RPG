@@ -3,6 +3,7 @@ using Rpg.Application.Channels;
 namespace Rpg.Application.Contracts;
 
 public sealed record Vec2Dto(float X, float Y);
+public sealed record MapPropDto(string Id, string PropType, Vec2Dto Position, float Scale, bool BlocksMovement, float CollisionRadius, string Variant = "");
 
 public sealed record MapInteractiveDto(
     string Id,
@@ -35,7 +36,8 @@ public sealed record MapTerrainSnapshot(
     IReadOnlyList<MapInteractiveDto> Interactives,
     string ChannelId = "",
     string ChannelName = "",
-    bool IsPrivateInstance = false);
+    bool IsPrivateInstance = false,
+    IReadOnlyList<MapPropDto>? Props = null);
 
 public sealed record ActiveStatusDto(
     string StatusId,
@@ -144,7 +146,8 @@ public sealed record MonsterTickDto(
     string? RarePackCounterplayKey = null,
     string? BossChoreographyState = null,
     bool BossIsVulnerable = false,
-    bool BossIsEnraged = false);
+    bool BossIsEnraged = false,
+    string Rarity = "Normal");
 
 public sealed record GroundLootDto(
     Guid ItemInstanceId,

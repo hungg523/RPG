@@ -375,11 +375,11 @@ public sealed partial class GameSessionController
 
             HandleDefeatedMonsters();
 
-            var respawned = SpawnSystem.TickRespawns(Clock, Player, WorldMap.EffectiveMonsterLevel, WorldMap.BuildSummedMonsterModifiers());
+            var respawned = SpawnSystem.TickRespawns(Clock, Player, WorldMap.EffectiveMonsterLevel, WorldMap.BuildSummedMonsterModifiers(), WorldMap.CurrentMapInstance, Catalog.MonsterMods.Values.ToList(), Rng);
             if (respawned.Count > 0)
             {
                 ActiveMonsters.AddRange(respawned);
-                foreach (var r in respawned) combatantMap[r.Combatant.Id] = r.Combatant;
+                foreach (var r in respawned) { combatantMap[r.Combatant.Id] = r.Combatant; if (r.RarePack != null) ActiveRarePacks[r.Combatant.Id] = r.RarePack; }
             }
 
             AdvanceTransientVisuals(dt);
@@ -448,7 +448,7 @@ public sealed partial class GameSessionController
                 if (lore.UnlockEvent == "MonsterKilled" && lore.UnlockRefId.Equals(m.Template.Id, StringComparison.OrdinalIgnoreCase))
                     UnlockedLoreIds.Add(lore.Id);
             }
-            GrantXpWithEventBonus(m.Template.ExperienceReward);
+            GrantXpWithEventBonus((long)Math.Round(m.Template.ExperienceReward * m.RewardExperienceMultiplier, MidpointRounding.AwayFromZero));
             if (++_flaskChargeKillCounter >= 3)
             {
                 _flaskChargeKillCounter = 0;
@@ -483,7 +483,7 @@ public sealed partial class GameSessionController
             }
             string rankTableId = isMiniBoss
                 ? Rpg.Content.DropTableCatalogFactory.IdMonsterMiniBoss
-                : m.Template.Kind == CombatantKind.EliteMonster
+                : m.Rarity == MonsterRarity.Rare || m.Template.Kind == CombatantKind.EliteMonster
                     ? Rpg.Content.DropTableCatalogFactory.IdMonsterElite
                     : Rpg.Content.DropTableCatalogFactory.IdMonsterNormal;
 
@@ -491,7 +491,7 @@ public sealed partial class GameSessionController
                 m.Template.Id, isMiniBoss ? "MiniBoss" : m.Template.Kind.ToString(),
                 areaLevel, WorldMap.CurrentEndgameTier, IsFirstKill: false,
                 AllowMythic: isMiniBoss && areaLevel >= 12,
-                LootMultiplier: lootMult,
+                LootMultiplier: m.Rarity == MonsterRarity.Normal && m.Template.Kind != CombatantKind.EliteMonster ? lootMult : lootMult * m.RewardLootMultiplier,
                 ComponentDropMultiplier: GetEffectiveComponentDropMultiplier());
             var mobDrop = DropTableResolver.ResolveTable(rankTableId, Catalog.DropTables, mobCtx, Rng);
             EmitResolvedDrops(

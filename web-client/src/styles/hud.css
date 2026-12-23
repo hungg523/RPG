@@ -526,11 +526,11 @@
   pointer-events: none;
 }
 
-.target-frame.elite {
+.target-frame.rare {
   border-color: var(--rarity-rare);
 }
 
-.target-frame.rare {
+.target-frame.magic {
   border-color: var(--rarity-magic);
 }
 
@@ -564,6 +564,19 @@
   gap: 5px;
   font-size: 12px;
 }
+
+.target-rarity-badge {
+  flex-shrink: 0;
+  padding: 1px 4px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.target-rarity-badge.rare { color: var(--rarity-rare); }
+.target-rarity-badge.magic { color: var(--rarity-magic); }
 
 .target-name {
   overflow: hidden;

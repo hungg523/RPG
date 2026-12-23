@@ -45,6 +45,16 @@ export interface MapInteractiveDto {
   guardingWaveSpawned: boolean;
 }
 
+export interface MapPropDto {
+  id: string;
+  propType: string;
+  position: Vec2Dto;
+  scale: number;
+  blocksMovement: boolean;
+  collisionRadius: number;
+  variant?: string;
+}
+
 export interface MapTerrainSnapshot {
   channelId: string; channelName: string; isPrivateInstance: boolean;
   areaId: string;
@@ -66,6 +76,7 @@ export interface MapTerrainSnapshot {
   activeMapModifiers: string[];
   questObjective: string;
   interactives: MapInteractiveDto[];
+  props?: MapPropDto[];
 }
 
 export interface ActiveStatusDto {
@@ -168,6 +179,7 @@ export interface MonsterTickDto {
   templateId: string;
   name: string;
   kind: string;
+  rarity?: string;
   level: number;
   position: Vec2Dto;
   health: number;

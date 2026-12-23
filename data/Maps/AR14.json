@@ -6,7 +6,7 @@
   "tileset": "fields",
   "layout": "ArenaSingle",
   "sizePreset": "Large",
-  "spawnBudget": 85,
+  "spawnBudget": 104,
   "spawnTableId": "LTT_AR12_14",
   "lootTableId": "LOT_AR03",
   "mapModifiersAllowed": true,
@@ -24,15 +24,23 @@
   "endgameTierBase": 38,
   "spawnPoints": [
     {
-      "x": 14,
+      "x": 16,
       "y": 0
     },
     {
       "x": 28,
-      "y": 5
+      "y": 12
     },
     {
-      "x": 48,
+      "x": 42,
+      "y": -12
+    },
+    {
+      "x": 56,
+      "y": 8
+    },
+    {
+      "x": 66,
       "y": 0
     }
   ],
