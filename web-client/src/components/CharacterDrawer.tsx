@@ -83,6 +83,36 @@ export function CharacterDrawer({
     }
   }
 
+  async function applyAttributes(pending: { str: number; dex: number; int: number }) {
+    const entries = (["str", "dex", "int"] as const)
+      .map((attr) => ({ attr, points: Math.floor(pending[attr]) }))
+      .filter((entry) => entry.points > 0);
+    if (entries.length === 0) return;
+
+    setBusy(true);
+    setError(null);
+    try {
+      let latestBuild: InventoryAndBuildSnapshot | null = null;
+      let latestMessage = "";
+      for (const entry of entries) {
+        const res = await api.allocateAttribute(instanceId, entry.attr, entry.points);
+        latestBuild = res.build;
+        latestMessage = res.message;
+      }
+      if (latestBuild) {
+        const summaryToast =
+          entries.length === 1
+            ? latestMessage
+            : `Allocated ${entries.map((e) => `+${e.points} ${e.attr.toUpperCase()}`).join(", ")}.`;
+        onBuildUpdated(latestBuild, summaryToast);
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Action failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const d = build.derivedStats;
   const summary = useMemo(() => computeCombatSummary(build), [build]);
   const xpProgress = computeXpProgress(livePlayer);
@@ -216,14 +246,16 @@ export function CharacterDrawer({
           {/* ── Progression & Combat Status Strip ── */}
           <div className="char-status-strip">
             <div className="char-unspent-group">
-              <button
-                type="button"
-                className={`char-callout-btn ${build.unspentAttributePoints > 0 ? "has-points" : ""}`}
-                onClick={() => setTab("stats")}
-              >
-                <Activity size={13} aria-hidden="true" />
-                {t(lang, "unspentAttrShort")}: {build.unspentAttributePoints}
-              </button>
+              {tab !== "stats" && build.unspentAttributePoints > 0 && (
+                <button
+                  type="button"
+                  className="char-callout-btn has-points"
+                  onClick={() => setTab("stats")}
+                >
+                  <Activity size={13} aria-hidden="true" />
+                  {t(lang, "unspentAttrShort")}: {build.unspentAttributePoints}
+                </button>
+              )}
               <button
                 type="button"
                 className={`char-callout-btn passive ${build.unspentPassivePoints > 0 ? "has-points" : ""}`}
@@ -245,9 +277,9 @@ export function CharacterDrawer({
                   {summary.primarySkill ? Math.round(summary.primarySkill.estimatedDps) : "-"}
                 </span>
               </span>
-              <span className="char-quick-kv">
-                <span className="char-quick-kv-label">AR</span>
-                <span className="char-quick-kv-val">{d.armour}</span>
+              <span className="char-quick-kv" title={`${t(lang, "statArmour")}: ${d.armour} (~${summary.physicalDrPct.toFixed(1)}% ${t(lang, "statPhysDrShort")})`}>
+                <span className="char-quick-kv-label">{t(lang, "statPhysDrShort")}</span>
+                <span className="char-quick-kv-val">{summary.physicalDrPct.toFixed(0)}%</span>
               </span>
               <span className="char-quick-kv">
                 <span className="char-quick-kv-label">CRIT</span>
@@ -304,9 +336,7 @@ export function CharacterDrawer({
                 livePlayer={livePlayer}
                 busy={busy}
                 lang={lang}
-                onAllocateAttribute={(attr, points) =>
-                  void run(() => api.allocateAttribute(instanceId, attr, points))
-                }
+                onApplyAttributes={applyAttributes}
               />
             )}
 
