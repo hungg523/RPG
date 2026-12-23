@@ -104,6 +104,26 @@ public sealed class MapGenerationExpansionTests
         Assert.InRange(a.Props.Count,14,32);
         var descriptors = MapBiomePropCatalog.GetDescriptorsForArea(data.Id, data.Tileset);
         Assert.All(a.Props,p=>Assert.Contains(descriptors,d=>d.PropType==p.PropType));
+        var forbidden = new[] { MapTileType.Road, MapTileType.Bridge, MapTileType.BossDoor, MapTileType.HazardWater, MapTileType.Wall, MapTileType.SecretWall, MapTileType.Void };
+        Assert.DoesNotContain(a.Props, p => forbidden.Contains(a.GetTileAtWorld(p.Position)));
+        Assert.DoesNotContain(a.Breakables, b => forbidden.Contains(a.GetTileAtWorld(b.Position)));
+        foreach (var p in a.Props)
+        {
+            Assert.True(Vector2.Distance(p.Position, a.EntryPortalPosition) >= 3f - .001f, ctx);
+            Assert.True(Vector2.Distance(p.Position, a.ExitPortalPosition) >= 3f - .001f, ctx);
+            foreach (var interactive in a.Interactives)
+                Assert.True(Vector2.Distance(p.Position, interactive.Position) >= (p.BlocksMovement ? 4f : 2.5f) - .001f, ctx);
+        }
+        for (int i = 0; i < a.Props.Count; i++) for (int j = i + 1; j < a.Props.Count; j++)
+        {
+            float distance = Vector2.Distance(a.Props[i].Position, a.Props[j].Position);
+            Assert.True(distance >= 2.5f - .001f, ctx);
+            if (a.Props[i].BlocksMovement && a.Props[j].BlocksMovement) Assert.True(distance >= 4.5f - .001f, ctx);
+        }
+        foreach (var b in a.Breakables)
+        foreach (var p in a.Props) Assert.True(Vector2.Distance(b.Position, p.Position) >= 1.6f - .001f, ctx);
+        for (int i = 0; i < a.Breakables.Count; i++) for (int j = i + 1; j < a.Breakables.Count; j++)
+            Assert.True(Vector2.Distance(a.Breakables[i].Position, a.Breakables[j].Position) >= 1.5f - .001f, ctx);
 
         Assert.True(ContainsTile(a, MapTileType.Road), $"{ctx} missing Road");
         Assert.True(ContainsTile(a, MapTileType.SanctumFloor), $"{ctx} missing SanctumFloor");
