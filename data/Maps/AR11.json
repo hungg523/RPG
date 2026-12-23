@@ -4,7 +4,7 @@
   "kind": "EndgameMap",
   "recommendedLevel": 30,
   "tileset": "keep",
-  "layout": "Linear",
+  "layout": "CourtyardGrid",
   "sizePreset": "Large",
   "spawnBudget": 96,
   "spawnTableId": "LTT_AR10_11",
