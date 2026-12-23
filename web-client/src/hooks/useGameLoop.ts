@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { GameHubClient } from "../api/gameHub";
 import type { MapTerrainSnapshot, NpcDto, WorldTickSnapshot } from "../api/types";
 import type { GameSettings } from "../game/gameSettings";
+import { EMPTY_PERF_SNAPSHOT, PerfTelemetryCollector, renderPerfGraph, type PerfSnapshot } from "../game/perfTelemetry";
 import { renderArena, type RenderState } from "../game/isoRenderer";
 import { evaluateGroundLoot } from "../game/lootFilter";
 import { renderMinimap } from "../game/minimapRenderer";
@@ -9,6 +10,7 @@ import { renderMinimap } from "../game/minimapRenderer";
 interface Options {
   canvasRef: React.MutableRefObject<HTMLCanvasElement | null>;
   minimapRef: React.MutableRefObject<HTMLCanvasElement | null>;
+  perfCanvasRef: React.MutableRefObject<HTMLCanvasElement | null>;
   hubRef: React.MutableRefObject<GameHubClient | null>;
   terrainRef: React.MutableRefObject<MapTerrainSnapshot>;
   tickRef: React.MutableRefObject<WorldTickSnapshot>;
@@ -21,6 +23,7 @@ interface Options {
 export function useGameLoop({
   canvasRef,
   minimapRef,
+  perfCanvasRef,
   hubRef,
   terrainRef,
   tickRef,
@@ -31,15 +34,19 @@ export function useGameLoop({
 }: Options) {
   const [fps, setFps] = useState(60);
   const [pingMs, setPingMs] = useState(0);
+  const [perf, setPerf] = useState<PerfSnapshot>(EMPTY_PERF_SNAPSHOT);
   const lastAutoPickupMsRef = useRef(0);
 
   useEffect(() => {
     let rafId = 0;
     let lastTime = performance.now();
     let lastFrameDrawn = 0;
-    let frameCount = 0;
-    let fpsWindowStart = performance.now();
     let elapsed = 0;
+    let lastServerTick = -1;
+    let lastServerTickAt = 0;
+    let lastTickGapMs = 0;
+    let lastUiUpdateAt = 0;
+    const collector = new PerfTelemetryCollector();
 
     const frame = (now: number) => {
       const cfg = settingsRef.current;
@@ -49,23 +56,20 @@ export function useGameLoop({
       }
       lastFrameDrawn = now;
 
+      const frameMs = Math.min(250, Math.max(0.1, now - lastTime));
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       elapsed += dt;
 
-      frameCount++;
-      if (now - fpsWindowStart >= 500) {
-        const measured = Math.round((frameCount * 1000) / Math.max(1, now - fpsWindowStart));
-        frameCount = 0;
-        fpsWindowStart = now;
-        if (cfg.showPerfOverlay) {
-          setFps(measured);
-        }
-        const livePing = hubRef.current?.lastPingMs ?? 0;
-        setPingMs((prev) => (prev === livePing ? prev : livePing));
+      const currentTick = tickRef.current;
+      if (currentTick.serverTick !== lastServerTick) {
+        if (lastServerTick >= 0) lastTickGapMs = Math.min(250, Math.max(0, now - lastServerTickAt));
+        lastServerTick = currentTick.serverTick;
+        lastServerTickAt = now;
       }
 
       const canvas = canvasRef.current;
+      const drawStart = performance.now();
       if (canvas) {
         const dpr = cfg.dprScale === "0.75"
           ? 0.75
@@ -97,6 +101,16 @@ export function useGameLoop({
         }
       }
 
+      const mini = minimapRef.current;
+      if (mini) {
+        const mctx = mini.getContext("2d");
+        if (mctx) {
+          renderMinimap(mctx, mini.width, mini.height, terrainRef.current, tickRef.current, npcsRef.current, npcMarkersRef.current);
+        }
+      }
+
+      const renderMs = Math.max(0, performance.now() - drawStart);
+
       if (cfg.autoPickupFilter !== "off" && hubRef.current && now - lastAutoPickupMsRef.current >= 450) {
         const curTick = tickRef.current;
         const hasNearby = curTick.groundLoot.some((g) => {
@@ -110,11 +124,33 @@ export function useGameLoop({
         }
       }
 
-      const mini = minimapRef.current;
-      if (mini) {
-        const mctx = mini.getContext("2d");
-        if (mctx) {
-          renderMinimap(mctx, mini.width, mini.height, terrainRef.current, tickRef.current, npcsRef.current, npcMarkersRef.current);
+      const entityCount = tickRef.current.monsters.length + (terrainRef.current.props?.length ?? 0) + (tickRef.current.breakables?.length ?? 0) + npcsRef.current.length + (tickRef.current.otherPlayers?.length ?? 0) + renderStateRef.current.debrisParticles.length;
+      const livePing = hubRef.current?.lastPingMs ?? 0;
+      collector.push(frameMs, renderMs, livePing, lastTickGapMs, entityCount);
+
+      if (cfg.perfOverlayMode === "graph" && perfCanvasRef.current) {
+        const graphCanvas = perfCanvasRef.current;
+        const w = 188;
+        const h = 74;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        if (graphCanvas.width !== Math.floor(w * dpr) || graphCanvas.height !== Math.floor(h * dpr)) {
+          graphCanvas.width = Math.floor(w * dpr);
+          graphCanvas.height = Math.floor(h * dpr);
+        }
+        const ctx = graphCanvas.getContext("2d");
+        if (ctx) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          renderPerfGraph(ctx, w, h, collector);
+        }
+      }
+
+      if (now - lastUiUpdateAt >= 250) {
+        lastUiUpdateAt = now;
+        setPingMs((prev) => (prev === livePing ? prev : livePing));
+        if (cfg.perfOverlayMode !== "off") {
+          const snapshot = collector.getSnapshot();
+          setFps(snapshot.fps);
+          setPerf(snapshot);
         }
       }
 
@@ -123,7 +159,7 @@ export function useGameLoop({
 
     rafId = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafId);
-  }, [canvasRef, minimapRef, hubRef, terrainRef, tickRef, renderStateRef, settingsRef, npcsRef, npcMarkersRef]);
+  }, [canvasRef, minimapRef, perfCanvasRef, hubRef, terrainRef, tickRef, renderStateRef, settingsRef, npcsRef, npcMarkersRef]);
 
-  return { fps, pingMs };
+  return { fps, pingMs, perf };
 }
