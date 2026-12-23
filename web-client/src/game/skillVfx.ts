@@ -1,4 +1,5 @@
 import type { Vec2Dto, VisualPingDto } from "../api/types";
+import { VFX_ACCENTS, VFX_ARCANE_PALETTE, VFX_PALETTES, type VfxPalette } from "./render/themeTokens";
 
 // Mirrors ISO_HALF_W / ISO_HALF_H in isoRenderer (kept local to avoid a circular import).
 const HW = 32;
@@ -12,23 +13,12 @@ interface P {
   y: number;
 }
 
-interface Pal {
-  core: string;
-  mid: string;
-  dark: string;
-}
+type Pal = VfxPalette;
 
-const PALETTES: Record<string, Pal> = {
-  Fire: { core: "#fff5c7", mid: "#ff851a", dark: "#cc240a" },
-  Cold: { core: "#ebfaff", mid: "#73ccff", dark: "#2659d9" },
-  Lightning: { core: "#f2f7ff", mid: "#8cbfff", dark: "#594cf2" },
-  Chaos: { core: "#f2ccff", mid: "#9e40f2", dark: "#400d66" },
-  Acid: { core: "#e6ffb3", mid: "#73e633", dark: "#1a6614" },
-  Physical: { core: "#ffffff", mid: "#d9ccb3", dark: "#66594d" },
-};
-const ARCANE: Pal = { core: "#f7eaff", mid: "#b07cff", dark: "#5a3df2" };
-const TOXIC = "#73d940";
-const ROT = "#7a2e99";
+const PALETTES = VFX_PALETTES;
+const ARCANE = VFX_ARCANE_PALETTE;
+const TOXIC = VFX_ACCENTS.toxic;
+const ROT = VFX_ACCENTS.rot;
 
 /** World meters → isometric pixel space (screen = iso - iso(camera) + viewport anchor). */
 export function iso(w: Vec2Dto): P {
@@ -259,13 +249,13 @@ class Fireball extends Effect {
     const at = this.pos();
     const pal = this.pal;
     this.sys.emit(this.sys.rate(160, dt), { at, colors: [pal.core, pal.mid, pal.mid, pal.dark], speed: [10, 45], life: [0.25, 0.45], size: [3, 6], sizeEnd: 0, gravity: -40, jitter: 5 });
-    this.sys.emit(this.sys.rate(40, dt), { at, colors: ["#3f332d"], speed: [5, 20], life: [0.5, 0.8], size: [10, 16], sizeEnd: 1.6, gravity: -28, additive: false, alpha: 0.35 });
+    this.sys.emit(this.sys.rate(40, dt), { at, colors: [VFX_ACCENTS.smokeAsh], speed: [5, 20], life: [0.5, 0.8], size: [10, 16], sizeEnd: 1.6, gravity: -28, additive: false, alpha: 0.35 });
     if (this.age >= this.flight) {
       this.exploded = true;
       const c = this.cast.center;
       const s = 1.3 * this.cast.power;
       burst(this.sys, this.cast, c, s, 40);
-      this.sys.emit(14, { at: c, colors: ["#5a3a24", "#1e1a19"], speed: [20, 70], life: [0.7, 1.1], size: [18, 28], sizeEnd: 1.6, gravity: -24, drag: 2, additive: false, alpha: 0.5, jitter: 10 });
+      this.sys.emit(14, { at: c, colors: [VFX_ACCENTS.smokeEmber, VFX_ACCENTS.smokeChar], speed: [20, 70], life: [0.7, 1.1], size: [18, 28], sizeEnd: 1.6, gravity: -24, drag: 2, additive: false, alpha: 0.5, jitter: 10 });
       this.sys.impact(this.cast, 1);
     }
   }
@@ -401,14 +391,14 @@ class PoisonCloud extends Effect {
       this.sys.emit(1, { at: pointInDisc(c, this.r * 0.85), colors: [TOXIC, ROT], speed: [2, 10], life: [1.3, 1.8], size: [34, 56], sizeEnd: 1.5, gravity: -8, additive: false, alpha: 0.26 });
     }
     for (let i = this.sys.rate(12, dt); i > 0; i--) {
-      this.sys.emit(1, { at: pointInDisc(c, this.r * 0.8), colors: ["#c8ff9a", TOXIC], speed: [2, 8], life: [0.8, 1.1], size: [2, 4], gravity: -45 });
+      this.sys.emit(1, { at: pointInDisc(c, this.r * 0.8), colors: [VFX_ACCENTS.toxicHighlight, TOXIC], speed: [2, 8], life: [0.8, 1.1], size: [2, 4], gravity: -45 });
     }
   }
   draw(ctx: CanvasRenderingContext2D) {
     const c = this.cast.center;
     const fade = this.phase(0, 0.3) * (1 - this.phase(PoisonCloud.Duration, 1.2));
     const pulse = 0.85 + 0.15 * Math.sin(this.age * 2.5);
-    drawDisc(ctx, c, this.r, "#24401a", 0.32 * fade * pulse);
+    drawDisc(ctx, c, this.r, VFX_ACCENTS.toxicPool, 0.32 * fade * pulse);
     drawRing(ctx, c, this.r, ROT, 2, 0.5 * fade);
     drawGlow(ctx, TOXIC, c, this.r * ISO_RX, 0.18 * fade * pulse);
   }
@@ -596,7 +586,7 @@ class AcidSpray extends Effect {
       }
       for (let i = this.sys.rate(40, dt); i > 0; i--) {
         const dir = this.velocity(AcidSpray.Reach * 2.5 * rand(0.6, 1));
-        this.sys.emit(1, { at: start, colors: [TOXIC, "#1a3312"], dir, spreadRad: 0, life: [0.6, 0.9], size: [14, 22], sizeEnd: 1.6, drag: 3, additive: false, alpha: 0.3 });
+        this.sys.emit(1, { at: start, colors: [TOXIC, VFX_ACCENTS.acidMist], dir, spreadRad: 0, life: [0.6, 0.9], size: [14, 22], sizeEnd: 1.6, drag: 3, additive: false, alpha: 0.3 });
       }
     }
     if (!this.hit && this.age >= Math.max(0.05, this.cast.delay)) {
@@ -611,7 +601,7 @@ class AcidSpray extends Effect {
     if (!this.hit) return;
     const fade = 1 - this.phase(this.cast.delay + 0.3, 1.3);
     for (const at of this.cast.hitPts) {
-      drawDisc(ctx, at, 0.55, "#2f5a1c", 0.55 * fade);
+      drawDisc(ctx, at, 0.55, VFX_ACCENTS.acidPuddle, 0.55 * fade);
       drawDisc(ctx, { x: at.x + 6, y: at.y + 2 }, 0.3, this.pal.mid, 0.35 * fade, true);
     }
   }
@@ -648,7 +638,7 @@ class ChaosWave extends Effect {
         this.sys.emit(1, { at, colors: [pal.core, pal.mid, pal.dark], speed: [20, 70], dir: g.dirIso, spreadRad: 0.8, life: [0.3, 0.55], size: [2, 4], sizeEnd: 0.2, gravity: -60 });
       }
       for (let i = this.sys.rate(50, dt); i > 0; i--) {
-        this.sys.emit(1, { at: g.at(dist * rand(0.3, 1), rand(-0.8, 0.8)), colors: [pal.dark, "#120418"], speed: [5, 20], life: [0.7, 1.0], size: [14, 22], sizeEnd: 1.5, gravity: -20, additive: false, alpha: 0.4 });
+        this.sys.emit(1, { at: g.at(dist * rand(0.3, 1), rand(-0.8, 0.8)), colors: [pal.dark, VFX_ACCENTS.voidSmoke], speed: [5, 20], life: [0.7, 1.0], size: [14, 22], sizeEnd: 1.5, gravity: -20, additive: false, alpha: 0.4 });
       }
     }
     if (!this.hit && this.age >= this.cast.delay) {

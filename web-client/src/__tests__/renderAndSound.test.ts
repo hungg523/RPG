@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { VisualPingDto } from "../api/types";
 import { screenToWorld, worldToScreen } from "../game/isoRenderer";
+import { VFX_ACCENTS, VFX_ARCANE_PALETTE, VFX_PALETTES } from "../game/render/themeTokens";
+import { SkillVfxSystem } from "../game/skillVfx";
 import { getSoundSettings, playSfx, setSoundMuted, setSoundVolume } from "../game/soundEngine";
 
 describe("isoMath coordinate transforms", () => {
@@ -59,5 +62,56 @@ describe("soundEngine caching and pooling", () => {
     expect(instances.length).toBe(1);
     expect(instances[0].volume).toBeCloseTo(0.6, 5);
     expect(instances[0].play).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("SkillVfxSystem & VFX theme tokens", () => {
+  it("handles sequenced pings, deduplicates ingest, and decays hitFlash after impact", () => {
+    const vfx = new SkillVfxSystem();
+    const basePing: VisualPingDto = {
+      center: { x: 4, y: 2 },
+      radiusMeters: 2,
+      damageType: "Fire",
+      isBeneficial: true,
+      remainingSeconds: 0.75,
+      totalSeconds: 0.75,
+      skillId: "UNKNOWN_SKILL",
+      origin: { x: 0, y: 0 },
+      impactDelaySeconds: 0,
+      hitTargetIds: ["mob-1"],
+      hitPositions: [{ x: 4, y: 2 }],
+      anyCritical: false,
+      sequence: 0,
+    };
+
+    expect(vfx.handles(basePing)).toBe(false);
+    expect(vfx.handles({ ...basePing, sequence: undefined })).toBe(false);
+
+    const sequenced: VisualPingDto = { ...basePing, sequence: 7 };
+    expect(vfx.handles(sequenced)).toBe(true);
+
+    vfx.ingest([sequenced, sequenced]);
+    vfx.update(0.016);
+    const flashOnImpact = vfx.hitFlash("mob-1");
+    expect(flashOnImpact).toBeGreaterThan(0);
+
+    // Re-ingesting the same sequence must not retrigger flash.
+    vfx.update(0.2);
+    expect(vfx.hitFlash("mob-1")).toBe(0);
+    vfx.ingest([sequenced]);
+    vfx.update(0.016);
+    expect(vfx.hitFlash("mob-1")).toBe(0);
+  });
+
+  it("keeps all centralized VFX palettes in valid #rrggbb format", () => {
+    const hex6 = /^#[0-9a-fA-F]{6}$/;
+    for (const pal of [...Object.values(VFX_PALETTES), VFX_ARCANE_PALETTE]) {
+      expect(pal.core).toMatch(hex6);
+      expect(pal.mid).toMatch(hex6);
+      expect(pal.dark).toMatch(hex6);
+    }
+    for (const color of Object.values(VFX_ACCENTS)) {
+      expect(color).toMatch(hex6);
+    }
   });
 });

@@ -75,6 +75,40 @@ export const BIOME_PALETTES: Record<string, BiomePalette> = {
   AR14: { bg: "#171310", floor: "#2b2520", floorAlt: "#241f1b", wall: "#463c33", accent: "#e0b35c", mote: "rgba(232,195,106,0.36)" },
 };
 
+export interface VfxPalette {
+  core: string;
+  mid: string;
+  dark: string;
+}
+
+export const VFX_PALETTES: Record<string, VfxPalette> = {
+  Fire: { core: "#fff5c7", mid: "#ff851a", dark: "#cc240a" },
+  Cold: { core: "#ebfaff", mid: "#73ccff", dark: "#2659d9" },
+  Lightning: { core: "#f2f7ff", mid: "#8cbfff", dark: "#594cf2" },
+  Chaos: { core: "#f2ccff", mid: "#9e40f2", dark: "#400d66" },
+  Acid: { core: "#e6ffb3", mid: "#73e633", dark: "#1a6614" },
+  Physical: { core: "#ffffff", mid: "#d9ccb3", dark: "#66594d" },
+};
+
+export const VFX_ARCANE_PALETTE: VfxPalette = {
+  core: "#f7eaff",
+  mid: "#b07cff",
+  dark: "#5a3df2",
+};
+
+export const VFX_ACCENTS = {
+  toxic: "#73d940",
+  toxicHighlight: "#c8ff9a",
+  toxicPool: "#24401a",
+  rot: "#7a2e99",
+  smokeAsh: "#3f332d",
+  smokeEmber: "#5a3a24",
+  smokeChar: "#1e1a19",
+  acidMist: "#1a3312",
+  acidPuddle: "#2f5a1c",
+  voidSmoke: "#120418",
+} as const;
+
 const FALLBACK_THEME: CanvasThemeTokens = {
   bgCanvas: "#0e0c0b",
   bgSurface: "#171411",
