@@ -78,6 +78,25 @@ public sealed class ItemAndLootTests
         Assert.Equal(34f, localSword.GetResolvedLocalStats().MinDmg, 1);
         Assert.DoesNotContain(localSword.GetCharacterModifiers(), m => m.Id == "M1");
 
+        // Local armor affixes (ES/Evasion) flow through resolved item stats, and armour syncs to Combatant.BaseArmour
+        var wardedChest = new ItemInstance { BaseItem = catalog.BaseItems["BASE012"], Rarity = ItemRarity.Magic };
+        wardedChest.Prefixes.Add(new RolledAffixInstance(
+            "AFX_FLAT_ES", "Warded", AffixSlotKind.Prefix, AffixScope.Local, 1,
+            new Core.Modifiers.Modifier { Id = "LOC_ES", Type = ModifierType.EnergyShield, Mode = ModifierMode.Added, AppliesTo = "EnergyShield", Value = 20f }));
+        wardedChest.Prefixes.Add(new RolledAffixInstance(
+            "AFX_FLAT_EVA", "Fleet", AffixSlotKind.Prefix, AffixScope.Local, 1,
+            new Core.Modifiers.Modifier { Id = "LOC_EVA", Type = ModifierType.Evasion, Mode = ModifierMode.Added, AppliesTo = "Evasion", Value = 35f }));
+        var resolvedChest = wardedChest.GetResolvedLocalStats();
+        Assert.Contains(wardedChest.GetCharacterModifiers(), m => m.Type == ModifierType.EnergyShield && m.Value == resolvedChest.EnergyShield);
+        Assert.Contains(wardedChest.GetCharacterModifiers(), m => m.Type == ModifierType.Evasion && m.Value == resolvedChest.Evasion);
+
+        var armourEquip = new EquipmentManager();
+        var wearer = new Combatant("ArmourWearer", CombatantKind.Player, 30) { Attributes = new AttributeSet(60, 60, 60) };
+        wearer.RecomputeStats();
+        Assert.True(armourEquip.TryEquip(wardedChest, wearer).Success);
+        Assert.Equal(resolvedChest.Armour, wearer.BaseArmour);
+        Assert.Equal(resolvedChest.Armour, wearer.Derived.Armour);
+
         // U4: 12x8 grid overflow never drops items silently
         var grid = new InventoryGrid();
         int placed = 0;

@@ -30,6 +30,7 @@ public interface ICombatant
 
     float Accuracy { get; }
     float Evasion { get; }
+    float Armour { get; }
     float CritChance { get; }
     float CritMultiplier { get; }
     float CritAvoidance { get; }

@@ -18,6 +18,10 @@ public sealed class DerivedStats
     public int Strength { get; init; }
     public int Dexterity { get; init; }
     public int Intelligence { get; init; }
+    public int BaseStrength { get; init; }
+    public int BaseDexterity { get; init; }
+    public int BaseIntelligence { get; init; }
+    public int Armour { get; init; }
     public float Accuracy { get; init; }
     public float Evasion { get; init; }
     public float CritChance { get; init; }
@@ -30,17 +34,52 @@ public sealed class DerivedStats
     public float CooldownReductionFraction { get; init; }
     public float ResourceCostMultiplier { get; init; }
     public IReadOnlyDictionary<DamageType, float> Resistances { get; init; } = new Dictionary<DamageType, float>();
+    public IReadOnlyDictionary<DamageType, float> RawResistances { get; init; } = new Dictionary<DamageType, float>();
     public IReadOnlyDictionary<DamageType, float> Penetrations { get; init; } = new Dictionary<DamageType, float>();
 
     /// <summary>Untyped EHP per `11` §7.1 / `[D-T06]`.</summary>
     public float EffectiveHealthPool => MaxHealth + MaxEnergyShield;
 
-    /// <summary>Per-element EHP per `11` §7.1 / `T17`: (Health + ES) * (100 + EffRes) / 100.</summary>
-    public float GetEffectiveHealthAgainst(DamageType damageType, CombatantKind kind = CombatantKind.Player)
+    /// <summary>
+    /// Armour physical hit damage reduction fraction in [0, MaxArmourPhysicalReduction].
+    /// </summary>
+    public static float CalculateArmourPhysicalReduction(float armour, int attackerLevel)
+        => armour <= 0f
+            ? 0f
+            : Math.Clamp(
+                armour / (armour + RuntimeConfig.ArmourBaseConstant + RuntimeConfig.ArmourPerLevelConstant * Math.Max(1, attackerLevel)),
+                0f,
+                RuntimeConfig.MaxArmourPhysicalReduction);
+
+    /// <summary>
+    /// Canonical attack hit chance percentage in [5, 100].
+    /// </summary>
+    public static float CalculateHitChance(float attackerAccuracy, float defenderEvasion)
+    {
+        float denom = MathF.Max(1f, attackerAccuracy + MathF.Max(0f, defenderEvasion));
+        return Math.Clamp(attackerAccuracy / denom * 100f, 5f, 100f);
+    }
+
+    /// <summary>
+    /// Canonical attack evade chance percentage in [0, 95].
+    /// </summary>
+    public static float CalculateEvadeChance(float defenderEvasion, float attackerAccuracy)
+        => defenderEvasion <= 0f
+            ? 0f
+            : Math.Clamp(100f - CalculateHitChance(attackerAccuracy, defenderEvasion), 0f, 95f);
+
+    /// <summary>Per-element EHP per `11` §7.1 / `T17`: (Health + ES) * (100 + EffRes) / 100, factoring Armour for Physical.</summary>
+    public float GetEffectiveHealthAgainst(DamageType damageType, CombatantKind kind = CombatantKind.Player, int attackerLevel = 1)
     {
         float rawRes = Resistances.TryGetValue(damageType, out var r) ? r : 0f;
         float clamped = ClampResistance(rawRes, kind == CombatantKind.Player);
-        return (MaxHealth + MaxEnergyShield) * (100f + clamped) / 100f;
+        float ehp = (MaxHealth + MaxEnergyShield) * (100f + clamped) / 100f;
+        if (damageType == DamageType.Physical && Armour > 0)
+        {
+            float armourDr = CalculateArmourPhysicalReduction(Armour, attackerLevel);
+            ehp /= MathF.Max(0.25f, 1f - armourDr);
+        }
+        return ehp;
     }
 
     public static float ClampResistance(float value, bool isPlayer)
@@ -59,7 +98,8 @@ public static class StatCalculator
         float baseMana = RuntimeConfig.BaseMana,
         float baseCritChance = 5f,
         float baseCritAvoidance = 0f,
-        IReadOnlyDictionary<DamageType, float>? baseResistances = null)
+        IReadOnlyDictionary<DamageType, float>? baseResistances = null,
+        int baseArmour = 0)
     {
         bool isPlayer = kind == CombatantKind.Player;
         int str = Math.Max(0, (int)MathF.Round(ModifierEngine.Aggregate(baseAttributes.Strength, modifiers, ModifierType.Strength, "Strength", "All")));
@@ -125,11 +165,13 @@ public static class StatCalculator
         float costMult = MathF.Max(0.1f, ModifierEngine.Aggregate(1f, modifiers, ModifierType.ResourceCost, "Mana", "ResourceCost", "All"));
 
         var resDict = new Dictionary<DamageType, float>();
+        var rawResDict = new Dictionary<DamageType, float>();
         var penDict = new Dictionary<DamageType, float>();
         foreach (DamageType dt in Enum.GetValues<DamageType>())
         {
             float baseRes = baseResistances != null && baseResistances.TryGetValue(dt, out var br) ? br : 0f;
             float rawRes = ModifierEngine.Aggregate(baseRes, modifiers, ModifierEngine.ToResistanceModifierType(dt), "Resistance", dt.ToString(), "All");
+            rawResDict[dt] = rawRes;
             resDict[dt] = DerivedStats.ClampResistance(rawRes, isPlayer);
 
             float maxPen = dt == DamageType.Physical ? RuntimeConfig.PhysicalPenetrationMax : RuntimeConfig.ElementalPenetrationMax;
@@ -145,6 +187,10 @@ public static class StatCalculator
             Strength = str,
             Dexterity = dex,
             Intelligence = intl,
+            BaseStrength = baseAttributes.Strength,
+            BaseDexterity = baseAttributes.Dexterity,
+            BaseIntelligence = baseAttributes.Intelligence,
+            Armour = Math.Max(0, baseArmour),
             Accuracy = accuracy,
             Evasion = evasion,
             CritChance = critChance,
@@ -157,6 +203,7 @@ public static class StatCalculator
             CooldownReductionFraction = cdrFraction,
             ResourceCostMultiplier = costMult,
             Resistances = resDict,
+            RawResistances = rawResDict,
             Penetrations = penDict
         };
     }

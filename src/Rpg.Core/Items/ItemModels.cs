@@ -170,10 +170,11 @@ public sealed class ItemInstance
         mods.AddRange(MonsterInfrequentModifiers);
         mods.AddRange(ComponentModifiers);
 
-        if (BaseItem.Evasion > 0)
-            mods.Add(new Modifier { Id = $"{InstanceId}_EVA", Type = ModifierType.Evasion, Mode = ModifierMode.Added, AppliesTo = "Evasion", Value = BaseItem.Evasion });
-        if (BaseItem.EnergyShield > 0)
-            mods.Add(new Modifier { Id = $"{InstanceId}_ES", Type = ModifierType.EnergyShield, Mode = ModifierMode.Added, AppliesTo = "EnergyShield", Value = BaseItem.EnergyShield });
+        var local = GetResolvedLocalStats();
+        if (local.Evasion > 0)
+            mods.Add(new Modifier { Id = $"{InstanceId}_EVA", Type = ModifierType.Evasion, Mode = ModifierMode.Added, AppliesTo = "Evasion", Value = local.Evasion });
+        if (local.EnergyShield > 0)
+            mods.Add(new Modifier { Id = $"{InstanceId}_ES", Type = ModifierType.EnergyShield, Mode = ModifierMode.Added, AppliesTo = "EnergyShield", Value = local.EnergyShield });
 
         foreach (var afx in Prefixes.Concat(Suffixes))
         {

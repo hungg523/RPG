@@ -29,8 +29,7 @@ public static class DamagePipeline
         float hitChance = 100f;
         if (request.IsAttack)
         {
-            float denom = MathF.Max(1f, attacker.Accuracy + defender.Evasion);
-            hitChance = Math.Clamp(attacker.Accuracy / denom * 100f, 5f, 100f);
+            hitChance = DerivedStats.CalculateHitChance(attacker.Accuracy, defender.Evasion);
             if (rng.NextFloat() * 100f >= hitChance)
             {
                 return new HitResult
@@ -121,6 +120,11 @@ public static class DamagePipeline
             float effRes = Math.Clamp(res - pen, capMin, capMax);
 
             float mitigated = portion * (100f / (100f + effRes));
+            if (chType == DamageType.Physical && defender.Armour > 0f)
+            {
+                float armourDr = DerivedStats.CalculateArmourPhysicalReduction(defender.Armour, attacker.Level);
+                mitigated *= 1f - armourDr;
+            }
             breakdown[chType] = mitigated;
             totalPostResist += mitigated;
 
