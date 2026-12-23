@@ -234,6 +234,8 @@ public sealed class MonsterEntity
             }
         }
 
+        float modRewardBonus = (eliteMods ?? []).Concat(rarePack?.SelectedMods ?? []).DistinctBy(m => m.Id).Sum(m => MathF.Max(0f, m.RewardBonusMultiplier));
+
         combatant.SetInnateModifiers(innate);
         combatant.RestoreFullResources();
 
@@ -245,8 +247,8 @@ public sealed class MonsterEntity
             EntityIndex = entityIndex
             ,Rarity = template.Kind == CombatantKind.EliteMonster ? MonsterRarity.Rare : rarity
             ,RarePack = rarePack
-            ,RewardExperienceMultiplier = template.Kind == CombatantKind.EliteMonster ? 2.25f : rarity == MonsterRarity.Magic ? RuntimeConfig.MagicMonsterXpMultiplier : rarity == MonsterRarity.Rare ? RuntimeConfig.RareMonsterXpMultiplier : 1f
-            ,RewardLootMultiplier = template.Kind == CombatantKind.EliteMonster ? 2f : rarity == MonsterRarity.Magic ? RuntimeConfig.MagicMonsterLootMultiplier : rarity == MonsterRarity.Rare ? RuntimeConfig.RareMonsterLootMultiplier : 1f
+            ,RewardExperienceMultiplier = (template.Kind == CombatantKind.EliteMonster ? 2.25f : rarity == MonsterRarity.Magic ? RuntimeConfig.MagicMonsterXpMultiplier : rarity == MonsterRarity.Rare ? RuntimeConfig.RareMonsterXpMultiplier : 1f) * (1f + modRewardBonus)
+            ,RewardLootMultiplier = (template.Kind == CombatantKind.EliteMonster ? 2f : rarity == MonsterRarity.Magic ? RuntimeConfig.MagicMonsterLootMultiplier : rarity == MonsterRarity.Rare ? RuntimeConfig.RareMonsterLootMultiplier : 1f) * (1f + modRewardBonus)
         };
         entity.AppliedModIds.AddRange(appliedIds);
         return entity;

@@ -736,6 +736,9 @@ public sealed partial class GameSessionController
                 {
                     Player.MarkDamageTaken(Clock.ElapsedSeconds);
                     Player.ApplyDamage(enemyHit.FinalDamage);
+                    string? hitStatusId = attacker.AppliedModIds.Contains("MM07") || attacker.AppliedModIds.Contains("MM25") ? "STE002" : attacker.AppliedModIds.Contains("MM21") ? "STE004" : attacker.AppliedModIds.Contains("MM22") ? "STE008" : attacker.AppliedModIds.Contains("MM23") ? "STE006" : null;
+                    if (hitStatusId != null && Catalog.StatusEffects.TryGetValue(hitStatusId, out var hitStatus)) DoTs.ApplyStatus(hitStatus, attacker.Combatant, Player, hitStatus.BaseDps, Clock.ElapsedSeconds, hitStatusId == "STE002" ? 3.5f : hitStatusId == "STE004" ? 4f : 3f);
+                    if (attacker.AppliedModIds.Contains("MM24")) attacker.Combatant.Health = MathF.Min(attacker.Combatant.MaxHealth, attacker.Combatant.Health + MathF.Min(attacker.Combatant.MaxHealth * 0.05f, enemyHit.FinalDamage * 0.35f));
                     WorldMap.TookDamageInCurrentArea = true;
                     AddFloatingNumber(
                         $"-{enemyHit.FinalDamage:F0}",
@@ -1084,12 +1087,10 @@ public sealed partial class GameSessionController
             _summonedMinionIds.Remove(m.Combatant.Id);
             _hymnBuffedIds.Remove(m.Combatant.Id);
 
-            if (m.Template.Tags.Contains("Volatile", StringComparer.OrdinalIgnoreCase) ||
-                m.AppliedModIds.Contains("MM05", StringComparer.OrdinalIgnoreCase))
+            var deathModId = m.AppliedModIds.FirstOrDefault(id => id is "MM05" or "MM28" or "MM29");
+            if (m.Template.Tags.Contains("Volatile", StringComparer.OrdinalIgnoreCase) || deathModId != null)
             {
-                var burstType = m.Template.Tags.Contains("Acid", StringComparer.OrdinalIgnoreCase)
-                    ? DamageType.Acid
-                    : DamageType.Fire;
+                var burstType = deathModId == "MM28" ? DamageType.Cold : deathModId == "MM29" || m.Template.Tags.Contains("Acid", StringComparer.OrdinalIgnoreCase) ? DamageType.Acid : DamageType.Fire;
                 float burstDmg = m.Template.BaseDamage * MonsterEntity.ComputeLevelDmgScale(m.Combatant.Level) * 1.15f;
                 const float delaySeconds = 0.9f;
                 const float radiusMeters = 3.6f;
