@@ -1325,12 +1325,13 @@ public static class ProceduralMapGenerator
         foreach (var o in inst.Interactives) if (Vector2.Distance(pos, o.Position) < 2.6f) return false;
         foreach (var sp in inst.SpawnAnchors) if (Vector2.Distance(pos, sp) < 1.6f) return false;
         foreach (var p in inst.Props) if (Vector2.Distance(p.Position, pos) < PropSpacing) return false;
+        foreach (var b in inst.Breakables) if (Vector2.Distance(pos, b.Position) < 1.8f) return false;
         return true;
     }
 
     private static bool CanPlaceBlockingProp(GeneratedMapInstance inst, MapData map, Vector2 pos, string propType)
     {
-        if (!CanPlaceDecorProp(inst, map, pos, propType) || IsNearSecretTrove(inst, pos)) return false;
+        if (!CanPlaceDecorProp(inst, map, pos, propType)) return false;
         for (int dx = -2; dx <= 2; dx++)
             for (int dy = -2; dy <= 2; dy++)
                 if (!IsWalkableTile(inst.GetTileAtWorld(pos + new Vector2(dx, dy)), bossDoorLocked: true)) return false;
@@ -1345,7 +1346,6 @@ public static class ProceduralMapGenerator
         foreach (var p in inst.SpawnAnchors) if (Vector2.Distance(pos, p) < 3.5f) return false;
         foreach (var o in inst.Interactives) if (Vector2.Distance(pos, o.Position) < BlockingPropInteractiveClearance) return false;
         foreach (var other in inst.Props.Where(p => p.BlocksMovement)) if (Vector2.Distance(pos, other.Position) < BlockingPropSpacing) return false;
-        foreach (var b in inst.Breakables) if (Vector2.Distance(pos, b.Position) < 1.8f) return false;
         return true;
     }
 

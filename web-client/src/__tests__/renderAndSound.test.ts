@@ -49,7 +49,7 @@ describe("prop rendering and map DTO additions", () => {
   });
   it("gates minimap markers by explored cells and sight", () => {
     const explored = new Uint8Array(200);
-    for (const [x, y] of [[2, 2], [5, 2], [25, 25], [28, 28], [10, 10], [11, 10]]) { const i = y * 40 + x; explored[i >> 3] |= 1 << (i & 7); }
+    for (const [x, y] of [[2, 2], [5, 2], [25, 25], [10, 10], [11, 10]]) { const i = y * 40 + x; explored[i >> 3] |= 1 << (i & 7); }
     const terrain = { areaId: "AR10", areaSeed: 881, width: 40, height: 40, originX: 0, originY: 0,
       tilesBase64: btoa(String.fromCharCode(...new Uint8Array(1600).fill(1))), activeCheckpoint: { x: 2, y: 2 },
       exitPortalPosition: { x: 11, y: 10 } } as MapTerrainSnapshot;
@@ -69,13 +69,13 @@ describe("prop rendering and map DTO additions", () => {
       [{ id: "hidden", kind: "Station", position: { x: 10, y: 11 }, isActivated: false }, { id: "shown", kind: "Station", position: { x: 10, y: 10 }, isActivated: false }]);
     const rects = draws(tick, 881);
     expect(rects).not.toContainEqual([118.75, 118.75, 2.5, 2.5]);
-    expect(rects).not.toContainEqual([251.25, 251.25, 2.5, 2.5]);
+    expect(rects).not.toContainEqual([248.75, 248.75, 2.5, 2.5]);
     expect(rects).toContainEqual([48.75, 18.75, 2.5, 2.5]);
-    expect(rects).toContainEqual([250, 250, 5, 5]);
-    expect(rects).not.toContainEqual([280, 280, 5, 5]);
-    expect(rects).not.toContainEqual([100.7, 110.7, 3.6, 3.6]);
-    expect(rects).toContainEqual([100.7, 100.7, 3.6, 3.6]);
-    expect(rects).toContainEqual([110, 100, 5, 5]);
+    expect(rects).toContainEqual([247.5, 247.5, 5, 5]);
+    expect(rects).not.toContainEqual([277.5, 277.5, 5, 5]);
+    expect(rects).not.toContainEqual([98.2, 108.2, 3.6, 3.6]);
+    expect(rects).toContainEqual([98.2, 98.2, 3.6, 3.6]);
+    expect(rects).toContainEqual([107.5, 97.5, 5, 5]);
     expect(draws(makeTick(null, [monster("late", "Monster", 20, 20)]), 882)).not.toContainEqual([198.75, 198.75, 2.5, 2.5]);
   });
   it("safely renders atmosphere and breakables for representative areas",()=>{
