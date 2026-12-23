@@ -272,7 +272,7 @@ public sealed class CombatFormulaTests
         Assert.Contains(catalog.BaseItems["BASE006"].ImplicitModifiers, m => m.Type == ModifierType.BlockEffectiveness && m.Value == 25f);
         Assert.Contains(catalog.BaseItems["BASE029"].ImplicitModifiers, m => m.Type == ModifierType.BlockEffectiveness && m.Value == 35f);
 
-        var session = new Rpg.Application.Session.GameSessionController(seed: 424242UL);
+        var session = new Rpg.Application.Session.GameSessionController(seed: 424242UL, initializeStarterLoadout: false);
         session.Player.SetBaseResistance(DamageType.Fire, 80f);
         session.Player.AddTemporaryModifier(new Modifier { Id = "TEST_PEN", Type = ModifierType.ResistancePenetration, Mode = ModifierMode.Added, AppliesTo = "Fire", Value = 15f });
         session.Player.BaseArmour = 100;
