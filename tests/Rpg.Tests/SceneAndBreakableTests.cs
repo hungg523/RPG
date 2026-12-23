@@ -83,12 +83,14 @@ public sealed class SceneAndBreakableTests
         Assert.NotNull(rareLeader);
         Assert.Contains(rareLeader!.Combatant.Id, session.ActiveRarePacks.Keys);
 
-        // Blocked while any monster remains alive within 14m of the beacon.
+        // Blocked while any guardian spawned by this beacon remains alive.
         Assert.False(session.TryInteractWorldObjectAt(beacon.Position, out _, radiusMeters: 1.5f));
         Assert.False(beacon.IsActivated);
 
-        // Clear nearby monsters within 14m.
-        foreach (var monster in session.ActiveMonsters.Where(m => m.Combatant.IsAlive && Vector2.DistanceSquared(m.Combatant.Position, beacon.Position) <= 196f))
+        // Place an unrelated alive monster near the beacon and kill ONLY the beacon's spawned guardians.
+        var stray = session.ActiveMonsters.Take(countBefore).FirstOrDefault(m => m.Combatant.IsAlive);
+        if (stray != null) stray.Combatant.Position = beacon.Position + new Vector2(2f, 0f);
+        foreach (var monster in spawned)
         {
             monster.Combatant.ApplyDamage(monster.Combatant.MaxHealth + 10000f);
         }

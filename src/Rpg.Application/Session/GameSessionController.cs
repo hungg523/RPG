@@ -248,6 +248,7 @@ public sealed partial class GameSessionController
         _announcedBossAggroIds.Clear();
         _transitionAddIds.Clear();
         _enragedBossIds.Clear();
+        _ambushGuardianIds.Clear();
         if (!preserveSpireRun)
         {
             ActiveSpireFloor = null;
