@@ -310,7 +310,7 @@ public static partial class ContentValidator
             bool exists = lore.UnlockRefId switch
             {
                 _ when lore.UnlockRefId.StartsWith("AR", StringComparison.Ordinal) => reg.Maps.ContainsKey(lore.UnlockRefId),
-                _ when lore.UnlockRefId.StartsWith("MON", StringComparison.Ordinal) || lore.UnlockRefId.StartsWith("B", StringComparison.Ordinal) => reg.Monsters.ContainsKey(lore.UnlockRefId),
+                _ when lore.UnlockRefId.StartsWith("MON", StringComparison.Ordinal) || lore.UnlockRefId.StartsWith("B", StringComparison.Ordinal) || lore.UnlockRefId.StartsWith("SB", StringComparison.Ordinal) => reg.Monsters.ContainsKey(lore.UnlockRefId),
                 _ when lore.UnlockRefId.StartsWith("SKL", StringComparison.Ordinal) => reg.Skills.ContainsKey(lore.UnlockRefId),
                 _ when lore.UnlockRefId.StartsWith("ACT", StringComparison.Ordinal) => reg.Acts.ContainsKey(lore.UnlockRefId),
                 _ when lore.UnlockRefId.StartsWith("UNI", StringComparison.Ordinal) => reg.UniqueItems.ContainsKey(lore.UnlockRefId),

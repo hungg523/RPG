@@ -21,6 +21,12 @@
       "voiceCode": "V0",
       "text": "Every escrow trade and Shared Stash deposit is stamped twice in chalk and iron. One hundred Flame Dust equal one Flame Crystal.",
       "unlockCondition": null
+    },
+    {
+      "id": "ASY_3",
+      "voiceCode": "V3",
+      "text": "The Keep's shard rings against six distant wounds now. Set the Resonance Dial to any site — Ashglass, Stillmere, Roarcliff, the Fen, Deepmouth, or the folded mile — and weigh what comes back.",
+      "unlockCondition": "flag:B01_DEFEATED"
     }
   ]
 }

@@ -23,6 +23,31 @@ public static class QuestCatalogFactory
                         "V2",
                         "The Answering Flame fell mid-hymn. Proceed beneath the waterline — the Sunken Crypt and Drowned Ossuary answer no gate seal.",
                         UnlockCondition: "flag:B02_DEFEATED"));
+                    lines.Add(new NpcDialogueLine(
+                        "ROK_4",
+                        "V2",
+                        "Log entry appended: past the Keep's gate, a vertical echo repeats itself without closing. We call it the Endless Spire. Entry costs nothing; every fifth floor holds a keeper. Report floor five.",
+                        UnlockCondition: "flag:B01_DEFEATED"));
+                    reg.Npcs[npc.Id] = npc with { Lines = lines };
+                }
+                else if (npc.Id == "NPC_ASSAYER")
+                {
+                    var lines = npc.Lines.ToList();
+                    lines.Add(new NpcDialogueLine(
+                        "ASY_3",
+                        "V3",
+                        "The Keep's shard rings against six distant wounds now. Set the Resonance Dial to any site — Ashglass, Stillmere, Roarcliff, the Fen, Deepmouth, or the folded mile — and weigh what comes back.",
+                        UnlockCondition: "flag:B01_DEFEATED"));
+                    reg.Npcs[npc.Id] = npc with { Lines = lines };
+                }
+                else if (npc.Id == "NPC_SMITH")
+                {
+                    var lines = npc.Lines.ToList();
+                    lines.Add(new NpcDialogueLine(
+                        "SMT_3",
+                        "V0",
+                        "With the Warlord's shard unchained, the Ash Crucible wakes to four families: Iron Shard, Ash Hide, Fallglass Dust, and Void Essence. Test pairings in the basin to recover CMP blueprints; mastery sharpens every salvage.",
+                        UnlockCondition: "flag:B01_DEFEATED"));
                     reg.Npcs[npc.Id] = npc with { Lines = lines };
                 }
                 else
@@ -125,6 +150,35 @@ public static class QuestCatalogFactory
                 ])
             ],
             rewards: new QuestRewardDef(Xp: 2000, FlameDust: 600, DropTableId: DropTableCatalogFactory.IdCurrencyPool, SetFlags: ["ENDGAME_INITIATED"]));
+
+        AddQuest(reg, "QST_ENDGAME_02", "ACT03", QuestCategory.Main,
+            "Chorus of the Breaches",
+            "Track the remaining wounds across AR10-AR14 and silence both The Plane-Bound Chorus (B05) and The Mile-Warden (B06).",
+            minLevel: 1, prereqs: ["QST_ENDGAME_01"], reqFlags: [],
+            giverNpc: "NPC_ASSAYER", turnInNpc: "NPC_ASSAYER", autoAccept: false,
+            steps:
+            [
+                new QuestStepDef("STP_END_02", "loc.qst.end02.step1", "AR10",
+                [
+                    RegObj("OBJ_END_B05", QuestObjectiveKind.KillBoss, "B05", 1, false, "Silence B05 The Plane-Bound Chorus (AR10-AR13)"),
+                    RegObj("OBJ_END_B06", QuestObjectiveKind.KillBoss, "B06", 1, false, "Defeat B06 The Mile-Warden (AR14)")
+                ])
+            ],
+            rewards: new QuestRewardDef(Xp: 3000, FlameDust: 900, DropTableId: DropTableCatalogFactory.IdComponentPool, SetFlags: ["ENDGAME_BREACHES_SEALED"]));
+
+        AddQuest(reg, "QST_ENDGAME_03", "ACT03", QuestCategory.Main,
+            "Ascent of the Endless Spire",
+            "Enter the Endless Spire and defeat the milestone keeper on floor 5 for Captain Ilyen Rook.",
+            minLevel: 1, prereqs: ["QST_ACT3_01"], reqFlags: [],
+            giverNpc: "NPC_ROOK", turnInNpc: "NPC_ROOK", autoAccept: false,
+            steps:
+            [
+                new QuestStepDef("STP_END_03", "loc.qst.end03.step1", "AR09",
+                [
+                    RegObj("OBJ_END_SPIRE5", QuestObjectiveKind.InteractProp, "SPIRE_FLOOR_5", 1, false, "Clear floor 5 of the Endless Spire")
+                ])
+            ],
+            rewards: new QuestRewardDef(Xp: 2500, FlameDust: 750, DropTableId: DropTableCatalogFactory.IdComponentPool, PassivePoints: 1, SetFlags: ["SPIRE_MILESTONE_5"]));
 
         AddQuest(reg, "QST_SIDE_CRUCIBLE", "ACT01", QuestCategory.Side,
             "Ash Crucible Trial",

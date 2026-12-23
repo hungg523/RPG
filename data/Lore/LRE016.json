@@ -1,0 +1,11 @@
+{
+  "id": "LRE016",
+  "kind": "LoreFragment",
+  "name": "loc.lore.lre016.name",
+  "bodyKey": "loc.lore.lre016.body",
+  "introKey": "",
+  "unlockEvent": "Manual",
+  "unlockRefId": "AR04",
+  "hidden": false,
+  "maxWords": 95
+}

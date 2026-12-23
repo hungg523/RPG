@@ -212,6 +212,71 @@ internal static partial class SliceCatalogItemsAndWorld
             "Not a people but a pattern: the Warlord, his garrison, and the wards that outlived them, all moving to broken orders from nineteen years ago.");
         AddLore(reg, "LRE013", LoreKind.LoreFragment, "Fallglass Shards", "Manual", "SKL001", 80,
             "When the Veil broke, its heat fused the Reach into glass — and the glass drank the planes as it cooled. Hold a shard to the light and the pattern presses into your palm: that is an invocation.");
+
+        // Core expansion Lore Entries (LRE014-LRE034: voices V1-V5, AR04-AR14, B02-B06, SB01-SB02)
+        AddLore(reg, "LRE014", LoreKind.LoreFragment, "Warden Record", "Manual", "ACT02", 95,
+            "After-action, third day. Gate shut at the fourth bell. Columns behind the wall: counted. Columns that did not reach it: not counted — that is the whole of the method. Captain's hand does not shake; the pen skips an hour. Rook, keeper of accounts.");
+        AddLore(reg, "LRE015", LoreKind.LoreFragment, "Choir Liturgy", "Manual", "ACT01", 95,
+            "You were not refused by the sky; you were chosen by it. When the Veil tore, it tore for you — every ash that lands on your tongue is a word you were meant to swallow. Sing, rapt. The second baptism awaits until every unbeliever is warm.");
+        AddLore(reg, "LRE016", LoreKind.LoreFragment, "Hearthfall Counting Song", "Manual", "AR04", 95,
+            "Ash on the sill, ash on the stair, one door shut and no one there. Two doors shut and a name I knew, three doors shut and the singing through. Four doors shut, and the ash is kind; it keeps the faces you left behind.");
+        AddLore(reg, "LRE017", LoreKind.Area, "Hearthfall", "AreaEntered", "AR04", 95,
+            "Twice rebuilt from the first settlement's ash, Hearthfall bars its doors at dusk and feeds its lamps until dawn. Its people count doors, names and days — never what they lost. Travelers call it the last lit window in the Reach.");
+        AddLore(reg, "LRE018", LoreKind.Area, "The Glass March", "AreaEntered", "AR05", 95,
+            "Beyond the Fields the blast walked on, fusing ditch and dune into one unbroken sheet. Wind across the ridges makes the march ring like struck glass. Harvest crews work it openly now, carting embers east behind warded wagons.");
+        AddLore(reg, "LRE019", LoreKind.Area, "Cinderwatch", "AreaEntered", "AR06", 95,
+            "The Choir's fortress stands around the largest vent — a wound that has burned without diminishing since the sky fell. Here the Hymn is carved into every wall, wagons unload, and the High Cantor keeps a room empty for fire itself.");
+        AddLore(reg, "LRE020", LoreKind.Area, "Drowned Ossuary", "AreaEntered", "AR07", 95,
+            "Below the crypt the old kingdom kept its kings, and black water rose patiently until the two met. The Bone Guard still presents arms to a throne standing in corruption. The rosters carved along the wall end mid-name.");
+        AddLore(reg, "LRE021", LoreKind.Area, "Pass of Spears", "AreaEntered", "AR08", 95,
+            "The old kingdom's last army stopped here and never unloaded. Thousands of spears stand where their owners fell, beneath the Keep's humming wards. The gate bears two closure times scratched into iron: the second an hour before the first.");
+        AddLore(reg, "LRE022", LoreKind.Area, "Ashglass Caldera", "AreaEntered", "AR09", 95,
+            "The ridge's twin: a crater burning from inside since the Fall, its floor glassed and its heat restless. The Keep's shard pulls at it; it pulls back. Walk the rim and your shadow leans toward the center.");
+        AddLore(reg, "LRE023", LoreKind.Boss, "The Answering Flame", "BossAggro", "B02", 95,
+            "The first to walk into the crater came back burning and has not cooled since. The Choir points at her as proof the fire answers. She does not preach — she repeats one hymn forever in a voice that lights the dark.",
+            introLine: "She walked into the crater and the fire let her out. It has been waiting for her return.");
+        AddLore(reg, "LRE024", LoreKind.Boss, "The Ossuary King", "BossAggro", "B03", 95,
+            "The last king of a kingdom that ended centuries ago still holds court in black water. He does not rise, speak, or abdicate. His guard presents arms; he accepts. Whatever ended his people, he was there for it.",
+            introLine: "He will not abdicate. The water rose to his knees and he called it a petition.");
+        AddLore(reg, "LRE025", LoreKind.Boss, "The Cinder-Stuck", "BossAggro", "B04", 95,
+            "Something native to the Emberwake came halfway through when the crater fused, and glass closed around its ribs before it could turn back. Every flame it throws tries to melt the rim wide enough to finish leaving.",
+            introLine: "Halfway through the fused rim, it pushes back against the glass that trapped it.");
+        AddLore(reg, "LRE026", LoreKind.Boss, "The Plane-Bound Chorus", "BossAggro", "B05", 95,
+            "Four wounds in the Reach refused to scar clean. Where cold stalled mid-splash, lightning stayed upright, fen-water chewed bone, or stone exhaled, the tear grew a keeper around itself. Each answers a different plane and guards the same quiet.",
+            introLine: "Four fractures speak with one voice. Choose which quiet you disturb.");
+        AddLore(reg, "LRE027", LoreKind.Boss, "The Mile-Warden", "BossAggro", "B06", 95,
+            "He still measures every pace between milestone zero and milestone one, though the road folded ten leagues into eleven footsteps when the Veil broke. On his ledger you have not crossed the border yet, and only the dead keep marching.",
+            introLine: "Ten leagues folded into eleven steps. Show your pass at milestone zero.");
+        AddLore(reg, "LRE028", LoreKind.Area, "Stillmere", "AreaEntered", "AR10", 95,
+            "A northern lake that froze mid-splash the night the Veil tore. Ripples stand erect like glass blades, and light refracts sideways through the Still. Everything caught below the surface is still trying to finish a single breath.");
+        AddLore(reg, "LRE029", LoreKind.Area, "Roarcliff", "AreaEntered", "AR11", 95,
+            "Struck at the same instant the Keep's wards woke, this granite ridge holds lightning that never finished grounding. Arcs walk the iron veins without thunder, waiting for any living spine to complete the circuit down to sea.");
+        AddLore(reg, "LRE030", LoreKind.Area, "Weeping Fen", "AreaEntered", "AR12", 95,
+            "Where the Blight seep first found open water, reeds dissolve before they rot and stone softens beneath boot leather. The fen digests rosters, roads, and memory alike, returning only pale acid mist when dawn fails to break.");
+        AddLore(reg, "LRE031", LoreKind.Area, "Deepmouth", "AreaEntered", "AR13", 95,
+            "A sinkhole that exhales warm dust every third bell. Surveyors who descend return with maps that disagree on the number of stairs. The Deep does not guard its wound; it simply refuses to be mapped twice.");
+        AddLore(reg, "LRE032", LoreKind.Area, "The Sundered Mile", "AreaEntered", "AR14", 95,
+            "The old north road folded back on itself during the Fall until distance stopped obeying iron chains. Milestones sit out of sequence beside wagons from forgotten years. Here, travel is measured in wounds rather than leagues.");
+        AddLore(reg, "LRE033", LoreKind.Boss, "Furnace-Speaker Vael", "BossAggro", "SB01", 95,
+            "Overseer of the eastbound ember wagons along the Glass March. Vael logs every crate of molten fallglass like a quartermaster and sings liturgy over the slag. Destroy his tally and the Choir's supply line falters.",
+            introLine: "The eastbound wagons do not halt for ash or wanderers. Step off the glass.");
+        AddLore(reg, "LRE034", LoreKind.Boss, "Kennel-Master Vorn", "BossAggro", "SB02", 95,
+            "Keeper of the Old Kingdom's hunt-kennels beneath the crypt's east wing. Vorn stayed after the seepage flooded the drains, feeding black water to beasts that forgot their masters' names but kept the scent of living steps.",
+            introLine: "The hounds drank first. Stay still and they will remember your scent.");
+
+        // Rare Affix Pack localization keys (G1)
+        Loc.Register("rare.vampiric_volley", "Vampiric Volley");
+        Loc.Register("rare.frostbound_bulwark", "Frostbound Bulwark");
+        Loc.Register("rare.voltaic_pursuer", "Voltaic Pursuer");
+        Loc.Register("rare.blighted_juggernaut", "Blighted Juggernaut");
+        Loc.Register("rare.ember_volatile", "Ember Volatile");
+        Loc.Register("rare.nullifier_vanguard", "Nullifier Vanguard");
+        Loc.Register("rare.counterplay.break_line_of_sight", "Break line of sight behind pillars.");
+        Loc.Register("rare.counterplay.keep_moving", "Keep moving to avoid freezing pulses.");
+        Loc.Register("rare.counterplay.use_cover", "Use cover to dodge surging arcs.");
+        Loc.Register("rare.counterplay.attack_from_range", "Attack from range and kite the aura.");
+        Loc.Register("rare.counterplay.retreat_before_death", "Retreat before death detonation.");
+        Loc.Register("rare.counterplay.save_control_skills", "Save burst; control skills are resisted.");
     }
 
     private static void AddMonster(

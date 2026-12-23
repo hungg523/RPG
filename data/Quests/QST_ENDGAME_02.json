@@ -1,0 +1,55 @@
+{
+  "id": "QST_ENDGAME_02",
+  "actId": "ACT03",
+  "category": "Main",
+  "titleKey": "loc.qst.qst_endgame_02.title",
+  "summaryKey": "loc.qst.qst_endgame_02.summary",
+  "minLevel": 1,
+  "prerequisiteQuestIds": [
+    "QST_ENDGAME_01"
+  ],
+  "requiredFlags": [],
+  "giverNpcId": "NPC_ASSAYER",
+  "turnInNpcId": "NPC_ASSAYER",
+  "autoAccept": false,
+  "steps": [
+    {
+      "id": "STP_END_02",
+      "objectiveKey": "loc.qst.end02.step1",
+      "targetAreaId": "AR10",
+      "objectives": [
+        {
+          "id": "OBJ_END_B05",
+          "kind": "KillBoss",
+          "refId": "B05",
+          "requiredCount": 1,
+          "optional": false,
+          "descriptionKey": "loc.qst.obj.obj_end_b05",
+          "onCompleteFlags": null
+        },
+        {
+          "id": "OBJ_END_B06",
+          "kind": "KillBoss",
+          "refId": "B06",
+          "requiredCount": 1,
+          "optional": false,
+          "descriptionKey": "loc.qst.obj.obj_end_b06",
+          "onCompleteFlags": null
+        }
+      ]
+    }
+  ],
+  "rewards": {
+    "xp": 3000,
+    "flameDust": 900,
+    "dropTableId": "DRP_COMPONENT_POOL",
+    "passivePoints": 0,
+    "unlockWaypointIds": null,
+    "unlockActId": null,
+    "setFlags": [
+      "ENDGAME_BREACHES_SEALED"
+    ]
+  },
+  "repeatablePolicy": "None",
+  "liveEventCode": null
+}

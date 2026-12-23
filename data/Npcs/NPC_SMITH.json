@@ -21,6 +21,12 @@
       "voiceCode": "V0",
       "text": "Ashmarked Relics keep their carrier-bound traits through reforging. Unique relics will not soften \u2014 they are fixed memories of AF 0.",
       "unlockCondition": null
+    },
+    {
+      "id": "SMT_3",
+      "voiceCode": "V0",
+      "text": "With the Warlord's shard unchained, the Ash Crucible wakes to four families: Iron Shard, Ash Hide, Fallglass Dust, and Void Essence. Test pairings in the basin to recover CMP blueprints; mastery sharpens every salvage.",
+      "unlockCondition": "flag:B01_DEFEATED"
     }
   ]
 }

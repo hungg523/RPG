@@ -1,0 +1,11 @@
+{
+  "id": "LRE023",
+  "kind": "Boss",
+  "name": "loc.lore.lre023.name",
+  "bodyKey": "loc.lore.lre023.body",
+  "introKey": "loc.lore.lre023.intro",
+  "unlockEvent": "BossAggro",
+  "unlockRefId": "B02",
+  "hidden": false,
+  "maxWords": 95
+}

@@ -1,0 +1,46 @@
+{
+  "id": "QST_ENDGAME_03",
+  "actId": "ACT03",
+  "category": "Main",
+  "titleKey": "loc.qst.qst_endgame_03.title",
+  "summaryKey": "loc.qst.qst_endgame_03.summary",
+  "minLevel": 1,
+  "prerequisiteQuestIds": [
+    "QST_ACT3_01"
+  ],
+  "requiredFlags": [],
+  "giverNpcId": "NPC_ROOK",
+  "turnInNpcId": "NPC_ROOK",
+  "autoAccept": false,
+  "steps": [
+    {
+      "id": "STP_END_03",
+      "objectiveKey": "loc.qst.end03.step1",
+      "targetAreaId": "AR09",
+      "objectives": [
+        {
+          "id": "OBJ_END_SPIRE5",
+          "kind": "InteractProp",
+          "refId": "SPIRE_FLOOR_5",
+          "requiredCount": 1,
+          "optional": false,
+          "descriptionKey": "loc.qst.obj.obj_end_spire5",
+          "onCompleteFlags": null
+        }
+      ]
+    }
+  ],
+  "rewards": {
+    "xp": 2500,
+    "flameDust": 750,
+    "dropTableId": "DRP_COMPONENT_POOL",
+    "passivePoints": 1,
+    "unlockWaypointIds": null,
+    "unlockActId": null,
+    "setFlags": [
+      "SPIRE_MILESTONE_5"
+    ]
+  },
+  "repeatablePolicy": "None",
+  "liveEventCode": null
+}

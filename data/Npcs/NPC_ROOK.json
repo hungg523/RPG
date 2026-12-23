@@ -27,6 +27,12 @@
       "voiceCode": "V2",
       "text": "The Answering Flame fell mid-hymn. Proceed beneath the waterline \u2014 the Sunken Crypt and Drowned Ossuary answer no gate seal.",
       "unlockCondition": "flag:B02_DEFEATED"
+    },
+    {
+      "id": "ROK_4",
+      "voiceCode": "V2",
+      "text": "Log entry appended: past the Keep's gate, a vertical echo repeats itself without closing. We call it the Endless Spire. Entry costs nothing; every fifth floor holds a keeper. Report floor five.",
+      "unlockCondition": "flag:B01_DEFEATED"
     }
   ]
 }
