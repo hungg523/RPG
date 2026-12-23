@@ -100,11 +100,11 @@ public static class MapBiomePropCatalog
     // Fen biome
     public const string PROP_MIRE_TREE = "PROP_MIRE_TREE";
     public const string PROP_ACID_VENT = "PROP_ACID_VENT";
-    public const string PROP_MOSS_MONOLITH = "PROP_MOSS_MONOLITH";
+    public const string PROP_MOSS_MENHIR = "PROP_MOSS_MENHIR";
     public const string PROP_REED_CLUSTER = "PROP_REED_CLUSTER";
     public const string PropMireTree = "PROP_MIRE_TREE";
     public const string PropAcidVent = "PROP_ACID_VENT";
-    public const string PropMossMonolith = "PROP_MOSS_MONOLITH";
+    public const string PropMossMenhir = "PROP_MOSS_MENHIR";
     public const string PropReedCluster = "PROP_REED_CLUSTER";
 
     // Chasm biome
@@ -201,7 +201,7 @@ public static class MapBiomePropCatalog
     private static readonly IReadOnlyList<BiomePropDescriptor> Fen =
     [
         new(PropMireTree, 0.9f, 1.3f, true, 0.6f, 4, true),
-        new(PropMossMonolith, 1.0f, 1.3f, true, 0.65f, 3, false),
+        new(PropMossMenhir, 1.0f, 1.3f, true, 0.65f, 3, false),
         new(PropAcidVent, 0.8f, 1.1f, false, 0f, 3, false),
         new(PropReedCluster, 0.8f, 1.3f, false, 0f, 4, true),
         new(PropFloodedStatue, 1.0f, 1.2f, true, 0.7f, 2, false)
