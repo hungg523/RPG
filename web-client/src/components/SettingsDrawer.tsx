@@ -17,6 +17,7 @@ import {
   type HudScale,
   type LootFilterMode,
   type MinimapSize,
+  type PerfOverlayMode,
   type QualityPreset,
   type RmbSkillSlot,
   type SkillRangeRingMode,
@@ -225,6 +226,16 @@ export function SettingsDrawer({ lang, onLangChange, onClose }: Props) {
                 <span>{t(lang, "showShadows")}</span>
                 <input type="checkbox" checked={settings.showShadows} onChange={(e) => patch({ showShadows: e.target.checked })} className="accent-check" />
               </label>
+              <div className="settings-row">
+                <span className="field-label no-margin">{t(lang, "perfOverlayMode")}</span>
+                <div className="filter-pills">
+                  {(["off", "compact", "graph"] as PerfOverlayMode[]).map((mode) => (
+                    <button key={mode} type="button" className={`filter-pill ${settings.perfOverlayMode === mode ? "active" : ""}`} onClick={() => patch({ perfOverlayMode: mode })}>
+                      {mode === "off" ? t(lang, "optOff") : mode === "compact" ? t(lang, "optPerfCompact") : t(lang, "optPerfGraph")}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
 
@@ -307,10 +318,6 @@ export function SettingsDrawer({ lang, onLangChange, onClose }: Props) {
                 <span className="tabular settings-val">{Math.round(settings.minimapOpacity * 100)}%</span>
               </div>
               <input type="range" min={0.4} max={1} step={0.05} value={settings.minimapOpacity} aria-label={t(lang, "minimapOpacity")} onChange={(e) => patch({ minimapOpacity: Number(e.target.value) })} className="settings-range" />
-              <label className="settings-row checkbox-row">
-                <span>{t(lang, "perfOverlay")}</span>
-                <input type="checkbox" checked={settings.showPerfOverlay} onChange={(e) => patch({ showPerfOverlay: e.target.checked })} className="accent-check" />
-              </label>
               <div className="settings-row">
                 <span className="inline-icon-row small-label">
                   <Globe size={14} /> {t(lang, "language")}

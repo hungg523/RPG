@@ -15,7 +15,7 @@ import type {
   SwitchChannelResponse,
 } from "../api/types";
 import { hydrateCurrencyCatalog } from "../game/currencyDisplay";
-import { getGameSettings, subscribeGameSettings, updateGameSettings, type GameSettings } from "../game/gameSettings";
+import { cyclePerfOverlayMode, getGameSettings, subscribeGameSettings, updateGameSettings, type GameSettings } from "../game/gameSettings";
 import {
   createRenderState,
   findInteractiveHitboxAtScreen,
@@ -93,6 +93,7 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
   const settingsRef = useRef<GameSettings>(settings);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const minimapRef = useRef<HTMLCanvasElement | null>(null);
+  const perfCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const renderStateRef = useRef(createRenderState());
   const toastIdRef = useRef(1);
   const toastTimersRef = useRef<Map<number, number>>(new Map());
@@ -240,9 +241,10 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
     },
   });
 
-  const { fps, pingMs } = useGameLoop({
+  const { pingMs, perf } = useGameLoop({
     canvasRef,
     minimapRef,
+    perfCanvasRef,
     hubRef,
     terrainRef,
     tickRef,
@@ -292,6 +294,12 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
 
       const kb = settingsRef.current.keybindings;
       const key = e.key === " " ? " " : e.key.toLowerCase();
+
+      if (key === "f1") {
+        e.preventDefault();
+        updateGameSettings({ perfOverlayMode: cyclePerfOverlayMode(settingsRef.current.perfOverlayMode) });
+        return;
+      }
 
       // Single-layer Escape close priority
       if (key === "escape") {
@@ -612,8 +620,10 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
         settings={settings}
         party={party}
         pendingInvites={pendingInvites}
-        fps={fps}
         pingMs={pingMs}
+        perf={perf}
+        perfCanvasRef={perfCanvasRef}
+        onCyclePerfMode={() => updateGameSettings({ perfOverlayMode: cyclePerfOverlayMode(settingsRef.current.perfOverlayMode) })}
         minimapExpanded={minimapExpanded}
         minimapRef={minimapRef}
         onOpenChannels={() => { setMapTab("channels"); setDrawer("map"); }}
