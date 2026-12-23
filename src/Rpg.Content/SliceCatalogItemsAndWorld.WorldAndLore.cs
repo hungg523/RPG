@@ -278,6 +278,10 @@ internal static partial class SliceCatalogItemsAndWorld
         AddLore(reg, "LRE034", LoreKind.Boss, "Kennel-Master Vorn", "BossAggro", "SB02", 95,
             "Keeper of the Old Kingdom's hunt-kennels beneath the crypt's east wing. Vorn stayed after the seepage flooded the drains, feeding black water to beasts that forgot their masters' names but kept the scent of living steps.",
             introLine: "The hounds drank first. Stay still and they will remember your scent.");
+        AddLore(reg, "LRE035", LoreKind.Area, "Ironwatch Camp", "AreaEntered", "AR15", 95,
+            "A timber-and-iron staging yard erected above the flooded crypt stairs. Warden quartermasters tally every lamp wick and ingot before descending toward the waterline, keeping the braziers lit in shifts so fog never climbs the ramp.");
+        AddLore(reg, "LRE036", LoreKind.Area, "Frosthollow Haven", "AreaEntered", "AR16", 95,
+            "A windbreak sanctum cut into the ridge overlooking the fractured roads. Couriers from every shattered province meet beneath its brass lanterns to trade sealed ledgers before stepping back into the storm.");
 
         // Rare Affix Pack localization keys (G1)
         Loc.Register("rare.vampiric_volley", "Vampiric Volley");

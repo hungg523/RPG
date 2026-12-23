@@ -65,9 +65,29 @@ public sealed class SharedFieldZoneActor : IAsyncDisposable
     private async Task ConsumeAsync() { try { await foreach (var work in _channel.Reader.ReadAllAsync(_cts.Token).ConfigureAwait(false)) await work(_session).ConfigureAwait(false); } catch (OperationCanceledException) { } }
     private async Task TickAsync()
     {
-        try { while (!_cts.IsCancellationRequested) { if (IsDormant) { await Task.Delay(250, _cts.Token).ConfigureAwait(false); continue; }
-            await ExecuteAsync(session => { var positions = _occupants.Values.ToArray(); if (positions.Length > 0) session.Player.Position = positions.OrderBy(p => Vector2.DistanceSquared(p, session.Player.Position)).First(); session.TickRealTime((float)RuntimeConfig.FixedTickDelta); long tick = Interlocked.Increment(ref _ticks); if (tick % 3 == 0) CaptureUnsafe(session); return true; }, _cts.Token).ConfigureAwait(false);
-        } } catch (OperationCanceledException) { }
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(RuntimeConfig.FixedTickDelta));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_cts.Token).ConfigureAwait(false))
+            {
+                if (IsDormant)
+                {
+                    await Task.Delay(250, _cts.Token).ConfigureAwait(false);
+                    continue;
+                }
+                await ExecuteAsync(session =>
+                {
+                    var positions = _occupants.Values.ToArray();
+                    if (positions.Length > 0)
+                        session.Player.Position = positions.OrderBy(p => Vector2.DistanceSquared(p, session.Player.Position)).First();
+                    session.TickRealTime((float)RuntimeConfig.FixedTickDelta);
+                    long tick = Interlocked.Increment(ref _ticks);
+                    if (tick % 3 == 0) CaptureUnsafe(session);
+                    return true;
+                }, _cts.Token).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) { }
     }
     private void CaptureUnsafe(GameSessionController session) { var s = GameSnapshotMapper.BuildWorldTick(session, ZoneId, OwnerCharacterId, true, ChannelId); LatestSnapshot = new(ZoneId, s.AreaId, s.AreaSeed, s.IsBossDoorLocked, s.IsExitUnlocked, s.Monsters, s.Breakables, s.Interactives, s.GroundLoot, s.ActiveHazards, s.ExploredBase64, Interlocked.Increment(ref _revision)); }
     public Task<SharedZoneStateSnapshot> CaptureSnapshotNow(CancellationToken ct = default) => ExecuteAsync(session => { CaptureUnsafe(session); return LatestSnapshot!; }, ct);
