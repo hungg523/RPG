@@ -1,0 +1,49 @@
+{
+  "id": "AFX_CDR",
+  "slot": "Suffix",
+  "displayName": "loc.afx.afx_cdr.name",
+  "scope": "Global",
+  "modifierTemplate": {
+    "id": "AFX_CDR",
+    "type": "CooldownReduction",
+    "mode": "Reduced",
+    "appliesTo": "All",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 0.03,
+      "max": 0.05,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 0.06,
+      "max": 0.08,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 0.09,
+      "max": 0.12,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 0.13,
+      "max": 0.16,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 300,
+  "tags": [
+    "Boots",
+    "Helm",
+    "Amulet",
+    "Caster"
+  ],
+  "statGroup": "CooldownReduction"
+}

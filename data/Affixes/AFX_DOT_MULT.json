@@ -1,0 +1,50 @@
+{
+  "id": "AFX_DOT_MULT",
+  "slot": "Suffix",
+  "displayName": "loc.afx.afx_dot_mult.name",
+  "scope": "Global",
+  "modifierTemplate": {
+    "id": "AFX_DOT_MULT",
+    "type": "DamageOverTimeMultiplier",
+    "mode": "Added",
+    "appliesTo": "All",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 0.06,
+      "max": 0.1,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 0.11,
+      "max": 0.16,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 0.17,
+      "max": 0.24,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 0.25,
+      "max": 0.34,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 320,
+  "tags": [
+    "Weapon",
+    "Amulet",
+    "Gloves",
+    "Acid",
+    "Chaos"
+  ],
+  "statGroup": "DotMult"
+}

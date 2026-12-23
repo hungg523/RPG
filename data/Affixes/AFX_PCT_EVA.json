@@ -1,0 +1,48 @@
+{
+  "id": "AFX_PCT_EVA",
+  "slot": "Prefix",
+  "displayName": "loc.afx.afx_pct_eva.name",
+  "scope": "Global",
+  "modifierTemplate": {
+    "id": "AFX_PCT_EVA",
+    "type": "Evasion",
+    "mode": "Increased",
+    "appliesTo": "Evasion",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 0.08,
+      "max": 0.14,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 0.15,
+      "max": 0.22,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 0.24,
+      "max": 0.34,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 0.36,
+      "max": 0.48,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 360,
+  "tags": [
+    "Armour",
+    "Boots",
+    "OffHand"
+  ],
+  "statGroup": "PctEvasion"
+}

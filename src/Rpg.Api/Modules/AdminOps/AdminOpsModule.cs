@@ -252,12 +252,40 @@ public sealed class AdminOpsModule : IRpgApiModule
             p.MaxEhpMultiplierCap, p.PreferredScopes.Select(s => s.ToString()).ToArray(), FormatModifiers(p.PackAuraModifiers))).ToArray();
         var mapModifiers = catalog.MapModifierPool.Select(m => new Contracts.AdminMapModifierSummaryDto(
             m.Id, Rpg.Core.Common.Loc.Key(m.NameKey), m.Scope.ToString(), m.Weight, FormatModifier(m.Modifier))).ToArray();
+        var affixes = catalog.AffixPool.Select(a => new Contracts.AdminAffixSummaryDto(
+            a.Id, Rpg.Core.Common.Loc.Key(a.DisplayName), a.Slot.ToString(), a.Scope.ToString(), a.StatGroup,
+            a.Weight, a.Tags, FormatAffixTiers(a))).ToArray();
 
         string hash = string.IsNullOrEmpty(catalog.ContentHash) ? catalog.ComputeContentHash() : catalog.ContentHash;
         return new Contracts.AdminCatalogOverviewDto(
             catalog.SchemaVersion, catalog.ContentVersion, hash, catalog.DataSource, catalog.IsFrozen,
             report.Passed, report.Errors.Count, report.Warnings.Count, report.Warnings,
-            counts, monsterMods, rarePacks, mapModifiers);
+            counts, monsterMods, rarePacks, mapModifiers, affixes);
+    }
+
+    /// <summary>Condenses affix tiers, e.g. "T4..T1 (iLv 1..60): +15..95 Health" or "T4..T1 (iLv 1..60): +10..65% DamageMultiplier".</summary>
+    private static string FormatAffixTiers(Rpg.Core.Items.AffixData a)
+    {
+        var t = a.ModifierTemplate;
+        if (a.Tiers.Count == 0) return FormatModifier(t);
+
+        var lowTier = a.Tiers.MaxBy(x => x.TierNumber)!;
+        var highTier = a.Tiers.MinBy(x => x.TierNumber)!;
+        float min = a.Tiers.Min(x => x.Min);
+        float max = a.Tiers.Max(x => x.Max);
+        string header = $"T{lowTier.TierNumber}..T{highTier.TierNumber} (iLv {a.Tiers.Min(x => x.ItemLevel)}..{a.Tiers.Max(x => x.ItemLevel)})";
+        bool percent = t.Mode is not Rpg.Core.Stats.ModifierMode.Added;
+        float scale = percent ? 100f : 1f;
+        string range = $"{min * scale:0.##}..{max * scale:0.##}{(percent ? "%" : string.Empty)}";
+        string body = t.Mode switch
+        {
+            Rpg.Core.Stats.ModifierMode.Added or Rpg.Core.Stats.ModifierMode.Increased => $"{(min >= 0 ? "+" : string.Empty)}{range} {t.Type}",
+            Rpg.Core.Stats.ModifierMode.Reduced => $"-{range} {t.Type}",
+            Rpg.Core.Stats.ModifierMode.More => $"{range} more {t.Type}",
+            Rpg.Core.Stats.ModifierMode.Less => $"{range} less {t.Type}",
+            _ => $"{range} {t.Type}"
+        };
+        return $"{header}: {body}";
     }
 
     private static string FormatModifiers(IEnumerable<Rpg.Core.Modifiers.Modifier> modifiers)

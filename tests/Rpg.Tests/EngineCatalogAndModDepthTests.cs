@@ -23,7 +23,15 @@ public sealed class EngineCatalogAndModDepthTests
         Assert.Equal(first.ContentHash, second.ContentHash);
         Assert.Equal(30, first.MonsterModPool.Count);
         Assert.Equal(12, first.MapModifierPool.Count);
+        Assert.Equal(44, first.AffixPool.Count);
+        Assert.Equal(22, first.AffixPool.Count(a => a.Slot == AffixSlotKind.Prefix));
+        Assert.Equal(22, first.AffixPool.Count(a => a.Slot == AffixSlotKind.Suffix));
+        Assert.Equal(44, first.AffixPool.Select(a => a.StatGroup).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.True(first.HazardPool.Count >= 6);
+        Assert.Same(first.AffixPool, first.AffixPool);
+        Assert.Same(first.BaseItemPool, first.BaseItemPool);
+        Assert.Same(first.UniqueItemPool, first.UniqueItemPool);
+        Assert.Same(first.SkillAndSupportIdPool, first.SkillAndSupportIdPool);
         Assert.Same(first.MonsterModPool, first.MonsterModPool);
         Assert.Same(first.MapModifierPool, first.MapModifierPool);
         Assert.Same(first.FrozenMonsters, first.FrozenMonsters);
@@ -80,6 +88,18 @@ public sealed class EngineCatalogAndModDepthTests
         Assert.NotNull(legacyRestored);
         Assert.NotEqual(Guid.Empty, legacyRestored!.InstanceId);
         Assert.NotEqual(item.InstanceId, legacyRestored.InstanceId);
+
+        // GameSessionController.CaptureSaveModel stamps live ContentHash and item ContentVersion/InstanceId.
+        var session = new GameSessionController(seed: 1337UL);
+        var captured = session.CaptureSaveModel();
+        Assert.Equal(session.Catalog.ContentHash, captured.ContentHash);
+        Assert.NotEmpty(captured.Equipment);
+        Assert.All(captured.Equipment.Values, eq =>
+        {
+            Assert.NotNull(eq.InstanceId);
+            Assert.NotEqual(Guid.Empty, eq.InstanceId!.Value);
+            Assert.Equal(session.Catalog.ContentVersion, eq.ContentVersion);
+        });
     }
 
     [Fact]

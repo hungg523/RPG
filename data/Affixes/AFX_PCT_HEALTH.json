@@ -1,0 +1,49 @@
+{
+  "id": "AFX_PCT_HEALTH",
+  "slot": "Prefix",
+  "displayName": "loc.afx.afx_pct_health.name",
+  "scope": "Global",
+  "modifierTemplate": {
+    "id": "AFX_PCT_HEALTH",
+    "type": "Health",
+    "mode": "Increased",
+    "appliesTo": "Health",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 0.04,
+      "max": 0.07,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 0.08,
+      "max": 0.11,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 0.12,
+      "max": 0.16,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 0.17,
+      "max": 0.22,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 360,
+  "tags": [
+    "Chest",
+    "Helm",
+    "Amulet",
+    "Shield"
+  ],
+  "statGroup": "PctHealth"
+}

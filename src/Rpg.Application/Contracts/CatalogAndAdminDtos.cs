@@ -295,7 +295,19 @@ public sealed record AdminCatalogOverviewDto(
     AdminCatalogCountsDto Counts,
     IReadOnlyList<AdminMonsterModSummaryDto> MonsterMods,
     IReadOnlyList<AdminRarePackSummaryDto> RarePacks,
-    IReadOnlyList<AdminMapModifierSummaryDto> MapModifiers);
+    IReadOnlyList<AdminMapModifierSummaryDto> MapModifiers,
+    IReadOnlyList<AdminAffixSummaryDto>? Affixes = null);
+
+/// <summary>Admin Catalog Affix Inspector row; <c>TierSummary</c> condenses tier and roll bounds, e.g. "T4..T1 (iLv 1..60): +15..95 Health".</summary>
+public sealed record AdminAffixSummaryDto(
+    string Id,
+    string Name,
+    string Slot,
+    string Scope,
+    string StatGroup,
+    int Weight,
+    IReadOnlyList<string> Tags,
+    string TierSummary);
 
 public sealed record AdminMarketListingDto(
     Guid Id,

@@ -198,7 +198,9 @@ public sealed partial class GameSessionController
         var model = SaveManager.CaptureState(
             Player, Progression, PassiveTree, Equipment, Inventory,
             slots, WorldMap, Achievements, UnlockedLoreIds, Rng, Clock, UiScalePercent,
-            CurrencyStash, ComponentStash, FishboneTree, StoryFlags, CaptureQuestStates());
+            CurrencyStash, ComponentStash, FishboneTree, StoryFlags, CaptureQuestStates(),
+            contentVersion: Catalog.ContentVersion,
+            contentHash: string.IsNullOrEmpty(Catalog.ContentHash) ? Catalog.ComputeContentHash() : Catalog.ContentHash);
         model.UnlockedWaypointIds = UnlockedWaypointIds.OrderBy(x => x, StringComparer.Ordinal).ToList();
         model.BestiaryKillCounts = BestiaryMastery.ExportKillCounts();
         model.MaterialMasteryXp = MaterialMastery.ExportXp();

@@ -65,7 +65,9 @@ public sealed partial class SaveManager
         IReadOnlyDictionary<string, int>? componentStash = null,
         FishboneSkillTree? fishboneTree = null,
         IReadOnlyCollection<string>? storyFlags = null,
-        IReadOnlyList<SavedQuestStateDto>? questStates = null)
+        IReadOnlyList<SavedQuestStateDto>? questStates = null,
+        string? contentVersion = null,
+        string? contentHash = null)
     {
         var state = rng.GetState();
         var model = new SaveModel
@@ -110,19 +112,20 @@ public sealed partial class SaveManager
 
         foreach (var kv in equipment.EquippedItems)
         {
-            model.Equipment[kv.Key] = ToSavedItem(kv.Value);
+            model.Equipment[kv.Key] = ToSavedItem(kv.Value, contentVersion);
         }
 
         foreach (var placed in inventory.Items)
         {
-            model.Inventory.Add(ToSavedItem(placed.Item));
+            model.Inventory.Add(ToSavedItem(placed.Item, contentVersion));
         }
 
         foreach (var overflow in inventory.OverflowItems)
         {
-            model.OverflowInventory.Add(ToSavedItem(overflow));
+            model.OverflowInventory.Add(ToSavedItem(overflow, contentVersion));
         }
 
+        model.ContentHash = !string.IsNullOrWhiteSpace(contentHash) ? contentHash : model.ContentHash;
         return model;
     }
 

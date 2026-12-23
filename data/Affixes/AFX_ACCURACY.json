@@ -1,0 +1,50 @@
+{
+  "id": "AFX_ACCURACY",
+  "slot": "Suffix",
+  "displayName": "loc.afx.afx_accuracy.name",
+  "scope": "Global",
+  "modifierTemplate": {
+    "id": "AFX_ACCURACY",
+    "type": "Accuracy",
+    "mode": "Added",
+    "appliesTo": "Accuracy",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 20,
+      "max": 38,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 42,
+      "max": 70,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 75,
+      "max": 115,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 125,
+      "max": 180,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 400,
+  "tags": [
+    "Weapon",
+    "Gloves",
+    "Helm",
+    "Ring",
+    "Quiver"
+  ],
+  "statGroup": "AccuracyFlat"
+}

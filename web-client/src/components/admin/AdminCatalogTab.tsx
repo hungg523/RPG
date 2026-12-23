@@ -8,7 +8,7 @@ import {
   formatNumber,
 } from "./adminShared";
 
-type SubView = "MonsterMods" | "RarePacks" | "MapModifiers";
+type SubView = "MonsterMods" | "RarePacks" | "MapModifiers" | "Affixes";
 
 interface Props {
   overview: AdminCatalogOverviewDto | null;
@@ -30,6 +30,9 @@ export function AdminCatalogTab({ overview, error, onRetry }: Props) {
     }
     if (subView === "MapModifiers") {
       return ["All", ...Array.from(new Set(overview.mapModifiers.map((m) => m.scope))).sort()];
+    }
+    if (subView === "Affixes") {
+      return ["All", "Prefix", "Suffix"];
     }
     return ["All"];
   }, [overview, subView]);
@@ -73,6 +76,22 @@ export function AdminCatalogTab({ overview, error, onRetry }: Props) {
         m.id.toLowerCase().includes(q) ||
         m.name.toLowerCase().includes(q) ||
         m.modifierSummary.toLowerCase().includes(q)
+      );
+    });
+  }, [overview, search, scopeFilter]);
+
+  const filteredAffixes = useMemo(() => {
+    const list = overview?.affixes ?? [];
+    const q = search.trim().toLowerCase();
+    return list.filter((a) => {
+      if (scopeFilter !== "All" && a.slot !== scopeFilter) return false;
+      if (!q) return true;
+      return (
+        a.id.toLowerCase().includes(q) ||
+        a.name.toLowerCase().includes(q) ||
+        a.statGroup.toLowerCase().includes(q) ||
+        a.tierSummary.toLowerCase().includes(q) ||
+        a.tags.some((t) => t.toLowerCase().includes(q))
       );
     });
   }, [overview, search, scopeFilter]);
@@ -203,6 +222,18 @@ export function AdminCatalogTab({ overview, error, onRetry }: Props) {
             }}
           >
             Map Modifiers ({overview.mapModifiers.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subView === "Affixes"}
+            className={subView === "Affixes" ? "active" : ""}
+            onClick={() => {
+              setSubView("Affixes");
+              setScopeFilter("All");
+            }}
+          >
+            Item Affixes ({overview.affixes?.length ?? overview.counts.affixes})
           </button>
         </div>
 
@@ -364,6 +395,53 @@ export function AdminCatalogTab({ overview, error, onRetry }: Props) {
                     <td><span className="admin-badge admin-badge-muted">{mp.scope}</span></td>
                     <td className="tabular">{mp.weight}</td>
                     <td className="tabular">{mp.modifierSummary}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      )}
+
+      {subView === "Affixes" && (
+        filteredAffixes.length === 0 ? (
+          <AdminEmptyState
+            message="No item affixes match the filter."
+            ctaLabel="Clear Filter"
+            onAction={() => {
+              setSearch("");
+              setScopeFilter("All");
+            }}
+          />
+        ) : (
+          <div className="admin-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Slot / Scope</th>
+                  <th>Stat Group</th>
+                  <th>Weight</th>
+                  <th>Tags</th>
+                  <th>Tier Range</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredAffixes.map((afx) => (
+                  <tr key={afx.id}>
+                    <td className="tabular">{afx.id}</td>
+                    <td><strong>{afx.name}</strong></td>
+                    <td>
+                      <span className={`admin-badge ${afx.slot === "Prefix" ? "admin-badge-gold" : "admin-badge-muted"}`}>
+                        {afx.slot}
+                      </span>
+                      <span className="admin-subline">{afx.scope}</span>
+                    </td>
+                    <td className="tabular">{afx.statGroup}</td>
+                    <td className="tabular">{afx.weight}</td>
+                    <td>{afx.tags.join(", ") || "Global"}</td>
+                    <td className="tabular">{afx.tierSummary}</td>
                   </tr>
                 ))}
               </tbody>

@@ -99,6 +99,10 @@ public sealed class AdminOpsAndCatalogEtagTests : IClassFixture<ApiTestFactory>
         Assert.Equal(30, overview.Counts.MonsterMods);
         Assert.Equal(12, overview.Counts.RarePacks);
         Assert.Equal(12, overview.Counts.MapModifiers);
+        Assert.Equal(44, overview.Counts.Affixes);
+        Assert.NotNull(overview.Affixes);
+        Assert.Equal(44, overview.Affixes!.Count);
+        Assert.Contains(overview.Affixes, a => a.Id == "AFX_ALL_RES" && !string.IsNullOrWhiteSpace(a.TierSummary));
         Assert.Contains(overview.MonsterMods, m => m.Id == "MM30" && m.RewardBonusMultiplier >= 0.6f);
 
         // 3. Player creates character, enters world, lists an item on marketplace.

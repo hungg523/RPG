@@ -1,0 +1,48 @@
+{
+  "id": "AFX_LIGHT_DMG",
+  "slot": "Prefix",
+  "displayName": "loc.afx.afx_light_dmg.name",
+  "scope": "Global",
+  "modifierTemplate": {
+    "id": "AFX_LIGHT_DMG",
+    "type": "DamageAdded",
+    "mode": "Added",
+    "appliesTo": "Lightning",
+    "value": 0,
+    "priority": 0,
+    "description": ""
+  },
+  "tiers": [
+    {
+      "itemLevel": 1,
+      "min": 3,
+      "max": 7,
+      "tierNumber": 4
+    },
+    {
+      "itemLevel": 15,
+      "min": 8,
+      "max": 12,
+      "tierNumber": 3
+    },
+    {
+      "itemLevel": 35,
+      "min": 13,
+      "max": 20,
+      "tierNumber": 2
+    },
+    {
+      "itemLevel": 60,
+      "min": 21,
+      "max": 29,
+      "tierNumber": 1
+    }
+  ],
+  "weight": 380,
+  "tags": [
+    "Weapon",
+    "Jewelry",
+    "Gloves"
+  ],
+  "statGroup": "AddedLightning"
+}
