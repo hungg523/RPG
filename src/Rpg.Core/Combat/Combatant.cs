@@ -202,6 +202,29 @@ public class Combatant : ICombatant
         return list;
     }
 
+    public Combatant CreateCombatSnapshot()
+    {
+        var snapshot = new Combatant(Name, Kind, Level)
+        {
+            Id = Id,
+            ContentId = ContentId,
+            Position = Position,
+            Attributes = Attributes,
+            BaseHealthOverride = BaseHealthOverride,
+            BaseManaOverride = BaseManaOverride,
+            BaseCritChance = BaseCritChance,
+            BaseCritAvoidance = BaseCritAvoidance,
+            BaseMoveSpeed = BaseMoveSpeed
+        };
+        if (_baseResistances.Count > 0)
+        {
+            snapshot.SetBaseResistances(_baseResistances);
+        }
+        snapshot.SetInnateModifiers(GetActiveModifiers());
+        snapshot.RestoreFullResources();
+        return snapshot;
+    }
+
     public void ApplyDamage(float amount)
     {
         if (amount <= 0f || !IsAlive || IsImmuneToDamage) return;

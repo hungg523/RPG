@@ -76,6 +76,39 @@ public sealed partial class GameSessionController
     public HashSet<string> UnlockedWaypointIds { get; } = new(StringComparer.Ordinal);
     public Guid? ActiveFieldZoneId { get; set; }
     public Guid? TownReturnFieldZoneId { get; set; }
+    public bool IsMirroredFieldSession => ActiveFieldZoneId.HasValue;
+    public Action<ExternalPlayerDamageEvent>? ExternalPlayerDamageSink { get; set; }
+    public Action<ExternalKillRewardEvent>? ExternalKillRewardSink { get; set; }
+
+    public sealed record ExternalPlayerDamageEvent(
+        float RawDamage,
+        DamageType DamageType,
+        bool IsAttack,
+        bool IsHazard,
+        bool IsVolatileBurst,
+        string? SourceName,
+        string? SkillId,
+        int SourceLevel,
+        System.Numerics.Vector2 SourcePosition,
+        float MaxEhpFraction = 0f,
+        string? StatusId = null,
+        float StatusDurationSeconds = 0f,
+        float RadiusMeters = 0f);
+
+    public sealed record ExternalKillRewardEvent(
+        string MonsterTemplateId,
+        bool IsBoss,
+        bool IsMiniBoss,
+        IReadOnlyList<string> MonsterTags,
+        long XpReward,
+        int MonsterLevel,
+        System.Numerics.Vector2 Position,
+        IReadOnlyDictionary<CurrencyOrbType, int> Currencies,
+        IReadOnlyDictionary<string, int> Components,
+        IReadOnlyList<string> UnlockedGemIds,
+        IReadOnlyList<string> UnlockedLoreIds,
+        int FlameDust = 0,
+        int FlaskCharges = 0);
     public bool IsTownArea(string? areaId) => !string.IsNullOrWhiteSpace(areaId) && (string.Equals(areaId, "AR04", StringComparison.OrdinalIgnoreCase) || (Catalog.Maps.TryGetValue(areaId, out var m) && m.IsTown));
     public string ResolveTownForArea(string? areaId) => areaId switch
     {
@@ -264,7 +297,6 @@ public sealed partial class GameSessionController
             explicitAreaSeed: explicitSeed);
 
         ActiveMonsters.Clear();
-        ActiveMonsters.AddRange(spawned);
         ActiveRarePacks.Clear();
         ActiveBossChoreographer = null;
         LastTalkedNpcId = null;
@@ -275,13 +307,18 @@ public sealed partial class GameSessionController
         _summonedMinionIds.Clear();
         _hymnBuffedIds.Clear();
         _pendingDeathBursts.Clear();
+        bool mirrorFieldSession = IsMirroredFieldSession && !isTown;
+        if (!mirrorFieldSession)
+        {
+            ActiveMonsters.AddRange(spawned);
+        }
         if (!preserveSpireRun)
         {
             ActiveSpireFloor = null;
             IsCurrentSpireFloorCleared = false;
             SpireRun.AbandonRun();
         }
-        if (!isTown)
+        if (!isTown && !mirrorFieldSession)
         {
             foreach (var elite in ActiveMonsters)
             {
@@ -297,7 +334,8 @@ public sealed partial class GameSessionController
         VisualPings.Clear();
         MoveTargetWorld = null;
         ClearRespawnGrace();
-        HazardSystem.InitializeAreaHazards(areaId, Catalog.Hazards.Values.ToList(), Rng);
+        if (mirrorFieldSession) HazardSystem.Clear();
+        else HazardSystem.InitializeAreaHazards(areaId, Catalog.Hazards.Values.ToList(), Rng);
 
         UnlockedWaypointIds.Add(areaId);
         if (isTown)

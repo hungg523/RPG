@@ -22,6 +22,7 @@ public sealed class GameInstanceActor : IAsyncDisposable
     public Guid? ActiveFieldZoneId { get => Volatile.Read(ref _activeFieldZoneId) is Guid id ? id : null; set => Volatile.Write(ref _activeFieldZoneId, value); }
     public Func<Guid, SharedZoneStateSnapshot?>? FieldZoneSnapshotProvider { get; set; }
     public Action<Guid, System.Numerics.Vector2>? OnOccupantMoved { get; set; }
+    public Action<Guid, System.Numerics.Vector2, bool, bool>? OnOccupantStateUpdated { get; set; }
     public Func<Guid?, Guid, IReadOnlyList<ActiveFieldInstanceDto>>? FieldInstancesProvider { get; set; }
     public Action<Guid, string, float, float, bool, int>? OnVitalsUpdated { get; set; }
     public Func<string, Task>? OnMilestoneReached { get; set; }
@@ -135,7 +136,11 @@ public sealed class GameInstanceActor : IAsyncDisposable
             session.Player.Position, session.Player.Health, session.Player.MaxHealth,
             session.Player.IsAlive, session.Player.InCombat(session.Clock.ElapsedSeconds),
             OwnerUserId, isTown, zoneId);
-        if (zoneId.HasValue) OnOccupantMoved?.Invoke(zoneId.Value, session.Player.Position);
+        if (zoneId.HasValue)
+        {
+            OnOccupantStateUpdated?.Invoke(zoneId.Value, session.Player.Position, session.Player.IsAlive, session.Player.IsImmuneToDamage);
+            OnOccupantMoved?.Invoke(zoneId.Value, session.Player.Position);
+        }
         OnVitalsUpdated?.Invoke(CharacterId, areaId, session.Player.Health, session.Player.MaxHealth, session.Player.IsAlive, session.Progression.Level);
 
         IReadOnlyList<OtherPlayerDto> others = (_channels != null && !string.IsNullOrEmpty(chId))
@@ -145,7 +150,27 @@ public sealed class GameInstanceActor : IAsyncDisposable
         var tick = GameSnapshotMapper.BuildWorldTick(session, InstanceId, CharacterId, includeExplored, chId, chName, others);
         var fieldState = !isTown && zoneId.HasValue ? FieldZoneSnapshotProvider?.Invoke(zoneId.Value) : null;
         if (fieldState != null)
-            tick = tick with { Monsters = fieldState.Monsters, Breakables = fieldState.Breakables ?? tick.Breakables, Interactives = fieldState.Interactives, GroundLoot = fieldState.GroundLoot, ActiveHazards = fieldState.ActiveHazards ?? tick.ActiveHazards, IsBossDoorLocked = fieldState.IsBossDoorLocked, IsExitUnlocked = fieldState.IsExitUnlocked, ExploredBase64 = fieldState.ExploredBase64 ?? tick.ExploredBase64 };
+        {
+            var mergedFloating = fieldState.FloatingNumbers is { Count: > 0 }
+                ? fieldState.FloatingNumbers.Concat(tick.FloatingNumbers).TakeLast(30).ToList()
+                : tick.FloatingNumbers;
+            var mergedPings = fieldState.VisualPings is { Count: > 0 }
+                ? fieldState.VisualPings.Concat(tick.VisualPings).ToList()
+                : tick.VisualPings;
+            tick = tick with
+            {
+                Monsters = fieldState.Monsters,
+                Breakables = fieldState.Breakables ?? tick.Breakables,
+                Interactives = fieldState.Interactives,
+                GroundLoot = fieldState.GroundLoot,
+                ActiveHazards = fieldState.ActiveHazards ?? tick.ActiveHazards,
+                IsBossDoorLocked = fieldState.IsBossDoorLocked,
+                IsExitUnlocked = fieldState.IsExitUnlocked,
+                ExploredBase64 = fieldState.ExploredBase64 ?? tick.ExploredBase64,
+                FloatingNumbers = mergedFloating,
+                VisualPings = mergedPings
+            };
+        }
         else if (PartyMonstersProvider != null)
         {
             var sharedMonsters = PartyMonstersProvider(CharacterId, areaId);

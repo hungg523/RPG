@@ -77,7 +77,19 @@ public sealed partial class GameSessionController
 
     public bool TryPickupNearestLoot(float rangeMeters = RuntimeConfig.GroundLootPickupRangeMeters, ItemRarity minRarity = ItemRarity.Common, string? lootFilterMode = null)
     {
-        if (GroundLoot.Count == 0) return false;
+        var item = TryClaimNearestLoot(rangeMeters, minRarity, lootFilterMode);
+        if (item == null) return false;
+        bool stowed = Inventory.TryAddItem(item);
+        RecordAudioVfx("SFX_LOOT_PICKUP");
+        LastStatusToast = stowed
+            ? $"Picked up {item.DisplayName}"
+            : $"Picked up {item.DisplayName} -> Overflow Tray";
+        return true;
+    }
+
+    public ItemInstance? TryClaimNearestLoot(float rangeMeters = RuntimeConfig.GroundLootPickupRangeMeters, ItemRarity minRarity = ItemRarity.Common, string? lootFilterMode = null)
+    {
+        if (GroundLoot.Count == 0) return null;
         float rSq = rangeMeters * rangeMeters;
         int bestIdx = -1;
         float bestDistSq = float.MaxValue;
@@ -101,15 +113,10 @@ public sealed partial class GameSessionController
             }
         }
 
-        if (bestIdx < 0) return false;
+        if (bestIdx < 0) return null;
         var entry = GroundLoot[bestIdx];
         GroundLoot.RemoveAt(bestIdx);
-        bool stowed = Inventory.TryAddItem(entry.Item);
-        RecordAudioVfx("SFX_LOOT_PICKUP");
-        LastStatusToast = stowed
-            ? $"Picked up {entry.Item.DisplayName}"
-            : $"Picked up {entry.Item.DisplayName} -> Overflow Tray";
-        return true;
+        return entry.Item;
     }
 
     private static bool IsPriorityLoot(ItemInstance item)
@@ -489,7 +496,7 @@ public sealed partial class GameSessionController
         Events.RegisterHandler(new TriggerHandlerEntry("AUDIO_LVL", CombatEventKind.LevelUp, 900, (_, _, _) => RecordAudioVfx("SFX_LEVEL_UP")));
     }
 
-    private void RecordAudioVfx(string key)
+    public void RecordAudioVfx(string key)
     {
         if (string.IsNullOrWhiteSpace(key)) return;
         RecentAudioVfxEvents.Add(key);

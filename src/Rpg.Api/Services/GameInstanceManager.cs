@@ -4,6 +4,7 @@ using Rpg.Api.Hubs;
 using Rpg.Application.Channels;
 using Rpg.Application.Contracts;
 using Rpg.Application.Modules;
+using Rpg.Application.Party;
 using Rpg.Application.Runtime;
 using Rpg.Application.Session;
 
@@ -186,16 +187,18 @@ public sealed class GameInstanceManager : IHostedService
             if (zone == null)
                 return (false, expired, cooldownRejected, null);
 
+            EnsureFieldZoneCallbacksWired(zone);
             actor.ActiveFieldZoneId = zone.ZoneId;
             var playerMeta = await actor.ExecuteAsync(s =>
             {
                 s.ChannelAreaSeedResolver = _ => zone.AreaSeed;
                 s.ActiveFieldZoneId = zone.ZoneId;
                 s.EnterArea(areaId, tier, forcePrivateInstance: false);
-                return (s.Player.Name, Archetype: s.ActiveBuildArchetype, Level: s.Progression.Level, s.Player.Position);
+                return (s.Player.Name, Archetype: s.ActiveBuildArchetype, Level: s.Progression.Level, s.Player.Position, s.Player.IsAlive, s.Player.IsImmuneToDamage);
             }, ct);
 
             _fieldZones.BindCharacterToZone(actor.CharacterId, zone.ZoneId, playerMeta.Position);
+            zone.UpdateOccupantState(actor.CharacterId, playerMeta.Position, playerMeta.IsAlive, playerMeta.IsImmuneToDamage);
             _characterFieldZones[actor.CharacterId] = zone.ZoneId;
             await zone.CaptureSnapshotNow(ct);
             _channels.TryJoinOrMoveChannel(
@@ -208,6 +211,34 @@ public sealed class GameInstanceManager : IHostedService
         finally
         {
             bindLock.Release();
+        }
+    }
+
+    private void EnsureFieldZoneCallbacksWired(SharedFieldZoneActor zone)
+    {
+        zone.OnOccupantDamaged = (charId, evt) =>
+            GetActorByCharacterId(charId)?.EnqueueCommand(s => s.ApplyExternalDamage(evt));
+        zone.OnZoneReward = DistributeZoneReward;
+    }
+
+    private void DistributeZoneReward(Guid zoneId, GameSessionController.ExternalKillRewardEvent reward)
+    {
+        var zone = _fieldZones.GetZoneById(zoneId);
+        if (zone == null) return;
+        var occupantIds = zone.GetOccupantIds();
+        if (occupantIds.Count == 0) return;
+
+        bool isPartyShare = occupantIds.Count > 1;
+        foreach (var cid in occupantIds)
+        {
+            if (isPartyShare && !reward.IsBoss &&
+                (!zone.TryGetOccupantPosition(cid, out var pos) ||
+                 !SharedZoneRegistry.IsWithinShareRadius(reward.Position, pos)))
+            {
+                continue;
+            }
+            var actor = GetActorByCharacterId(cid);
+            actor?.EnqueueCommand(s => s.ApplyExternalKillReward(reward, isPartyShare));
         }
     }
 
@@ -363,6 +394,7 @@ public sealed class GameInstanceManager : IHostedService
             PersistedRowVersion = rec.RowVersion,
             FieldZoneSnapshotProvider = zoneId => _fieldZones.GetZoneById(zoneId)?.LatestSnapshot,
             OnOccupantMoved = (zoneId, pos) => _fieldZones.GetZoneById(zoneId)?.UpdateOccupantPosition(characterId, pos),
+            OnOccupantStateUpdated = (zoneId, pos, alive, immune) => _fieldZones.GetZoneById(zoneId)?.UpdateOccupantState(characterId, pos, alive, immune),
             FieldInstancesProvider = (partyId, charId) => _fieldZones.ListZonesForOwner(FieldZoneRegistry.BuildOwnerKey(partyId, charId)),
             PartyMonstersProvider = (cid, area) => PartyMonstersProvider?.Invoke(cid, area),
             OnVitalsUpdated = (cid, area, hp, maxHp, alive, lvl) => OnMemberVitalsUpdated?.Invoke(cid, area, hp, maxHp, alive, lvl),

@@ -8,14 +8,16 @@ using Rpg.Core.Common;
 
 namespace Rpg.Application.Runtime;
 
-public sealed record SharedZoneStateSnapshot(Guid ZoneId, string AreaId, ulong AreaSeed, bool IsBossDoorLocked, bool IsExitUnlocked, IReadOnlyList<MonsterTickDto> Monsters, IReadOnlyList<MapBreakableDto>? Breakables, IReadOnlyList<MapInteractiveDto> Interactives, IReadOnlyList<GroundLootDto> GroundLoot, IReadOnlyList<ActiveHazardDto>? ActiveHazards, string? ExploredBase64, long Revision);
+public sealed record SharedZoneStateSnapshot(Guid ZoneId, string AreaId, ulong AreaSeed, bool IsBossDoorLocked, bool IsExitUnlocked, IReadOnlyList<MonsterTickDto> Monsters, IReadOnlyList<MapBreakableDto>? Breakables, IReadOnlyList<MapInteractiveDto> Interactives, IReadOnlyList<GroundLootDto> GroundLoot, IReadOnlyList<ActiveHazardDto>? ActiveHazards, string? ExploredBase64, long Revision, IReadOnlyList<FloatingNumberDto>? FloatingNumbers = null, IReadOnlyList<VisualPingDto>? VisualPings = null);
 
 public sealed class SharedFieldZoneActor : IAsyncDisposable
 {
+    private sealed record OccupantState(Vector2 Position, bool IsAlive, bool IsImmuneToDamage);
+
     private readonly GameSessionController _session;
     private readonly Channel<Func<GameSessionController, Task>> _channel = Channel.CreateBounded<Func<GameSessionController, Task>>(new BoundedChannelOptions(256) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
     private readonly object _occupantGate = new();
-    private readonly Dictionary<Guid, Vector2> _occupants = new();
+    private readonly Dictionary<Guid, OccupantState> _occupants = new();
     private readonly HashSet<Guid> _pausedOccupants = new();
     private readonly CancellationTokenSource _cts = new();
     private Task? _consumer;
@@ -24,6 +26,8 @@ public sealed class SharedFieldZoneActor : IAsyncDisposable
     private long _ticks;
     private long _revision;
     private int _started;
+    public Action<Guid, GameSessionController.ExternalPlayerDamageEvent>? OnOccupantDamaged { get; set; }
+    public Action<Guid, GameSessionController.ExternalKillRewardEvent>? OnZoneReward { get; set; }
     public Guid ZoneId { get; } = Guid.NewGuid();
     public string OwnerKey { get; internal set; }
     public Guid? PartyId { get; internal set; }
@@ -53,16 +57,55 @@ public sealed class SharedFieldZoneActor : IAsyncDisposable
     {
         OwnerKey = ownerKey; PartyId = partyId; OwnerCharacterId = ownerCharacterId; ChannelId = channelId; AreaId = areaId; Tier = tier; AreaSeed = areaSeed;
         _session = new GameSessionController(areaSeed, initializeStarterLoadout: false, catalog) { IsRealTimeMode = true, ChannelAreaSeedResolver = _ => areaSeed };
+        _session.ExternalPlayerDamageSink = DispatchExternalDamageToOccupants;
+        _session.ExternalKillRewardSink = reward => OnZoneReward?.Invoke(ZoneId, reward);
         _session.EnterArea(areaId, tier, forcePrivateInstance: false);
         _session.Player.Position = Vector2.Zero;
         _lastEmptyTicks = DateTimeOffset.UtcNow.UtcTicks;
+    }
+
+    private void DispatchExternalDamageToOccupants(GameSessionController.ExternalPlayerDamageEvent evt)
+    {
+        List<(Guid CharId, OccupantState State)> targets;
+        lock (_occupantGate)
+        {
+            targets = _occupants
+                .Where(kv => kv.Value.IsAlive && !kv.Value.IsImmuneToDamage)
+                .Select(kv => (kv.Key, kv.Value))
+                .ToList();
+        }
+        if (targets.Count == 0) return;
+
+        var handler = OnOccupantDamaged;
+        if (handler == null) return;
+
+        if (evt.IsHazard || evt.IsVolatileBurst)
+        {
+            float maxDist = MathF.Max(1.5f, evt.RadiusMeters);
+            foreach (var t in targets)
+            {
+                if (Vector2.Distance(t.State.Position, evt.SourcePosition) <= maxDist)
+                {
+                    handler(t.CharId, evt);
+                }
+            }
+            return;
+        }
+
+        var nearest = targets
+            .OrderBy(t => Vector2.DistanceSquared(t.State.Position, evt.SourcePosition))
+            .First();
+        if (Vector2.Distance(nearest.State.Position, evt.SourcePosition) <= 20f)
+        {
+            handler(nearest.CharId, evt);
+        }
     }
 
     public void JoinOccupant(Guid characterId, Vector2 pos, DateTimeOffset? nowUtc = null)
     {
         lock (_occupantGate)
         {
-            _occupants[characterId] = pos;
+            _occupants[characterId] = new OccupantState(pos, IsAlive: true, IsImmuneToDamage: false);
             _lastEmptyTicks = 0;
         }
     }
@@ -107,10 +150,69 @@ public sealed class SharedFieldZoneActor : IAsyncDisposable
     {
         lock (_occupantGate)
         {
-            if (_occupants.ContainsKey(characterId))
-                _occupants[characterId] = pos;
+            if (_occupants.TryGetValue(characterId, out var prev))
+                _occupants[characterId] = prev with { Position = pos };
         }
     }
+
+    public void UpdateOccupantState(Guid characterId, Vector2 pos, bool isAlive, bool isImmuneToDamage)
+    {
+        lock (_occupantGate)
+        {
+            if (_occupants.ContainsKey(characterId))
+                _occupants[characterId] = new OccupantState(pos, isAlive, isImmuneToDamage);
+        }
+    }
+
+    public bool TryGetOccupantPosition(Guid characterId, out Vector2 pos)
+    {
+        lock (_occupantGate)
+        {
+            if (_occupants.TryGetValue(characterId, out var state))
+            {
+                pos = state.Position;
+                return true;
+            }
+            pos = default;
+            return false;
+        }
+    }
+
+    public Task<Rpg.Core.Skills.SkillExecutionResult> ExecutePlayerSkillAsync(
+        Rpg.Core.Combat.Combatant casterSnapshot,
+        Rpg.Core.Skills.SkillData skill,
+        Rpg.Core.Skills.ComposedSkill composed,
+        Vector2 aimPos,
+        float weaponAverageDamage,
+        Guid? targetMonsterId = null,
+        CancellationToken ct = default)
+        => ExecuteAsync(session =>
+        {
+            var res = session.ExecuteExternalSkillCast(casterSnapshot, skill, composed, aimPos, weaponAverageDamage, targetMonsterId);
+            CaptureUnsafe(session);
+            return res;
+        }, ct);
+
+    public Task<(Rpg.Core.Items.ItemInstance? ClaimedItem, bool Interacted, string? NavigateScreen, string? Toast)> TryQuickInteractAsync(
+        Vector2 playerPos,
+        float pickupRangeMeters,
+        Rpg.Core.Items.ItemRarity minRarity,
+        string? lootFilterMode,
+        float interactRangeMeters,
+        CancellationToken ct = default)
+        => ExecuteAsync(session =>
+        {
+            session.Player.Position = playerPos;
+            var item = session.TryClaimNearestLoot(pickupRangeMeters, minRarity, lootFilterMode);
+            if (item != null)
+            {
+                CaptureUnsafe(session);
+                return (item, true, (string?)null, (string?)$"Picked up {item.DisplayName}");
+            }
+            bool interacted = session.TryInteractWorldObjectAt(playerPos, out var nav, interactRangeMeters);
+            CaptureUnsafe(session);
+            return ((Rpg.Core.Items.ItemInstance?)null, interacted, nav, interacted ? session.LastStatusToast : null);
+        }, ct);
 
     public IReadOnlyCollection<Guid> GetOccupantIds()
     {
@@ -265,11 +367,27 @@ public sealed class SharedFieldZoneActor : IAsyncDisposable
                 }
                 await ExecuteAsync(session =>
                 {
-                    Vector2[] positions;
-                    lock (_occupantGate) positions = _occupants.Values.ToArray();
-                    if (positions.Length > 0)
-                        session.Player.Position = positions.OrderBy(p => Vector2.DistanceSquared(p, session.Player.Position)).First();
-                    session.TickRealTime((float)RuntimeConfig.FixedTickDelta);
+                    OccupantState[] occs;
+                    lock (_occupantGate) occs = _occupants.Values.ToArray();
+                    foreach (var occ in occs)
+                    {
+                        session.WorldMap.CurrentMapInstance?.RevealAround(occ.Position);
+                    }
+                    var aliveOccs = occs.Where(o => o.IsAlive).ToArray();
+                    if (aliveOccs.Length > 0)
+                    {
+                        var target = aliveOccs.OrderBy(o => Vector2.DistanceSquared(o.Position, session.Player.Position)).First();
+                        session.Player.Position = target.Position;
+                        session.Player.IsImmuneToDamage = target.IsImmuneToDamage;
+                    }
+                    else
+                    {
+                        session.Player.IsImmuneToDamage = true;
+                    }
+                    // Keep the proxy target alive so zone simulation and monster AI never freeze.
+                    session.Player.Health = session.Player.MaxHealth;
+                    session.Player.EnergyShield = session.Player.MaxEnergyShield;
+                    session.StepSimulationTicks(1);
                     long tick = Interlocked.Increment(ref _ticks);
                     if (tick % 3 == 0) CaptureUnsafe(session);
                     return true;
@@ -278,7 +396,7 @@ public sealed class SharedFieldZoneActor : IAsyncDisposable
         }
         catch (OperationCanceledException) { }
     }
-    private void CaptureUnsafe(GameSessionController session) { var s = GameSnapshotMapper.BuildWorldTick(session, ZoneId, OwnerCharacterId, true, ChannelId); LatestSnapshot = new(ZoneId, s.AreaId, s.AreaSeed, s.IsBossDoorLocked, s.IsExitUnlocked, s.Monsters, s.Breakables, s.Interactives, s.GroundLoot, s.ActiveHazards, s.ExploredBase64, Interlocked.Increment(ref _revision)); }
+    private void CaptureUnsafe(GameSessionController session) { var s = GameSnapshotMapper.BuildWorldTick(session, ZoneId, OwnerCharacterId, true, ChannelId); LatestSnapshot = new(ZoneId, s.AreaId, s.AreaSeed, s.IsBossDoorLocked, s.IsExitUnlocked, s.Monsters, s.Breakables, s.Interactives, s.GroundLoot, s.ActiveHazards, s.ExploredBase64, Interlocked.Increment(ref _revision), s.FloatingNumbers, s.VisualPings); }
     public Task<SharedZoneStateSnapshot> CaptureSnapshotNow(CancellationToken ct = default) => ExecuteAsync(session => { CaptureUnsafe(session); return LatestSnapshot!; }, ct);
     public static int RemainingTtlSeconds(TimeSpan ttl, DateTimeOffset nowUtc, bool isDormant = true, DateTimeOffset? lastEmptyUtc = null) => !isDormant ? (int)ttl.TotalSeconds : lastEmptyUtc.HasValue ? (int)Math.Max(0, (ttl - (nowUtc - lastEmptyUtc.Value)).TotalSeconds) : 0;
     public async ValueTask DisposeAsync() { _cts.Cancel(); _channel.Writer.TryComplete(); try { if (_ticker != null) await _ticker.ConfigureAwait(false); if (_consumer != null) await _consumer.ConfigureAwait(false); } catch (OperationCanceledException) { } _cts.Dispose(); }

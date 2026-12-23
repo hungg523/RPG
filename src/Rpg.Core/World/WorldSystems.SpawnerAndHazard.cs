@@ -353,6 +353,8 @@ public sealed partial class HazardSystem
     private readonly Combatant _scratchSource = new("Hazard", CombatantKind.NormalMonster, 1);
     public IReadOnlyList<ActiveHazardZone> Zones => _zones;
 
+    public void Clear() => _zones.Clear();
+
     public void AddDynamicHazard(HazardData hazard, Vector2 center)
     {
         if (_zones.Count >= 16) return;
@@ -389,9 +391,10 @@ public sealed partial class HazardSystem
         Combatant player,
         IReadOnlyDictionary<string, StatusEffectDefinition> statusCatalog,
         DoTManager dots,
-        SeededRng rng)
+        SeededRng rng,
+        Action<HazardData, Vector2, float>? onHazardHit = null)
     {
-        if (clock.IsPaused || !player.IsAlive) return;
+        if (clock.IsPaused || (!player.IsAlive && onHazardHit == null)) return;
 
         foreach (var zone in _zones)
         {
@@ -400,6 +403,12 @@ public sealed partial class HazardSystem
             if (zone.CycleElapsed >= cycleLen) zone.CycleElapsed -= cycleLen;
 
             if (!zone.IsActive) continue;
+
+            if (onHazardHit != null)
+            {
+                onHazardHit(zone.Data, zone.Center, dt);
+                continue;
+            }
 
             if (player.IsImmuneToDamage) continue;
 

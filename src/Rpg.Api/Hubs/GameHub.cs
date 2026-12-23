@@ -218,11 +218,64 @@ public sealed class GameHub : Hub
         var owned = _instances.GetOwnedActor(userId, instanceId);
         if (!owned.Success || owned.Value == null) return;
 
+        var actor = owned.Value;
         var parsedRarity = Enum.TryParse<Rpg.Core.Items.ItemRarity>(minLootRarity, ignoreCase: true, out var r)
             ? r
             : Rpg.Core.Items.ItemRarity.Common;
 
-        var navScreen = await owned.Value.ExecuteAsync(session =>
+        if (actor.ActiveFieldZoneId is { } zoneId && _instances.FieldZones.GetZoneById(zoneId) is { } zone)
+        {
+            var playerPos = await actor.ExecuteAsync(s => s.Player.Position);
+            var zRes = await zone.TryQuickInteractAsync(
+                playerPos,
+                Rpg.Core.Common.RuntimeConfig.GroundLootPickupRangeMeters,
+                parsedRarity,
+                lootFilterMode,
+                Rpg.Core.Common.RuntimeConfig.WorldInteractRangeMeters);
+
+            if (zRes.ClaimedItem != null)
+            {
+                await actor.ExecuteAsync(s =>
+                {
+                    bool stowed = s.Inventory.TryAddItem(zRes.ClaimedItem);
+                    s.RecordAudioVfx("SFX_LOOT_PICKUP");
+                    s.SetStatusToast(stowed
+                        ? $"Picked up {zRes.ClaimedItem.DisplayName}"
+                        : $"Picked up {zRes.ClaimedItem.DisplayName} -> Overflow Tray");
+                    actor.MarkDirty();
+                    return true;
+                });
+                return;
+            }
+
+            if (zRes.Interacted)
+            {
+                if (!string.IsNullOrEmpty(zRes.Toast))
+                {
+                    await actor.ExecuteAsync(s => { s.SetStatusToast(zRes.Toast); actor.MarkDirty(); return true; });
+                }
+                if (!string.IsNullOrEmpty(zRes.NavigateScreen))
+                {
+                    await Clients.Caller.SendAsync("NavigateScreen", zRes.NavigateScreen);
+                }
+                return;
+            }
+
+            var exitOutcome = await actor.ExecuteAsync(s =>
+            {
+                bool used = s.TryUseExitPortalAt(s.Player.Position, Rpg.Core.Common.RuntimeConfig.WorldInteractRangeMeters);
+                if (used) actor.MarkDirty();
+                return (Used: used, NewArea: s.WorldMap.CurrentArea?.Id ?? "AR01", Tier: s.WorldMap.CurrentEndgameTier);
+            });
+            if (exitOutcome.Used)
+            {
+                await _instances.BindActorToAreaAsync(actor, exitOutcome.NewArea, exitOutcome.Tier);
+                await _instances.PushSnapshotsAsync(actor);
+            }
+            return;
+        }
+
+        var navScreen = await actor.ExecuteAsync(session =>
         {
             string? nav = null;
             if (!session.TryPickupNearestLoot(Rpg.Core.Common.RuntimeConfig.GroundLootPickupRangeMeters, parsedRarity, lootFilterMode) &&
@@ -230,7 +283,7 @@ public sealed class GameHub : Hub
             {
                 session.TryUseExitPortalAt(session.Player.Position, Rpg.Core.Common.RuntimeConfig.WorldInteractRangeMeters);
             }
-            owned.Value.MarkDirty();
+            actor.MarkDirty();
             return nav;
         });
 
@@ -453,14 +506,25 @@ public sealed class GameHub : Hub
         return Task.CompletedTask;
     }
 
-    public Task Respawn(Guid instanceId)
+    public async Task Respawn(Guid instanceId)
     {
-        if (Context.User == null || !Context.User.TryGetUserId(out var userId)) return Task.CompletedTask;
+        if (Context.User == null || !Context.User.TryGetUserId(out var userId)) return;
         var owned = _instances.GetOwnedActor(userId, instanceId);
-        if (!owned.Success || owned.Value == null) return Task.CompletedTask;
+        if (!owned.Success || owned.Value == null) return;
 
-        owned.Value.EnqueueCommand(session => session.RespawnAtCheckpoint());
-        return Task.CompletedTask;
+        var actor = owned.Value;
+        var local = await actor.ExecuteAsync(session =>
+        {
+            session.RespawnAtCheckpoint();
+            actor.MarkDirty();
+            return (Pos: session.Player.Position, Checkpoint: session.WorldMap.ActiveCheckpoint);
+        });
+
+        if (actor.ActiveFieldZoneId is { } zoneId && _instances.FieldZones.GetZoneById(zoneId) is { } zone)
+        {
+            zone.UpdateOccupantState(actor.CharacterId, local.Pos, isAlive: true, isImmuneToDamage: true);
+            await zone.PushMonstersFromCheckpointAsync(local.Checkpoint, fullReset: zone.OccupantCount <= 1);
+        }
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)
