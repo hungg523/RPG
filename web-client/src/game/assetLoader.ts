@@ -23,6 +23,52 @@ export type AssetCategory =
   | "uiIcon";
 
 const cache = new Map<string, ImageEntry>();
+const mipmapCache = new WeakMap<HTMLImageElement, Map<number, HTMLCanvasElement>>();
+let cachedWebpSupport: boolean | null = null;
+
+export function getMipmappedSprite(img: HTMLImageElement, targetPx: number): CanvasImageSource {
+  if (typeof document === "undefined" || !img.complete || img.naturalWidth <= 0 || img.naturalWidth < targetPx * 1.8) return img;
+  const level = targetPx >= 96 ? 128 : 64;
+  let levels = mipmapCache.get(img);
+  if (!levels) { levels = new Map(); mipmapCache.set(img, levels); }
+  const cached = levels.get(level);
+  if (cached) return cached;
+  const canvas = document.createElement("canvas");
+  const ratio = level / img.naturalWidth;
+  canvas.width = level;
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * ratio));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return img;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  levels.set(level, canvas);
+  return canvas;
+}
+
+function supportsWebpAssets(): boolean {
+  if (cachedWebpSupport !== null) return cachedWebpSupport;
+  if (typeof document === "undefined") {
+    cachedWebpSupport = false;
+    return false;
+  }
+  try {
+    const canvas = document.createElement("canvas");
+    cachedWebpSupport =
+      typeof canvas.toDataURL === "function" &&
+      canvas.toDataURL("image/webp").startsWith("data:image/webp");
+  } catch {
+    cachedWebpSupport = false;
+  }
+  return cachedWebpSupport;
+}
+
+function resolvePreferredAssetUrl(url: string): string {
+  if (supportsWebpAssets() && url.startsWith("/assets/") && url.endsWith(".png")) {
+    return `${url.slice(0, -4)}.webp`;
+  }
+  return url;
+}
 
 export function getImageUrlForAsset(category: AssetCategory, id: string): string {
   switch (category) {
@@ -66,14 +112,22 @@ export function getOrLoadImage(url: string): HTMLImageElement | null {
   let entry = cache.get(url);
   if (!entry) {
     const img = new Image();
+    img.decoding = "async";
+    const preferredUrl = resolvePreferredAssetUrl(url);
+    let fellBackToPng = preferredUrl === url;
     entry = { img, loaded: false, failed: false };
     img.onload = () => {
       if (entry) entry.loaded = true;
     };
     img.onerror = () => {
+      if (!fellBackToPng) {
+        fellBackToPng = true;
+        img.src = url;
+        return;
+      }
       if (entry) entry.failed = true;
     };
-    img.src = url;
+    img.src = preferredUrl;
     cache.set(url, entry);
   }
   return entry.loaded && !entry.failed ? entry.img : null;
@@ -112,8 +166,18 @@ export async function preloadImages(
       } else if (entry.failed) {
         finish();
       } else {
-        entry.img.addEventListener("load", settleLoaded, { once: true });
-        entry.img.addEventListener("error", finish, { once: true });
+        const onLoad = () => {
+          entry.img.removeEventListener?.("error", onError);
+          settleLoaded();
+        };
+        const onError = () => {
+          if (!entry.failed) return;
+          entry.img.removeEventListener?.("load", onLoad);
+          entry.img.removeEventListener?.("error", onError);
+          finish();
+        };
+        entry.img.addEventListener("load", onLoad, { once: true });
+        entry.img.addEventListener("error", onError);
       }
     });
 

@@ -1,14 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MapTerrainSnapshot, MonsterTickDto, VisualPingDto, WorldTickSnapshot } from "../api/types";
 import { createRenderState, screenToWorld, worldToScreen } from "../game/isoRenderer";
-import { renderEntityLayer } from "../game/render/entityLayer";
+import { flushWorldUiOverlay, renderEntityLayer } from "../game/render/entityLayer";
+import { renderLightingLayer } from "../game/render/lightingLayer";
 import { drawBreakable, renderPropLayer } from "../game/render/propLayer";
 import type { Palette } from "../game/render/terrainLayer";
 import { VFX_ACCENTS, VFX_ARCANE_PALETTE, VFX_PALETTES, getCanvasTheme } from "../game/render/themeTokens";
 import { getClientDecor } from "../game/render/clientDecor";
 import { renderMinimap } from "../game/minimapRenderer";
 import { renderAtmosphereLayer } from "../game/render/atmosphereLayer";
+import { drawPosedSprite, neutralPose } from "../game/render/entityAnimator";
 import { DEFAULT_GAME_SETTINGS } from "../game/gameSettings";
+import { Canvas2DWorldRenderer, shouldUseWebglBackend } from "../game/render/worldRenderer";
 import { SkillVfxSystem } from "../game/skillVfx";
 import {
   getSoundSettings,
@@ -64,6 +67,22 @@ describe("isoMath coordinate transforms", () => {
 });
 
 describe("prop rendering and map DTO additions", () => {
+  it("draws pose tints without assigning CanvasRenderingContext2D.filter", () => {
+    const assignments: unknown[] = [];
+    const ctx = new Proxy({ globalAlpha: 1 } as CanvasRenderingContext2D, {
+      set(target, key, value) {
+        if (key === "filter") assignments.push(value);
+        return Reflect.set(target, key, value);
+      },
+      get(target, key) {
+        if (key === "save" || key === "restore" || key === "drawImage" || key === "translate" || key === "rotate" || key === "scale") return vi.fn();
+        return Reflect.get(target, key);
+      },
+    });
+    const pose = { ...neutralPose(), flashWhite: 1, tintRed: 1, gray: 1 };
+    expect(() => drawPosedSprite(ctx, { img: {} as CanvasImageSource }, 0, 0, 10, 10, 1, pose)).not.toThrow();
+    expect(assignments).toEqual([]);
+  });
   it("initializes breakable shatter tracking and debris state", () => {
     const state=createRenderState();
     expect(state.brokenBreakableIds.size).toBe(0);
@@ -122,6 +141,7 @@ describe("prop rendering and map DTO additions", () => {
     const grad={addColorStop:vi.fn()};
     const ctx={save:vi.fn(),restore:vi.fn(),createRadialGradient:vi.fn(()=>grad),fillRect:vi.fn(),beginPath:vi.fn(),ellipse:vi.fn(),arc:vi.fn(),fill:vi.fn(),moveTo:vi.fn(),lineTo:vi.fn(),closePath:vi.fn(),stroke:vi.fn(),rect:vi.fn(),fillText:vi.fn(),measureText:vi.fn(()=>({width:10})),setLineDash:vi.fn()} as unknown as CanvasRenderingContext2D;
     for(const areaId of ["AR01","AR02","AR03","AR04","AR10","AR11"]){expect(()=>renderAtmosphereLayer(ctx,200,100,1,{areaId} as MapTerrainSnapshot,DEFAULT_GAME_SETTINGS)).not.toThrow();}
+    expect(()=>renderAtmosphereLayer(ctx,200,100,1,{areaId:"AR10"} as MapTerrainSnapshot,DEFAULT_GAME_SETTINGS,{x:15,y:-8})).not.toThrow();
     vi.stubGlobal("Image", class { src = ""; onload: (() => void) | null = null; onerror: (() => void) | null = null; });
     try { expect(()=>drawBreakable(ctx,{id:"box",breakableType:"BREAK_CRATE",position:{x:0,y:0},isBroken:false},{x:20,y:20},DEFAULT_GAME_SETTINGS,1)).not.toThrow(); }
     finally { vi.unstubAllGlobals(); }
@@ -239,6 +259,182 @@ describe("prop rendering and map DTO additions", () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it("renders monster HP bars in the World-UI overlay pass after every sprite and fallback body", () => {
+    const grad = { addColorStop: vi.fn() };
+    const callOrder: string[] = [];
+    const ctx = {
+      save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(),
+      createRadialGradient: vi.fn(() => grad), beginPath: vi.fn(), ellipse: vi.fn(),
+      arc: vi.fn((x: number, y: number) => callOrder.push(`arc:${x.toFixed(0)},${y.toFixed(0)}`)),
+      moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), fill: vi.fn(), stroke: vi.fn(),
+      strokeRect: vi.fn(), rect: vi.fn(),
+      fillRect: vi.fn((_x: number, _y: number, _w: number, h: number) => callOrder.push(`fillRect:h${h}`)),
+      fillText: vi.fn(), drawImage: vi.fn(), measureText: vi.fn(() => ({ width: 20 })), setLineDash: vi.fn(),
+      globalAlpha: 1,
+    } as unknown as CanvasRenderingContext2D;
+
+    vi.stubGlobal("Image", class { src = ""; onload: (() => void) | null = null; onerror: (() => void) | null = null; });
+    try {
+      const state = createRenderState();
+      state.smoothPlayer = { x: 5, y: 5 };
+      const monster = (id: string, x: number, y: number) => ({
+        id, templateId: "MONSTER_TEST", name: id, kind: "Monster", rarity: "Normal",
+        level: 1, position: { x, y }, health: 4, maxHealth: 10, isImmuneToDamage: false, dotCount: 0, bossPhase: 0,
+      });
+      const tick = {
+        player: { id: "hero", name: "Hero", archetype: "VANGUARD", level: 1, position: { x: 5, y: 5 }, health: 100, maxHealth: 100, isAlive: true },
+        // One monster behind the player (depth 2) and one in front (depth 16).
+        monsters: [monster("mob-back", 1, 1), monster("mob-front", 8, 8)],
+        visualPings: [],
+        floatingNumbers: [],
+      } as unknown as WorldTickSnapshot;
+      const pal = { mote: getCanvasTheme().textMuted } as Palette;
+      const w2s = (pt: { x: number; y: number }) => ({ x: pt.x * 10, y: pt.y * 10 });
+      const settings = { ...DEFAULT_GAME_SETTINGS, healthBars: "always" as const };
+
+      renderEntityLayer(ctx, 400, 300, 0.016, 1, tick, state, settings, { x: 0, y: 0 }, 32, 16, pal, [], undefined, w2s);
+
+      const bodyIdx = ["arc:10,10", "arc:50,50", "arc:80,80"].map((key) => callOrder.lastIndexOf(key));
+      for (const idx of bodyIdx) expect(idx).toBeGreaterThanOrEqual(0);
+      const hpBarIdx = callOrder.map((c, i) => (c === "fillRect:h6" ? i : -1)).filter((i) => i >= 0);
+      expect(hpBarIdx.length).toBe(4); // background + fill for each of the two monsters
+      expect(Math.min(...hpBarIdx)).toBeGreaterThan(Math.max(...bodyIdx));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("depth-sorts a foreground wall after the player and draws the X-Ray rim", () => {
+    const calls: string[] = [];
+    const ctx = {
+      save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(), rotate: vi.fn(),
+      createRadialGradient: vi.fn(() => ({ addColorStop: vi.fn() })), beginPath: vi.fn(),
+      ellipse: vi.fn(), arc: vi.fn((_x: number, _y: number) => calls.push("player")),
+      moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), fill: vi.fn(() => calls.push("fill")),
+      stroke: vi.fn(() => calls.push("stroke")), strokeRect: vi.fn(), rect: vi.fn(), fillRect: vi.fn(),
+      fillText: vi.fn(), drawImage: vi.fn(), measureText: vi.fn(() => ({ width: 20 })), setLineDash: vi.fn(),
+      globalAlpha: 1,
+    } as unknown as CanvasRenderingContext2D;
+    const tiles = new Uint8Array(12 * 12).fill(1);
+    tiles[5 * 12 + 6] = 2;
+    const terrain = { areaId: "AR01", tileset: "fields", originX: 0, originY: 0, width: 12, height: 12, props: [] } as unknown as MapTerrainSnapshot;
+    const tick = {
+      player: { id: "hero", name: "Hero", archetype: "VANGUARD", level: 1, position: { x: 5, y: 5 }, health: 100, maxHealth: 100, isAlive: true },
+      monsters: [], otherPlayers: [], visualPings: [], floatingNumbers: [],
+    } as unknown as WorldTickSnapshot;
+    const state = createRenderState();
+    state.smoothPlayer = { x: 5, y: 5 };
+    state.decodedTiles = tiles;
+    vi.stubGlobal("Image", class { src = ""; onload: (() => void) | null = null; onerror: (() => void) | null = null; });
+    try {
+      renderEntityLayer(ctx, 400, 300, 0.016, 1, tick, state, DEFAULT_GAME_SETTINGS, { x: 0, y: 0 }, 32, 16,
+        { wall: getCanvasTheme().textMuted, mote: getCanvasTheme().textMuted } as Palette, [], undefined,
+        (pt) => ({ x: pt.x * 10, y: pt.y * 10 }), terrain);
+      expect(calls.indexOf("player")).toBeGreaterThanOrEqual(0);
+      expect(calls.indexOf("fill", calls.indexOf("player"))).toBeGreaterThan(calls.indexOf("player"));
+      expect(calls.lastIndexOf("stroke")).toBeGreaterThan(calls.lastIndexOf("fill"));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("defers World-UI until flushWorldUiOverlay so HP bars draw strictly after world entities and post passes", () => {
+    const grad = { addColorStop: vi.fn() };
+    const callOrder: string[] = [];
+    const ctx = {
+      save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(), rotate: vi.fn(),
+      createRadialGradient: vi.fn(() => grad), beginPath: vi.fn(), ellipse: vi.fn(),
+      arc: vi.fn((x: number, y: number) => callOrder.push(`arc:${x.toFixed(0)},${y.toFixed(0)}`)),
+      moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), fill: vi.fn(), stroke: vi.fn(),
+      strokeRect: vi.fn(), rect: vi.fn(),
+      fillRect: vi.fn((_x: number, _y: number, _w: number, h: number) => callOrder.push(`fillRect:h${h}`)),
+      fillText: vi.fn(), drawImage: vi.fn(), measureText: vi.fn(() => ({ width: 20 })), setLineDash: vi.fn(),
+      globalAlpha: 1,
+    } as unknown as CanvasRenderingContext2D;
+
+    vi.stubGlobal("Image", class { src = ""; onload: (() => void) | null = null; onerror: (() => void) | null = null; });
+    try {
+      const state = createRenderState();
+      state.smoothPlayer = { x: 5, y: 5 };
+      const monster = (id: string, x: number, y: number) => ({
+        id, templateId: "MONSTER_TEST", name: id, kind: "Monster", rarity: "Normal",
+        level: 1, position: { x, y }, health: 4, maxHealth: 10, isImmuneToDamage: false, dotCount: 0, bossPhase: 0,
+      });
+      const tick = {
+        player: { id: "hero", name: "Hero", archetype: "VANGUARD", level: 1, position: { x: 5, y: 5 }, health: 100, maxHealth: 100, isAlive: true },
+        monsters: [monster("mob-back", 1, 1), monster("mob-front", 8, 8)],
+        visualPings: [],
+        floatingNumbers: [{ text: "42", position: { x: 8, y: 8 }, isCritical: false, isDot: false, isImmune: false, remainingSeconds: 0.5, totalSeconds: 0.8 }],
+      } as unknown as WorldTickSnapshot;
+      const pal = { mote: getCanvasTheme().textMuted } as Palette;
+      const w2s = (pt: { x: number; y: number }) => ({ x: pt.x * 10, y: pt.y * 10 });
+      const settings = { ...DEFAULT_GAME_SETTINGS, healthBars: "always" as const, damageNumbers: "all" as const };
+      const fillText = ctx.fillText as unknown as ReturnType<typeof vi.fn>;
+
+      renderEntityLayer(ctx, 400, 300, 0.016, 1, tick, state, settings, { x: 0, y: 0 }, 32, 16, pal, [], undefined, w2s, undefined, true);
+      expect(callOrder.filter((c) => c === "fillRect:h6")).toHaveLength(0);
+      expect(fillText.mock.calls.some((c) => c[0] === "42")).toBe(false);
+
+      callOrder.push("post-pass"); // stands in for overlay pixelFx / lighting / atmosphere
+      flushWorldUiOverlay(ctx, 400, 300, tick, state, settings, { x: 0, y: 0 }, w2s);
+
+      const bodyIdx = ["arc:10,10", "arc:50,50", "arc:80,80"].map((key) => callOrder.lastIndexOf(key));
+      for (const idx of bodyIdx) expect(idx).toBeGreaterThanOrEqual(0);
+      const postIdx = callOrder.indexOf("post-pass");
+      expect(postIdx).toBeGreaterThan(Math.max(...bodyIdx));
+      const hpBarIdx = callOrder.map((c, i) => (c === "fillRect:h6" ? i : -1)).filter((i) => i >= 0);
+      expect(hpBarIdx.length).toBe(4);
+      expect(Math.min(...hpBarIdx)).toBeGreaterThan(postIdx);
+      expect(fillText.mock.calls.some((c) => c[0] === "42")).toBe(true);
+
+      // Flush is idempotent per frame: a second call draws nothing new.
+      const before = callOrder.length;
+      flushWorldUiOverlay(ctx, 400, 300, tick, state, settings, { x: 0, y: 0 }, w2s);
+      expect(callOrder.length).toBe(before);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("renderLightingLayer no-ops safely in headless and low-VFX modes", () => {
+    const ctx = {
+      save: vi.fn(), restore: vi.fn(), drawImage: vi.fn(), fillRect: vi.fn(),
+      globalAlpha: 1, globalCompositeOperation: "source-over",
+    } as unknown as CanvasRenderingContext2D;
+    const terrain = {
+      areaId: "AR02", tileset: "crypt", areaSeed: 1, originX: 0, originY: 0, width: 4, height: 4,
+      activeCheckpoint: { x: 1, y: 1 }, exitPortalPosition: { x: 2, y: 2 }, isExitUnlocked: true, interactives: [],
+    } as unknown as MapTerrainSnapshot;
+    const tick = {
+      player: { position: { x: 1, y: 1 } }, isExitUnlocked: true, interactives: [], groundLoot: [],
+      exploredBase64: "AAAA", otherPlayers: [], visualPings: [], floatingNumbers: [], monsters: [],
+    } as unknown as WorldTickSnapshot;
+    const state = createRenderState();
+    const w2s = (pt: { x: number; y: number }) => ({ x: pt.x * 10, y: pt.y * 10 });
+    const run = (vfxLevel: "low" | "medium" | "high") =>
+      renderLightingLayer(ctx, 400, 300, 1, terrain, tick, state, { ...DEFAULT_GAME_SETTINGS, vfxLevel }, { x: 0, y: 0 }, 1, 32, 16, w2s);
+
+    // Headless (no document): every preset is a no-op.
+    expect(typeof document).toBe("undefined");
+    expect(() => run("high")).not.toThrow();
+    expect(() => run("medium")).not.toThrow();
+
+    // Low VFX: no-op even when a DOM exists (offscreen canvas would otherwise be created).
+    const createElement = vi.fn(() => ({ width: 0, height: 0, getContext: () => null }));
+    vi.stubGlobal("document", { createElement });
+    try {
+      expect(() => run("low")).not.toThrow();
+      expect(createElement).not.toHaveBeenCalled();
+      // DOM present but 2d context unavailable: graceful no-op without touching the main canvas.
+      expect(() => run("high")).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(ctx.drawImage).not.toHaveBeenCalled();
+    expect(ctx.fillRect).not.toHaveBeenCalled();
+    expect(ctx.save).not.toHaveBeenCalled();
+  });
 });
 
 describe("soundEngine caching and pooling", () => {
@@ -318,6 +514,70 @@ describe("SkillVfxSystem & VFX theme tokens", () => {
     expect(vfx.hitFlash("mob-1")).toBe(0);
   });
 
+  it("exposes unified hitstop timeScale and clamps addTrauma to [0, 1]", () => {
+    const vfx = new SkillVfxSystem();
+    expect(vfx.timeScale).toBe(1);
+    vfx.ingest([{
+      center: { x: 4, y: 2 }, radiusMeters: 2, damageType: "Fire", isBeneficial: false,
+      remainingSeconds: 0.75, totalSeconds: 0.75, skillId: "UNKNOWN_SKILL", origin: { x: 0, y: 0 },
+      impactDelaySeconds: 0, hitTargetIds: ["mob-1"], hitPositions: [{ x: 4, y: 2 }], anyCritical: false, sequence: 11,
+    }]);
+    vfx.update(0.016);
+    expect(vfx.timeScale).toBe(0.05);
+    vfx.update(0.2);
+    expect(vfx.timeScale).toBe(1);
+
+    const trauma = () => (vfx as unknown as { trauma: number }).trauma;
+    vfx.update(5); // fully decay trauma accumulated by the impact
+    expect(trauma()).toBe(0);
+    vfx.addTrauma(-3);
+    expect(trauma()).toBe(0);
+    vfx.addTrauma(0.32);
+    expect(trauma()).toBeCloseTo(0.32, 5);
+    vfx.addTrauma(5);
+    expect(trauma()).toBe(1);
+  });
+
+  it("collectLightSources emits world-space lights for active skill effects and clears after expiry", () => {
+    const vfx = new SkillVfxSystem();
+    const out: Array<{ x: number; y: number; radiusMeters: number; color: string; intensity: number }> = [];
+    vfx.collectLightSources(out);
+    expect(out).toHaveLength(0);
+
+    vfx.ingest([{
+      center: { x: 6, y: 3 }, radiusMeters: 2.5, damageType: "Cold", isBeneficial: false,
+      remainingSeconds: 1, totalSeconds: 1, skillId: "SKL002", origin: { x: 0, y: 0 },
+      impactDelaySeconds: 0, hitTargetIds: [], hitPositions: [], anyCritical: false, sequence: 21,
+    }, {
+      center: { x: 10, y: 0 }, radiusMeters: 1.5, damageType: "Fire", isBeneficial: false,
+      remainingSeconds: 1, totalSeconds: 1, skillId: "SKL001", origin: { x: 0, y: 0 },
+      impactDelaySeconds: 0.5, hitTargetIds: [], hitPositions: [], anyCritical: false, sequence: 22,
+    }]);
+    vfx.update(0.1);
+    vfx.collectLightSources(out);
+    expect(out.length).toBeGreaterThanOrEqual(2);
+    for (const l of out) {
+      expect(l.intensity).toBeGreaterThan(0);
+      expect(l.radiusMeters).toBeGreaterThan(0);
+      expect(l.color).toMatch(/^rgb\(\d+,\d+,\d+\)$/);
+    }
+    // Nova light sits on the cast center (world meters); the projectile travels between origin and target.
+    expect(out.some((l) => l.x === 6 && l.y === 3)).toBe(true);
+    expect(out.some((l) => l.x > 0 && l.x < 10 && l.y === 0)).toBe(true);
+
+    // maxLights caps appended entries; pooled objects are reused (zero allocation after warm-up).
+    const first = out[0];
+    out.length = 0;
+    vfx.collectLightSources(out, 1);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toBe(first);
+
+    for (let i = 0; i < 20; i++) vfx.update(0.25);
+    out.length = 0;
+    vfx.collectLightSources(out);
+    expect(out).toHaveLength(0);
+  });
+
   it("keeps all centralized VFX palettes in valid #rrggbb format", () => {
     const hex6 = /^#[0-9a-fA-F]{6}$/;
     for (const pal of [...Object.values(VFX_PALETTES), VFX_ARCANE_PALETTE]) {
@@ -329,5 +589,40 @@ describe("SkillVfxSystem & VFX theme tokens", () => {
       expect(color).toMatch(hex6);
     }
     const theme=getCanvasTheme(); for(const key of ["tileRoad","tileSanctum","tileShallowWater","frostGlow","acidGlow","chasmGlow","ambushBeacon"] as const) expect(theme[key]).toMatch(hex6);
+  });
+
+  it("selects WebGL2 or Canvas2D renderer backend cleanly based on preset and capability", () => {
+    expect(shouldUseWebglBackend({ ...DEFAULT_GAME_SETTINGS, qualityPreset: "high", rendererBackend: "auto" }, true)).toBe(true);
+    expect(shouldUseWebglBackend({ ...DEFAULT_GAME_SETTINGS, qualityPreset: "low", rendererBackend: "auto" }, true)).toBe(false);
+    expect(shouldUseWebglBackend({ ...DEFAULT_GAME_SETTINGS, qualityPreset: "high", rendererBackend: "canvas2d" }, true)).toBe(false);
+    expect(shouldUseWebglBackend({ ...DEFAULT_GAME_SETTINGS, qualityPreset: "low", rendererBackend: "webgl" }, true)).toBe(true);
+    expect(shouldUseWebglBackend({ ...DEFAULT_GAME_SETTINGS, qualityPreset: "high", rendererBackend: "webgl" }, false)).toBe(false);
+
+    const ctx = {
+      setTransform: vi.fn(),
+      fillRect: vi.fn(),
+      fillText: vi.fn(),
+    } as unknown as CanvasRenderingContext2D;
+    const fakeCanvas = { width: 0, height: 0, getContext: vi.fn(() => ctx) } as unknown as HTMLCanvasElement;
+    const renderer = new Canvas2DWorldRenderer(fakeCanvas);
+    expect(renderer.backend).toBe("canvas2d");
+    expect(() =>
+      renderer.render({
+        width: 320,
+        height: 180,
+        dpr: 2,
+        dt: 0.016,
+        elapsed: 0.5,
+        terrain: null,
+        tick: null,
+        state: createRenderState(),
+        settings: DEFAULT_GAME_SETTINGS,
+        npcs: [],
+      })
+    ).not.toThrow();
+    expect(fakeCanvas.width).toBe(640);
+    expect(fakeCanvas.height).toBe(360);
+    expect(ctx.setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 0, 0);
+    renderer.dispose();
   });
 });

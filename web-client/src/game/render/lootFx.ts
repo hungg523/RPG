@@ -1,6 +1,7 @@
 import type { Vec2Dto } from "../../api/types";
 import { playSfx } from "../soundEngine";
 import { impactRemaining } from "./entityAnimator";
+import { getCanvasTheme } from "./themeTokens";
 
 const FLIGHT_SECONDS = 0.55;
 const BOUNCE_SECONDS = 0.18;
@@ -59,7 +60,7 @@ function glow(color: string): HTMLCanvasElement {
     const g = c.getContext("2d")!;
     g.globalAlpha = 1;
     const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    grd.addColorStop(0, "#ffffff");
+    grd.addColorStop(0, getCanvasTheme().hitFlash);
     grd.addColorStop(0.18, color);
     grd.addColorStop(1, "rgba(0,0,0,0)");
     g.fillStyle = grd;

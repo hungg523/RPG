@@ -1,6 +1,7 @@
 import type { MapTerrainSnapshot, NpcDto, Vec2Dto, WorldTickSnapshot } from "../api/types";
 import { getGameSettings, type GameSettings } from "./gameSettings";
-import { renderEntityLayer } from "./render/entityLayer";
+import { flushWorldUiOverlay, renderEntityLayer } from "./render/entityLayer";
+import { renderLightingLayer } from "./render/lightingLayer";
 import {
   ISO_HALF_H,
   ISO_HALF_W,
@@ -56,10 +57,16 @@ export function renderArena(
   state: RenderState,
   settingsOverride?: GameSettings,
   npcs: readonly NpcDto[] = [],
-  npcQuestMarkers?: Readonly<Record<string, string>>
+  npcQuestMarkers?: Readonly<Record<string, string>>,
+  uiOverlayCtx?: CanvasRenderingContext2D | null
 ): void {
   const settings = settingsOverride ?? getGameSettings();
-  const zoom = settings.cameraZoom;
+  if (state.lastSeed !== terrain?.areaSeed || state.smoothZoom === null) state.smoothZoom = settings.cameraZoom;
+  else {
+    state.smoothZoom += (settings.cameraZoom - state.smoothZoom) * (1 - Math.exp(-16 * dt));
+    if (Math.abs(state.smoothZoom - settings.cameraZoom) < 0.0005) state.smoothZoom = settings.cameraZoom;
+  }
+  const zoom = state.smoothZoom;
   const pitch = settings.isoPitch;
   const halfW = ISO_HALF_W * zoom;
   const halfH = halfW * pitch;
@@ -196,22 +203,21 @@ export function renderArena(
     state.smoothCamera.y += (camTargetY - state.smoothCamera.y) * camAlpha;
   }
 
-  const critCount = tick.floatingNumbers.filter((fn) => fn.isCritical && (fn.delaySeconds ?? 0) <= 0).length;
+  let critCount = 0;
+  for (const fn of tick.floatingNumbers) if (fn.isCritical && (fn.delaySeconds ?? 0) <= 0) critCount++;
+  // Unified screen shake: every shake source feeds SkillVfxSystem trauma (single camera offset below).
   if (critCount > state.lastCritCount && settings.screenShake > 0) {
-    state.shakeTimer = Math.max(state.shakeTimer, 0.14);
+    state.vfx.addTrauma(0.32);
   }
   state.lastCritCount = critCount;
+  // Legacy timer kept decaying for compatibility; it no longer drives a separate camera jitter.
   if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
-  const shakeMag = state.shakeTimer > 0 ? state.shakeTimer * 26 * settings.screenShake : 0;
-  const baseCam = getCameraCenter(state, tick);
-  const cam: Vec2Dto = shakeMag > 0.01
-    ? {
-        x: baseCam.x + Math.sin(elapsed * 73) * shakeMag * 0.015,
-        y: baseCam.y + Math.cos(elapsed * 61) * shakeMag * 0.015,
-      }
-    : baseCam;
+  const cam: Vec2Dto = getCameraCenter(state, tick);
+  // Unified hitstop: world actors/animator/debris/motionFx slow down with VFX; camera and VFX stay on real dt.
+  const simDt = dt * state.vfx.timeScale;
 
-  const aliveIds = new Set<string>();
+  const aliveIds = state.aliveMonsterIds;
+  aliveIds.clear();
   for (const m of tick.monsters) {
     aliveIds.add(m.id);
     const prev = state.smoothMonsters.get(m.id);
@@ -229,7 +235,8 @@ export function renderArena(
     state.selectedTargetId = null;
   }
 
-  const otherIds = new Set<string>();
+  const otherIds = state.aliveOtherIds;
+  otherIds.clear();
   for (const o of tick.otherPlayers ?? []) {
     otherIds.add(o.characterId);
     const prev = state.smoothOthers.get(o.characterId);
@@ -255,8 +262,19 @@ export function renderArena(
   pixelFx.update(dt);
   pixelFx.draw(ctx, toScreen, zoom, "ground");
   renderLootLayer(ctx, tick, state, settings, cam, w2s, dt);
-  renderEntityLayer(ctx, width, height, dt, elapsed, tick, state, settings, cam, halfW, halfH, pal, npcs, npcQuestMarkers, w2s, terrain);
+  renderEntityLayer(ctx, width, height, simDt, elapsed, tick, state, settings, cam, halfW, halfH, pal, npcs, npcQuestMarkers, w2s, terrain, true);
   pixelFx.draw(ctx, toScreen, zoom, "overlay");
-  renderAtmosphereLayer(ctx,width,height,elapsed,terrain,settings);
+  renderLightingLayer(ctx, width, height, elapsed, terrain, tick, state, settings, cam, zoom, halfW, halfH, w2s);
+  renderAtmosphereLayer(ctx,width,height,elapsed,terrain,settings,cam);
+  // Deferred World-UI (x-ray, HP bars, names, cast bars, damage numbers) stays unaffected by lighting/vignette.
+  if (uiOverlayCtx) {
+    uiOverlayCtx.clearRect(0, 0, width, height);
+    uiOverlayCtx.save();
+    uiOverlayCtx.translate(vfxShakeX, vfxShakeY);
+    flushWorldUiOverlay(uiOverlayCtx, width, height, tick, state, settings, cam, w2s);
+    uiOverlayCtx.restore();
+  } else {
+    flushWorldUiOverlay(ctx, width, height, tick, state, settings, cam, w2s);
+  }
   ctx.restore();
 }

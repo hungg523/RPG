@@ -34,6 +34,9 @@ export interface RenderState {
   playerVel: Vec2Dto;
   smoothMonsters: Map<string, Vec2Dto>;
   smoothOthers: Map<string, Vec2Dto>;
+  aliveMonsterIds: Set<string>;
+  aliveOtherIds: Set<string>;
+  smoothZoom: number | null;
   motes: Array<{ x: number; y: number }>;
   hoverWorld: Vec2Dto | null;
   pointerScreen: Vec2Dto | null;
@@ -70,6 +73,9 @@ export function createRenderState(): RenderState {
     playerVel: { x: 0, y: 0 },
     smoothMonsters: new Map(),
     smoothOthers: new Map(),
+    aliveMonsterIds: new Set(),
+    aliveOtherIds: new Set(),
+    smoothZoom: null,
     motes,
     hoverWorld: null,
     pointerScreen: null,

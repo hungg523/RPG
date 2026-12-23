@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { getSavedLang, subscribeServerLocale, tServer } from "../i18n/uiText";
+import { getSavedLang, subscribeServerLocale, t, tServer } from "../i18n/uiText";
 
 interface Props {
   /** 0..1, or null for an indeterminate bar. */
@@ -9,9 +9,13 @@ interface Props {
   done?: boolean;
   onHidden?: () => void;
   overlay?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+  onCancel?: () => void;
+  stageHint?: string;
 }
 
-const KEY_ART = ["/assets/ui/UI_WORLD_ATLAS_MAP.png"];
+const KEY_ART = ["/assets/ui/UI_WORLD_ATLAS_MAP.webp", "/assets/ui/UI_WORLD_ATLAS_MAP.png"];
 const TIP_SECONDS = 7;
 const FADE_MS = 450;
 
@@ -45,6 +49,10 @@ export const LoadingScreen = memo(function LoadingScreen({
   done = false,
   onHidden,
   overlay = false,
+  error = null,
+  onRetry,
+  onCancel,
+  stageHint,
 }: Props) {
   const [tips, setTips] = useState(loreTips);
   const [tipIdx, setTipIdx] = useState(() => Math.floor(Math.random() * 1000));
@@ -86,7 +94,7 @@ export const LoadingScreen = memo(function LoadingScreen({
       className={`loading-screen ${overlay ? "overlay" : ""} ${done ? "is-done" : ""}`}
       role="status"
       aria-live="polite"
-      aria-busy={!done}
+      aria-busy={!done && !error}
     >
       {artIdx < KEY_ART.length && (
         <img
@@ -122,6 +130,16 @@ export const LoadingScreen = memo(function LoadingScreen({
               style={ratio === null ? undefined : { transform: `scaleX(${ratio})` }}
             />
           </div>
+          {stageHint && <div className="loading-stage-hint">{stageHint}</div>}
+          {error && (
+            <div className="error-banner loading-error-banner" role="alert">
+              <span>{error}</span>
+              <div className="inline-icon-row">
+                {onRetry && <button type="button" className="btn btn-sm" onClick={onRetry}>{t(getSavedLang(), "retry")}</button>}
+                {onCancel && <button type="button" className="btn btn-sm" onClick={onCancel}>{t(getSavedLang(), "cancel")}</button>}
+              </div>
+            </div>
+          )}
           <div className="loading-label">
             <span>{label}</span>
             {pct !== null && <span className="tabular">{pct}%</span>}

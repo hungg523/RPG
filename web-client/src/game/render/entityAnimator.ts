@@ -345,6 +345,34 @@ export function shadowScale(pose: Pose, zoom: number): number {
   return 1 - Math.max(0, Math.min(0.35, -pose.dy / (24 * zoom)));
 }
 
+const spriteImageIds = new WeakMap<object, number>();
+const tintedSprites = new Map<string, HTMLCanvasElement>();
+let nextSpriteImageId = 1;
+const TINT_CACHE_LIMIT = 192;
+
+function getTintedSprite(sprite: SpriteSource, variant: "white" | "red" | "gray"): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null;
+  const img = sprite.img as unknown as object;
+  let imageId = spriteImageIds.get(img);
+  if (imageId === undefined) { imageId = nextSpriteImageId++; spriteImageIds.set(img, imageId); }
+  const [sx, sy, sw, sh] = sprite.src ?? [0, 0, (sprite.img as HTMLImageElement).naturalWidth || (sprite.img as HTMLCanvasElement).width, (sprite.img as HTMLImageElement).naturalHeight || (sprite.img as HTMLCanvasElement).height];
+  const key = `${imageId}:${sx},${sy},${sw},${sh}:${variant}`;
+  const cached = tintedSprites.get(key);
+  if (cached) { tintedSprites.delete(key); tintedSprites.set(key, cached); return cached; }
+  if (!(sw > 0 && sh > 0)) return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(sw); canvas.height = Math.ceil(sh);
+  const tintCtx = canvas.getContext("2d");
+  if (!tintCtx) return null;
+  try { tintCtx.drawImage(sprite.img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height); } catch { return null; }
+  tintCtx.globalCompositeOperation = "source-atop";
+  tintCtx.fillStyle = variant === "white" ? "rgba(255,255,255,1)" : variant === "red" ? "rgba(220,40,40,0.82)" : "rgba(128,128,128,0.72)";
+  tintCtx.fillRect(0, 0, canvas.width, canvas.height);
+  tintedSprites.set(key, canvas);
+  if (tintedSprites.size > TINT_CACHE_LIMIT) tintedSprites.delete(tintedSprites.keys().next().value!);
+  return canvas;
+}
+
 /** Draws a sprite pivoted at its feet (footX, footY) so rotation and squash read as body motion. */
 export function drawPosedSprite(
   ctx: CanvasRenderingContext2D,
@@ -357,12 +385,12 @@ export function drawPosedSprite(
   pose: Pose
 ): void {
   const facing = (facingScale >= 0 ? 1 : -1) * Math.max(0.15, Math.abs(facingScale));
-  const draw = () => {
+  const draw = (source: CanvasImageSource = sprite.img) => {
     if (sprite.src) {
       const [sx, sy, sw, sh] = sprite.src;
-      ctx.drawImage(sprite.img, sx, sy, sw, sh, -w / 2, -h, w, h);
+      ctx.drawImage(source, source === sprite.img ? sx : 0, source === sprite.img ? sy : 0, source === sprite.img ? sw : (source as HTMLCanvasElement).width, source === sprite.img ? sh : (source as HTMLCanvasElement).height, -w / 2, -h, w, h);
     } else {
-      ctx.drawImage(sprite.img, -w / 2, -h, w, h);
+      ctx.drawImage(source, -w / 2, -h, w, h);
     }
   };
   ctx.save();
@@ -371,17 +399,15 @@ export function drawPosedSprite(
   ctx.scale(facing * pose.sx, pose.sy);
   const baseAlpha = ctx.globalAlpha * pose.alpha;
   ctx.globalAlpha = baseAlpha;
-  if (pose.gray > 0.01) ctx.filter = `grayscale(${pose.gray}) brightness(${1 - 0.35 * pose.gray})`;
   draw();
   if (pose.tintRed > 0.01) {
     ctx.globalAlpha = baseAlpha * pose.tintRed;
-    ctx.filter = "sepia(1) saturate(9) hue-rotate(-45deg) brightness(0.9)";
-    draw();
+    draw(getTintedSprite(sprite, "red") ?? sprite.img);
   }
   if (pose.flashWhite > 0.01) {
     ctx.globalAlpha = baseAlpha * Math.min(1, pose.flashWhite);
-    ctx.filter = "brightness(0) invert(1)";
-    draw();
+    draw(getTintedSprite(sprite, "white") ?? sprite.img);
   }
+  if (pose.gray > 0.01) { ctx.globalAlpha = baseAlpha * pose.gray; draw(getTintedSprite(sprite, "gray") ?? sprite.img); }
   ctx.restore();
 }

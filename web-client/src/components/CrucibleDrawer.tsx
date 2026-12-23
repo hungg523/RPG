@@ -299,6 +299,14 @@ export function CrucibleDrawer({
                             );
                           })}
                         </div>
+                        <div className="crucible-preview-strip">
+                          <strong>{t(lang, "forgePreview")}</strong>
+                          {Object.entries(reqMap).map(([id, need]) => <span key={id} className="badge tabular">{t(lang, "forgeCost")}: {matLabel(id, lang)} {need} · {t(lang, "forgeOwned")}: {stash[id] ?? 0}</span>)}
+                          <span className="tiny-label">{t(lang, "forgeTarget")}: {comp?.name ?? recipe.resultComponentId}</span>
+                          <span className="tiny-label">{t(lang, "forgeOutcome")}: {comp?.name ?? recipe.resultComponentId}</span>
+                          {!canAfford && <span className="danger-text">{t(lang, "forgeInsufficient")}</span>}
+                          {!rankOk && <span className="danger-text">{t(lang, "forgeMasteryRequired")}</span>}
+                        </div>
                         <button
                           type="button"
                           className="btn btn-primary btn-sm"

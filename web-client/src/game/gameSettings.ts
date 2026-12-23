@@ -1,6 +1,19 @@
 export type QualityPreset = "low" | "medium" | "high";
+export type RendererBackend = "auto" | "webgl" | "canvas2d";
 export type DprScale = "0.75" | "1.0" | "auto";
-export type FpsCap = 0 | 30 | 60;
+/** `0` = uncapped (native monitor refresh rate, supports 144/240/360Hz+ displays). */
+export type FpsCap = 0 | 30 | 60 | 90 | 120 | 144 | 165 | 240;
+
+export const FPS_CAP_VALUES: readonly FpsCap[] = [30, 60, 90, 120, 144, 165, 240, 0];
+export const RENDERER_BACKEND_VALUES: readonly RendererBackend[] = ["auto", "webgl", "canvas2d"];
+
+export function isValidRendererBackend(v: unknown): v is RendererBackend {
+  return typeof v === "string" && (RENDERER_BACKEND_VALUES as readonly string[]).includes(v);
+}
+
+export function isValidFpsCap(v: unknown): v is FpsCap {
+  return typeof v === "number" && (FPS_CAP_VALUES as readonly number[]).includes(v);
+}
 export type VfxLevel = "low" | "medium" | "high";
 export type DamageNumbersMode = "all" | "crits" | "off";
 export type CameraSmoothing = "instant" | "balanced" | "cinematic";
@@ -44,6 +57,7 @@ export interface GameKeybindings {
 export interface GameSettings {
   // Graphics
   qualityPreset: QualityPreset;
+  rendererBackend: RendererBackend;
   dprScale: DprScale;
   fpsCap: FpsCap;
   vfxLevel: VfxLevel;
@@ -100,6 +114,7 @@ export const DEFAULT_KEYBINDINGS: GameKeybindings = {
 
 export const DEFAULT_GAME_SETTINGS: GameSettings = {
   qualityPreset: "high",
+  rendererBackend: "auto",
   dprScale: "auto",
   fpsCap: 0,
   vfxLevel: "high",
@@ -126,9 +141,9 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
 };
 
 const PRESET_PATCHES: Record<QualityPreset, Partial<GameSettings>> = {
-  low: { qualityPreset: "low", dprScale: "0.75", fpsCap: 30, vfxLevel: "low", showShadows: false, damageNumbers: "crits" },
-  medium: { qualityPreset: "medium", dprScale: "1.0", fpsCap: 60, vfxLevel: "medium", showShadows: true, damageNumbers: "all" },
-  high: { qualityPreset: "high", dprScale: "auto", fpsCap: 0, vfxLevel: "high", showShadows: true, damageNumbers: "all" },
+  low: { qualityPreset: "low", rendererBackend: "canvas2d", dprScale: "0.75", fpsCap: 30, vfxLevel: "low", showShadows: false, damageNumbers: "crits" },
+  medium: { qualityPreset: "medium", rendererBackend: "auto", dprScale: "1.0", fpsCap: 60, vfxLevel: "medium", showShadows: true, damageNumbers: "all" },
+  high: { qualityPreset: "high", rendererBackend: "auto", dprScale: "auto", fpsCap: 0, vfxLevel: "high", showShadows: true, damageNumbers: "all" },
 };
 
 type Listener = (settings: GameSettings) => void;
@@ -154,6 +169,9 @@ function normalizeSettings(raw: Partial<GameSettings> | null | undefined): GameS
   merged.cursorLookAhead = clamp(Number(merged.cursorLookAhead) || 0, 0, 0.25);
   merged.screenShake = clamp(Number(merged.screenShake) || 0, 0, 1);
   merged.minimapOpacity = clamp(Number(merged.minimapOpacity) || 0.95, 0.4, 1.0);
+  if (!isValidRendererBackend(merged.rendererBackend)) {
+    merged.rendererBackend = "auto";
+  }
   if (isValidPerfOverlayMode(raw?.perfOverlayMode)) {
     merged.perfOverlayMode = raw.perfOverlayMode;
     merged.showPerfOverlay = merged.perfOverlayMode !== "off";
@@ -167,7 +185,7 @@ function normalizeSettings(raw: Partial<GameSettings> | null | undefined): GameS
   if (merged.hudScale !== 0.85 && merged.hudScale !== 1.0 && merged.hudScale !== 1.15) {
     merged.hudScale = 1.0;
   }
-  if (merged.fpsCap !== 0 && merged.fpsCap !== 30 && merged.fpsCap !== 60) {
+  if (!isValidFpsCap(merged.fpsCap)) {
     merged.fpsCap = 0;
   }
   if (![1, 2, 3, 4, 5, 6, 7, 8].includes(merged.rmbSkillSlot)) {
@@ -193,8 +211,7 @@ function loadSettings(): GameSettings {
   return currentSettings;
 }
 
-function persistAndNotify(next: GameSettings): GameSettings {
-  currentSettings = next;
+function writeStorage(next: GameSettings): void {
   try {
     if (typeof localStorage !== "undefined") {
       localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
@@ -202,15 +219,25 @@ function persistAndNotify(next: GameSettings): GameSettings {
   } catch {
     // Ignore storage quota/access issues; runtime state remains updated.
   }
+}
+
+function persistAndNotify(next: GameSettings, persist = true): GameSettings {
+  currentSettings = next;
+  if (persist) writeStorage(next);
   listeners.forEach((fn) => fn(next));
   return next;
+}
+
+export interface UpdateGameSettingsOptions {
+  /** Defaults to `true`. Pass `false` for high-frequency runtime updates (e.g. wheel zoom), then call `persistGameSettings()` later. */
+  persist?: boolean;
 }
 
 export function getGameSettings(): GameSettings {
   return loadSettings();
 }
 
-export function updateGameSettings(patch: Partial<GameSettings>): GameSettings {
+export function updateGameSettings(patch: Partial<GameSettings>, options?: UpdateGameSettingsOptions): GameSettings {
   const prev = loadSettings();
   const next = normalizeSettings({
     ...prev,
@@ -226,7 +253,17 @@ export function updateGameSettings(patch: Partial<GameSettings>): GameSettings {
     next.perfOverlayMode = patch.showPerfOverlay ? "graph" : "off";
     next.showPerfOverlay = patch.showPerfOverlay;
   }
-  return persistAndNotify(next);
+  return persistAndNotify(next, options?.persist !== false);
+}
+
+/** Updates runtime settings and notifies subscribers without writing to localStorage. */
+export function updateGameSettingsTransient(patch: Partial<GameSettings>): GameSettings {
+  return updateGameSettings(patch, { persist: false });
+}
+
+/** Writes the current runtime settings to localStorage (flushes prior transient updates). */
+export function persistGameSettings(): void {
+  writeStorage(loadSettings());
 }
 
 export function cyclePerfOverlayMode(current: PerfOverlayMode): PerfOverlayMode {

@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 interface NodeFsLike {
   readdirSync: (path: URL) => string[];
   readFileSync: (path: URL, encoding: "utf8") => string;
+  statSync: (path: URL) => { isDirectory: () => boolean };
 }
 
 const LOCAL_SCOPED_VARS = new Set([
@@ -31,14 +32,16 @@ describe("CSS design system invariants", () => {
     const fsSpec = "node:fs";
     const fs = (await import(/* @vite-ignore */ fsSpec)) as NodeFsLike;
     const stylesDir = new URL("../styles/", import.meta.url);
-    sheets = fs
-      .readdirSync(stylesDir)
-      .filter((f) => f.endsWith(".css"))
-      .sort()
-      .map((name) => ({
-        name,
-        content: fs.readFileSync(new URL(name, stylesDir), "utf8"),
-      }));
+    const collectCssFiles = (dir: URL, prefix = ""): Array<{ name: string; content: string }> =>
+      fs.readdirSync(dir).flatMap((entry) => {
+        const path = new URL(entry, dir);
+        const name = `${prefix}${entry}`;
+        if (fs.statSync(path).isDirectory()) return collectCssFiles(new URL(`${entry}/`, dir), `${name}/`);
+        return entry.endsWith(".css")
+          ? [{ name, content: fs.readFileSync(path, "utf8") }]
+          : [];
+      });
+    sheets = collectCssFiles(stylesDir).sort((a, b) => a.name.localeCompare(b.name));
     tokensCss = sheets.find((s) => s.name === "tokens.css")?.content ?? "";
     definedTokens = collectDefinedVars(tokensCss);
   });
@@ -81,6 +84,18 @@ describe("CSS design system invariants", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("keeps CSS barrels lean and partials below the size limit", () => {
+    const barrelNames = ["hud.css", "drawers.css", "character-drawer.css"];
+    for (const name of barrelNames) {
+      const barrel = sheets.find((sheet) => sheet.name === name);
+      expect(barrel, `missing ${name}`).toBeDefined();
+      expect(new TextEncoder().encode(barrel!.content).length, `${name} should stay under 1000 bytes`).toBeLessThan(1000);
+    }
+    for (const sheet of sheets.filter((entry) => entry.name.includes("/"))) {
+      expect(new TextEncoder().encode(sheet.content).length, `${sheet.name} should stay at or below 22000 bytes`).toBeLessThanOrEqual(22000);
+    }
+  });
+
   it("declares the canonical z-index scale in strictly ascending order", () => {
     const orderedKeys = [
       "--z-vignette",
@@ -107,7 +122,10 @@ describe("CSS design system invariants", () => {
   });
 
   it("prevents Character Drawer tab bar and status strip from collapsing vertically", () => {
-    const charCss = sheets.find((s) => s.name === "character-drawer.css")?.content ?? "";
+    const charCss = sheets
+      .filter((s) => s.name === "character-drawer.css" || s.name.startsWith("character/"))
+      .map((s) => s.content)
+      .join("\n");
     const charTabsBlock = charCss.match(/\.char-tabs\s*\{([^}]*)\}/)?.[1] ?? "";
     const statusStripBlock = charCss.match(/\.char-status-strip\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(charTabsBlock).toMatch(/flex-shrink\s*:\s*0\s*;/);

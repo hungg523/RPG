@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { MapTerrainSnapshot, WorldTickSnapshot } from "../api/types";
-import { getImageUrlForAsset } from "../game/assetLoader";
+import { getImageUrlForAsset, getMipmappedSprite } from "../game/assetLoader";
 import { DEFAULT_GAME_SETTINGS } from "../game/gameSettings";
 import { createRenderState } from "../game/isoRenderer";
 import { renderAtmosphereLayer } from "../game/render/atmosphereLayer";
@@ -152,5 +152,33 @@ describe("Package C — 10 Biome Art & Landmark pipeline", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("renders terrain at small, standard, and large zoom values without throwing", () => {
+    vi.stubGlobal("Image", class { src = ""; onload: (() => void) | null = null; onerror: (() => void) | null = null; });
+    try {
+      const ctx = makeMockCtx();
+      const terrain = { areaId: "AR01", areaSeed: 12, tileset: "fields", width: 4, height: 4, originX: 0, originY: 0, activeCheckpoint: { x: 2, y: 2 }, exitPortalPosition: { x: 3, y: 3 } } as MapTerrainSnapshot;
+      const tick = { isBossDoorLocked: false, isExitUnlocked: false, player: { position: { x: 2, y: 2 } }, interactives: [] } as unknown as WorldTickSnapshot;
+      const state = createRenderState();
+      state.decodedTiles = new Uint8Array(16).fill(1);
+      const w2s = (pt: { x: number; y: number }) => ({ x: pt.x * 32, y: pt.y * 16 });
+      for (const zoom of [0.7, 1, 1.45]) {
+        state.smoothZoom = zoom;
+        expect(() => renderTerrainLayer(ctx, 640, 360, 0, terrain, tick, state, DEFAULT_GAME_SETTINGS, { x: 2, y: 2 }, 32, 16, PALETTES.AR01, "fields", [], w2s)).not.toThrow();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps shadow rendering compatible with minimal contexts", () => {
+    const ctx = { save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), ellipse: vi.fn(), fill: vi.fn() } as unknown as CanvasRenderingContext2D;
+    expect(() => drawDirectionalShadow(ctx, 0, 0, 8, 4, 16, "fields", 1)).not.toThrow();
+  });
+
+  it("returns the original sprite when mipmaps cannot be baked", () => {
+    const image = { complete: true, naturalWidth: 512, naturalHeight: 512 } as HTMLImageElement;
+    expect(getMipmappedSprite(image, 64)).toBe(image);
   });
 });

@@ -1,4 +1,4 @@
-import type { MapTerrainSnapshot } from "../../api/types";
+import type { MapTerrainSnapshot, Vec2Dto } from "../../api/types";
 import type { GameSettings } from "../gameSettings";
 import { BIOME_VISUAL_PROFILES, resolveBiomeProfile } from "./biomeVisuals";
 import { getCanvasTheme } from "./themeTokens";
@@ -9,7 +9,8 @@ export function renderAtmosphereLayer(
   height: number,
   elapsed: number,
   terrain: MapTerrainSnapshot,
-  settings: GameSettings
+  settings: GameSettings,
+  cam: Vec2Dto = { x: 0, y: 0 }
 ): void {
   const theme = getCanvasTheme();
   const profile = BIOME_VISUAL_PROFILES[resolveBiomeProfile(terrain.areaId, terrain.tileset)];
@@ -66,24 +67,13 @@ export function renderAtmosphereLayer(
 
   // 3. Ambient biome motes / drifting haze / snow / ash
   ctx.save();
+  const moteColor = isFrost ? theme.frostGlow : isChasm ? theme.chasmGlow : isHub ? theme.interactableGold : isSand ? theme.textGold : isStorm ? theme.textHighlight : isFog ? theme.resEs : theme.textMuted;
+  ctx.fillStyle = moteColor;
   for (let i = 0; i < moteCount; i++) {
     const phase = (elapsed * (isFog ? 0.018 : isFrost ? 0.11 : isSand ? 0.08 : 0.045) + i * 0.618) % 1;
-    const x = (i * 97.31 + phase * width * 1.2) % Math.max(1, width);
-    const y = (i * 53.77 + (isFrost ? phase * height : Math.sin(elapsed * 0.35 + i) * 28) + height) % Math.max(1, height);
+    const x = (i * 97.31 + phase * width * 1.2 - (cam.x - cam.y) * 1.4 + width * 4) % Math.max(1, width);
+    const y = (i * 53.77 + (isFrost ? phase * height : Math.sin(elapsed * 0.35 + i) * 28) - (cam.x + cam.y) * 0.7 + height * 4) % Math.max(1, height);
     ctx.globalAlpha = (level === "low" ? 0.12 : 0.22) * (0.5 + Math.sin(elapsed + i) * 0.25);
-    ctx.fillStyle = isFrost
-      ? theme.frostGlow
-      : isChasm
-        ? theme.chasmGlow
-        : isHub
-          ? theme.interactableGold
-          : isSand
-            ? theme.textGold
-            : isStorm
-              ? theme.textHighlight
-              : isFog
-                ? theme.resEs
-                : theme.textMuted;
     if (isFog || isChasm) {
       ctx.beginPath();
       ctx.ellipse(x, y, isChasm ? 30 : 25, isChasm ? 7 : 5, 0, 0, Math.PI * 2);

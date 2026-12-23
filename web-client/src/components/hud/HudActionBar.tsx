@@ -378,6 +378,8 @@ export function HudActionBar({
                   key={slotNum}
                   type="button"
                   className={`skill-slot ${outOfMana ? "oom" : ""} ${isRmb ? "rmb-bound" : ""}`}
+                  data-state={cd > 0.05 ? "cooldown" : outOfMana ? "no-resource" : "ready"}
+                  style={{ "--cooldown-progress": String(cdPct) } as React.CSSProperties}
                   aria-label={slot.skillName}
                   onMouseEnter={() => {
                     setHoveredSlot(slot);

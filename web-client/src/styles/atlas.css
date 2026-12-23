@@ -220,3 +220,13 @@
 .instance-list h3 { margin: 0 0 6px; font-size: 12px; color: var(--text-secondary); }
 .instance-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 5px 0; border-top: 1px solid var(--border-subtle); }
 .instance-row strong { margin-right: auto; }
+
+
+@media (max-height: 760px) {
+  .atlas-drawer-panel { max-height: var(--drawer-max-h-720); }
+  .atlas-drawer-panel .drawer-header { padding: 8px 12px; }
+  .atlas-drawer-panel .drawer-body { min-height: 0; overflow-y: auto; }
+}
+@media (min-width: 1600px) {
+  .atlas-drawer-panel { width: min(var(--surface-measure-max), 92vw); }
+}

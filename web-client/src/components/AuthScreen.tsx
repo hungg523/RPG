@@ -19,6 +19,9 @@ export function AuthScreen({ lang, onLangChange, notice, onAuthenticated }: Prop
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const usernameInvalid = username.trim().length < 3 || username.trim().length > 24;
+  const passwordInvalid = password.length < (mode === "register" ? 8 : 1);
 
   const embers = useMemo(
     () =>
@@ -147,9 +150,11 @@ export function AuthScreen({ lang, onLangChange, notice, onAuthenticated }: Prop
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
+              onBlur={() => setTouched((v) => ({ ...v, username: true }))}
               required
               autoComplete="username"
             />
+            {(touched.username || error) && usernameInvalid && <div className="field-hint danger-text" role="status">{t(lang, "authUsernameHint")}</div>}
           </div>
 
           {mode === "register" && (
@@ -177,10 +182,12 @@ export function AuthScreen({ lang, onLangChange, notice, onAuthenticated }: Prop
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              onBlur={() => setTouched((v) => ({ ...v, password: true }))}
               required
               minLength={mode === "register" ? 8 : 1}
               autoComplete={mode === "login" ? "current-password" : "new-password"}
             />
+            {(touched.password || error) && passwordInvalid && <div className="field-hint danger-text" role="status">{t(lang, "authPasswordHint")}</div>}
           </div>
 
           {error && <div className="error-banner" role="alert">{error}</div>}

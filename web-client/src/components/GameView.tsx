@@ -14,7 +14,7 @@ import type {
   SwitchChannelResponse,
 } from "../api/types";
 import { hydrateCurrencyCatalog } from "../game/currencyDisplay";
-import { cyclePerfOverlayMode, getGameSettings, subscribeGameSettings, updateGameSettings, type GameSettings } from "../game/gameSettings";
+import { cyclePerfOverlayMode, getGameSettings, persistGameSettings, subscribeGameSettings, updateGameSettings, type GameSettings } from "../game/gameSettings";
 import { playSfx } from "../game/soundEngine";
 import { hasSeenPrologue, markPrologueSeen, PROLOGUE } from "../game/story/prologue";
 import { preloadWorld } from "../game/worldPreload";
@@ -182,6 +182,19 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
         settingsRef.current = next;
         setSettings(next);
       }),
+    []
+  );
+
+  // Wheel zoom updates runtime settings immediately; localStorage persistence is debounced.
+  const zoomPersistTimerRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (zoomPersistTimerRef.current !== null) {
+        window.clearTimeout(zoomPersistTimerRef.current);
+        zoomPersistTimerRef.current = null;
+        persistGameSettings();
+      }
+    },
     []
   );
 
@@ -776,7 +789,12 @@ export function GameView({ initialSession, userId, catalog, onExitToRoster }: Pr
         onWheel={(e) => {
           if (settingsRef.current.lockCameraZoom) return;
           const delta = e.deltaY > 0 ? -0.06 : 0.06;
-          updateGameSettings({ cameraZoom: Math.round((settingsRef.current.cameraZoom + delta) * 100) / 100 });
+          updateGameSettings({ cameraZoom: Math.round((settingsRef.current.cameraZoom + delta) * 100) / 100 }, { persist: false });
+          if (zoomPersistTimerRef.current !== null) window.clearTimeout(zoomPersistTimerRef.current);
+          zoomPersistTimerRef.current = window.setTimeout(() => {
+            zoomPersistTimerRef.current = null;
+            persistGameSettings();
+          }, 250);
         }}
         onContextMenu={(e) => {
           e.preventDefault();

@@ -66,7 +66,7 @@ export class PerfTelemetryCollector {
       if (perfMemory.memory && Number.isFinite(perfMemory.memory.usedJSHeapSize)) memMb = perfMemory.memory.usedJSHeapSize / 1048576;
     }
     return {
-      fps: this.emaFrameMs > 0 ? Math.min(240, Math.round(1000 / this.emaFrameMs)) : 0,
+      fps: this.emaFrameMs > 0 ? Math.min(500, Math.round(1000 / this.emaFrameMs)) : 0,
       frameMs: this.frameMs[latest],
       p95FrameMs: this.scratch[Math.min(this.count - 1, Math.floor(this.count * 0.95))],
       renderMs: this.renderMs[latest], networkMs: this.networkMs[latest], tickGapMs: this.tickGapMs[latest], memMb,
@@ -93,7 +93,7 @@ export function renderPerfGraph(ctx: CanvasRenderingContext2D, width: number, he
     peak = Math.max(peak, collector.getSeriesValue(i, "frameMs"), collector.getSeriesValue(i, "renderMs"), collector.getSeriesValue(i, "networkMs"), collector.getSeriesValue(i, "tickGapMs"));
   }
   const maxMs = Math.max(35, Math.min(200, Math.ceil((peak * 1.15) / 10) * 10));
-  for (const ms of [16.7, 33.3]) {
+  for (const ms of [8.3, 16.7, 33.3]) {
     const y = height - (ms / maxMs) * height;
     ctx.beginPath(); ctx.globalAlpha = 0.45; ctx.strokeStyle = theme.borderSubtle; ctx.lineWidth = 1;
     ctx.setLineDash([3, 3]); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();

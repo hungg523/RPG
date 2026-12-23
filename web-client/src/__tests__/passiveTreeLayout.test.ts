@@ -34,7 +34,6 @@ function makeNode(
 }
 
 const CANONICAL_76: PassiveNode[] = [
-  // Attributes (PNS001-PNS010)
   makeNode("PNS001", "Gate of Vigor", "Attributes", "", [], false, "+10 Strength"),
   makeNode("PNS002", "Nimble Footwork", "Attributes", "PNS001", [], false, "+10 Dexterity"),
   makeNode("PNS003", "Keen Mind", "Attributes", "PNS002", [], false, "+10 Intelligence"),
@@ -46,7 +45,6 @@ const CANONICAL_76: PassiveNode[] = [
   makeNode("PNS009", "Titan's Frame", "Attributes", "PNS007", ["PNS008"], false, "+18% Increased Health"),
   makeNode("PNS010", "Omni-Stat Ascension", "Attributes", "PNS007", [], true, "+15% All Attributes"),
 
-  // Combat (PNS011-PNS020)
   makeNode("PNS011", "Gate of Force", "Combat", "", [], false, "+12% Damage"),
   makeNode("PNS012", "Precision Aim", "Combat", "PNS011", [], false, "+30 Accuracy, +2% Crit Chance"),
   makeNode("PNS013", "Keen Edges", "Combat", "PNS012", [], false, "+15% Damage"),
@@ -58,7 +56,6 @@ const CANONICAL_76: PassiveNode[] = [
   makeNode("PNS019", "Executioner's Eye", "Combat", "PNS017", ["PNS018"], false, "+8% Critical Chance"),
   makeNode("PNS020", "Glass Shard Savant", "Combat", "PNS017", [], true, "+20% More Hit Damage"),
 
-  // DoT (PNS021-PNS030)
   makeNode("PNS021", "Gate of Decay", "DoT", "", [], false, "+15% Damage over Time"),
   makeNode("PNS022", "Venomous Coating", "DoT", "PNS021", [], false, "+18% Poison & Acid Damage"),
   makeNode("PNS023", "Kindled Embers", "DoT", "PNS022", [], false, "+20% Fire DoT"),
@@ -70,7 +67,6 @@ const CANONICAL_76: PassiveNode[] = [
   makeNode("PNS029", "Entropic Resonance", "DoT", "PNS028", [], false, "+20% Chaos & Acid Damage"),
   makeNode("PNS030", "Rotkeeper's Pact", "DoT", "PNS029", [], true, "+25% More DoT"),
 
-  // Utility (PNS031-PNS040)
   makeNode("PNS031", "Gate of Shelter", "Utility", "", [], false, "+35 Health"),
   makeNode("PNS032", "Warden's Plating", "Utility", "PNS031", [], false, "+60 Evasion"),
   makeNode("PNS033", "Bastion Stance", "Utility", "PNS032", [], false, "+8% Block Chance"),
