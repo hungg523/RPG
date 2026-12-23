@@ -128,7 +128,7 @@ public sealed partial class SaveAndPipelineTests
             Assert.Equal(12, reloaded.Supports.Count);
             Assert.Equal(10, reloaded.StatusEffects.Count);
             Assert.Equal(4, reloaded.Triggers.Count);
-            Assert.Equal(40, reloaded.PassiveNodes.Count);
+            Assert.Equal(76, reloaded.PassiveNodes.Count); // 40 Core Slice + 36 Deep Constellation Expansion
             Assert.Equal(30, reloaded.BaseItems.Count);
             Assert.Equal(20, reloaded.Affixes.Count);
             Assert.Equal(6, reloaded.UniqueItems.Count);

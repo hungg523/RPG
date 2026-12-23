@@ -276,6 +276,22 @@ public static class InstanceEndpoints
                 return (r.Success, r.Message);
             }, ct));
 
+        group.MapPost("/{instanceId:guid}/progression/refund-passive", (
+            Guid instanceId, ClaimsPrincipal user, [FromBody] AllocateNodeRequest req, GameInstanceManager m, CancellationToken ct) =>
+            RunBuildAction(instanceId, user, m, s =>
+            {
+                var r = s.RefundPassive(req.NodeId);
+                return (r.Success, r.Message);
+            }, ct));
+
+        group.MapPost("/{instanceId:guid}/progression/undo-passive", (
+            Guid instanceId, ClaimsPrincipal user, GameInstanceManager m, CancellationToken ct) =>
+            RunBuildAction(instanceId, user, m, s =>
+            {
+                var r = s.UndoLastPassive();
+                return (r.Success, r.Message);
+            }, ct));
+
         group.MapPost("/{instanceId:guid}/progression/allocate-fishbone", (
             Guid instanceId, ClaimsPrincipal user, [FromBody] AllocateNodeRequest req, GameInstanceManager m, CancellationToken ct) =>
             RunBuildAction(instanceId, user, m, s =>

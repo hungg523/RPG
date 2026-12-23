@@ -66,6 +66,22 @@ public sealed partial class GameSessionController
         return res;
     }
 
+    public PassiveAllocationResult RefundPassive(string nodeId)
+    {
+        var res = PassiveTree.RefundWithCascade(nodeId, Player);
+        if (res.Success) BumpBuildVersion();
+        LastStatusToast = res.Message;
+        return res;
+    }
+
+    public PassiveAllocationResult UndoLastPassive()
+    {
+        var res = PassiveTree.UndoLast(Player);
+        if (res.Success) BumpBuildVersion();
+        LastStatusToast = res.Message;
+        return res;
+    }
+
     public FishboneAllocationResult AllocateFishboneNode(string nodeId)
     {
         var res = FishboneTree.Allocate(nodeId, Progression);
