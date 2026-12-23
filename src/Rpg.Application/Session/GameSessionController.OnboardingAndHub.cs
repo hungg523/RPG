@@ -310,6 +310,21 @@ public sealed partial class GameSessionController
 
     private bool ActivateProceduralInteractive(MapInteractiveObject obj)
     {
+        if (obj.Kind == MapInteractiveKind.FlameVein)
+        {
+            obj.IsActivated = true;
+            FlameDustBalance += Rng.NextInt(15, 36);
+            string material = Rng.NextInt(0, 2) == 0 ? "MAT_FALLGLASSDUST" : "MAT_IRONSHARD";
+            ComponentStash[material] = ComponentStash.GetValueOrDefault(material) + 1;
+            BumpBuildVersion(); RecordAudioVfx("SFX_LOOT_DROP"); LastStatusToast = $"Flame Vein gathered: +{material}.";
+            return true;
+        }
+        if (obj.Kind == MapInteractiveKind.HealingWell)
+        {
+            obj.IsActivated = true; DoTs.ClearTarget(Player.Id); Player.RestoreFullResources(); FlaskCooldownUntil.Clear(); RefillAllFlaskCharges();
+            RecordAudioVfx("SFX_LEVEL_UP"); LastStatusToast = "Healing Well restored your resources and flasks.";
+            return true;
+        }
         var affixes = Catalog.Affixes.Values.ToList();
         var bases = Catalog.BaseItems.Values.ToList();
 

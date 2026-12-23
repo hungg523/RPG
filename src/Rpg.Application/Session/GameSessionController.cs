@@ -258,9 +258,10 @@ public sealed partial class GameSessionController
         {
             foreach (var elite in ActiveMonsters)
             {
-                if (elite.Template.Kind == CombatantKind.EliteMonster)
+                if (elite.Rarity == MonsterRarity.Rare || elite.Template.Kind == CombatantKind.EliteMonster)
                 {
-                    RollRareAffixPack(elite, 2);
+                    if (elite.RarePack != null) ActiveRarePacks[elite.Combatant.Id] = elite.RarePack;
+                    else RollRareAffixPack(elite, 2);
                 }
             }
         }

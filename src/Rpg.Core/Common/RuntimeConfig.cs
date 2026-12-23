@@ -6,6 +6,26 @@ namespace Rpg.Core.Common;
 /// </summary>
 public static class RuntimeConfig
 {
+    public const int MaxActiveMonstersSmall = 24;
+    public const int MaxActiveMonstersMedium = 34;
+    public const int MaxActiveMonstersLarge = 44;
+    public const float MinMonsterSpawnSeparationMeters = 1.25f;
+    public const float MagicPackCampaignBaseRate = 0.15f;
+    public const float MagicPackDungeonBaseRate = 0.21f;
+    public const float MagicPackEndgameBaseRate = 0.26f;
+    public const float MagicPackMaxRate = 0.42f;
+    public const float RareMonsterCampaignBaseRate = 0.05f;
+    public const float RareMonsterDungeonBaseRate = 0.09f;
+    public const float RareMonsterEndgameBaseRate = 0.12f;
+    public const float RareMonsterMaxRate = 0.25f;
+    public const float MagicMonsterHpMultiplier = 1.45f;
+    public const float MagicMonsterDamageMultiplier = 1.15f;
+    public const float MagicMonsterXpMultiplier = 1.65f;
+    public const float MagicMonsterLootMultiplier = 1.45f;
+    public const float RareMonsterHpMultiplier = 2.15f;
+    public const float RareMonsterDamageMultiplier = 1.30f;
+    public const float RareMonsterXpMultiplier = 2.75f;
+    public const float RareMonsterLootMultiplier = 2.40f;
     public const int MaxLevel = 80;
     public const int BaseHealth = 100;
     public const int BaseMana = 50;

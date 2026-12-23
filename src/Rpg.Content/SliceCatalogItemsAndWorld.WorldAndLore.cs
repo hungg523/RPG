@@ -123,10 +123,10 @@ internal static partial class SliceCatalogItemsAndWorld
         {
             Id = "AR01", Name = "loc.map.ar01.name", Kind = MapKind.Campaign, RecommendedLevel = 1,
             Tileset = "fields", Layout = MapLayoutKey.Linear, SizePreset = MapSizePreset.Small,
-            SpawnBudget = 30, SpawnTableId = "LTT_AR01", LootTableId = "LOT_AR01",
+            SpawnBudget = 36, SpawnTableId = "LTT_AR01", LootTableId = "LOT_AR01",
             MapModifiersAllowed = false, MaxMapModifiers = 0, Exits = [new MapExitDef("AR04")],
             AchievementIds = ["ACH001", "ACH003"],
-            SpawnPoints = [new Vector2(14, 0), new Vector2(24, 3), new Vector2(36, -2)],
+            SpawnPoints = [new Vector2(14, 0), new Vector2(26, 5), new Vector2(38, -5), new Vector2(48, 2)],
             Checkpoints = [new Vector2(0, 0), new Vector2(28, 0)], VignetteKey = "vig.ar01", MotifKey = "motif.ash"
         };
         Loc.Register("loc.map.ar01.name", "Ashen Fields");
@@ -135,10 +135,10 @@ internal static partial class SliceCatalogItemsAndWorld
         {
             Id = "AR02", Name = "loc.map.ar02.name", Kind = MapKind.Dungeon, RecommendedLevel = 8,
             Tileset = "crypt", Layout = MapLayoutKey.Rooms, SizePreset = MapSizePreset.Medium,
-            SpawnBudget = 60, SpawnTableId = "LTT_AR02", LootTableId = "LOT_AR02",
+            SpawnBudget = 68, SpawnTableId = "LTT_AR02", LootTableId = "LOT_AR02",
             MapModifiersAllowed = true, MaxMapModifiers = 5, BossId = "SB02", Exits = [new MapExitDef("AR07")],
             AchievementIds = ["ACH002", "ACH007"],
-            SpawnPoints = [new Vector2(14, 2), new Vector2(26, -6), new Vector2(38, 5), new Vector2(50, 0)],
+            SpawnPoints = [new Vector2(14, 2), new Vector2(26, -8), new Vector2(40, 8), new Vector2(52, -6), new Vector2(62, 0)],
             Checkpoints = [new Vector2(0, 0), new Vector2(30, 0)], VignetteKey = "vig.ar02", MotifKey = "motif.rosters"
         };
         Loc.Register("loc.map.ar02.name", "Sunken Crypt");
@@ -147,12 +147,12 @@ internal static partial class SliceCatalogItemsAndWorld
         {
             Id = "AR03", Name = "loc.map.ar03.name", Kind = MapKind.EndgameMap, RecommendedLevel = 20,
             Tileset = "keep", Layout = MapLayoutKey.ArenaSingle, SizePreset = MapSizePreset.Large,
-            SpawnBudget = 80, SpawnTableId = "LTT_AR03", LootTableId = "LOT_AR03",
+            SpawnBudget = 92, SpawnTableId = "LTT_AR03", LootTableId = "LOT_AR03",
             MapModifiersAllowed = true, MaxMapModifiers = 5, MapModifiersApplyToBoss = true,
             BossId = "B01", EndgameTierBase = 20,
             Exits = [new MapExitDef("AR04", ExitGateType.BossAlive)],
             AchievementIds = ["ACH009", "ACH010", "ACH011"],
-            SpawnPoints = [new Vector2(14, 0), new Vector2(24, 6), new Vector2(36, -6), new Vector2(54, 0)],
+            SpawnPoints = [new Vector2(16, 0), new Vector2(28, 10), new Vector2(42, -10), new Vector2(54, 8), new Vector2(64, 0)],
             Checkpoints = [new Vector2(0, 0), new Vector2(42, 0)], VignetteKey = "vig.ar03", MotifKey = "motif.gates"
         };
         Loc.Register("loc.map.ar03.name", "Warlord's Keep");

@@ -6,7 +6,7 @@
   "tileset": "caldera",
   "layout": "ArenaSingle",
   "sizePreset": "Medium",
-  "spawnBudget": 50,
+  "spawnBudget": 58,
   "spawnTableId": "LTT_AR02",
   "lootTableId": "LOT_AR02",
   "mapModifiersAllowed": false,
@@ -24,15 +24,19 @@
   "endgameTierBase": 1,
   "spawnPoints": [
     {
-      "x": 14,
+      "x": 16,
       "y": 0
     },
     {
-      "x": 28,
-      "y": 4
+      "x": 30,
+      "y": 8
     },
     {
       "x": 44,
+      "y": -8
+    },
+    {
+      "x": 58,
       "y": 0
     }
   ],

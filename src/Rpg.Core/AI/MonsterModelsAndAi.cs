@@ -19,6 +19,8 @@ public enum MonsterAiState
     Dead
 }
 
+public enum MonsterRarity { Normal = 0, Magic = 1, Rare = 2, Boss = 3 }
+
 public enum MonsterAiBehavior
 {
     Aggressive,
@@ -133,6 +135,10 @@ public sealed class MonsterEntity
     public MonsterSkillEntry? PendingSkill { get; set; }
     public List<string> AppliedModIds { get; } = [];
     public double DeadAtSeconds { get; set; } = -1.0;
+    public MonsterRarity Rarity { get; set; } = MonsterRarity.Normal;
+    public RareAffixRollResult? RarePack { get; set; }
+    public float RewardExperienceMultiplier { get; set; } = 1.0f;
+    public float RewardLootMultiplier { get; set; } = 1.0f;
 
     public IReadOnlyDictionary<Guid, float> ThreatTable => _threatTable;
 
@@ -142,10 +148,15 @@ public sealed class MonsterEntity
         Vector2 spawnPos,
         int entityIndex,
         IReadOnlyList<Modifier>? mapModifiers = null,
-        IReadOnlyList<MonsterModData>? eliteMods = null)
+        IReadOnlyList<MonsterModData>? eliteMods = null,
+        MonsterRarity? rarityOverride = null,
+        RareAffixRollResult? rarePack = null)
     {
+        var rarity = rarityOverride ?? (template.Kind == CombatantKind.Boss ? MonsterRarity.Boss : template.Kind == CombatantKind.EliteMonster ? MonsterRarity.Rare : MonsterRarity.Normal);
         float hpScale = ComputeLevelHpScale(level, template.Kind);
         float dmgScale = ComputeLevelDmgScale(level);
+        if (template.Kind == CombatantKind.NormalMonster && rarity == MonsterRarity.Magic) hpScale *= RuntimeConfig.MagicMonsterHpMultiplier;
+        if (template.Kind == CombatantKind.NormalMonster && rarity == MonsterRarity.Rare) hpScale *= RuntimeConfig.RareMonsterHpMultiplier;
 
         var combatant = new Combatant(template.Name, template.Kind, level)
         {
@@ -179,6 +190,8 @@ public sealed class MonsterEntity
         }
 
         var appliedIds = new List<string>();
+        if (template.Kind == CombatantKind.NormalMonster && rarity is MonsterRarity.Magic or MonsterRarity.Rare)
+            innate[0] = innate[0] with { Value = innate[0].Value + (rarity == MonsterRarity.Magic ? RuntimeConfig.MagicMonsterDamageMultiplier : RuntimeConfig.RareMonsterDamageMultiplier) - 1f };
         if (eliteMods != null)
         {
             foreach (var mm in eliteMods)
@@ -192,6 +205,17 @@ public sealed class MonsterEntity
             }
         }
 
+        if (rarePack != null)
+        {
+            innate.AddRange(rarePack.Pack.PackAuraModifiers);
+            foreach (var mm in rarePack.SelectedMods.Where(mm => !appliedIds.Contains(mm.Id, StringComparer.Ordinal)))
+            {
+                appliedIds.Add(mm.Id);
+                innate.AddRange(mm.Modifiers);
+                if (mm.Scope == MonsterModScope.ControlImmune) combatant.SetStatusModifiers(mm.Modifiers);
+            }
+        }
+
         combatant.SetInnateModifiers(innate);
         combatant.RestoreFullResources();
 
@@ -201,6 +225,10 @@ public sealed class MonsterEntity
             Template = template,
             SpawnPosition = spawnPos,
             EntityIndex = entityIndex
+            ,Rarity = template.Kind == CombatantKind.EliteMonster ? MonsterRarity.Rare : rarity
+            ,RarePack = rarePack
+            ,RewardExperienceMultiplier = template.Kind == CombatantKind.EliteMonster ? 2.25f : rarity == MonsterRarity.Magic ? RuntimeConfig.MagicMonsterXpMultiplier : rarity == MonsterRarity.Rare ? RuntimeConfig.RareMonsterXpMultiplier : 1f
+            ,RewardLootMultiplier = template.Kind == CombatantKind.EliteMonster ? 2f : rarity == MonsterRarity.Magic ? RuntimeConfig.MagicMonsterLootMultiplier : rarity == MonsterRarity.Rare ? RuntimeConfig.RareMonsterLootMultiplier : 1f
         };
         entity.AppliedModIds.AddRange(appliedIds);
         return entity;

@@ -118,8 +118,11 @@ export function renderEntityLayer(
     const pos = w2s(mp, cam);
     const isBoss = m.kind === "Boss";
     const isElite = m.kind === "EliteMonster";
+    const rarity = m.rarity ?? (isBoss ? "Boss" : isElite ? "Rare" : "Normal");
+    const isRare = !isBoss && (rarity === "Rare" || isElite);
+    const isMagic = !isBoss && !isRare && rarity === "Magic";
     const isTargeted = m.id === state.hoveredTargetId || m.id === state.selectedTargetId;
-    const r = (isBoss ? 25 : isElite ? 16 : 12) * zoom;
+    const r = (isBoss ? 25 : isRare ? 16.5 : isMagic ? 13.8 : 12) * zoom;
 
     const anim = state.anim.observe(m.id, mp, m.health, dt, { aiState: m.aiState, focus: state.smoothPlayer });
     const pose = computePose(anim, elapsed, zoom, isBoss ? 1.4 : isElite ? 1.15 : 1);
@@ -169,9 +172,17 @@ export function renderEntityLayer(
 
     ctx.beginPath();
     ctx.arc(pos.x, pos.y, r + 2, 0, Math.PI * 2);
-    ctx.strokeStyle = isBoss ? theme.borderGold : isTargeted ? theme.textHighlight : theme.borderSubtle;
+    ctx.strokeStyle = isBoss ? theme.borderGold : isRare ? theme.rarityRare : isMagic ? theme.rarityMagic : isTargeted ? theme.textHighlight : theme.borderSubtle;
     ctx.lineWidth = isTargeted ? 2.4 : 1.8;
     ctx.stroke();
+
+    if (isRare || isMagic) {
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, r + 4, 0, Math.PI * 2);
+      ctx.strokeStyle = isRare ? theme.rarityRare : theme.rarityMagic;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+    }
 
     // G1: Rare Affix Pack aura ring
     if (m.rarePackColorHex && /^#[0-9a-fA-F]{6}$/.test(m.rarePackColorHex)) {
@@ -221,9 +232,9 @@ export function renderEntityLayer(
     const damaged = m.health < m.maxHealth - 0.5;
     const showHpBar =
       settings.healthBars === "always" ||
-      (settings.healthBars === "damaged" && (damaged || isBoss || isElite || isTargeted)) ||
+      (settings.healthBars === "damaged" && (damaged || isBoss || isRare || isMagic || isTargeted)) ||
       (settings.healthBars === "boss" && (isBoss || isTargeted));
-    const barW = isBoss ? 92 : isElite ? 58 : 38;
+    const barW = isBoss ? 92 : isRare ? 58 : isMagic ? 48 : 38;
     if (showHpBar) {
       const hpPct = m.maxHealth > 0 ? Math.max(0, Math.min(1, m.health / m.maxHealth)) : 0;
       ctx.fillStyle = theme.bgCanvas;
@@ -234,11 +245,11 @@ export function renderEntityLayer(
       ctx.strokeRect(pos.x - barW / 2, pos.y - r - 14, barW, 6);
     }
 
-    if (isBoss || isElite) {
+    if (isBoss || isRare || isMagic) {
       const label = isBoss ? `${m.name} (P${m.bossPhase})` : m.name;
       ctx.font = "600 11px Segoe UI, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillStyle = isBoss ? theme.textGold : theme.rarityRare;
+      ctx.fillStyle = isBoss ? theme.textGold : isRare ? theme.rarityRare : theme.rarityMagic;
       ctx.fillText(label, pos.x, pos.y - r - 20);
     }
     if (m.dotCount > 0) {

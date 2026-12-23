@@ -76,10 +76,11 @@ public sealed partial class GameSessionController
     /// <summary>G1: Rolls and attaches a telegraphed rare affix pack aura onto an elite/rare monster.</summary>
     public RareAffixRollResult? RollRareAffixPack(MonsterEntity monster, int maxMods = 2)
     {
-        if (monster.Template.Kind is not (Rpg.Core.Stats.CombatantKind.EliteMonster or Rpg.Core.Stats.CombatantKind.Boss))
+        if (monster.Rarity != MonsterRarity.Rare && monster.Template.Kind is not (Rpg.Core.Stats.CombatantKind.EliteMonster or Rpg.Core.Stats.CombatantKind.Boss))
             return null;
 
         var result = RareAffixPackRoller.RollPack(Catalog.MonsterMods.Values.ToList(), Rng, maxMods);
+        monster.RarePack = result;
         ActiveRarePacks[monster.Combatant.Id] = result;
 
         foreach (var aura in result.Pack.PackAuraModifiers)

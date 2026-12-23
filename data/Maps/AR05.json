@@ -6,7 +6,7 @@
   "tileset": "fields",
   "layout": "Linear",
   "sizePreset": "Medium",
-  "spawnBudget": 40,
+  "spawnBudget": 52,
   "spawnTableId": "LTT_AR01",
   "lootTableId": "LOT_AR01",
   "mapModifiersAllowed": false,
@@ -29,11 +29,19 @@
     },
     {
       "x": 26,
-      "y": 3
+      "y": 6
     },
     {
       "x": 38,
-      "y": -2
+      "y": -6
+    },
+    {
+      "x": 50,
+      "y": 5
+    },
+    {
+      "x": 60,
+      "y": 0
     }
   ],
   "checkpoints": [

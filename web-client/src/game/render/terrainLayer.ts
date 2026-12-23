@@ -26,14 +26,16 @@ function hashCell(u: number, v: number, seed: number): number {
 
 function resolveInteractivePropId(id: string, kind: string, displayName: string): string {
   const token = `${id} ${kind} ${displayName}`;
-  if (/wellspring|well/i.test(token)) return "PROP_WELLSPRING";
+  if (/flame.?vein/i.test(token)) return "PROP_FLAME_VEIN";
+  if (/healing.?well|wellspring/i.test(token)) return "PROP_WELLSPRING";
+  if (/well/i.test(token)) return "PROP_WELLSPRING";
   if (/vault|stash/i.test(token)) return "PROP_STASH_CHEST";
   if (/crucible|forge|anvil/i.test(token)) return "PROP_CRUCIBLE";
   if (/obelisk|spire|waygate/i.test(token)) return "PROP_SPIRE_GATE";
   if (/shrine/i.test(token)) return "PROP_SHRINE";
   if (/waypoint/i.test(token)) return "PROP_WAYPOINT";
   if (/resonance|dial/i.test(token)) return "PROP_RESONANCE_DIAL";
-  if (/flame_vein|vein/i.test(token)) return "PROP_FLAME_VEIN";
+  if (/vein/i.test(token)) return "PROP_FLAME_VEIN";
   return "PROP_TREASURE";
 }
 
@@ -279,7 +281,7 @@ export function renderTerrainLayer(
     const originScreen = w2s({ x: terrain.originX, y: terrain.originY }, cam);
     ctx.drawImage(cache.canvas, originScreen.x - cache.offsetX, originScreen.y - cache.offsetY);
   } else {
-    const span = Math.ceil(19 / Math.max(0.7, zoom));
+    const span = Math.ceil(Math.max(width / Math.max(1, halfW * 2), height / Math.max(1, halfH * 2)) + 6);
     const minU = Math.floor(cam.x) - span;
     const maxU = minU + span * 2;
     const minV = Math.floor(cam.y) - span;
@@ -412,8 +414,11 @@ export function renderTerrainLayer(
   for (const obj of tick.interactives) {
     if (obj.isActivated) continue;
     const pos = w2s(obj.position, cam);
-    const col = obj.isCorruptedShrine ? theme.dotViolet : obj.kind === "Wellspring" ? theme.resEs : theme.interactableGold;
     const propId = resolveInteractivePropId(obj.id, obj.kind, obj.displayName);
+    const col = obj.isCorruptedShrine ? theme.dotViolet
+      : propId === "PROP_FLAME_VEIN" ? theme.flameCrystal
+        : propId === "PROP_WELLSPRING" ? theme.beneficialTeal
+          : theme.interactableGold;
     const box = {
       x: pos.x - 24 * zoom,
       y: pos.y - 32 * zoom,

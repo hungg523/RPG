@@ -164,12 +164,16 @@ export function renderMinimap(
 
   for (const m of tick.monsters) {
     const mp = toMini(m.position.x, m.position.y);
-    ctx.fillStyle = m.kind === "Boss" ? theme.bossMinimap : theme.resHealth;
+    const isBoss = m.kind === "Boss";
+    const isRare = m.rarity === "Rare" || m.kind === "EliteMonster";
+    const isMagic = !isRare && m.rarity === "Magic";
+    const size = isBoss ? 5 : isRare ? 4 : isMagic ? 3.5 : 2.5;
+    ctx.fillStyle = isBoss ? theme.bossMinimap : isRare ? theme.rarityRare : isMagic ? theme.rarityMagic : theme.resHealth;
     ctx.fillRect(
-      mp.x - (m.kind === "Boss" ? 2.5 : 1.5),
-      mp.y - (m.kind === "Boss" ? 2.5 : 1.5),
-      m.kind === "Boss" ? 5 : 3,
-      m.kind === "Boss" ? 5 : 3
+      mp.x - size / 2,
+      mp.y - size / 2,
+      size,
+      size
     );
   }
 

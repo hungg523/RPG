@@ -6,7 +6,7 @@
   "tileset": "keep",
   "layout": "Linear",
   "sizePreset": "Large",
-  "spawnBudget": 80,
+  "spawnBudget": 96,
   "spawnTableId": "LTT_AR10_11",
   "lootTableId": "LOT_AR03",
   "mapModifiersAllowed": true,
@@ -24,15 +24,23 @@
   "endgameTierBase": 30,
   "spawnPoints": [
     {
-      "x": 14,
+      "x": 16,
       "y": 0
     },
     {
       "x": 28,
-      "y": 5
+      "y": 10
     },
     {
-      "x": 46,
+      "x": 42,
+      "y": -10
+    },
+    {
+      "x": 54,
+      "y": 8
+    },
+    {
+      "x": 64,
       "y": 0
     }
   ],

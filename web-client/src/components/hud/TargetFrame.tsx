@@ -14,9 +14,10 @@ export function TargetFrame({ lang, target }: Props) {
   if (!target || target.kind === "Boss" || target.health <= 0) return null;
 
   const pct = target.maxHealth > 0 ? Math.max(0, Math.min(1, target.health / target.maxHealth)) : 0;
-  const isElite = target.kind === "EliteMonster";
-  const isChampion = target.kind === "Champion" || target.kind === "RareMonster";
-  const rarityClass = isElite ? "elite" : isChampion ? "rare" : "normal";
+  const rarity = target.rarity ?? (target.kind === "EliteMonster" ? "Rare" : "Normal");
+  const isRare = rarity === "Rare" || target.kind === "EliteMonster" || target.kind === "RareMonster";
+  const isMagic = rarity === "Magic" || target.kind === "Champion";
+  const rarityClass = isRare ? "rare" : isMagic ? "magic" : "normal";
   const portraitSrc = fallbackIds[target.templateId]
     ? getImageUrlForAsset("combatant", target.templateId)
     : getPortraitUrl(target.templateId);
@@ -40,6 +41,7 @@ export function TargetFrame({ lang, target }: Props) {
       <div className="target-body">
         <div className="target-heading">
           <strong className="target-name">{target.name}</strong>
+          {(isRare || isMagic) && <span className={`target-rarity-badge ${isRare ? "rare" : "magic"}`}>{isRare ? "Rare" : "Magic"}</span>}
           <span className="badge tabular">Lv.{target.level}</span>
           {target.isImmuneToDamage && (
             <span className="badge target-immune">

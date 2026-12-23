@@ -8,6 +8,25 @@ using Rpg.Core.Status;
 
 namespace Rpg.Core.World;
 
+public readonly record struct MonsterRarityRates(float MagicPackChance, float RareMonsterChance);
+
+public static class MonsterRarityRoller
+{
+    public static MonsterRarityRates ComputeRates(MapData map, int monsterLevel, int endgameTier = 1, int activeMapModifierCount = 0)
+    {
+        float magic = map.Kind switch { MapKind.Campaign => RuntimeConfig.MagicPackCampaignBaseRate, MapKind.Dungeon => RuntimeConfig.MagicPackDungeonBaseRate, _ => RuntimeConfig.MagicPackEndgameBaseRate };
+        float rare = map.Kind switch { MapKind.Campaign => RuntimeConfig.RareMonsterCampaignBaseRate, MapKind.Dungeon => RuntimeConfig.RareMonsterDungeonBaseRate, _ => RuntimeConfig.RareMonsterEndgameBaseRate };
+        magic += Math.Max(0, monsterLevel - 1) * .003f + Math.Max(0, endgameTier - 1) * .02f + Math.Max(0, activeMapModifierCount) * .015f;
+        rare += Math.Max(0, monsterLevel - 1) * .0015f + Math.Max(0, endgameTier - 1) * .02f + Math.Max(0, activeMapModifierCount) * .015f;
+        return new(Math.Clamp(magic, .10f, RuntimeConfig.MagicPackMaxRate), Math.Clamp(rare, .04f, RuntimeConfig.RareMonsterMaxRate));
+    }
+    public static MonsterRarity RollRarity(SeededRng rng, MonsterRarityRates rates)
+    {
+        float roll = rng.NextRange(0f, 1f);
+        return roll < rates.RareMonsterChance ? MonsterRarity.Rare : roll < rates.RareMonsterChance + rates.MagicPackChance ? MonsterRarity.Magic : MonsterRarity.Normal;
+    }
+}
+
 /// <summary>
 /// Deterministic budget-controlled wave spawner & 10s OOC game-clock respawn manager (`16` §3, Tests W1–W3, W12).
 /// </summary>
@@ -15,11 +34,13 @@ public sealed partial class SpawnSystem
 {
     public const float MinSpawnDistanceFromPlayerMeters = 8.0f;
     public const int MaxActiveMonsters = 20;
+    public static int GetMaxActiveMonsters(MapSizePreset preset) => preset switch { MapSizePreset.Small => RuntimeConfig.MaxActiveMonstersSmall, MapSizePreset.Medium => RuntimeConfig.MaxActiveMonstersMedium, _ => RuntimeConfig.MaxActiveMonstersLarge };
     public const double RespawnDelaySeconds = 10.0;
 
     private readonly List<MonsterEntity> _activeMonsters = [];
     private readonly List<(MonsterData Template, Vector2 SpawnPos, double DeadAt)> _respawnQueue = [];
     private int _spentBudget;
+    private int _activeCap = MaxActiveMonsters;
     private int _nextEntityIdx = 1;
 
     public IReadOnlyList<MonsterEntity> ActiveMonsters => _activeMonsters;
@@ -33,21 +54,31 @@ public sealed partial class SpawnSystem
         int monsterLevel,
         SeededRng areaRng,
         IReadOnlyList<Modifier> monsterMapMods,
-        IReadOnlyList<MonsterModData> eliteModPool)
+        IReadOnlyList<MonsterModData> eliteModPool,
+        GeneratedMapInstance? mapInstance = null, int endgameTier = 1, int activeMapModifierCount = 0)
     {
         _activeMonsters.Clear();
         _respawnQueue.Clear();
         _spentBudget = 0;
 
-        var points = map.SpawnPoints.Count > 0
-            ? map.SpawnPoints
-            : [new Vector2(18f, 0f), new Vector2(26f, 6f), new Vector2(34f, -4f), new Vector2(44f, 0f)];
+        var points = new List<Vector2>();
+        if (mapInstance != null)
+        {
+            points.AddRange(mapInstance.SpawnAnchors);
+            points.AddRange(mapInstance.Rooms.Where(r => !new[] { "Entry", "Preamble", "Secret", "Hub" }.Contains(r.RoomTag, StringComparer.OrdinalIgnoreCase)).Select(r => r.Center));
+        }
+        points.AddRange(map.SpawnPoints);
+        points = points.Where((p, i) => points.Take(i).All(q => Vector2.Distance(p, q) >= 6.5f)).ToList();
+        if (points.Count == 0) points.AddRange([new Vector2(18f, 0f), new Vector2(26f, 6f), new Vector2(34f, -4f), new Vector2(44f, 0f)]);
+        var rates = MonsterRarityRoller.ComputeRates(map, monsterLevel, endgameTier, activeMapModifierCount);
 
         int pointCursor = 0;
         int guard = 0;
 
+        int cap = GetMaxActiveMonsters(map.SizePreset);
+        _activeCap = cap;
         while (_spentBudget < map.SpawnBudget &&
-               _activeMonsters.Count < MaxActiveMonsters &&
+               _activeMonsters.Count < cap &&
                guard < 200 &&
                spawnTable.Entries.Count > 0)
         {
@@ -57,7 +88,6 @@ public sealed partial class SpawnSystem
             if (tmpl.Kind == CombatantKind.Boss) continue;
             if (_spentBudget + tmpl.SpawnCost > map.SpawnBudget) break;
 
-            int packCount = Math.Clamp(areaRng.NextInt(entry.MinCount, entry.MaxCount + 1), 1, MaxActiveMonsters - _activeMonsters.Count);
             var anchor = points[pointCursor % points.Count];
             pointCursor++;
 
@@ -68,34 +98,76 @@ public sealed partial class SpawnSystem
                 anchor = playerPosition + pushDir * (MinSpawnDistanceFromPlayerMeters + 2.0f);
             }
 
-            for (int i = 0; i < packCount; i++)
+            if (tmpl.Kind == CombatantKind.EliteMonster)
             {
-                if (_spentBudget + tmpl.SpawnCost > map.SpawnBudget || _activeMonsters.Count >= MaxActiveMonsters) break;
-
-                Vector2 offset = new(areaRng.NextRange(-1.5f, 1.5f), areaRng.NextRange(-1.5f, 1.5f));
-                Vector2 spawnPos = anchor + offset;
-                if (Vector2.Distance(spawnPos, playerPosition) < MinSpawnDistanceFromPlayerMeters)
-                {
-                    spawnPos = playerPosition + Vector2.Normalize(spawnPos - playerPosition == Vector2.Zero ? Vector2.UnitX : spawnPos - playerPosition) * MinSpawnDistanceFromPlayerMeters;
-                }
-
-                IReadOnlyList<MonsterModData>? eliteMods = tmpl.Kind == CombatantKind.EliteMonster
-                    ? MonsterModRoller.RollForElite(eliteModPool, areaRng, 2, tmpl.Tags, monsterLevel)
-                    : null;
-
-                var entity = MonsterEntity.CreateScaled(tmpl, monsterLevel, spawnPos, _nextEntityIdx++, monsterMapMods, eliteMods);
-                _activeMonsters.Add(entity);
+                if (!TryFindSpawnPosition(anchor, playerPosition, areaRng, mapInstance, out var elitePos)) continue;
+                var rarePack = RareAffixPackRoller.RollPack(eliteModPool, areaRng, 2);
+                var leader = MonsterEntity.CreateScaled(tmpl, monsterLevel, elitePos, _nextEntityIdx++, monsterMapMods, rarePack.SelectedMods, MonsterRarity.Rare, rarePack);
+                _activeMonsters.Add(leader);
                 _spentBudget += tmpl.SpawnCost;
+                SpawnRareEscorts(spawnTable, monsters, elitePos, playerPosition, monsterLevel, areaRng, monsterMapMods, mapInstance, map.SpawnBudget, cap);
+                continue;
+            }
+
+            var packRarity = MonsterRarityRoller.RollRarity(areaRng, rates);
+            if (packRarity == MonsterRarity.Magic)
+            {
+                int modCount = monsterLevel < 10 ? 1 : 2;
+                var magicMods = MonsterModRoller.RollForElite(eliteModPool, areaRng, modCount, tmpl.Tags, monsterLevel);
+                int remaining = cap - _activeMonsters.Count;
+                if (remaining <= 0) break;
+                int packCount = Math.Clamp(areaRng.NextInt(2, 4), Math.Min(2, remaining), remaining);
+                for (int i = 0; i < packCount; i++)
+                {
+                    if (_spentBudget + tmpl.SpawnCost > map.SpawnBudget || _activeMonsters.Count >= cap) break;
+                    if (!TryFindSpawnPosition(anchor, playerPosition, areaRng, mapInstance, out var spawnPos)) continue;
+                    var entity = MonsterEntity.CreateScaled(tmpl, monsterLevel, spawnPos, _nextEntityIdx++, monsterMapMods, magicMods, MonsterRarity.Magic);
+                    _activeMonsters.Add(entity);
+                    _spentBudget += tmpl.SpawnCost;
+                }
+            }
+            else if (packRarity == MonsterRarity.Rare)
+            {
+                if (!TryFindSpawnPosition(anchor, playerPosition, areaRng, mapInstance, out var leaderPos)) continue;
+                var rarePack = RareAffixPackRoller.RollPack(eliteModPool, areaRng, monsterLevel >= 15 ? 3 : 2);
+                var leader = MonsterEntity.CreateScaled(tmpl, monsterLevel, leaderPos, _nextEntityIdx++, monsterMapMods, rarePack.SelectedMods, MonsterRarity.Rare, rarePack);
+                _activeMonsters.Add(leader);
+                _spentBudget += tmpl.SpawnCost;
+                SpawnRareEscorts(spawnTable, monsters, leaderPos, playerPosition, monsterLevel, areaRng, monsterMapMods, mapInstance, map.SpawnBudget, cap);
+            }
+            else
+            {
+                int packCount = Math.Clamp(areaRng.NextInt(entry.MinCount, entry.MaxCount + 1), 1, cap - _activeMonsters.Count);
+                for (int i = 0; i < packCount; i++)
+                {
+                    if (_spentBudget + tmpl.SpawnCost > map.SpawnBudget || _activeMonsters.Count >= cap) break;
+                    if (!TryFindSpawnPosition(anchor, playerPosition, areaRng, mapInstance, out var spawnPos)) continue;
+                    var entity = MonsterEntity.CreateScaled(tmpl, monsterLevel, spawnPos, _nextEntityIdx++, monsterMapMods, rarityOverride: MonsterRarity.Normal);
+                    _activeMonsters.Add(entity);
+                    _spentBudget += tmpl.SpawnCost;
+                }
             }
         }
 
-        // Boss funded separately (`16` §3.1)
+        // Pity floor on non-Hub combat maps so players always encounter varied rarities
+        ApplyRarityPityFloors(map, monsterLevel, areaRng, monsterMapMods, eliteModPool);
+
+        // Boss funded separately (`16` §3.1) — always spawn, snapping to nearest walkable tile if needed
         if (!string.IsNullOrEmpty(map.BossId) && monsters.TryGetValue(map.BossId, out var bossData))
         {
-            var bossPos = points[^1];
+            var bossRoom = mapInstance?.Rooms.LastOrDefault(r => string.Equals(r.RoomTag, "Boss", StringComparison.OrdinalIgnoreCase));
+            var bossPos = bossRoom?.Center ?? points[^1];
             if (Vector2.Distance(bossPos, playerPosition) < MinSpawnDistanceFromPlayerMeters)
             {
                 bossPos = playerPosition + new Vector2(16f, 0f);
+            }
+            if (mapInstance != null)
+            {
+                var snapped = mapInstance.FindNearestWalkablePosition(bossPos, 8f);
+                if (Vector2.Distance(snapped, playerPosition) >= MinSpawnDistanceFromPlayerMeters)
+                {
+                    bossPos = snapped;
+                }
             }
             var modsForBoss = map.MapModifiersApplyToBoss ? monsterMapMods : [];
             var bossEntity = MonsterEntity.CreateScaled(bossData, monsterLevel, bossPos, _nextEntityIdx++, modsForBoss);
@@ -103,6 +175,110 @@ public sealed partial class SpawnSystem
         }
 
         return _activeMonsters.ToList();
+    }
+
+    private void SpawnRareEscorts(
+        LootTableData spawnTable,
+        IReadOnlyDictionary<string, MonsterData> monsters,
+        Vector2 leaderPos,
+        Vector2 playerPosition,
+        int monsterLevel,
+        SeededRng areaRng,
+        IReadOnlyList<Modifier> monsterMapMods,
+        GeneratedMapInstance? mapInstance,
+        int spawnBudget,
+        int cap)
+    {
+        var escortTemplate = spawnTable.Entries
+            .Select(e => monsters.TryGetValue(e.RefId, out var m) ? m : null)
+            .FirstOrDefault(m => m is { Kind: CombatantKind.NormalMonster });
+        if (escortTemplate == null) return;
+
+        int escortCount = areaRng.NextInt(1, 3);
+        for (int i = 0; i < escortCount; i++)
+        {
+            if (_spentBudget + escortTemplate.SpawnCost > spawnBudget || _activeMonsters.Count >= cap) break;
+            if (!TryFindSpawnPosition(leaderPos, playerPosition, areaRng, mapInstance, out var escortPos)) continue;
+            var escort = MonsterEntity.CreateScaled(escortTemplate, monsterLevel, escortPos, _nextEntityIdx++, monsterMapMods, rarityOverride: MonsterRarity.Normal);
+            _activeMonsters.Add(escort);
+            _spentBudget += escortTemplate.SpawnCost;
+        }
+    }
+
+    private bool TryFindSpawnPosition(
+        Vector2 anchor,
+        Vector2 playerPosition,
+        SeededRng rng,
+        GeneratedMapInstance? mapInstance,
+        out Vector2 resolved)
+    {
+        for (int attempt = 0; attempt < 6; attempt++)
+        {
+            Vector2 offset = attempt == 0
+                ? new(rng.NextRange(-1.5f, 1.5f), rng.NextRange(-1.5f, 1.5f))
+                : new(MathF.Cos(attempt * (MathF.Tau / 5f)) * (1.8f + attempt * 0.6f),
+                      MathF.Sin(attempt * (MathF.Tau / 5f)) * (1.8f + attempt * 0.6f));
+            Vector2 candidate = anchor + offset;
+            if (Vector2.Distance(candidate, playerPosition) < MinSpawnDistanceFromPlayerMeters)
+            {
+                var dir = candidate == playerPosition ? Vector2.UnitX : Vector2.Normalize(candidate - playerPosition);
+                candidate = playerPosition + dir * MinSpawnDistanceFromPlayerMeters;
+            }
+            if (mapInstance != null && !mapInstance.IsFootprintWalkable(candidate))
+            {
+                candidate = mapInstance.FindNearestWalkablePosition(candidate, 4f);
+            }
+            if (Vector2.Distance(candidate, playerPosition) < MinSpawnDistanceFromPlayerMeters) continue;
+            if (mapInstance != null && !mapInstance.IsFootprintWalkable(candidate)) continue;
+            if (_activeMonsters.Any(m => Vector2.Distance(m.SpawnPosition, candidate) < RuntimeConfig.MinMonsterSpawnSeparationMeters)) continue;
+            resolved = candidate;
+            return true;
+        }
+
+        resolved = default;
+        return false;
+    }
+
+    private void ApplyRarityPityFloors(
+        MapData map,
+        int monsterLevel,
+        SeededRng areaRng,
+        IReadOnlyList<Modifier> monsterMapMods,
+        IReadOnlyList<MonsterModData> eliteModPool)
+    {
+        if (map.Layout == MapLayoutKey.Hub || map.SpawnBudget < 25) return;
+
+        bool hasMagic = _activeMonsters.Any(m => m.Rarity == MonsterRarity.Magic);
+        if (!hasMagic)
+        {
+            var normalIdx = _activeMonsters.FindIndex(m => m.Template.Kind == CombatantKind.NormalMonster && m.Rarity == MonsterRarity.Normal);
+            if (normalIdx >= 0)
+            {
+                var seedMob = _activeMonsters[normalIdx];
+                var magicMods = MonsterModRoller.RollForElite(eliteModPool, areaRng, 1, seedMob.Template.Tags, monsterLevel);
+                var candidates = Enumerable.Range(0, _activeMonsters.Count)
+                    .Where(idx => _activeMonsters[idx].Template.Kind == CombatantKind.NormalMonster && _activeMonsters[idx].Rarity == MonsterRarity.Normal)
+                    .OrderBy(idx => Vector2.DistanceSquared(_activeMonsters[idx].SpawnPosition, seedMob.SpawnPosition))
+                    .Take(2)
+                    .ToList();
+                foreach (int idx in candidates)
+                {
+                    var old = _activeMonsters[idx];
+                    _activeMonsters[idx] = MonsterEntity.CreateScaled(old.Template, monsterLevel, old.SpawnPosition, old.EntityIndex, monsterMapMods, magicMods, MonsterRarity.Magic);
+                }
+            }
+        }
+
+        if (map.SpawnBudget >= 50 && !_activeMonsters.Any(m => m.Rarity == MonsterRarity.Rare))
+        {
+            int normalIdx = _activeMonsters.FindIndex(m => m.Template.Kind == CombatantKind.NormalMonster && m.Rarity == MonsterRarity.Normal);
+            if (normalIdx >= 0)
+            {
+                var old = _activeMonsters[normalIdx];
+                var rarePack = RareAffixPackRoller.RollPack(eliteModPool, areaRng, monsterLevel >= 15 ? 3 : 2);
+                _activeMonsters[normalIdx] = MonsterEntity.CreateScaled(old.Template, monsterLevel, old.SpawnPosition, old.EntityIndex, monsterMapMods, rarePack.SelectedMods, MonsterRarity.Rare, rarePack);
+            }
+        }
     }
 
     public void OnMonsterKilled(MonsterEntity entity, GameClock clock)
@@ -116,7 +292,8 @@ public sealed partial class SpawnSystem
         GameClock clock,
         Combatant player,
         int monsterLevel,
-        IReadOnlyList<Modifier> monsterMapMods)
+        IReadOnlyList<Modifier> monsterMapMods,
+        GeneratedMapInstance? mapInstance = null, IReadOnlyList<MonsterModData>? eliteModPool = null, SeededRng? rng = null)
     {
         var spawned = new List<MonsterEntity>();
         if (clock.IsPaused || player.InCombat(clock.ElapsedSeconds)) return spawned;
@@ -125,10 +302,16 @@ public sealed partial class SpawnSystem
         {
             var item = _respawnQueue[i];
             if ((clock.ElapsedSeconds - item.DeadAt) >= RespawnDelaySeconds &&
-                _activeMonsters.Count(m => m.Combatant.IsAlive) < MaxActiveMonsters)
+                _activeMonsters.Count(m => m.Combatant.IsAlive) < _activeCap)
             {
+                var spawnPos = item.SpawnPos;
+                if (mapInstance != null && !mapInstance.IsFootprintWalkable(spawnPos))
+                {
+                    spawnPos = mapInstance.FindNearestWalkablePosition(spawnPos, 3f);
+                    if (!mapInstance.IsFootprintWalkable(spawnPos)) continue;
+                }
                 _respawnQueue.RemoveAt(i);
-                var respawned = MonsterEntity.CreateScaled(item.Template, monsterLevel, item.SpawnPos, _nextEntityIdx++, monsterMapMods);
+                var respawned = MonsterEntity.CreateScaled(item.Template, monsterLevel, spawnPos, _nextEntityIdx++, monsterMapMods);
                 _activeMonsters.Add(respawned);
                 _spentBudget += item.Template.SpawnCost;
                 spawned.Add(respawned);

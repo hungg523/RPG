@@ -6,7 +6,7 @@
   "tileset": "crypt",
   "layout": "Crossroads",
   "sizePreset": "Large",
-  "spawnBudget": 85,
+  "spawnBudget": 100,
   "spawnTableId": "LTT_AR12_14",
   "lootTableId": "LOT_AR03",
   "mapModifiersAllowed": true,
@@ -24,15 +24,23 @@
   "endgameTierBase": 35,
   "spawnPoints": [
     {
-      "x": 14,
+      "x": 16,
       "y": 0
     },
     {
-      "x": 28,
-      "y": -4
+      "x": 30,
+      "y": -10
     },
     {
-      "x": 48,
+      "x": 42,
+      "y": 10
+    },
+    {
+      "x": 56,
+      "y": -8
+    },
+    {
+      "x": 66,
       "y": 0
     }
   ],

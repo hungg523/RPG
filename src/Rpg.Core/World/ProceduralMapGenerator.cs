@@ -18,7 +18,9 @@ public enum MapInteractiveKind
 {
     DevotionShrine,
     TreasureTrove,
-    SecretBarrier
+    SecretBarrier,
+    FlameVein,
+    HealingWell
 }
 
 public sealed class MapInteractiveObject
@@ -62,6 +64,7 @@ public sealed class GeneratedMapInstance
     public List<MapRoomNode> Rooms { get; } = [];
     public List<Vector2> SpawnAnchors { get; } = [];
     public List<MapInteractiveObject> Interactives { get; } = [];
+    public List<MapPropObject> Props { get; } = [];
 
     public (int Gx, int Gy) WorldToGrid(Vector2 worldPos)
     {
@@ -102,6 +105,9 @@ public sealed class GeneratedMapInstance
     }
 
     public bool IsFootprintWalkable(Vector2 center, bool bossDoorLocked = false)
+        => IsFootprintTilesWalkable(center, bossDoorLocked) && !OverlapsBlockingProp(center);
+
+    private bool IsFootprintTilesWalkable(Vector2 center, bool bossDoorLocked)
     {
         if (!IsPointWalkable(center, bossDoorLocked)) return false;
         float r = PlayerCollisionRadiusMeters;
@@ -109,6 +115,60 @@ public sealed class GeneratedMapInstance
             && IsPointWalkable(center + new Vector2(-r, 0f), bossDoorLocked)
             && IsPointWalkable(center + new Vector2(0f, r), bossDoorLocked)
             && IsPointWalkable(center + new Vector2(0f, -r), bossDoorLocked);
+    }
+
+    /// <summary>True when an actor footprint at <paramref name="center"/> overlaps any blocking prop.</summary>
+    public bool OverlapsBlockingProp(Vector2 center)
+    {
+        foreach (var prop in Props)
+        {
+            if (!prop.BlocksMovement || prop.CollisionRadius <= 0f) continue;
+            float r = PlayerCollisionRadiusMeters + prop.CollisionRadius;
+            if (Vector2.DistanceSquared(center, prop.Position) < r * r) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Deterministic square-ring grid search (0.5 m step) for the closest footprint-walkable position to <paramref name="target"/>.
+    /// Returns <paramref name="target"/> unchanged when it is already walkable or nothing walkable lies within <paramref name="maxSearchRadius"/>.
+    /// </summary>
+    public Vector2 FindNearestWalkablePosition(Vector2 target, float maxSearchRadius = 6f, bool bossDoorLocked = false)
+    {
+        if (IsFootprintWalkable(target, bossDoorLocked)) return target;
+
+        const float step = 0.5f;
+        float maxRadius = MathF.Max(0f, maxSearchRadius);
+        float maxSq = maxRadius * maxRadius;
+        int maxRing = (int)MathF.Ceiling(maxRadius / step);
+        bool found = false;
+        Vector2 best = target;
+        float bestSq = float.MaxValue;
+
+        for (int ring = 1; ring <= maxRing; ring++)
+        {
+            // Every point on this ring is at least ring*step away; stop once that exceeds the best hit.
+            float ringMin = ring * step;
+            if (found && ringMin * ringMin > bestSq) break;
+
+            for (int dx = -ring; dx <= ring; dx++)
+            {
+                for (int dy = -ring; dy <= ring; dy++)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != ring) continue;
+                    var offset = new Vector2(dx * step, dy * step);
+                    float dSq = offset.LengthSquared();
+                    if (dSq > maxSq || dSq >= bestSq) continue;
+                    var candidate = target + offset;
+                    if (!IsFootprintWalkable(candidate, bossDoorLocked)) continue;
+                    best = candidate;
+                    bestSq = dSq;
+                    found = true;
+                }
+            }
+        }
+
+        return found ? best : target;
     }
 
     /// <summary>Resolves movement with smooth axis sliding along walls and locked doors.</summary>
@@ -122,6 +182,10 @@ public sealed class GeneratedMapInstance
 
         if (IsFootprintWalkable(to, bossDoorLocked)) return to;
 
+        // Let actors that were placed inside a blocking prop step outward instead of freezing in place
+        if (OverlapsBlockingProp(from) && IsFootprintTilesWalkable(to, bossDoorLocked) && IsEscapingProps(from, to))
+            return to;
+
         var slideX = new Vector2(to.X, from.Y);
         if (IsFootprintWalkable(slideX, bossDoorLocked)) return slideX;
 
@@ -129,6 +193,19 @@ public sealed class GeneratedMapInstance
         if (IsFootprintWalkable(slideY, bossDoorLocked)) return slideY;
 
         return from;
+    }
+
+    private bool IsEscapingProps(Vector2 from, Vector2 to)
+    {
+        foreach (var prop in Props)
+        {
+            if (!prop.BlocksMovement || prop.CollisionRadius <= 0f) continue;
+            float r = PlayerCollisionRadiusMeters + prop.CollisionRadius;
+            float toSq = Vector2.DistanceSquared(to, prop.Position);
+            if (toSq >= r * r) continue;
+            if (toSq < Vector2.DistanceSquared(from, prop.Position)) return false;
+        }
+        return true;
     }
 
     public void RevealAround(Vector2 worldPos, float radiusMeters = 13f)
@@ -194,7 +271,7 @@ public sealed class GeneratedMapInstance
     }
 
     public int EstimateMemoryBytes()
-        => (Width * Height * 2) + (Rooms.Count * 48) + (SpawnAnchors.Count * 8) + (Interactives.Count * 96) + 256;
+        => (Width * Height * 2) + (Rooms.Count * 48) + (SpawnAnchors.Count * 8) + (Interactives.Count * 96) + (Props.Count * 48) + 256;
 }
 
 /// <summary>
@@ -202,10 +279,34 @@ public sealed class GeneratedMapInstance
 /// </summary>
 public static class ProceduralMapGenerator
 {
-    public const int GridOriginX = -10;
-    public const int GridOriginY = -16;
-    public const int GridWidth = 76;  // X in [-10 .. +65]
-    public const int GridHeight = 32; // Y in [-16 .. +15]
+    public const int GridOriginX = -12;
+    public const int GridOriginY = -26;
+    public const int GridWidth = 100; // X in [-12 .. +87]
+    public const int GridHeight = 52; // Y in [-26 .. +25]
+
+    /// <summary>Hard cap on props per map so <see cref="GeneratedMapInstance.EstimateMemoryBytes"/> stays below the budget.</summary>
+    public const int MaxPropsPerMap = 42;
+    public const int MinPropsPerMap = 20;
+    public const int MemoryBudgetBytes = 16384;
+
+    /// <summary>ArenaSingle Boss Sanctum center; blocking props never spawn within <see cref="ArenaPillarFreeRadius"/> of it.</summary>
+    public static readonly Vector2 ArenaCenter = new(42f, 0f);
+    public const float ArenaPillarFreeRadius = 14f;
+
+    public const string FlameVeinDisplayName = "Fallglass Flame Vein";
+    public const string HealingWellDisplayName = "Ashward Wellspring";
+
+    // Boss Gate tile rectangle for ArenaSingle (inclusive world tile coordinates)
+    private const int BossDoorMinX = 10;
+    private const int BossDoorMaxX = 11;
+    private const int BossDoorMinY = -4;
+    private const int BossDoorMaxY = 4;
+
+    private const float BlockingPropClearance = 3.5f;
+    private const float BlockingPropInteractiveClearance = 4.5f;
+    private const float DecorPropClearance = 1.5f;
+    private const float PropSpacing = 2.2f;
+    private const float BlockingPropSpacing = 4.5f;
 
     public static GeneratedMapInstance Generate(MapData map, ulong areaSeed)
     {
@@ -236,7 +337,7 @@ public static class ProceduralMapGenerator
         switch (map.Layout)
         {
             case MapLayoutKey.Hub:
-                GenerateHub(instance);
+                GenerateHub(instance, rng);
                 break;
             case MapLayoutKey.Linear:
                 GenerateLinearPath(instance, map, rng);
@@ -262,19 +363,25 @@ public static class ProceduralMapGenerator
         }
         if (map.Layout != MapLayoutKey.Hub)
         {
-            CarveCircle(instance, exit, 3.0f, MapTileType.Floor);
+            CarveCircle(instance, instance.ExitPortalPosition, 3.0f, MapTileType.Floor);
             foreach (var sp in map.SpawnPoints)
             {
                 CarveCircle(instance, sp, 2.8f, MapTileType.Floor);
-                instance.SpawnAnchors.Add(sp);
+                if (!instance.SpawnAnchors.Contains(sp)) instance.SpawnAnchors.Add(sp);
             }
             AddExplorationSecrets(instance, map, rng);
+            EnsureConnectivity(instance, map);
         }
 
         if (map.Layout == MapLayoutKey.ArenaSingle)
         {
             // Keep Boss Gate strictly sealed at X=10..11 (clear of preamble X<=9 and SpawnPoints X>=14)
-            CarveRectWorld(instance, 10, -3, 11, 3, MapTileType.BossDoor);
+            CarveRectWorld(instance, BossDoorMinX, BossDoorMinY, BossDoorMaxX, BossDoorMaxY, MapTileType.BossDoor);
+        }
+
+        if (map.Layout != MapLayoutKey.Hub)
+        {
+            PopulateBiomeProps(instance, map, rng);
         }
 
         ApplyPerimeterWalls(instance);
@@ -282,9 +389,23 @@ public static class ProceduralMapGenerator
         return instance;
     }
 
-    private static void GenerateHub(GeneratedMapInstance inst)
+    // Perimeter hub prop slots kept >= 2 m from hub stations (0,0), (9,0), (-2.2,3.8), (-0.8,-5.2), (2.4,-5.4),
+    // (5.4,-2.4), (5.2,3.2), (7.5,-4.5) and from every hub NPC.
+    private static readonly (float X, float Y, string PropType)[] HubPropSlots =
+    [
+        (-2.4f, -6.4f, MapBiomePropCatalog.PropSanctuaryLantern),
+        (10.3f, -6.4f, MapBiomePropCatalog.PropSanctuaryLantern),
+        (10.3f, 7.2f, MapBiomePropCatalog.PropSanctuaryLantern),
+        (-2.4f, 7.2f, MapBiomePropCatalog.PropSanctuaryLantern),
+        (4.5f, -6.6f, MapBiomePropCatalog.PropSupplyCrates),
+        (2.0f, 7.2f, MapBiomePropCatalog.PropSupplyCrates),
+        (10.3f, 3.0f, MapBiomePropCatalog.PropWarBanner),
+        (10.3f, -3.0f, MapBiomePropCatalog.PropWarBanner)
+    ];
+
+    private static void GenerateHub(GeneratedMapInstance inst, SeededRng rng)
     {
-        // Fixed Safe Haven strictly within X in [-3.4..10], Y in [-7..7] so tests clamping [-3.5..64, -8.2..8.2] never fail
+        // Fixed Safe Haven strictly within X in [-3..10], Y in [-7..7] so tests clamping [-3.5..64, -8.2..8.2] never fail
         CarveRectWorld(inst, -3, -7, 10, 7, MapTileType.Floor);
         inst.ExitPortalPosition = new Vector2(9.0f, 0.0f);
         inst.Rooms.Add(new MapRoomNode(0, new Vector2(3.5f, 0f), new Vector2(6.5f, 7f), "Hub"));
@@ -296,133 +417,350 @@ public static class ProceduralMapGenerator
             DisplayName = "Sanctuary Shrine (Inspect)",
             IsCorruptedShrine = false
         });
+
+        int count = rng.NextInt(6, HubPropSlots.Length + 1);
+        for (int i = 0; i < count; i++)
+        {
+            var slot = HubPropSlots[i];
+            var desc = MapBiomePropCatalog.FindDescriptor("hub", slot.PropType)!;
+            float scale = rng.NextRange(desc.MinScale, desc.MaxScale);
+            int variant = rng.NextInt(0, 3);
+            inst.Props.Add(new MapPropObject(
+                $"{inst.AreaId}_PROP_{i:D2}",
+                desc.PropType,
+                new Vector2(slot.X, slot.Y),
+                scale,
+                desc.BlocksMovement,
+                desc.BlocksMovement ? desc.CollisionRadius : 0f,
+                $"v{variant}"));
+        }
     }
 
     private static void GenerateLinearPath(GeneratedMapInstance inst, MapData map, SeededRng rng)
     {
-        float waveAmp = rng.NextRange(2.4f, 5.2f);
-        float waveFreq = rng.NextRange(0.11f, 0.19f);
+        int corridorHalfW = map.SizePreset switch
+        {
+            MapSizePreset.Small => 5,
+            MapSizePreset.Medium => 6,
+            _ => 7
+        };
+        int endX = map.SizePreset switch
+        {
+            MapSizePreset.Small => 56,
+            MapSizePreset.Medium => 68,
+            _ => 76
+        };
+        float waveAmp = rng.NextRange(5.5f, 11.0f);
+        float waveFreq = rng.NextRange(0.07f, 0.13f);
         float phase = rng.NextRange(0f, MathF.Tau);
-        int corridorHalfW = map.SizePreset == MapSizePreset.Small ? 3 : 4;
+        // Clamp the centerline so the carved band (centerline +- corridorHalfW) stays within Y in [-16..+16]
+        int bandLimit = 16 - corridorHalfW;
 
-        CarveRectWorld(inst, -3, -5, 5, 5, MapTileType.Floor);
-        inst.Rooms.Add(new MapRoomNode(0, Vector2.Zero, new Vector2(4.5f, 5f), "Entry"));
+        int CenterY(int x)
+        {
+            float ramp = MathF.Min(1f, MathF.Max(0f, x) / 18f); // ease in from the entry clearing
+            float cy = MathF.Sin(x * waveFreq + phase) * waveAmp * ramp;
+            return Math.Clamp((int)MathF.Round(cy), -bandLimit, bandLimit);
+        }
+
+        CarveRectWorld(inst, -4, -6, 5, 6, MapTileType.Floor);
+        inst.Rooms.Add(new MapRoomNode(0, Vector2.Zero, new Vector2(4.5f, 6f), "Entry"));
 
         int prevX = 2;
         int prevY = 0;
-        for (int x = 4; x <= 52; x += 3)
+        for (int x = 4; x <= endX; x += 3)
         {
-            float cy = MathF.Sin(x * waveFreq + phase) * waveAmp;
-            int iy = Math.Clamp((int)MathF.Round(cy), -8, 8);
+            int iy = CenterY(x);
             CarveCorridorL(inst, prevX, prevY, x, iy, corridorHalfW);
-
-            if (x is 18 or 36 or 50)
-            {
-                int roomW = rng.NextInt(4, 6);
-                int roomH = rng.NextInt(4, 6);
-                CarveRectWorld(inst, x - roomW, iy - roomH, x + roomW, iy + roomH, MapTileType.Floor);
-                string tag = x == 18 ? "Breather" : x == 50 ? "Exit" : "Combat";
-                inst.Rooms.Add(new MapRoomNode(inst.Rooms.Count, new Vector2(x, iy), new Vector2(roomW, roomH), tag));
-                inst.SpawnAnchors.Add(new Vector2(x, iy));
-            }
             prevX = x;
             prevY = iy;
         }
 
-        // Connect last waypoint smoothly to exit & authored spawn points
-        CarveCorridorL(inst, prevX, prevY, (int)MathF.Round(inst.ExitPortalPosition.X), (int)MathF.Round(inst.ExitPortalPosition.Y), 3);
-        foreach (var sp in map.SpawnPoints)
+        // 4-6 widened clearings spread evenly along the path; the final one hosts the exit portal
+        int clearingCount = rng.NextInt(4, 7);
+        int firstX = 14;
+        int lastX = endX - 4;
+        var clearings = new List<(int X, int Y, int W, int H)>(clearingCount);
+        for (int i = 0; i < clearingCount; i++)
         {
-            CarveCorridorL(inst, (int)MathF.Round(sp.X), 0, (int)MathF.Round(sp.X), (int)MathF.Round(sp.Y), 2);
-            CarveCorridorL(inst, prevX / 2, prevY, (int)MathF.Round(sp.X), (int)MathF.Round(sp.Y), 2);
+            int cx = firstX + (int)MathF.Round(i * (lastX - firstX) / (float)(clearingCount - 1));
+            int roomW = rng.NextInt(6, 9);
+            int roomH = rng.NextInt(6, 9);
+            int cy = Math.Clamp(CenterY(cx), -16 + roomH, 16 - roomH);
+            CarveRectWorld(inst, cx - roomW, cy - roomH, cx + roomW, cy + roomH, MapTileType.Floor);
+            CarveCorridorL(inst, cx, CenterY(cx), cx, cy, 3);
+
+            bool isLast = i == clearingCount - 1;
+            string tag = isLast
+                ? (string.IsNullOrEmpty(map.BossId) ? "Exit" : "Boss")
+                : i == 1 ? "Breather" : "Combat";
+            inst.Rooms.Add(new MapRoomNode(inst.Rooms.Count, new Vector2(cx, cy), new Vector2(roomW, roomH), tag));
+            inst.SpawnAnchors.Add(new Vector2(cx, cy));
+            if (!isLast && tag == "Combat")
+            {
+                inst.SpawnAnchors.Add(new Vector2(cx - roomW / 2, cy + roomH / 2));
+            }
+            clearings.Add((cx, cy, roomW, roomH));
+
+            // Flanking side alcove off combat clearings (alternating sides, clamped to the playable band)
+            if (!isLast && i > 0 && tag == "Combat")
+            {
+                int side = i % 2 == 0 ? 1 : -1;
+                int yInner = cy + side * roomH;
+                int yOuter = Math.Clamp(cy + side * (roomH + 4), -16, 16);
+                if (Math.Abs(yOuter - yInner) >= 2)
+                {
+                    int ayMin = Math.Min(yInner, yOuter);
+                    int ayMax = Math.Max(yInner, yOuter);
+                    CarveRectWorld(inst, cx - 3, ayMin, cx + 3, ayMax, MapTileType.Floor);
+                    var alcoveCenter = new Vector2(cx, (ayMin + ayMax) / 2);
+                    inst.Rooms.Add(new MapRoomNode(inst.Rooms.Count, alcoveCenter, new Vector2(3, (ayMax - ayMin) / 2f), "SideAlcove"));
+                    inst.SpawnAnchors.Add(alcoveCenter);
+                }
+            }
+        }
+
+        // Biome details: a water channel with a bridge for wet biomes, rubble side pockets otherwise
+        bool wetBiome = map.Tileset is "fields" or "crypt";
+        for (int i = 1; i < clearings.Count - 1; i++)
+        {
+            var a = clearings[i];
+            var b = clearings[i + 1];
+            int midX = (a.X + a.W + b.X - b.W) / 2;
+            if (wetBiome)
+            {
+                if (midX <= a.X + a.W || midX + 1 >= b.X - b.W) continue;
+                if (IsNearAuthoredPoint(map, midX + 1f, 4.5f)) continue;
+                CarveWaterChannel(inst, midX, CenterY(midX));
+                break;
+            }
+
+            int side = i % 2 == 0 ? -1 : 1;
+            int py = CenterY(midX) + side * corridorHalfW;
+            int pOuter = Math.Clamp(py + side * 4, -16, 16);
+            if (Math.Abs(pOuter - py) >= 2)
+            {
+                CarveRectWorld(inst, midX - 2, Math.Min(py, pOuter), midX + 2, Math.Max(py, pOuter), MapTileType.Floor);
+            }
+        }
+
+        var final = clearings[^1];
+        inst.ExitPortalPosition = new Vector2(final.X + 2, final.Y);
+    }
+
+    private static bool IsNearAuthoredPoint(MapData map, float worldX, float minDx)
+    {
+        foreach (var p in map.SpawnPoints)
+        {
+            if (MathF.Abs(p.X - worldX) < minDx) return true;
+        }
+        foreach (var p in map.Checkpoints)
+        {
+            if (MathF.Abs(p.X - worldX) < minDx) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Converts a 2-tile wide vertical strip of floor at <paramref name="x"/> into water with a 5-tile Bridge centered on <paramref name="bridgeY"/>.</summary>
+    private static void CarveWaterChannel(GeneratedMapInstance inst, int x, int bridgeY)
+    {
+        for (int wx = x; wx <= x + 1; wx++)
+        {
+            for (int wy = -16; wy <= 16; wy++)
+            {
+                if (GetWorldTile(inst, wx, wy) == MapTileType.Floor)
+                {
+                    SetWorldTile(inst, wx, wy, MapTileType.HazardWater);
+                }
+            }
+            for (int wy = bridgeY - 2; wy <= bridgeY + 2; wy++)
+            {
+                if (GetWorldTile(inst, wx, wy) == MapTileType.HazardWater)
+                {
+                    SetWorldTile(inst, wx, wy, MapTileType.Bridge);
+                }
+            }
         }
     }
 
     private static void GenerateRoomChain(GeneratedMapInstance inst, MapData map, SeededRng rng)
     {
-        var nodes = new List<(int X, int Y, int W, int H, string Tag)>
+        // 5-7 wide rooms spanning X = 0..72 within Y in [-16..+16]
+        int count = rng.NextInt(5, 8);
+        var nodes = new List<(int X, int Y, int W, int H, string Tag)>(count);
+        for (int i = 0; i < count; i++)
         {
-            (0, 0, 5, 5, "Entry"),
-            (14, rng.NextInt(-5, 6), rng.NextInt(5, 7), rng.NextInt(4, 6), "Combat"),
-            (28, rng.NextInt(-6, 7), rng.NextInt(4, 6), rng.NextInt(4, 6), "Breather"),
-            (40, rng.NextInt(-5, 6), rng.NextInt(5, 7), rng.NextInt(5, 7), "Combat"),
-            ((int)MathF.Round(inst.ExitPortalPosition.X) - 2, (int)MathF.Round(inst.ExitPortalPosition.Y), 6, 5, string.IsNullOrEmpty(map.BossId) ? "Exit" : "Boss")
-        };
+            int x = (int)MathF.Round(i * 72f / (count - 1));
+            int w = i == 0 ? 7 : rng.NextInt(7, 11);
+            int h = i == 0 ? 6 : rng.NextInt(6, 10);
+            int y = i == 0 ? 0 : rng.NextInt(-(16 - h), 16 - h + 1);
+            string tag = i == 0
+                ? "Entry"
+                : i == count - 1
+                    ? (string.IsNullOrEmpty(map.BossId) ? "Exit" : "Boss")
+                    : i % 2 == 0 ? "Breather" : "Combat";
+            nodes.Add((x, y, w, h, tag));
+        }
 
         for (int i = 0; i < nodes.Count; i++)
         {
             var n = nodes[i];
             CarveRectWorld(inst, n.X - n.W, n.Y - n.H, n.X + n.W, n.Y + n.H, MapTileType.Floor);
-            inst.Rooms.Add(new MapRoomNode(i, new Vector2(n.X, n.Y), new Vector2(n.W, n.H), n.Tag));
+            inst.Rooms.Add(new MapRoomNode(inst.Rooms.Count, new Vector2(n.X, n.Y), new Vector2(n.W, n.H), n.Tag));
             if (i > 0)
             {
                 var prev = nodes[i - 1];
-                CarveCorridorL(inst, prev.X, prev.Y, n.X, n.Y, 2);
+                CarveCorridorL(inst, prev.X, prev.Y, n.X, n.Y, 4);
                 inst.SpawnAnchors.Add(new Vector2(n.X, n.Y));
+                if (i < nodes.Count - 1)
+                {
+                    inst.SpawnAnchors.Add(new Vector2(n.X - n.W / 2, n.Y + n.H / 2));
+                }
             }
         }
 
-        // Optional side water channel or crypt moat in middle rooms
-        if (map.Tileset == "crypt")
+        // Two branching side-wing chambers (north & south) at Y = +-15..18
+        int wingA = 1 + rng.NextInt(0, 2);
+        int wingB = count - 2;
+        int wingSide = rng.NextInt(0, 2) == 0 ? -1 : 1;
+        foreach (var (index, side) in new[] { (wingA, wingSide), (wingB, -wingSide) })
         {
-            CarveRectWorld(inst, 24, -12, 32, -9, MapTileType.HazardWater);
-            CarveRectWorld(inst, 27, -10, 29, -8, MapTileType.Bridge);
+            var host = nodes[index];
+            int yMin = side > 0 ? 15 : -18;
+            int yMax = side > 0 ? 18 : -15;
+            int wingY = side > 0 ? 16 : -16;
+            CarveCorridorL(inst, host.X, host.Y, host.X, wingY, 2);
+            CarveRectWorld(inst, host.X - 4, yMin, host.X + 4, yMax, MapTileType.Floor);
+            inst.Rooms.Add(new MapRoomNode(inst.Rooms.Count, new Vector2(host.X, wingY), new Vector2(4, 2), "SideWing"));
+            inst.SpawnAnchors.Add(new Vector2(host.X, wingY));
+            inst.SpawnAnchors.Add(new Vector2(host.X + 2, wingY));
         }
 
-        foreach (var sp in map.SpawnPoints)
+        // Crypt water channels cutting across 1-2 middle rooms with Bridge crossings on the room centerline
+        if (map.Tileset == "crypt")
         {
-            CarveCorridorL(inst, 14, 0, (int)MathF.Round(sp.X), (int)MathF.Round(sp.Y), 2);
+            int channels = 0;
+            for (int i = 1; i < nodes.Count - 1 && channels < 2; i++)
+            {
+                var n = nodes[i];
+                if (IsNearAuthoredPoint(map, n.X - 0.5f, 2.5f)) continue;
+                for (int wx = n.X - 2; wx <= n.X - 1; wx++)
+                {
+                    for (int wy = n.Y - n.H; wy <= n.Y + n.H; wy++)
+                    {
+                        if (GetWorldTile(inst, wx, wy) == MapTileType.Floor)
+                        {
+                            SetWorldTile(inst, wx, wy, MapTileType.HazardWater);
+                        }
+                    }
+                    for (int wy = n.Y - 1; wy <= n.Y + 1; wy++)
+                    {
+                        if (GetWorldTile(inst, wx, wy) == MapTileType.HazardWater)
+                        {
+                            SetWorldTile(inst, wx, wy, MapTileType.Bridge);
+                        }
+                    }
+                }
+                channels++;
+            }
         }
+
+        var last = nodes[^1];
+        inst.ExitPortalPosition = new Vector2(last.X + 3, last.Y);
     }
 
     private static void GenerateCrossroads(GeneratedMapInstance inst, MapData map, SeededRng rng)
     {
-        int hubX = 26;
+        const int hubX = 34;
         int hubY = rng.NextInt(-2, 3);
-        CarveRectWorld(inst, -3, -4, 4, 4, MapTileType.Floor);
-        CarveCorridorL(inst, 0, 0, hubX, hubY, 3);
-        CarveRectWorld(inst, hubX - 6, hubY - 5, hubX + 6, hubY + 5, MapTileType.Floor);
-        inst.Rooms.Add(new MapRoomNode(0, new Vector2(hubX, hubY), new Vector2(6, 5), "CrossroadsHub"));
 
-        // Four branching spokes + outer loop connectors
-        (int X, int Y)[] spokes = [(hubX, hubY - 9), (hubX, hubY + 9), (hubX + 16, hubY - 5), (hubX + 16, hubY + 5)];
-        foreach (var (sx, sy) in spokes)
+        CarveRectWorld(inst, -4, -5, 4, 5, MapTileType.Floor);
+        inst.Rooms.Add(new MapRoomNode(inst.Rooms.Count, Vector2.Zero, new Vector2(4, 5), "Entry"));
+        CarveCorridorL(inst, 0, 0, hubX, hubY, 3);
+
+        // Central plaza
+        CarveRectWorld(inst, hubX - 9, hubY - 8, hubX + 9, hubY + 8, MapTileType.Floor);
+        inst.Rooms.Add(new MapRoomNode(inst.Rooms.Count, new Vector2(hubX, hubY), new Vector2(9, 8), "CrossroadsHub"));
+        inst.SpawnAnchors.Add(new Vector2(hubX - 4, hubY));
+        inst.SpawnAnchors.Add(new Vector2(hubX + 4, hubY));
+
+        // Four wide spokes: north/south wings at Y=+-15 and east spokes at X=56
+        int northX = hubX + rng.NextInt(-2, 3);
+        int southX = hubX + rng.NextInt(-2, 3);
+        int eastNorthY = -9 + rng.NextInt(-1, 2);
+        int eastSouthY = 9 + rng.NextInt(-1, 2);
+        (int X, int Y, int W, int H, string Tag)[] spokes =
+        [
+            (northX, -15, 6, 3, "SideWing"),
+            (southX, 15, 6, 3, "SideWing"),
+            (56, eastNorthY, 6, 5, "Combat"),
+            (56, eastSouthY, 6, 5, "Combat")
+        ];
+        foreach (var s in spokes)
         {
-            int clY = Math.Clamp(sy, -12, 11);
-            CarveCorridorL(inst, hubX, hubY, sx, clY, 2);
-            CarveRectWorld(inst, sx - 4, clY - 3, sx + 4, clY + 3, MapTileType.Floor);
-            inst.Rooms.Add(new MapRoomNode(inst.Rooms.Count, new Vector2(sx, clY), new Vector2(4, 3), "Combat"));
-            inst.SpawnAnchors.Add(new Vector2(sx, clY));
+            CarveCorridorL(inst, hubX, hubY, s.X, s.Y, 3);
+            CarveRectWorld(inst, s.X - s.W, s.Y - s.H, s.X + s.W, s.Y + s.H, MapTileType.Floor);
+            inst.Rooms.Add(new MapRoomNode(inst.Rooms.Count, new Vector2(s.X, s.Y), new Vector2(s.W, s.H), s.Tag));
+            inst.SpawnAnchors.Add(new Vector2(s.X, s.Y));
+            inst.SpawnAnchors.Add(new Vector2(s.X + 3, s.Y));
         }
-        CarveCorridorL(inst, hubX + 16, hubY - 5, (int)MathF.Round(inst.ExitPortalPosition.X), (int)MathF.Round(inst.ExitPortalPosition.Y), 2);
-        CarveCorridorL(inst, hubX + 16, hubY + 5, (int)MathF.Round(inst.ExitPortalPosition.X), (int)MathF.Round(inst.ExitPortalPosition.Y), 2);
+
+        // Outer loop corridors linking the N/S wings to the east spokes
+        CarveCorridorL(inst, northX, -15, 56, eastNorthY, 2);
+        CarveCorridorL(inst, southX, 15, 56, eastSouthY, 2);
+        inst.SpawnAnchors.Add(new Vector2(46, -15));
+        inst.SpawnAnchors.Add(new Vector2(46, 15));
+
+        // Exit sanctum at X=74 fed by both east spokes
+        int sanctumY = hubY;
+        CarveCorridorL(inst, 56, eastNorthY, 74, sanctumY, 3);
+        CarveCorridorL(inst, 56, eastSouthY, 74, sanctumY, 3);
+        CarveRectWorld(inst, 74 - 7, sanctumY - 6, 74 + 7, sanctumY + 6, MapTileType.Floor);
+        inst.Rooms.Add(new MapRoomNode(inst.Rooms.Count, new Vector2(74, sanctumY), new Vector2(7, 6),
+            string.IsNullOrEmpty(map.BossId) ? "Exit" : "Boss"));
+        inst.SpawnAnchors.Add(new Vector2(72, sanctumY));
+
+        inst.ExitPortalPosition = new Vector2(77, sanctumY);
     }
 
     private static void GenerateArenaSingle(GeneratedMapInstance inst, MapData map, SeededRng rng)
     {
-        // Preamble corridor & outside checkpoint (`23` §3.4: clear look before boss door lock)
-        CarveRectWorld(inst, -3, -5, 9, 5, MapTileType.Floor);
-        inst.Rooms.Add(new MapRoomNode(0, new Vector2(3, 0), new Vector2(6, 5), "Preamble"));
+        // Preamble & outside checkpoint (`23` §3.4: clear look before boss door lock): X in [-4..9], Y in [-7..7]
+        CarveRectWorld(inst, -4, -7, 9, 7, MapTileType.Floor);
+        inst.Rooms.Add(new MapRoomNode(0, new Vector2(2.5f, 0f), new Vector2(7f, 7f), "Preamble"));
 
-        // Narrow Boss Gate threshold with BossDoor tiles at X=10..11, Y=-3..3
-        CarveRectWorld(inst, 10, -3, 11, 3, MapTileType.BossDoor);
+        // Boss Gate threshold with BossDoor tiles at X=10..11, Y=-4..4
+        CarveRectWorld(inst, BossDoorMinX, BossDoorMinY, BossDoorMaxX, BossDoorMaxY, MapTileType.BossDoor);
 
-        // Large open circular/octagonal Boss Sanctum keeping center pillar-free (`R-3`)
-        int arenaCenterX = 36;
-        int arenaHalfW = 24;
-        int arenaHalfH = 11;
-        CarveRectWorld(inst, 12, -arenaHalfH, arenaCenterX + arenaHalfW, arenaHalfH, MapTileType.Floor);
-        inst.Rooms.Add(new MapRoomNode(1, new Vector2(arenaCenterX, 0), new Vector2(arenaHalfW, arenaHalfH), "Boss"));
+        // Grand open Boss Sanctum X in [12..72], Y in [-18..+18], center kept pillar-free (`R-3`)
+        CarveRectWorld(inst, 12, -18, 72, 18, MapTileType.Floor);
+        inst.Rooms.Add(new MapRoomNode(1, ArenaCenter, new Vector2(30f, 18f), "Boss"));
 
         foreach (var sp in map.SpawnPoints)
         {
             CarveCircle(inst, sp, 3.0f, MapTileType.Floor);
         }
 
-        // Carve non-blocking decorative wing alcoves inside arena sides
-        int offset = rng.NextInt(-2, 3);
-        CarveRectWorld(inst, 24, 11, 32, 13 + Math.Abs(offset), MapTileType.Floor);
-        CarveRectWorld(inst, 24, -13 - Math.Abs(offset), 32, -11, MapTileType.Floor);
+        // Decorative north/south alcoves (Y = +-18..22)
+        int northX = 26 + rng.NextInt(0, 7);
+        int southX = 46 + rng.NextInt(0, 7);
+        CarveRectWorld(inst, northX, -22, northX + 10, -18, MapTileType.Floor);
+        CarveRectWorld(inst, southX, 18, southX + 10, 22, MapTileType.Floor);
+        inst.Rooms.Add(new MapRoomNode(inst.Rooms.Count, new Vector2(northX + 5, -20), new Vector2(5, 2), "Alcove"));
+        inst.Rooms.Add(new MapRoomNode(inst.Rooms.Count, new Vector2(southX + 5, 20), new Vector2(5, 2), "Alcove"));
+
+        // Vanguard & flank spawn anchors inside the sanctum (X >= 15)
+        inst.SpawnAnchors.Add(new Vector2(20, 0));
+        inst.SpawnAnchors.Add(new Vector2(28, -10));
+        inst.SpawnAnchors.Add(new Vector2(28, 10));
+        inst.SpawnAnchors.Add(new Vector2(42, -13));
+        inst.SpawnAnchors.Add(new Vector2(42, 13));
+        inst.SpawnAnchors.Add(new Vector2(56, -10));
+        inst.SpawnAnchors.Add(new Vector2(56, 10));
+        inst.SpawnAnchors.Add(new Vector2(northX + 5, -20));
+        inst.SpawnAnchors.Add(new Vector2(southX + 5, 20));
+
+        inst.ExitPortalPosition = new Vector2(68f, 0f);
     }
 
     private static void AddExplorationSecrets(GeneratedMapInstance inst, MapData map, SeededRng rng)
@@ -474,6 +812,92 @@ public static class ProceduralMapGenerator
             Position = new Vector2(secretX + 0.5f, chamberY + 0.5f),
             DisplayName = "Ancient Treasure Trove [Click]"
         });
+
+        int veinX = rng.NextInt(20, 66);
+        int veinY = rng.NextInt(0, 2) == 0 ? -19 : 19;
+        CarveCorridorL(inst, veinX, 0, veinX, veinY, 2);
+        CarveRectWorld(inst, veinX - 4, veinY - 2, veinX + 4, veinY + 2, MapTileType.Floor);
+        inst.Interactives.Add(new MapInteractiveObject
+        {
+            Id = $"{map.Id}_FLAME_VEIN", Kind = MapInteractiveKind.FlameVein,
+            Position = new Vector2(veinX + 0.5f, veinY + 0.5f), DisplayName = FlameVeinDisplayName
+        });
+        if (map.SizePreset != MapSizePreset.Small)
+        {
+            int wellX = rng.NextInt(25, 70);
+            int wellY = veinY > 0 ? -20 : 20;
+            CarveCorridorL(inst, wellX, 0, wellX, wellY, 2);
+            CarveRectWorld(inst, wellX - 4, wellY - 2, wellX + 4, wellY + 2, MapTileType.Floor);
+            inst.Interactives.Add(new MapInteractiveObject
+            {
+                Id = $"{map.Id}_HEALING_WELL", Kind = MapInteractiveKind.HealingWell,
+                Position = new Vector2(wellX + 0.5f, wellY + 0.5f), DisplayName = HealingWellDisplayName
+            });
+        }
+    }
+
+    private static void EnsureConnectivity(GeneratedMapInstance inst, MapData map)
+    {
+        bool Reachable(Vector2 target)
+        {
+            var start = inst.WorldToGrid(inst.EntryPortalPosition);
+            var end = inst.WorldToGrid(target);
+            if (!inst.InBounds(start.Gx, start.Gy) || !inst.InBounds(end.Gx, end.Gy)) return false;
+            var seen = new bool[inst.Width, inst.Height];
+            var queue = new Queue<(int X, int Y)>();
+            queue.Enqueue(start); seen[start.Gx, start.Gy] = true;
+            while (queue.Count > 0)
+            {
+                var p = queue.Dequeue();
+                if (p == end) return true;
+                foreach (var d in new[] { (1,0), (-1,0), (0,1), (0,-1) })
+                {
+                    int x = p.X + d.Item1, y = p.Y + d.Item2;
+                    if (!inst.InBounds(x,y) || seen[x,y]) continue;
+                    if (inst.GetTileGrid(x,y) is not (MapTileType.Floor or MapTileType.Bridge or MapTileType.BossDoor)) continue;
+                    seen[x,y] = true; queue.Enqueue((x,y));
+                }
+            }
+            return false;
+        }
+
+        var required = new List<Vector2> { inst.ExitPortalPosition };
+        required.AddRange(map.Checkpoints);
+        required.AddRange(inst.Interactives.Where(i => i.Kind is not (MapInteractiveKind.SecretBarrier or MapInteractiveKind.TreasureTrove)).Select(i => i.Position));
+        required.AddRange(inst.SpawnAnchors);
+        foreach (var target in required)
+            if (!Reachable(target)) CarveCorridorL(inst, (int)inst.EntryPortalPosition.X, (int)inst.EntryPortalPosition.Y,
+                (int)target.X, (int)target.Y, 2);
+    }
+
+    private static void PopulateBiomeProps(GeneratedMapInstance inst, MapData map, SeededRng rng)
+    {
+        var descriptors = MapBiomePropCatalog.GetDescriptors(map.Tileset);
+        int desired = rng.NextInt(20, 39);
+        for (int attempt = 0; inst.Props.Count < desired && attempt < 4000; attempt++)
+        {
+            float x = rng.NextRange(4f, Math.Min(82f, inst.Width + inst.OriginX - 2f));
+            float y = rng.NextRange(-23f, 23f);
+            var pos = new Vector2(x, y);
+            if (inst.GetTileAtWorld(pos) != MapTileType.Floor) continue;
+            var desc = descriptors[rng.NextInt(0, descriptors.Count)];
+            bool blocking = desc.BlocksMovement && rng.NextInt(0, 3) != 0;
+            if (blocking)
+            {
+                bool clear = true;
+                for (int dx = -2; dx <= 2 && clear; dx++) for (int dy = -2; dy <= 2; dy++)
+                    if (inst.GetTileAtWorld(pos + new Vector2(dx,dy)) != MapTileType.Floor) { clear = false; break; }
+                if (!clear || (map.Layout == MapLayoutKey.ArenaSingle && Vector2.Distance(pos, ArenaCenter) < ArenaPillarFreeRadius)) continue;
+                IEnumerable<Vector2> protectedPoints = new[] { inst.EntryPortalPosition, inst.ExitPortalPosition }
+                    .Concat(map.Checkpoints).Concat(inst.SpawnAnchors).Concat(inst.Interactives.Select(i => i.Position));
+                if (map.Layout == MapLayoutKey.ArenaSingle && MathF.Abs(pos.X - 10.5f) < 2f && MathF.Abs(pos.Y) < 5f) continue;
+                if (protectedPoints.Any(p => Vector2.Distance(pos,p) < BlockingPropClearance)) continue;
+            }
+            if (inst.Props.Any(p => Vector2.Distance(p.Position,pos) < PropSpacing)) continue;
+            float scale = rng.NextRange(desc.MinScale, desc.MaxScale);
+            inst.Props.Add(new MapPropObject($"{map.Id}_PROP_{inst.Props.Count:D2}", desc.PropType, pos, scale,
+                blocking, blocking ? desc.CollisionRadius : 0f, $"v{rng.NextInt(0,3)}"));
+        }
     }
 
     private static void ApplyPerimeterWalls(GeneratedMapInstance inst)
@@ -503,6 +927,9 @@ public static class ProceduralMapGenerator
             }
         }
     }
+
+    private static MapTileType GetWorldTile(GeneratedMapInstance inst, int wx, int wy)
+        => inst.GetTileGrid(wx - inst.OriginX, wy - inst.OriginY);
 
     private static void SetWorldTile(GeneratedMapInstance inst, int wx, int wy, MapTileType tile)
     {

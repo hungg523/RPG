@@ -72,6 +72,7 @@ public static class GameSnapshotMapper
             ActiveMapModifiers: session.WorldMap.ActiveMapModifiers.Select(m => Loc.Key(m.NameKey)).ToList(),
             QuestObjective: session.GetActiveQuestObjectiveText(),
             Interactives: MapInteractives(session),
+            Props: inst?.Props.Select(p => new MapPropDto(p.Id, p.PropType, ToDto(p.Position), p.Scale, p.BlocksMovement, p.CollisionRadius, p.Variant)).ToList(),
             ChannelId: channelId,
             ChannelName: channelName,
             IsPrivateInstance: session.IsPrivateMapInstance);
@@ -218,7 +219,8 @@ public static class GameSnapshotMapper
                 RarePackCounterplayKey: rarePack?.Pack.CounterplayHintKey,
                 BossChoreographyState: choreo?.State.ToString(),
                 BossIsVulnerable: choreo?.IsVulnerable ?? false,
-                BossIsEnraged: choreo?.IsEnraged ?? false));
+                BossIsEnraged: choreo?.IsEnraged ?? false,
+                Rarity: m.Rarity.ToString()));
         }
 
         var loot = session.GroundLoot
