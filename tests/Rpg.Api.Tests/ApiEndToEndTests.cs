@@ -232,7 +232,7 @@ public sealed class ApiEndToEndTests : IClassFixture<ApiTestFactory>
         Assert.NotNull(enterA);
         Assert.NotNull(enterB);
 
-        // Wild field maps are isolated per solo player/party (PoE-style instancing)
+        // Wild field maps are isolated per solo player/party (realm-isolated instancing)
         Assert.Equal("ch-01", enterA!.Channel.Id);
         Assert.Equal("ch-01", enterB!.Channel.Id);
         Assert.True(enterA.MapTerrain.IsPrivateInstance);

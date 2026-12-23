@@ -146,7 +146,7 @@ public sealed class GameHub : Hub
                 if (owned.Value.ConnectedClients == 0)
                 {
                     _channels.LeaveChannel(owned.Value.CharacterId);
-                    _instances.FieldZones.DetachCharacter(owned.Value.CharacterId);
+                    await _instances.DetachCharacterFromFieldZoneAsync(owned.Value);
                 }
                 if (owned.Value.IsDirty || owned.Value.ConnectedClients == 0)
                 {
@@ -435,7 +435,7 @@ public sealed class GameHub : Hub
                     if (owned.Value.ConnectedClients == 0)
                     {
                         _channels.LeaveChannel(owned.Value.CharacterId);
-                        _instances.FieldZones.DetachCharacter(owned.Value.CharacterId);
+                        await _instances.DetachCharacterFromFieldZoneAsync(owned.Value);
                     }
                     if (owned.Value.IsDirty || owned.Value.ConnectedClients == 0)
                     {

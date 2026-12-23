@@ -14,7 +14,8 @@ public sealed class SharedFieldZoneActor : IAsyncDisposable
 {
     private readonly GameSessionController _session;
     private readonly Channel<Func<GameSessionController, Task>> _channel = Channel.CreateBounded<Func<GameSessionController, Task>>(new BoundedChannelOptions(256) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
-    private readonly ConcurrentDictionary<Guid, Vector2> _occupants = new();
+    private readonly object _occupantGate = new();
+    private readonly Dictionary<Guid, Vector2> _occupants = new();
     private readonly CancellationTokenSource _cts = new();
     private Task? _consumer;
     private Task? _ticker;
@@ -30,9 +31,9 @@ public sealed class SharedFieldZoneActor : IAsyncDisposable
     public string AreaId { get; }
     public int Tier { get; }
     public ulong AreaSeed { get; }
-    public int OccupantCount => _occupants.Count;
+    public int OccupantCount { get { lock (_occupantGate) return _occupants.Count; } }
     public bool IsDormant => OccupantCount == 0;
-    public DateTimeOffset? LastEmptyUtc { get { long v = Interlocked.Read(ref _lastEmptyTicks); return v == 0 ? null : new DateTimeOffset(v, TimeSpan.Zero); } }
+    public DateTimeOffset? LastEmptyUtc { get { lock (_occupantGate) return _lastEmptyTicks == 0 ? null : new DateTimeOffset(_lastEmptyTicks, TimeSpan.Zero); } }
     public DateTimeOffset CreatedUtc { get; } = DateTimeOffset.UtcNow;
     public long CompletedTicks => Interlocked.Read(ref _ticks);
     public SharedZoneStateSnapshot? LatestSnapshot { get; private set; }
@@ -46,10 +47,38 @@ public sealed class SharedFieldZoneActor : IAsyncDisposable
         _lastEmptyTicks = DateTimeOffset.UtcNow.UtcTicks;
     }
 
-    public void JoinOccupant(Guid characterId, Vector2 pos, DateTimeOffset? nowUtc = null) { _occupants[characterId] = pos; Interlocked.Exchange(ref _lastEmptyTicks, 0); }
-    public void LeaveOccupant(Guid characterId, DateTimeOffset? nowUtc = null) { _occupants.TryRemove(characterId, out _); if (IsDormant) Interlocked.Exchange(ref _lastEmptyTicks, (nowUtc ?? DateTimeOffset.UtcNow).UtcTicks); }
-    public void UpdateOccupantPosition(Guid characterId, Vector2 pos) { if (_occupants.ContainsKey(characterId)) _occupants[characterId] = pos; }
-    public IReadOnlyCollection<Guid> GetOccupantIds() => _occupants.Keys.ToArray();
+    public void JoinOccupant(Guid characterId, Vector2 pos, DateTimeOffset? nowUtc = null)
+    {
+        lock (_occupantGate)
+        {
+            _occupants[characterId] = pos;
+            _lastEmptyTicks = 0;
+        }
+    }
+
+    public void LeaveOccupant(Guid characterId, DateTimeOffset? nowUtc = null)
+    {
+        lock (_occupantGate)
+        {
+            _occupants.Remove(characterId);
+            if (_occupants.Count == 0)
+                _lastEmptyTicks = (nowUtc ?? DateTimeOffset.UtcNow).UtcTicks;
+        }
+    }
+
+    public void UpdateOccupantPosition(Guid characterId, Vector2 pos)
+    {
+        lock (_occupantGate)
+        {
+            if (_occupants.ContainsKey(characterId))
+                _occupants[characterId] = pos;
+        }
+    }
+
+    public IReadOnlyCollection<Guid> GetOccupantIds()
+    {
+        lock (_occupantGate) return _occupants.Keys.ToArray();
+    }
 
     public Task<GameInstanceActor.CooperativeSkillHitResult> ApplySkillImpactAsync(
         Vector2 attackerOrigin,
@@ -199,7 +228,8 @@ public sealed class SharedFieldZoneActor : IAsyncDisposable
                 }
                 await ExecuteAsync(session =>
                 {
-                    var positions = _occupants.Values.ToArray();
+                    Vector2[] positions;
+                    lock (_occupantGate) positions = _occupants.Values.ToArray();
                     if (positions.Length > 0)
                         session.Player.Position = positions.OrderBy(p => Vector2.DistanceSquared(p, session.Player.Position)).First();
                     session.TickRealTime((float)RuntimeConfig.FixedTickDelta);
