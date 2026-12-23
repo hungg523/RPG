@@ -376,10 +376,21 @@ public static class GameSnapshotMapper
             })
             .ToList();
 
-        int armourTotal = session.Equipment.EquippedItems.Values.Sum(i => i.GetResolvedLocalStats().Armour);
         var d = session.Player.Derived;
+        int level = session.Progression.Level;
+        int armourTotal = d.Armour;
         var resistances = Enum.GetValues<DamageType>()
             .ToDictionary(dt => dt.ToString(), dt => d.Resistances.TryGetValue(dt, out float val) ? val : 0f);
+        var rawResistances = Enum.GetValues<DamageType>()
+            .ToDictionary(dt => dt.ToString(), dt => d.RawResistances.TryGetValue(dt, out float val) ? MathF.Round(val, 1) : (d.Resistances.TryGetValue(dt, out float clampedVal) ? MathF.Round(clampedVal, 1) : 0f));
+        var penetrations = Enum.GetValues<DamageType>()
+            .ToDictionary(dt => dt.ToString(), dt => d.Penetrations.TryGetValue(dt, out float val) ? MathF.Round(val, 1) : 0f);
+
+        float refEnemyAcc = RuntimeConfig.BaseAccuracy + Math.Max(0, level - 1) * RuntimeConfig.AccuracyPerLevel;
+        float refEnemyEva = Math.Max(0, level - 1) * RuntimeConfig.ReferenceEnemyEvasionPerLevel;
+        float estPhysDrPct = MathF.Round(DerivedStats.CalculateArmourPhysicalReduction(armourTotal, level) * 100f, 1);
+        float estHitChancePct = MathF.Round(DerivedStats.CalculateHitChance(d.Accuracy, refEnemyEva), 1);
+        float estEvadeChancePct = MathF.Round(DerivedStats.CalculateEvadeChance(d.Evasion, refEnemyAcc), 1);
 
         var statsDto = new DerivedStatsDto(
             d.MaxHealth,
@@ -394,7 +405,26 @@ public static class GameSnapshotMapper
             d.CritChance,
             d.CritMultiplier,
             d.BlockChance,
-            resistances);
+            resistances,
+            BlockEffectiveness: MathF.Round(d.BlockEffectiveness, 1),
+            CritAvoidance: MathF.Round(d.CritAvoidance * 100f, 1),
+            AttackSpeedMultiplier: MathF.Round(d.AttackSpeedMultiplier, 2),
+            SpellSpeedMultiplier: MathF.Round(d.SpellSpeedMultiplier, 2),
+            CooldownReductionPercent: MathF.Round(d.CooldownReductionFraction * 100f, 1),
+            ResourceCostMultiplier: MathF.Round(d.ResourceCostMultiplier, 2),
+            EstimatedPhysicalReduction: estPhysDrPct,
+            EstimatedHitChance: estHitChancePct,
+            EstimatedEvadeChance: estEvadeChancePct,
+            HealthRegenInCombat: MathF.Round(d.MaxHealth * RuntimeConfig.InCombatHealthRegenFraction, 1),
+            HealthRegenOutOfCombat: MathF.Round(d.MaxHealth * RuntimeConfig.OutOfCombatHealthRegenFraction, 1),
+            ManaRegenInCombat: MathF.Round(d.MaxMana * RuntimeConfig.InCombatManaRegenFraction, 1),
+            ManaRegenOutOfCombat: MathF.Round(d.MaxMana * RuntimeConfig.OutOfCombatManaRegenFraction, 1),
+            EnergyShieldRechargePerSecond: MathF.Round(d.MaxEnergyShield * RuntimeConfig.OutOfCombatEnergyShieldRechargeFraction, 1),
+            BaseStrength: d.BaseStrength,
+            BaseDexterity: d.BaseDexterity,
+            BaseIntelligence: d.BaseIntelligence,
+            RawResistances: rawResistances,
+            Penetrations: penetrations);
 
         var quests = session.Quests.Catalog.Values
             .OrderBy(q => q.Category == Rpg.Core.World.QuestCategory.Main ? 0 : 1)

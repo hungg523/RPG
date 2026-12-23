@@ -287,7 +287,26 @@ public sealed record DerivedStatsDto(
     float CritChance,
     float CritMultiplier,
     float BlockChance,
-    IReadOnlyDictionary<string, float> Resistances);
+    IReadOnlyDictionary<string, float> Resistances,
+    float BlockEffectiveness = 0f,
+    float CritAvoidance = 0f,
+    float AttackSpeedMultiplier = 1f,
+    float SpellSpeedMultiplier = 1f,
+    float CooldownReductionPercent = 0f,
+    float ResourceCostMultiplier = 1f,
+    float EstimatedPhysicalReduction = 0f,
+    float EstimatedHitChance = 100f,
+    float EstimatedEvadeChance = 0f,
+    float HealthRegenInCombat = 0f,
+    float HealthRegenOutOfCombat = 0f,
+    float ManaRegenInCombat = 0f,
+    float ManaRegenOutOfCombat = 0f,
+    float EnergyShieldRechargePerSecond = 0f,
+    int BaseStrength = 0,
+    int BaseDexterity = 0,
+    int BaseIntelligence = 0,
+    IReadOnlyDictionary<string, float>? RawResistances = null,
+    IReadOnlyDictionary<string, float>? Penetrations = null);
 
 public sealed record QuestObjectiveSnapshotDto(
     string Id,
