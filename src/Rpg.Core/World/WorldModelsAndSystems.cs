@@ -18,7 +18,10 @@ public enum MapLayoutKey
     Rooms,
     Hub,
     ArenaSingle,
-    Crossroads
+    Crossroads,
+    CourtyardGrid,
+    CanyonSplit,
+    SpiralDescent
 }
 
 public enum MapSizePreset
