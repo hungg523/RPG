@@ -98,6 +98,81 @@ public sealed partial class GameSessionController
         return res;
     }
 
+    public void HandlePlayerRespawnInZone(System.Numerics.Vector2 checkpoint, bool isFullWipe, float safeRadius = 8.0f)
+    {
+        bool resetBossEncounter = false;
+
+        foreach (var m in ActiveMonsters)
+        {
+            if (!m.Combatant.IsAlive || m.State == MonsterAiState.Dead) continue;
+
+            if (m.Template.Kind == CombatantKind.Boss)
+            {
+                if (isFullWipe && WorldMap.CurrentBossController != null &&
+                    (WorldMap.CurrentBossController.IsAggroLocked || m.State != MonsterAiState.Idle || m.Combatant.Health < m.Combatant.MaxHealth))
+                {
+                    WorldMap.CurrentBossController.ResetOnPlayerWipe(m, m.SpawnPosition);
+                    resetBossEncounter = true;
+                }
+                else if (System.Numerics.Vector2.Distance(m.Combatant.Position, checkpoint) < safeRadius)
+                {
+                    m.Combatant.Position = ResolveSafeCheckpointPushPosition(m.Combatant.Position, checkpoint, safeRadius);
+                    m.ResetCooldownsAndThreat();
+                    m.PendingSkill = null;
+                    m.IsReturningToSpawn = false;
+                    m.State = MonsterAiState.Idle;
+                }
+                continue;
+            }
+
+            bool tooCloseToCheckpoint = System.Numerics.Vector2.Distance(m.Combatant.Position, checkpoint) < safeRadius;
+            if (tooCloseToCheckpoint)
+            {
+                m.Combatant.Position = ResolveSafeCheckpointPushPosition(m.Combatant.Position, checkpoint, safeRadius);
+            }
+
+            if (isFullWipe || tooCloseToCheckpoint)
+            {
+                m.ResetCooldownsAndThreat();
+                m.PendingSkill = null;
+                m.IsReturningToSpawn = false;
+                m.State = MonsterAiState.Idle;
+            }
+        }
+
+        if (resetBossEncounter)
+        {
+            ActiveBossChoreographer?.ResetOnWipe();
+            _transitionAddIds.Clear();
+            _announcedBossAggroIds.Clear();
+        }
+    }
+
+    private System.Numerics.Vector2 ResolveSafeCheckpointPushPosition(
+        System.Numerics.Vector2 currentPos,
+        System.Numerics.Vector2 checkpoint,
+        float safeRadius)
+    {
+        var delta = currentPos - checkpoint;
+        var dir = delta.LengthSquared() > 0.0001f
+            ? System.Numerics.Vector2.Normalize(delta)
+            : System.Numerics.Vector2.UnitX;
+        var candidate = checkpoint + dir * safeRadius;
+
+        if (WorldMap.CurrentMapInstance is { } map)
+        {
+            var walkable = map.FindNearestWalkablePosition(candidate, maxSearchRadius: 6f, bossDoorLocked: WorldMap.IsBossDoorLocked);
+            if (map.IsFootprintWalkable(walkable, WorldMap.IsBossDoorLocked) &&
+                System.Numerics.Vector2.Distance(walkable, checkpoint) > System.Numerics.Vector2.Distance(currentPos, checkpoint))
+            {
+                return walkable;
+            }
+            return currentPos;
+        }
+
+        return candidate;
+    }
+
     public void RespawnAtCheckpoint()
     {
         MoveTargetWorld = null;
@@ -106,33 +181,7 @@ public sealed partial class GameSessionController
         Player.SetStatusModifiers([]);
 
         var checkpoint = WorldMap.ActiveCheckpoint;
-        const float safeRadius = 14.0f;
-
-        foreach (var m in ActiveMonsters)
-        {
-            if (!m.Combatant.IsAlive || m.State == MonsterAiState.Dead) continue;
-            if (m.Template.Kind == CombatantKind.Boss && WorldMap.CurrentBossController != null)
-            {
-                WorldMap.CurrentBossController.ResetOnPlayerWipe(m, m.SpawnPosition);
-            }
-            m.ResetCooldownsAndThreat();
-            m.PendingSkill = null;
-            m.IsReturningToSpawn = false;
-            m.State = MonsterAiState.Idle;
-            var safePos = m.SpawnPosition;
-            if (System.Numerics.Vector2.Distance(safePos, checkpoint) < safeRadius)
-            {
-                var delta = safePos - checkpoint;
-                var dir = delta.LengthSquared() > 0.0001f
-                    ? System.Numerics.Vector2.Normalize(delta)
-                    : System.Numerics.Vector2.UnitX;
-                safePos = checkpoint + dir * safeRadius;
-            }
-            m.Combatant.Position = safePos;
-        }
-        ActiveBossChoreographer?.ResetOnWipe();
-        _transitionAddIds.Clear();
-        _announcedBossAggroIds.Clear();
+        HandlePlayerRespawnInZone(checkpoint, isFullWipe: true);
 
         Player.Position = checkpoint;
         Player.RestoreFullResources();
