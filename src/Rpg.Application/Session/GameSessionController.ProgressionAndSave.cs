@@ -98,7 +98,7 @@ public sealed partial class GameSessionController
         return res;
     }
 
-    public void HandlePlayerRespawnInZone(System.Numerics.Vector2 checkpoint, bool isFullWipe, float safeRadius = 8.0f)
+    public void HandlePlayerRespawnInZone(System.Numerics.Vector2 checkpoint, bool isFullWipe, float safeRadius = 14.0f)
     {
         bool resetBossEncounter = false;
 

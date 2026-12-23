@@ -314,7 +314,7 @@ public sealed class SharedFieldZoneActor : IAsyncDisposable
             return (ok, nav, session.LastStatusToast);
         }, ct);
 
-    public Task PushMonstersFromCheckpointAsync(Vector2 checkpoint, bool fullReset, float safeRadius = 8.0f, CancellationToken ct = default)
+    public Task PushMonstersFromCheckpointAsync(Vector2 checkpoint, bool fullReset, float safeRadius = 14.0f, CancellationToken ct = default)
         => ExecuteAsync(session =>
         {
             session.HandlePlayerRespawnInZone(checkpoint, isFullWipe: fullReset, safeRadius: safeRadius);
