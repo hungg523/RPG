@@ -50,6 +50,9 @@ export interface RenderState {
   anim: EntityAnimator;
   motionFx: MotionFx;
   lootFx: LootFx;
+  brokenBreakableIds: Set<string>;
+  seenUnbrokenBreakableIds: Set<string>;
+  debrisParticles: Array<{ x: number; y: number; vx: number; vy: number; life: number; maxLife: number; color: string; size: number }>;
 }
 
 export function createRenderState(): RenderState {
@@ -83,6 +86,9 @@ export function createRenderState(): RenderState {
     anim: new EntityAnimator(),
     motionFx: new MotionFx(),
     lootFx: new LootFx(),
+    brokenBreakableIds: new Set(),
+    seenUnbrokenBreakableIds: new Set(),
+    debrisParticles: [],
   };
 }
 

@@ -10,7 +10,7 @@ const LUMINOUS_PROPS = new Set([
   "PROP_WARD_PYLON",
   "PROP_CRATER_SHARD",
   "PROP_OBSIDIAN_SPIRE",
-  "PROP_FROST_BRAZIER", "PROP_ACID_VENT", "PROP_CHASM_CRYSTAL", "PROP_DEEP_OBELISK", "PROP_ICE_SPIRE",
+  "PROP_FROST_BRAZIER", "PROP_ACID_VENT", "PROP_CHASM_CRYSTAL", "PROP_DEEP_OBELISK", "PROP_ICE_SPIRE", "PROP_FROZEN_SHARD",
 ]);
 
 function drawFallback(ctx: CanvasRenderingContext2D, prop: MapPropDto, x: number, footY: number, size: number): void {
