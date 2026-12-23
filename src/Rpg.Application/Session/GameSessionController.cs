@@ -148,10 +148,10 @@ public sealed partial class GameSessionController
     public System.Numerics.Vector2? TownReturnPosition { get; private set; }
     public void BumpBuildVersion() => BuildVersion++;
     private long _audioSequence;
-    private readonly List<BaseItemData> _cachedBaseItems;
-    private readonly List<AffixData> _cachedAffixes;
-    private readonly List<UniqueItemData> _cachedUniques;
-    private readonly List<string> _cachedGemPool;
+    private readonly IReadOnlyList<BaseItemData> _cachedBaseItems;
+    private readonly IReadOnlyList<AffixData> _cachedAffixes;
+    private readonly IReadOnlyList<UniqueItemData> _cachedUniques;
+    private readonly IReadOnlyList<string> _cachedGemPool;
     private int _floatingStagger;
     private long _visualSequence;
     private double _realTimeAccumulator;
@@ -178,10 +178,10 @@ public sealed partial class GameSessionController
     public GameSessionController(ulong seed = 20261114UL, bool initializeStarterLoadout = true, ContentRegistry? catalog = null)
     {
         Catalog = catalog ?? ContentCatalogLoader.GetOrLoadDefaultRuntimeCatalog();
-        _cachedBaseItems = Catalog.BaseItems.Values.ToList();
-        _cachedAffixes = Catalog.Affixes.Values.ToList();
-        _cachedUniques = Catalog.UniqueItems.Values.ToList();
-        _cachedGemPool = Catalog.Skills.Keys.Concat(Catalog.Supports.Keys).ToList();
+        _cachedBaseItems = Catalog.BaseItemPool;
+        _cachedAffixes = Catalog.AffixPool;
+        _cachedUniques = Catalog.UniqueItemPool;
+        _cachedGemPool = Catalog.SkillAndSupportIdPool;
         Rng = new SeededRng(seed);
         Events = new EventBus(Clock);
         Player = new Combatant("Ashwalker", CombatantKind.Player, 1);
@@ -212,13 +212,13 @@ public sealed partial class GameSessionController
         UnlockedWaypointIds.Add("AR01");
 
         var wand = AffixAndLootGenerator.GenerateItem(
-            Catalog.BaseItems["BASE001"], ItemRarity.Magic, 1, Catalog.Affixes.Values.ToList(), Rng);
+            Catalog.BaseItems["BASE001"], ItemRarity.Magic, 1, Catalog.AffixPool, Rng);
         Equipment.TryEquip(wand, Player, Events);
 
         // Seed starter bag items so Inventory screen preview is rich & testable out of the box
-        Inventory.TryAddItem(AffixAndLootGenerator.GenerateItem(Catalog.BaseItems["BASE004"], ItemRarity.Rare, 15, Catalog.Affixes.Values.ToList(), Rng));
-        Inventory.TryAddItem(AffixAndLootGenerator.GenerateItem(Catalog.BaseItems["BASE006"], ItemRarity.Unique, 20, Catalog.Affixes.Values.ToList(), Rng, Catalog.UniqueItems["UNI001"]));
-        Inventory.TryAddItem(AffixAndLootGenerator.GenerateItem(Catalog.BaseItems["BASE010"], ItemRarity.Common, 1, Catalog.Affixes.Values.ToList(), Rng));
+        Inventory.TryAddItem(AffixAndLootGenerator.GenerateItem(Catalog.BaseItems["BASE004"], ItemRarity.Rare, 15, Catalog.AffixPool, Rng));
+        Inventory.TryAddItem(AffixAndLootGenerator.GenerateItem(Catalog.BaseItems["BASE006"], ItemRarity.Unique, 20, Catalog.AffixPool, Rng, Catalog.UniqueItems["UNI001"]));
+        Inventory.TryAddItem(AffixAndLootGenerator.GenerateItem(Catalog.BaseItems["BASE010"], ItemRarity.Common, 1, Catalog.AffixPool, Rng));
 
         SkillBar[1] = ("SKL001", ["SUP001", "SUP002"]);
         SkillBar[2] = ("SKL006", ["SUP004", "SUP012"]);
@@ -287,7 +287,7 @@ public sealed partial class GameSessionController
             map,
             Player,
             Catalog.LootTables,
-            Catalog.GetCombinedMonsters(),
+            Catalog.FrozenMonsters,
             Catalog.MapModifierPool,
             Catalog.MonsterModPool,
             SpawnSystem,

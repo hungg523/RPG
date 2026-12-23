@@ -126,6 +126,10 @@ public sealed class ContentRegistry
     private IReadOnlyList<MapModifierData>? _mapModifierPool;
     private IReadOnlyList<HazardData>? _hazardPool;
     private IReadOnlyList<NpcDefinition>? _sortedNpcs;
+    private IReadOnlyList<AffixData>? _affixPool;
+    private IReadOnlyList<BaseItemData>? _baseItemPool;
+    private IReadOnlyList<UniqueItemData>? _uniqueItemPool;
+    private IReadOnlyList<string>? _skillAndSupportIdPool;
     private static readonly byte[] UnitSeparator = [0x1F];
     private static readonly byte[] RecordSeparator = [0x1E];
 
@@ -149,8 +153,29 @@ public sealed class ContentRegistry
     /// <summary>NPCs sorted by Id (Ordinal); cached once frozen.</summary>
     public IReadOnlyList<NpcDefinition> SortedNpcs => _sortedNpcs ?? SortById(Npcs.Values, n => n.Id);
 
+    /// <summary>Affixes sorted by Id (Ordinal); cached once frozen.</summary>
+    public IReadOnlyList<AffixData> AffixPool => _affixPool ?? SortById(Affixes.Values, a => a.Id);
+
+    /// <summary>Base items sorted by Id (Ordinal); cached once frozen.</summary>
+    public IReadOnlyList<BaseItemData> BaseItemPool => _baseItemPool ?? SortById(BaseItems.Values, b => b.Id);
+
+    /// <summary>Unique items sorted by Id (Ordinal); cached once frozen.</summary>
+    public IReadOnlyList<UniqueItemData> UniqueItemPool => _uniqueItemPool ?? SortById(UniqueItems.Values, u => u.Id);
+
+    /// <summary>Ordinal-sorted skill ids followed by Ordinal-sorted support ids; cached once frozen.</summary>
+    public IReadOnlyList<string> SkillAndSupportIdPool => _skillAndSupportIdPool ?? BuildSkillAndSupportIds();
+
+    private string[] BuildSkillAndSupportIds()
+        => Skills.Keys.OrderBy(k => k, StringComparer.Ordinal)
+            .Concat(Supports.Keys.OrderBy(k => k, StringComparer.Ordinal))
+            .ToArray();
+
     public void Freeze()
     {
+        _affixPool = SortById(Affixes.Values, a => a.Id).ToImmutableArray();
+        _baseItemPool = SortById(BaseItems.Values, b => b.Id).ToImmutableArray();
+        _uniqueItemPool = SortById(UniqueItems.Values, u => u.Id).ToImmutableArray();
+        _skillAndSupportIdPool = BuildSkillAndSupportIds().ToImmutableArray();
         _frozenMonsters = Monsters.ToFrozenDictionary(StringComparer.Ordinal);
         _frozenMonsterMods = MonsterMods.ToFrozenDictionary(StringComparer.Ordinal);
         _monsterModPool = SortById(MonsterMods.Values, m => m.Id).ToImmutableArray();

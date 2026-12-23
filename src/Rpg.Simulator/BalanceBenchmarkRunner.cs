@@ -139,7 +139,7 @@ public static partial class BalanceBenchmarkRunner
                 catalog.BaseItems[baseIds[i]],
                 rarity,
                 40,
-                catalog.Affixes.Values.ToList(),
+                catalog.AffixPool,
                 rng);
             equip.TryEquip(item, player);
         }

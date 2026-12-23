@@ -519,7 +519,7 @@ public sealed partial class GameSessionController
                     {
                         int currentAdds = ActiveMonsters.Count(a => a.Combatant.IsAlive && a.Template.Kind != CombatantKind.Boss);
                         int toSpawn = Math.Min(act.Count, Math.Max(0, 6 - currentAdds));
-                        var combined = Catalog.GetCombinedMonsters();
+                        var combined = Catalog.FrozenMonsters;
                         if (toSpawn > 0 && (combined.TryGetValue(act.RefId, out var addTmpl) || (addTmpl = combined.Values.FirstOrDefault(x => x.Kind != CombatantKind.Boss)) != null))
                         {
                             var mapMods = WorldMap.BuildSummedMonsterModifiers();
