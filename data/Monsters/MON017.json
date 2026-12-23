@@ -11,7 +11,7 @@
   },
   "moveSpeedMeters": 2.4,
   "aggroRadiusMeters": 11,
-  "leashRadiusMeters": 30,
+  "leashRadiusMeters": 22,
   "experienceReward": 155,
   "spawnCost": 4,
   "retreatThreshold": 0,

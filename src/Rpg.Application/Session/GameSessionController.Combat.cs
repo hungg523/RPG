@@ -295,7 +295,7 @@ public sealed partial class GameSessionController
                 }
                 float displayed = h.FinalDamage * bonusFactor;
                 AddFloatingNumber(
-                    h.Immune ? "IMMUNE" : h.IsCritical ? $"CRIT {displayed:F0}!" : $"{displayed:F0}",
+                    h.Immune ? (targetMonster.State == MonsterAiState.Returning ? "EVADE" : "IMMUNE") : h.IsCritical ? $"CRIT {displayed:F0}!" : $"{displayed:F0}",
                     targetMonster.Combatant.Position + new System.Numerics.Vector2(Rng.NextRange(-0.4f, 0.4f), -0.8f),
                     h.IsCritical,
                     isDot: false,
@@ -544,9 +544,39 @@ public sealed partial class GameSessionController
                 }
             }
 
-            var intents = EnemyAi.Tick(dt, Clock, Player, ActiveMonsters, Rng, Events, hasLineOfSight: HasMapLineOfSight, bossController: WorldMap.CurrentBossController);
+            var intents = EnemyAi.Tick(
+                dt,
+                Clock,
+                Player,
+                ActiveMonsters,
+                Rng,
+                Events,
+                hasLineOfSight: HasMapLineOfSight,
+                bossController: WorldMap.CurrentBossController,
+                resolveMove: ResolveMapMovement,
+                findNearestWalkable: (p, r) => WorldMap.CurrentMapInstance?.FindNearestWalkablePosition(p, r, WorldMap.IsBossDoorLocked) ?? p,
+                isInsideBossArena: IsPositionInBossArena);
             foreach (var intent in intents)
             {
+                if ((intent.Kind == AiIntentKind.StateTransitionIntent && intent.ToState == MonsterAiState.Returning) ||
+                    intent.Kind == AiIntentKind.LeashResetIntent)
+                {
+                    DoTs.ClearTarget(intent.MonsterId);
+                    bool wasSummoned = _summonedMinionIds.Remove(intent.MonsterId);
+                    bool wasTransitionAdd = _transitionAddIds.Remove(intent.MonsterId);
+                    if (wasSummoned || wasTransitionAdd)
+                    {
+                        var minion = ActiveMonsters.FirstOrDefault(m => m.Combatant.Id == intent.MonsterId);
+                        if (minion != null)
+                        {
+                            minion.Combatant.Health = 0f;
+                            minion.State = MonsterAiState.Dead;
+                            ActiveMonsters.Remove(minion);
+                            combatantMap.Remove(minion.Combatant.Id);
+                        }
+                    }
+                    continue;
+                }
                 if (intent.Kind != AiIntentKind.CastIntent || intent.Skill == null) continue;
                 var attacker = ActiveMonsters.FirstOrDefault(m => m.Combatant.Id == intent.MonsterId);
                 if (attacker == null || !attacker.Combatant.IsAlive) continue;
@@ -1363,6 +1393,18 @@ public sealed partial class GameSessionController
             return WorldMap.CurrentMapInstance.HasLineOfSight(from, to, WorldMap.IsBossDoorLocked);
         }
         return true;
+    }
+
+    private bool IsPositionInBossArena(System.Numerics.Vector2 pos)
+    {
+        if (WorldMap.IsBossDoorLocked || WorldMap.CurrentMapInstance == null) return true;
+        var bossRoom = WorldMap.CurrentMapInstance.Rooms
+            .FirstOrDefault(r => string.Equals(r.RoomTag, "Boss", StringComparison.OrdinalIgnoreCase));
+        if (bossRoom == null) return true;
+
+        const float buffer = 6.0f;
+        return MathF.Abs(pos.X - bossRoom.Center.X) <= bossRoom.HalfExtents.X + buffer &&
+               MathF.Abs(pos.Y - bossRoom.Center.Y) <= bossRoom.HalfExtents.Y + buffer;
     }
 
     public System.Numerics.Vector2 ResolveMapMovement(System.Numerics.Vector2 from, System.Numerics.Vector2 to)
