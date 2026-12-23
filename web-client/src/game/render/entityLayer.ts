@@ -4,7 +4,7 @@ import { playFootstep } from "../gameAudio";
 import type { GameSettings } from "../gameSettings";
 import { computePose, deathPose, drawPosedSprite, pendingImpacts, shadowScale, type Pose, type SpriteSource } from "./entityAnimator";
 import { ISO_HALF_H, ISO_HALF_W, findNpcAtWorld, type RenderState } from "./isoMath";
-import type { Palette } from "./terrainLayer";
+import { drawForegroundWallTile, type Palette } from "./terrainLayer";
 import { drawDirectionalShadow, resolveBiomeProfile } from "./biomeVisuals";
 import { CANVAS_FONTS, OCCLUSION_XRAY_TOKENS, getCanvasTheme } from "./themeTokens";
 import { drawBreakable, drawSingleProp } from "./propLayer";
@@ -13,7 +13,7 @@ const MAX_FLOATING_NUMBERS = 30;
 const PLAYER_ATTACK_SECONDS = 0.34;
 const DUST_RGB = "196,182,158";
 
-type DrawKind = "prop" | "breakable" | "monster" | "other" | "npc" | "player";
+type DrawKind = "wall" | "prop" | "breakable" | "monster" | "other" | "npc" | "player";
 
 interface DrawSlot {
   kind: DrawKind;
@@ -105,6 +105,10 @@ function isWallTile(tiles: Uint8Array, terrain: MapTerrainSnapshot, gx: number, 
   if (gx < 0 || gy < 0 || gx >= terrain.width || gy >= terrain.height) return false;
   const t = tiles[gy * terrain.width + gx];
   return t === 2 || t === 6;
+}
+
+function isWalkableFloor(tile: number): boolean {
+  return tile === 1 || tile === 4 || tile === 7 || tile === 8 || tile === 9;
 }
 
 /** True when a south/east wall tile stands directly in front of (screen-below) the player tile. */
@@ -415,11 +419,61 @@ export function renderEntityLayer(
     enqueueDrawSlot("player", smoothPlayer.x + smoothPlayer.y, 0);
   }
 
+  if (terrain && state.decodedTiles && settings.showShadows && terrain.width > 0 && terrain.height > 0) {
+    const tiles = state.decodedTiles;
+    const actors: Vec2Dto[] = [playerPos];
+    for (const other of otherPlayers ?? []) actors.push(state.smoothOthers.get(other.characterId) ?? other.position);
+    for (const monster of tick.monsters) actors.push(state.smoothMonsters.get(monster.id) ?? monster.position);
+    for (const npc of npcs) actors.push({ x: npc.worldX, y: npc.worldY });
+    const queuedWalls = new Set<number>();
+    const radius = 8;
+    for (const actor of actors) {
+      const actorScreen = w2s(actor, cam);
+      const actorMargin = 160 * zoom;
+      if (actorScreen.x < -actorMargin || actorScreen.x > width + actorMargin || actorScreen.y < -actorMargin || actorScreen.y > height + actorMargin) continue;
+      const centerX = Math.floor(actor.x) - terrain.originX;
+      const centerY = Math.floor(actor.y) - terrain.originY;
+      for (let gy = Math.max(0, centerY - radius); gy <= Math.min(terrain.height - 1, centerY + radius); gy++) {
+        for (let gx = Math.max(0, centerX - radius); gx <= Math.min(terrain.width - 1, centerX + radius); gx++) {
+          const index = gy * terrain.width + gx;
+          const tile = tiles[index];
+          if ((tile !== 2 && tile !== 6) || queuedWalls.has(index)) continue;
+          const north = gy > 0 ? tiles[index - terrain.width] : 0;
+          const west = gx > 0 ? tiles[index - 1] : 0;
+          if (!isWalkableFloor(north) && !isWalkableFloor(west)) continue;
+          const u = terrain.originX + gx;
+          const v = terrain.originY + gy;
+          const screen = w2s({ x: u + 0.5, y: v + 0.5 }, cam);
+          const margin = 120 * zoom;
+          if (screen.x < -margin || screen.x > width + margin || screen.y < -margin || screen.y > height + margin) continue;
+          queuedWalls.add(index);
+          enqueueDrawSlot("wall", u + v + 1.05, index, u, v);
+        }
+      }
+    }
+  }
+
   activeDrawQueue.sort((a, b) => a.depth - b.depth);
   try {
     for (let qi = 0; qi < activeDrawQueue.length; qi++) {
       const slot = activeDrawQueue[qi];
       switch (slot.kind) {
+        case "wall": {
+          const gx = slot.index % terrain!.width;
+          const gy = Math.floor(slot.index / terrain!.width);
+          const u = terrain!.originX + gx;
+          const v = terrain!.originY + gy;
+          const corners = [w2s({ x: u, y: v }, cam), w2s({ x: u + 1, y: v }, cam), w2s({ x: u + 1, y: v + 1 }, cam), w2s({ x: u, y: v + 1 }, cam)];
+          const cap = 20 * zoom;
+          const left = Math.min(...corners.map((p) => p.x));
+          const right = Math.max(...corners.map((p) => p.x));
+          const top = Math.min(...corners.map((p) => p.y)) - cap;
+          const bottom = Math.max(...corners.map((p) => p.y));
+          const overlapsPlayer = smoothPlayer !== null && slot.depth > playerDepth && pScreen.x >= left - 14 && pScreen.x <= right + 14 && pScreen.y >= top - 14 && pScreen.y <= bottom + 14;
+          if (overlapsPlayer) xray.occluded = true;
+          drawForegroundWallTile(ctx, state.decodedTiles![slot.index], slot.screenX, slot.screenY, cam, halfW, halfH, zoom, settings.showShadows, _pal, terrain!.tileset, w2s);
+          break;
+        }
         case "prop": {
           const prop = props![slot.index];
           scratchScreen.x = slot.screenX;

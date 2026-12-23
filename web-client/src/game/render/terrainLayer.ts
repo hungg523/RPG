@@ -217,6 +217,31 @@ function drawWallExtrusion(
   ctx.restore();
 }
 
+/** Draw one foreground wall tile over the terrain bake so actors can depth-sort against it. */
+export function drawForegroundWallTile(
+  ctx: CanvasRenderingContext2D,
+  tileType: number,
+  u: number,
+  v: number,
+  cam: Vec2Dto,
+  halfW: number,
+  halfH: number,
+  zoom: number,
+  showShadows: boolean,
+  pal: Palette,
+  tilesetKey: string,
+  w2s: (pt: Vec2Dto, c: Vec2Dto) => Vec2Dto
+): void {
+  const areaId = tilesetKey === "crypt" ? "AR02" : tilesetKey === "keep" ? "AR03" : tilesetKey === "hub" ? "AR04" : "AR01";
+  const wallImg = getTilesetImage(tilesetKey === "crypt" || tilesetKey === "keep" || tilesetKey === "hub" ? "TILE_WALL_BRICK" : "TILE_WALL_STONE") ?? getTilesetImage(areaId);
+  const secretWallImg = getTilesetImage("TILE_SECRET_WALL");
+  const p0 = w2s({ x: u, y: v }, cam);
+  const p1 = w2s({ x: u + 1, y: v }, cam);
+  const p2 = w2s({ x: u + 1, y: v + 1 }, cam);
+  const p3 = w2s({ x: u, y: v + 1 }, cam);
+  drawWallExtrusion(ctx, tileType, p0, p1, p2, p3, halfW, halfH, zoom, showShadows, pal, wallImg, secretWallImg);
+}
+
 function drawFallbackSingleTile(
   ctx: CanvasRenderingContext2D,
   t: number,

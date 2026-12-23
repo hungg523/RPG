@@ -304,6 +304,40 @@ describe("prop rendering and map DTO additions", () => {
     }
   });
 
+  it("depth-sorts a foreground wall after the player and draws the X-Ray rim", () => {
+    const calls: string[] = [];
+    const ctx = {
+      save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(), rotate: vi.fn(),
+      createRadialGradient: vi.fn(() => ({ addColorStop: vi.fn() })), beginPath: vi.fn(),
+      ellipse: vi.fn(), arc: vi.fn((_x: number, _y: number) => calls.push("player")),
+      moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), fill: vi.fn(() => calls.push("fill")),
+      stroke: vi.fn(() => calls.push("stroke")), strokeRect: vi.fn(), rect: vi.fn(), fillRect: vi.fn(),
+      fillText: vi.fn(), drawImage: vi.fn(), measureText: vi.fn(() => ({ width: 20 })), setLineDash: vi.fn(),
+      globalAlpha: 1,
+    } as unknown as CanvasRenderingContext2D;
+    const tiles = new Uint8Array(12 * 12).fill(1);
+    tiles[5 * 12 + 6] = 2;
+    const terrain = { areaId: "AR01", tileset: "fields", originX: 0, originY: 0, width: 12, height: 12, props: [] } as unknown as MapTerrainSnapshot;
+    const tick = {
+      player: { id: "hero", name: "Hero", archetype: "VANGUARD", level: 1, position: { x: 5, y: 5 }, health: 100, maxHealth: 100, isAlive: true },
+      monsters: [], otherPlayers: [], visualPings: [], floatingNumbers: [],
+    } as unknown as WorldTickSnapshot;
+    const state = createRenderState();
+    state.smoothPlayer = { x: 5, y: 5 };
+    state.decodedTiles = tiles;
+    vi.stubGlobal("Image", class { src = ""; onload: (() => void) | null = null; onerror: (() => void) | null = null; });
+    try {
+      renderEntityLayer(ctx, 400, 300, 0.016, 1, tick, state, DEFAULT_GAME_SETTINGS, { x: 0, y: 0 }, 32, 16,
+        { wall: getCanvasTheme().textMuted, mote: getCanvasTheme().textMuted } as Palette, [], undefined,
+        (pt) => ({ x: pt.x * 10, y: pt.y * 10 }), terrain);
+      expect(calls.indexOf("player")).toBeGreaterThanOrEqual(0);
+      expect(calls.indexOf("fill", calls.indexOf("player"))).toBeGreaterThan(calls.indexOf("player"));
+      expect(calls.lastIndexOf("stroke")).toBeGreaterThan(calls.lastIndexOf("fill"));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("defers World-UI until flushWorldUiOverlay so HP bars draw strictly after world entities and post passes", () => {
     const grad = { addColorStop: vi.fn() };
     const callOrder: string[] = [];
